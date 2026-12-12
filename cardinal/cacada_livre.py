@@ -49,8 +49,6 @@ class MundoAberto:
             if self.campo_devastado and m.zona == "campo_aberto":
                 continue
             taxa = REGENERACAO_DO_CHEFE if m.chefe else REGENERACAO_DIARIA
-            if not m.chefe:   # adaptação: onde caçam muito acima da faixa, os monstros comuns voltam mais depressa
-                taxa *= 1.0 + self.adaptacao.get(m.zona, 0) * CONSTITUICAO.adaptacao_regeneracao_por_nivel
             self.atual[m.id] = min(float(CAPACIDADE[m.id]), self.atual[m.id] + CAPACIDADE[m.id] * taxa)
 
     def disponivel(self, monstro_id: str) -> int:

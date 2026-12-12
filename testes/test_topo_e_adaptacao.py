@@ -80,15 +80,13 @@ class TestAdaptacao(unittest.TestCase):
         from cardinal import cacada_livre
         self.assertIn("mundo.adaptacao.get(alvo.zona", inspect.getsource(cacada_livre.expedicao))
 
-    def test_masmorra_adaptada_reabastece_mais_rapido_so_os_comuns(self):
+    def test_a_adaptacao_nao_acelera_o_reabastecimento(self):
         a, b = MundoAberto(), MundoAberto()
-        b.adaptacao["dungeon"] = 2
+        b.adaptacao["dungeon"] = 3
         for m in a.atual:
             a.atual[m] = b.atual[m] = 0.0
         a.avancar(); b.avancar()
-        self.assertAlmostEqual(a.atual["golem_de_minerio"] * 2.0, b.atual["golem_de_minerio"])   # +50% por nível, nível 2
-        self.assertEqual(a.atual["rei_golem"], b.atual["rei_golem"])    # o chefe não muda
-        self.assertEqual(a.atual["lobo_cinzento"], b.atual["lobo_cinzento"])   # outras zonas também não
+        self.assertEqual(a.atual, b.atual)   # só o patamar dos monstros sobe; a taxa de volta é a mesma
 
     def test_nao_conhece_jogadores(self):
         g = GestaoDeAdaptacao(C)

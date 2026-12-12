@@ -158,7 +158,6 @@ class Constituicao:
     adaptacao_nivel_max: int = 3
     adaptacao_fator: float = 0.10            # patamar dos monstros da zona por nível
     adaptacao_decaimento_diario: float = 0.97
-    adaptacao_regeneracao_por_nivel: float = 0.5   # a masmorra reabastece mais rápido onde é limpa por fortes
 
     # Alerta ao Admin: lendários demais esgotam o conteúdo (estudo de 12/12/2026)
     alerta_lendarios_fracao: float = 0.05

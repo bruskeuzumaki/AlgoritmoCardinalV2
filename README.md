@@ -269,3 +269,15 @@ Regras da Constituição (valem para todos): preço entre 0,5x e 4x o valor de r
 O Cardinal não enxerga o mercado (nem ofertas, nem compradores). Comprar arma rara abre os contadores `abates_com_arma_rara/epica` das linhagens.
 
 Limites honestos: compradores e preços da simulação são sintéticos, e os números (probabilidade de produzir, faixa 0,8x a 1,3x) são calibração provisória. Em 360 dias cerca de 40% das ofertas vendem e o resto expira. Não há leilão, encomenda direta entre jogadores nem revenda de peças.
+
+## Combate por gestos
+
+`cardinal/combate_gestos.py`. Substitui a probabilidade abstrata (`combate.resolver`) nas caçadas livres; o modo abstrato continua com `Ciclo(combate_por_gestos=False)`.
+
+Como a forja: o cliente VR manda um LOG de gestos (golpear com velocidade e mira, esquivar, aparar, habilidade com o traçado desenhado no ar) e o servidor REPRODUZ a luta do zero. O monstro ataca numa agenda determinística (aviso, faixa, alvo). O dano do golpe depende de velocidade e de acertar o ponto fraco; fôlego limita o ritmo; esquiva e aparo têm janelas de tempo. A precisão de uma habilidade sai da semelhança do traçado com o desenho dela (posição e tamanho livres, forma e direção contam); abaixo de 35% o gesto falha e o calor da forja se perde. Classe, arma, obra própria e calor continuam sendo exigências (`habilidades.py`).
+
+O servidor recusa o impossível: velocidade de braço acima de 12 m/s, ações com menos de 0,25 s de intervalo, traçado que teletransporta ou sai do alcance, log fora de ordem. Um log sem golpes não derrota ninguém.
+
+Equilíbrio: o poder da classe e da arma escala dano e resistência; arma fraca demais "raspa" no monstro (penetração), e o dano do monstro cresce com o tempo de luta. Gesto bom ajuda muito, mas não compensa arma muito abaixo do monstro. Em grupo a vida do monstro cresce 60% por aliado.
+
+Limites honestos: não há cliente VR, então os "jogadores" são sintéticos (reflexo, mira e tremor ligados a um número de habilidade). Os gestos são desenhos 2D simples, e o reconhecimento real em 3D com controle de movimento precisa de testes com pessoas. Todos os números são calibração provisória; nas simulações cerca de 30 a 35% das expedições terminam em morte, acima dos 24% do modo abstrato. A suíte ficou mais lenta (cerca de 70 s) porque cada luta é simulada.

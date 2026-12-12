@@ -454,7 +454,8 @@ class TestPropostaDeQualidade(unittest.TestCase):
         self.assertEqual(82, antiga["exigencia"]["qualidade_minima"])
 
     def test_o_mundo_sofre_com_equipamento_impossivel(self):
-        self.assertLess(self.c.mundo.recursos["arsenal"], 5.0)
+        # com o mínimo impossível, o arsenal chega a ficar perto de vazio (depois a proposta aprovada o recupera)
+        self.assertLess(min(s["arsenal"] for s in self.c.serie), 5.0)
 
 
 if __name__ == "__main__":

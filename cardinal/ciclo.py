@@ -52,7 +52,9 @@ class Ciclo:
                  constituicao: Constituicao = CONSTITUICAO,
                  intervalo_analise: int = 7,
                  choques_de_atividade: tuple[tuple[int, int, float], ...] = ((20, 40, 0.15),),
-                 ferraria: bool = False, taxa_ferreiros: float = 0.25) -> None:
+                 ferraria: bool = False, taxa_ferreiros: float = 0.25,
+                 combate_por_gestos: bool = True) -> None:
+        self.combate_por_gestos = combate_por_gestos
         self.c = constituicao
         self.rng = random.Random(seed)
         self.catalogo = Catalogo()  # escrita: só o Admin
@@ -525,7 +527,8 @@ class Ciclo:
         for zona, membros in grupos:
             grupo = [(self.personagens[j.id], max(0.0, min(1.0, j.habilidade + self.rf.uniform(-0.1, 0.1))))
                      for j in membros]
-            exp = expedicao(zona, grupo, self.classes, self.aberto, self.rf, self.c)
+            exp = expedicao(zona, grupo, self.classes, self.aberto, self.rf, self.c,
+                             gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
             for jid, drops in exp.drops.items():
                 for d in sorted(drops, key=lambda x: -indice(x[1])):

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from .bestiario import BESTIARIO, Monstro, monstros_da_zona, rolar_drops
 from .classes import Personagem, RegistroDeClasses
 from .combate import poder_do_personagem, resolver
+from .combate_gestos import lutar
 from .constituicao import CONSTITUICAO, Constituicao
 from .raridade import indice
 
@@ -78,15 +79,17 @@ def _sortear(pool: list[Monstro], mundo: MundoAberto, rng: random.Random) -> Mon
 
 def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeClasses,
               mundo: MundoAberto, rng: random.Random,
-              c: Constituicao = CONSTITUICAO) -> Expedicao:
+              c: Constituicao = CONSTITUICAO, gestos: bool = False) -> Expedicao:
     """Uma saída de caça. `grupo` = [(personagem, precisão do gesto 0..1)]."""
     exp = Expedicao(zona, [p.id for p, _ in grupo], drops={p.id: [] for p, _ in grupo})
-    poderes = []
-    for p, precisao in grupo:
-        poder, usadas = poder_do_personagem(reg, p, precisao, c=c)
-        poderes.append(poder)
-        exp.habilidades_usadas += len(usadas)
-    poder_do_grupo = poderes[0] if len(poderes) == 1 else 0.75 * sum(poderes)
+    poder_do_grupo = 0.0
+    if not gestos:
+        poderes = []
+        for p, precisao in grupo:
+            poder, usadas = poder_do_personagem(reg, p, precisao, c=c)
+            poderes.append(poder)
+            exp.habilidades_usadas += len(usadas)
+        poder_do_grupo = poderes[0] if len(poderes) == 1 else 0.75 * sum(poderes)
     comuns = monstros_da_zona(zona)
     chefes = monstros_da_zona(zona, chefe=True)
     for i in range(ENCONTROS[zona]):
@@ -99,7 +102,13 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         if alvo is None:
             break  # a região está vazia
         exp.encontros += 1
-        if not resolver(poder_do_grupo, alvo.perigo, rng):
+        if gestos:
+            res = lutar(grupo, reg, alvo.perigo, rng.randrange(1, 2 ** 31), rng, c)
+            exp.habilidades_usadas += len(res.habilidades_usadas)
+            venceu = res.venceu
+        else:
+            venceu = resolver(poder_do_grupo, alvo.perigo, rng)
+        if not venceu:
             exp.morreu = True
             for p, _ in grupo:
                 p.registrar("mortes")

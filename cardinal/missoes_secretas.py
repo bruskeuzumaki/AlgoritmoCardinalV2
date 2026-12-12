@@ -36,6 +36,7 @@ class EtapaSecreta:
     perigo: float = 0.0
     receita: Optional[str] = None
     qualidade_minima: float = 0.0
+    patamar: float = 1.0        # escala o poder do inimigo: a missão acompanha o patamar da classe
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,7 @@ class MissaoDef:
     recompensa_honesta: int = 0
     gravidade_do_roubo: float = 0.5
     previsto_para_dia: Optional[int] = None   # quando os designers esperavam a 1ª conclusão
+    patamar: float = 1.0                      # poder dos inimigos (rara 1.0, épica 1.2, lendária 1.3)
 
 
 @dataclass
@@ -173,8 +175,9 @@ class RegistroDeMissoes:
     def etapa_atual(self, inst: Instancia) -> EtapaSecreta:
         d = self._defs[inst.missao_id]
         e = d.etapas[inst.etapa]
-        if e.tipo == "combate" and inst.ajuste_perigo:
-            e = EtapaSecreta(e.tipo, e.texto, min(self.c.missao_perigo_max, e.perigo + inst.ajuste_perigo))
+        if e.tipo == "combate":
+            e = EtapaSecreta(e.tipo, e.texto, min(self.c.missao_perigo_max, e.perigo + inst.ajuste_perigo),
+                             patamar=d.patamar)
         return e
 
     def passo(self, inst: Instancia, executor: Callable[[EtapaSecreta, Instancia], bool], dia: int) -> str:
@@ -269,7 +272,7 @@ MISSOES_INICIAIS: list[MissaoDef] = [
                 EtapaSecreta("combate", "Caçar o Lobo Cinzento", perigo=0.75),
                 EtapaSecreta("decisao", "O troféu do Lobo está em suas mãos")),
         texto_do_convite="O Capitão Brenn lhe entrega um mapa sem dizer de onde veio: o Lobo Cinzento ressurgiu.",
-        recompensa_honesta=420, gravidade_do_roubo=0.65, previsto_para_dia=240),
+        recompensa_honesta=420, gravidade_do_roubo=0.65, previsto_para_dia=240, patamar=1.2),
     MissaoDef(
         "o_tomo_do_barao", "O Tomo do Barão", "lendaria", "sucessor_do_tomo", "profissao",
         "barao_aldrik", "ordem_do_martelo",
@@ -280,5 +283,5 @@ MISSOES_INICIAIS: list[MissaoDef] = [
                 EtapaSecreta("oficio", "Forjar a chave de aço que abre a câmara", receita="espada_curta", qualidade_minima=75),
                 EtapaSecreta("decisao", "O Tomo Primordial está em suas mãos")),
         texto_do_convite="O Barão Aldrik, que nunca fala com forasteiros, pede uma audiência: quer o livro lendário das lendas.",
-        recompensa_honesta=900, gravidade_do_roubo=0.9, previsto_para_dia=720),
+        recompensa_honesta=900, gravidade_do_roubo=0.9, previsto_para_dia=720, patamar=1.3),
 ]

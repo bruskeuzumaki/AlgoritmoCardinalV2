@@ -136,3 +136,22 @@ def previa_do_hibrido(reg: Any, p: Any, classe_id: str) -> dict[str, Any]:
     return {"classe": reg.descricao_publica(classe_id),
             "aviso": "Sem volta: seus ramos de combate e de ofício ficam congelados e você evolui só por este caminho.",
             "agora": atributos(reg, p), "depois": atributos(reg, depois)}
+
+
+XP_BASE_DE_ABATE = 3.0
+PARTICIPACAO_MINIMA = 0.25   # fração da sua parte justa do dano para valer xp e contadores
+
+
+def xp_de_abate(perigo: float, patamar: float, poder_do_jogador: float, chefe: bool = False) -> float:
+    """XP de um abate. Cai muito quando o monstro está abaixo do jogador (nada de subir de nível
+    farmando fracos) e não passa de 1,25x contra monstros acima dele (nada de bônus por suicídio)."""
+    from .combate import poder_do_monstro
+    razao = poder_do_monstro(perigo, patamar) / max(1e-6, poder_do_jogador)
+    return XP_BASE_DE_ABATE * (2.0 if chefe else 1.0) * max(0.05, min(1.25, razao ** 1.5))
+
+
+def participou(dano_do_membro: float, dano_total: float, n: int) -> bool:
+    """Quem não bateu quase nada (carregado por outros) não recebe xp nem contadores."""
+    if n <= 1 or dano_total <= 0:
+        return True
+    return dano_do_membro >= PARTICIPACAO_MINIMA * dano_total / n

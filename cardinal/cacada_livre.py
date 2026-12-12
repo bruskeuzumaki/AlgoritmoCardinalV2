@@ -15,18 +15,22 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .bestiario import BESTIARIO, Monstro, monstros_da_zona, rolar_drops
+from .bestiario import BESTIARIO, ZONAS_DE_MASMORRA, Monstro, monstros_da_zona, rolar_drops
 from .classes import Personagem, RegistroDeClasses
-from .combate import poder_do_personagem, resolver
+from .combate import Arma, poder_base, poder_do_personagem, resolver
 from .combate_gestos import lutar
 from .constituicao import CONSTITUICAO, Constituicao
+from .progressao import participou, perfil_de_combate, xp_de_abate
 from .raridade import indice
 
 CAPACIDADE = {"lobo_cinzento": 40, "javali_de_ferro": 20, "golem_de_minerio": 12,
-              "elemental_de_brasa": 8, "rei_golem": 1}
+              "elemental_de_brasa": 8, "rei_golem": 1, "sentinela_de_pedra": 10, "guardiao_das_ruinas": 1,
+              "salamandra_do_abismo": 6, "tita_de_brasa": 1}
 REGENERACAO_DIARIA = 0.12     # fração da capacidade que volta por dia
 REGENERACAO_DO_CHEFE = 1 / 6  # o chefe volta em ~6 dias
-ENCONTROS = {"campo_aberto": 5, "dungeon": 4}
+ENCONTROS = {"campo_aberto": 5, "dungeon": 4, "ruinas_antigas": 4, "abismo_da_forja": 3}
+# poder mínimo do jogador (classe, nível e arma) para a zona fazer sentido; abaixo disso é suicídio
+PODER_MINIMO_DA_ZONA = {"campo_aberto": 0.0, "dungeon": 1.5, "ruinas_antigas": 2.9, "abismo_da_forja": 4.2}
 GRUPO_MINIMO_PARA_CHEFE = 2
 
 
@@ -62,6 +66,7 @@ class Expedicao:
     abates: list[str] = field(default_factory=list)
     drops: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     habilidades_usadas: int = 0
+    xp: dict[str, float] = field(default_factory=dict)   # xp ganho por cada membro (já com as regras)
 
 
 def _sortear(pool: list[Monstro], mundo: MundoAberto, rng: random.Random) -> Monstro | None:
@@ -81,7 +86,12 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
               mundo: MundoAberto, rng: random.Random,
               c: Constituicao = CONSTITUICAO, gestos: bool = False) -> Expedicao:
     """Uma saída de caça. `grupo` = [(personagem, precisão do gesto 0..1)]."""
-    exp = Expedicao(zona, [p.id for p, _ in grupo], drops={p.id: [] for p, _ in grupo})
+    exp = Expedicao(zona, [p.id for p, _ in grupo], drops={p.id: [] for p, _ in grupo},
+                    xp={p.id: 0.0 for p, _ in grupo})
+    poder_de = {}
+    for p, _ in grupo:
+        r, n, f = perfil_de_combate(reg, p)
+        poder_de[p.id] = poder_base(r, p.arma, n, f)
     poder_do_grupo = 0.0
     if not gestos:
         poderes = []
@@ -103,11 +113,13 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
             break  # a região está vazia
         exp.encontros += 1
         if gestos:
-            res = lutar(grupo, reg, alvo.perigo, rng.randrange(1, 2 ** 31), rng, c)
+            res = lutar(grupo, reg, alvo.perigo, rng.randrange(1, 2 ** 31), rng, c, alvo.patamar)
             exp.habilidades_usadas += len(res.habilidades_usadas)
             venceu = res.venceu
+            presentes = [participou(d, sum(res.dano), len(grupo)) for d in res.dano]
         else:
-            venceu = resolver(poder_do_grupo, alvo.perigo, rng)
+            venceu = resolver(poder_do_grupo, alvo.perigo, rng, alvo.patamar)
+            presentes = [True] * len(grupo)
         if not venceu:
             exp.morreu = True
             for p, _ in grupo:
@@ -117,7 +129,12 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         exp.vitorias += 1
         exp.abates.append(alvo.id)
         exp.chefe_abatido = exp.chefe_abatido or alvo.chefe
-        for p, _ in grupo:
+        for (p, _), presente in zip(grupo, presentes):
+            if presente:   # quem não bateu em nada não ganha xp nem contadores (sem carregar ninguém)
+                exp.xp[p.id] += xp_de_abate(alvo.perigo, alvo.patamar, poder_de[p.id], alvo.chefe)
+            if not presente:
+                exp.drops[p.id].extend(rolar_drops(alvo, p.sorte, rng, c))  # o loot pessoal segue valendo
+                continue
             p.registrar("monstros_abatidos")
             if alvo.chefe:
                 p.registrar("chefes_abatidos")
@@ -129,7 +146,7 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
             if a is not None and indice(a.raridade) >= 3:
                 p.registrar("abates_com_arma_epica")
             exp.drops[p.id].extend(rolar_drops(alvo, p.sorte, rng, c))  # loot pessoal, sorte própria
-    if zona == "dungeon" and not exp.morreu and exp.vitorias >= 3:
+    if zona in ZONAS_DE_MASMORRA and not exp.morreu and exp.vitorias >= 3:
         for p, _ in grupo:
             p.registrar("dungeons_completas")
     return exp

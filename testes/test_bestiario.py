@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cardinal.bestiario import (BESTIARIO, MATERIAIS_DE_MONSTRO, ZONAS, Armazem, eh_nucleo,
+from cardinal.bestiario import (BESTIARIO, ZONAS_DE_MASMORRA, MATERIAIS_DE_MONSTRO, ZONAS, Armazem, eh_nucleo,
                                 monstros_da_zona, pesos_com_sorte, rolar_drops, rolar_raridade)
 from cardinal.ciclo import Ciclo
 from cardinal.constituicao import CONSTITUICAO as C
@@ -82,7 +82,7 @@ class TestBestiario(unittest.TestCase):
 
     def test_so_o_chefe_da_dungeon_solta_lendario(self):
         lendarios = [m for m in BESTIARIO if m.raridade_max == "lendaria"]
-        self.assertTrue(lendarios and all(m.chefe and m.zona == "dungeon" for m in lendarios))
+        self.assertTrue(lendarios and all(m.chefe and m.zona in ZONAS_DE_MASMORRA for m in lendarios))
         self.assertTrue(all(m.raridade_max in ("incomum", "rara") for m in monstros_da_zona("campo_aberto")))
 
     def test_ha_nucleos_e_materiais_comuns(self):

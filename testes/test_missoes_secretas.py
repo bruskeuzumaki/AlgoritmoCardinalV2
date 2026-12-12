@@ -85,6 +85,11 @@ class TestRegrasDaMissao(unittest.TestCase):
             with self.assertRaises(ValueError):
                 RegistroDeMissoes([replace(base, etapas=etapas)], classes)
 
+    def test_o_patamar_dos_inimigos_cresce_com_a_raridade(self):
+        pat = {m.raridade: m.patamar for m in MISSOES_INICIAIS}
+        self.assertLessEqual(pat["rara"], pat["epica"])
+        self.assertLess(pat["epica"], pat["lendaria"])
+
     def test_dificuldade_cresce_com_a_raridade(self):
         por = {m.raridade: max(e.perigo for e in m.etapas) for m in MISSOES_INICIAIS}
         self.assertLess(por["rara"], por["epica"])
@@ -96,9 +101,9 @@ class TestRegrasDaMissao(unittest.TestCase):
         for m in MISSOES_INICIAIS:
             poder = poder_base(abaixo[m.raridade], Arma("incomum", 70, True))
             pior = max(e.perigo for e in m.etapas)
-            ganhou = sum(vence(poder, pior) if k == 0 else
-                         reproduzir([Combatente("a", poder)], pior, k, jogar([Combatente("a", poder)], [0.7], pior, k, random.Random(k))).venceu
-                         for k in range(30)) / 30
+            ganhou = sum(reproduzir([Combatente("a", poder)], pior, k,
+                                    jogar([Combatente("a", poder)], [0.7], pior, k, random.Random(k)),
+                                    patamar=m.patamar).venceu for k in range(30)) / 30
             self.assertGreater(ganhou, 0.4, m.id)
 
     def test_o_jogador_nao_le_o_gatilho(self):

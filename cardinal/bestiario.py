@@ -17,7 +17,8 @@ from typing import Optional
 from .constituicao import CONSTITUICAO, Constituicao
 from .raridade import PESOS_DE_DROP_BASE, RARIDADES, indice
 
-ZONAS = ("campo_aberto", "dungeon")
+ZONAS = ("campo_aberto", "dungeon", "ruinas_antigas", "abismo_da_forja")
+ZONAS_DE_MASMORRA = ("dungeon", "ruinas_antigas", "abismo_da_forja")   # contam como dungeon completa
 
 # uso "nucleo": serve de núcleo na forja e eleva a raridade da peça (até o teto da classe).
 MATERIAIS_DE_MONSTRO = {
@@ -26,6 +27,8 @@ MATERIAIS_DE_MONSTRO = {
     "nucleo_de_ferro_selvagem": {"uso": "nucleo"},
     "nucleo_de_minerio": {"uso": "nucleo"},
     "nucleo_de_brasa": {"uso": "nucleo"},
+    "nucleo_de_runa": {"uso": "nucleo"},
+    "nucleo_do_abismo": {"uso": "nucleo"},
 }
 
 
@@ -38,6 +41,7 @@ class Monstro:
     materiais: tuple[tuple[str, float], ...]   # (material, chance de cair)
     raridade_max: str                          # teto do que este monstro pode soltar
     chefe: bool = False
+    patamar: float = 1.0   # escala o poder do monstro: o conteúdo das classes altas
 
 
 BESTIARIO: tuple[Monstro, ...] = (
@@ -51,6 +55,15 @@ BESTIARIO: tuple[Monstro, ...] = (
             (("nucleo_de_brasa", 0.35),), "epica"),
     Monstro("rei_golem", "Rei Golem", "dungeon", 0.95,
             (("nucleo_de_minerio", 1.0),), "lendaria", chefe=True),
+    # conteúdo das classes altas: o perigo dá o ritmo da luta, o patamar escala o poder
+    Monstro("sentinela_de_pedra", "Sentinela de Pedra", "ruinas_antigas", 0.5,
+            (("nucleo_de_runa", 0.40),), "epica", patamar=1.3),
+    Monstro("guardiao_das_ruinas", "Guardião das Ruínas", "ruinas_antigas", 0.85,
+            (("nucleo_de_runa", 1.0),), "lendaria", chefe=True, patamar=1.3),
+    Monstro("salamandra_do_abismo", "Salamandra do Abismo", "abismo_da_forja", 0.6,
+            (("nucleo_do_abismo", 0.35),), "epica", patamar=1.6),
+    Monstro("tita_de_brasa", "Titã de Brasa", "abismo_da_forja", 0.9,
+            (("nucleo_do_abismo", 1.0),), "lendaria", chefe=True, patamar=1.6),
 )
 
 

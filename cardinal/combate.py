@@ -88,15 +88,17 @@ def poder_do_personagem(reg: RegistroDeClasses, p: Personagem, precisao: float =
     return base * mult, usadas
 
 
-def poder_do_monstro(perigo: float) -> float:
-    return 0.8 + 3.2 * perigo
+def poder_do_monstro(perigo: float, patamar: float = 1.0) -> float:
+    """Poder do monstro. O `patamar` do bestiário (1.0 = zonas iniciais) escala o conteúdo para
+    que as classes altas tenham o que enfrentar sem mexer no `perigo` (que dá o ritmo da luta)."""
+    return (0.8 + 3.2 * perigo) * patamar
 
 
-def p_vitoria(poder: float, perigo: float) -> float:
-    razao = math.log(max(1e-6, poder) / poder_do_monstro(perigo))
+def p_vitoria(poder: float, perigo: float, patamar: float = 1.0) -> float:
+    razao = math.log(max(1e-6, poder) / poder_do_monstro(perigo, patamar))
     return max(0.05, min(0.97, 0.5 + 0.5 * math.tanh(1.6 * razao + 0.9)))
 
 
-def resolver(poder: float, perigo: float, rng: random.Random) -> bool:
-    """Venceu a luta? Abstrato hoje; o simulador por gestos substituirá isto."""
-    return rng.random() < p_vitoria(poder, perigo)
+def resolver(poder: float, perigo: float, rng: random.Random, patamar: float = 1.0) -> bool:
+    """Venceu a luta? Modo abstrato (o padrão agora é o combate por gestos)."""
+    return rng.random() < p_vitoria(poder, perigo, patamar)

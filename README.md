@@ -318,3 +318,15 @@ Cada nó do híbrido tem uma PORTA que exige os pais certos (rara: ferreiro raro
 - Na porta, o híbrido ganha em combate (poder 1,70 contra 1,40 na porta rara) e perde em ofício (29 contra 40).
 - Ao longo do esforço, o híbrido sobe mais rápido (recebe xp das duas atividades) e satura cedo, ficando de 3% a 6% abaixo dos pais nos patamares rara e épica e 5% acima no lendário contra um par ferreiro lendário e guerreiro épico.
 - **Bônus próprio do nó lendário:** o híbrido é tão difícil de alcançar quanto a classe principal, então no nó lendário a fusão é completa: cada área recebe 100% do orçamento (nos patamares abaixo, 72%). O híbrido lendário se equipara a quem chega às duas classes lendárias em paralelo (680 de atributos dos dois lados), e ainda traz as habilidades que só ele tem. Na porta lendária o salto é grande (cerca de 34% acima dos pais), de propósito: é o prêmio do caminho mais difícil.
+
+## XP que cai contra fracos e conteúdo que acompanha as classes altas
+
+- **XP de abate** (`progressao.xp_de_abate`): proporcional a `(poder do monstro / poder do jogador)^1.5`,
+  limitado entre 5% e 125% do XP base; chefe vale o dobro. Farmar monstro fraco não sobe nível.
+- **Participação** (`progressao.participou`): em grupo, quem causou menos de 25% da sua fatia justa de dano
+  não recebe XP nem contadores. O saque continua pessoal (decisão em aberto: exigir participação também nele?).
+- **Patamar** (`Monstro.patamar`, `MissaoDef.patamar`): escala o poder do inimigo sem mexer no `perigo`.
+  Novas zonas de elite: `ruinas_antigas` (1,3) e `abismo_da_forja` (1,6), com poder mínimo de entrada.
+  Missões secretas: rara 1,0 / épica 1,2 / lendária 1,3 (todas viáveis solo para a classe um degrau abaixo).
+- **Limites conhecidos:** as zonas de elite quase não registram mortes (calibração provisória);
+  a telemetria por faixa de poder (para o Cardinal não facilitar tudo) ainda não existe.

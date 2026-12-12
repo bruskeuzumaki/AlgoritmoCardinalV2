@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from .combate import Arma, _aplicavel, bonus_da_habilidade, poder_base, poder_do_monstro
@@ -169,6 +169,7 @@ class Resultado:
     falhas_de_gesto: int
     calor_restante: list[float]
     vida_do_monstro: float
+    dano: list[float] = field(default_factory=list)   # dano causado por cada combatente
 
 
 def validar_log(log: list[dict[str, Any]], n: int) -> None:
@@ -220,10 +221,11 @@ def _fator_golpe(vel: float, mira: float) -> float:
 
 
 def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: list[dict[str, Any]],
-               c: Constituicao = CONSTITUICAO) -> Resultado:
+               c: Constituicao = CONSTITUICAO, patamar: float = 1.0) -> Resultado:
     n = len(combatentes)
     validar_log(log, n)
-    M = poder_do_monstro(perigo)
+    M = poder_do_monstro(perigo, patamar)
+    dano_causado = [0.0] * n
     vida_m = VIDA_DO_MONSTRO * M * (1.0 + ESCALA_DE_GRUPO * (n - 1))
     hp = [HP_DO_JOGADOR] * n
     folego = [FOLEGO_MAXIMO] * n
@@ -283,7 +285,9 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
         penetracao = min(1.0, 1.2 * (combatentes[q].poder / M) ** 0.7)
         golpe_cheio = DANO_DO_JOGADOR * combatentes[q].poder * penetracao
         if a == "golpear":
-            vida_m -= golpe_cheio * _fator_golpe(e["vel"], e["mira"]) * (1.0 + passivo[q])
+            causado = golpe_cheio * _fator_golpe(e["vel"], e["mira"]) * (1.0 + passivo[q])
+            vida_m -= causado
+            dano_causado[q] += causado
         elif a == "habilidade":
             h = HABILIDADES[e["id"]]
             if (h not in combatentes[q].habilidades or h.gesto is None or not _aplicavel(h, combatentes[q].arma, calor[q])
@@ -297,10 +301,11 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
                 continue
             mult = min(teto_hab, 1.0 + 3.0 * bonus_da_habilidade(h, combatentes[q].arma, prec))
             vida_m -= golpe_cheio * mult
+            dano_causado[q] += golpe_cheio * mult
             usadas.append((q, h.id, prec))
         if vida_m <= 0:
-            return Resultado(True, t, sorted(caidos), usadas, falhas, calor, 0.0)
-    return Resultado(False, tempo, sorted(caidos), usadas, falhas, calor, max(0.0, vida_m))
+            return Resultado(True, t, sorted(caidos), usadas, falhas, calor, 0.0, dano_causado)
+    return Resultado(False, tempo, sorted(caidos), usadas, falhas, calor, max(0.0, vida_m), dano_causado)
 
 
 # --- jogador sintético --------------------------------------------------------
@@ -371,7 +376,7 @@ def jogar(combatentes: list[Combatente], habilidades_dos_jogadores: list[float],
 
 
 def lutar(grupo: list[tuple[Any, float]], reg: Any, perigo: float, semente: int, rng: random.Random,
-          c: Constituicao = CONSTITUICAO) -> Resultado:
+          c: Constituicao = CONSTITUICAO, patamar: float = 1.0) -> Resultado:
     """Uma luta de ponta a ponta para a simulação: monta os combatentes a partir dos
     personagens, gera o log dos jogadores sintéticos, REPRODUZ no servidor e aplica o
     desfecho (calor gasto, contadores). `grupo` = [(personagem, habilidade 0..1)]."""
@@ -381,7 +386,7 @@ def lutar(grupo: list[tuple[Any, float]], reg: Any, perigo: float, semente: int,
         cbs.append(Combatente(p.id, poder_base(classe, p.arma, nivel, fator),
                               tuple(HABILIDADES[h] for h in reg.habilidades_de(p)), p.arma, p.calor))
     log = jogar(cbs, [s for _, s in grupo], perigo, semente, rng)
-    res = reproduzir(cbs, perigo, semente, log, c)
+    res = reproduzir(cbs, perigo, semente, log, c, patamar)
     for i, (p, _) in enumerate(grupo):
         p.calor = max(0.0, res.calor_restante[i])
     for q, hid, _ in res.habilidades_usadas:

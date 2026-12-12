@@ -26,7 +26,7 @@ import zlib
 from .desavencas import PlanejadorDeCaminhos, RegistroDeDesavencas
 from .missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
 from .combate_gestos import lutar
-from .cacada_livre import MundoAberto, expedicao
+from .cacada_livre import PODER_MINIMO_DA_ZONA, MundoAberto, expedicao
 from .combate import Arma
 from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
@@ -427,7 +427,7 @@ class Ciclo:
     def _executar_etapa(self, jogador, pers, etapa, inst) -> bool:
         if etapa.tipo == "combate":
             res = lutar([(pers, jogador.habilidade)], self.classes, etapa.perigo,
-                        self.rf.randrange(1, 2 ** 31), self.rf, self.c)
+                        self.rf.randrange(1, 2 ** 31), self.rf, self.c, etapa.patamar)
             return res.venceu             # derrota em missão secreta não conta como morte
         if etapa.tipo == "oficio":
             art = self.artesaos.get(jogador.id)
@@ -644,6 +644,23 @@ class Ciclo:
             self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                       relevante=indice(nova.raridade) >= 2)
 
+    def _poder_de(self, jogador: str) -> float:
+        p = self.personagens[jogador]
+        r, n, f = perfil_de_combate(self.classes, p)
+        return poder_base(r, p.arma, n, f)
+
+    def _zona_para(self, poder: float, em_grupo: bool) -> str:
+        """O jogador sintético vai à zona mais difícil que o seu poder aguenta (grupo: masmorra),
+        e às vezes volta a uma mais fácil."""
+        candidatas = [z for z in (("dungeon", "ruinas_antigas", "abismo_da_forja") if em_grupo else
+                                  ("campo_aberto", "ruinas_antigas", "abismo_da_forja"))
+                      if poder >= PODER_MINIMO_DA_ZONA[z]]
+        if not candidatas:
+            return "dungeon" if em_grupo else "campo_aberto"
+        if len(candidatas) > 1 and self.rf.random() < 0.25:
+            return self.rf.choice(candidatas[:-1])
+        return candidatas[-1]
+
     def _cacada_livre(self, dia: int) -> None:
         """Quem sai para caçar por conta própria: campo aberto sozinho, dungeon em grupo."""
         self.aberto.avancar()
@@ -656,9 +673,10 @@ class Ciclo:
         grupos: list[tuple[str, list]] = []
         aptos = [j for j in saindo if j.habilidade >= 0.4]
         while len(aptos) >= 3 and self.rf.random() < 0.5:
-            grupos.append(("dungeon", [aptos.pop(), aptos.pop(), aptos.pop()]))
+            trio = [aptos.pop(), aptos.pop(), aptos.pop()]
+            grupos.append((self._zona_para(min(self._poder_de(j.id) for j in trio), True), trio))
         em_grupo = {j.id for _, g in grupos for j in g}
-        grupos += [("campo_aberto", [j]) for j in saindo if j.id not in em_grupo]
+        grupos += [(self._zona_para(self._poder_de(j.id), False), [j]) for j in saindo if j.id not in em_grupo]
         orcamento = self.c.orcamento_diario_guilda_cacada
         for zona, membros in grupos:
             grupo = [(self.personagens[j.id], max(0.0, min(1.0, j.habilidade + self.rf.uniform(-0.1, 0.1))))
@@ -666,9 +684,8 @@ class Ciclo:
             exp = expedicao(zona, grupo, self.classes, self.aberto, self.rf, self.c,
                              gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
-            for p, _ in grupo:    # xp de combate: só vitórias contam, e vai para o nó ativo
-                self.niveis_subidos += len(ganhar_xp(self.classes, p, "combate",
-                                                     3.0 * exp.vitorias + (6.0 if exp.chefe_abatido else 0.0)))
+            for p, _ in grupo:    # xp de combate: já vem escalado pelo monstro e pela participação
+                self.niveis_subidos += len(ganhar_xp(self.classes, p, "combate", exp.xp.get(p.id, 0.0)))
             for jid, drops in exp.drops.items():
                 for d in sorted(drops, key=lambda x: -indice(x[1])):
                     preco = self.armazem.preco_de_compra(d[1])

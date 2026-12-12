@@ -413,3 +413,6 @@ Limite: o conserto vai para um ferreiro "do mundo"; ainda não paga oficinas de 
 - `revisao.py`: 360 dias, várias sementes. `revisao_longa.py <anos> <sementes>`: fotografia anual.
 - `estudo_lendarios.py <dias> <semente> [frações]`: o que muda quando uma fração dos jogadores tem a classe de combate lendária.
 Resultados e leitura em `RESUMO_DO_MUNDO.md`.
+
+## Zona de topo, adaptação e alerta de lendários
+`coracao_da_forja` (patamar 2,6, poder mínimo 6,0, faixa 4); `adaptacao.py` (monstros +10% por nível quando grupos 2+ faixas acima caçam na zona, máx. 3, desfaz sozinho); `Ciclo.alertas_ao_admin` (5% de lendários, agregado e sem nomes). Épica de combate agora pede 18 chefes e 15 masmorras; lendária, 35 chefes, 30 masmorras e no máximo 20 mortes.

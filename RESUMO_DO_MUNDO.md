@@ -64,3 +64,17 @@ Limites: 2 sementes, 2 anos, população de 60, lendários imortais por premissa
 ## Decisões em aberto
 - Limite de portadores lendários: o estudo não sustenta um teto numérico agora (a taxa natural é de 0 a 2 em 60 em 10 anos). Alternativa: escalar o conteúdo para o topo e alertar o Admin quando a fração lendária passar de ~5%.
 - Tornar a épica menos comum (condições mais duras) e a lendária alcançável.
+
+## Atualização: resposta ao estudo dos lendários (implementada)
+- **Zona de topo "Coração da Forja"** (poder mínimo 6,0, patamar 2,6): 5ª zona, com chefe próprio, faixa de poder 4 e escala de estouro própria. Entre os anos 6 e 10 recebe de 480 a 990 saídas por ano.
+- **Adaptação da masmorra** (`adaptacao.py`): incursões de grupos 2 ou mais faixas acima da zona fazem os monstros dela ganharem +10% de patamar por nível (máx. 3); desfaz sozinha se os fortes saem. Nunca pune quem caça na faixa certa.
+- **Alerta ao Admin** quando 5% ou mais dos aventureiros têm classe lendária (agregado, sem nomes, com histerese de 4%).
+- **Épica e lendária de combate mais exigentes:** épica pede 18 chefes e 15 masmorras (antes 5 chefes); lendária pede 35 chefes, 30 masmorras e no máximo 20 mortes (antes 25, 20 e 10).
+
+Resultado (mesmos estudos, `estudo_lendarios.py` e `revisao_longa.py`):
+- Com lendários, as mutações dos chefes voltaram a acontecer (3 a 6 em 2 anos, antes 0 a 3); as mortes nas zonas de elite ficaram em 6 a 12% (antes ~3%).
+- O Estouro da Dungeon continua quase sumindo com 5% ou mais de lendários (10 sem lendários contra 1 com eles em 2 anos): a adaptação não resolveu esse ponto.
+- Em 10 anos: classe de combate épica em 30 a 38 dos 60 jogadores (antes 45 a 52); lendária em 0 a 1 jogador de 60. A épica ainda é comum e a lendária ainda é muito rara.
+- Os mundos de 10 anos tiveram de 20 a 23 estouros e de 15 a 17 mutações, e os chefes mutantes foram derrotados 10 vezes.
+
+Limites: 2 a 3 sementes, 60 jogadores sintéticos; as mudanças de condição de classe são calibração provisória.

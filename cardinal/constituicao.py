@@ -18,6 +18,7 @@ CAMINHOS_MODELO = (
     ("expira_dias",),
     ("etapas", "*", "distancia"),
     ("etapas", "*", "dificuldade"),
+    ("etapas", "*", "ajuste_por_faixa", "*"),
     ("exigencia", "qualidade_minima"),
 )
 CAMINHOS_CONSEQUENCIA = (
@@ -99,6 +100,7 @@ class Constituicao:
     desavenca_indenizacao_max: int = 400
     desavenca_multa_fracao_max: float = 0.10  # retaliação nunca toma mais que isso do saldo
     desavenca_tensao_max: float = 3.0       # efeito coletivo máximo de um caso
+    ajuste_por_faixa_min: float = 0.6       # o Cardinal só pode FACILITAR uma faixa, e só até aqui
     atributo_orcamento_max: float = 450.0   # teto de atributos de qualquer classe, em qualquer nível
 
     # Estouro da Dungeon (stampede)
@@ -182,6 +184,12 @@ class Constituicao:
                 violacoes.append(f"caminho não editável pelo Cardinal: {caminho}")
                 continue
             campo = caminho[-1]
+            if len(caminho) >= 2 and caminho[-2] == "ajuste_por_faixa":
+                if not self.ajuste_por_faixa_min <= para <= 1.0:
+                    violacoes.append("ajuste por faixa fora dos limites da Constituição")
+                elif variacao_relativa(de, para) > self.max_variacao_por_proposta:
+                    violacoes.append("variação de ajuste por faixa acima do permitido")
+                continue
             if campo == "recompensa_base":
                 if not self.recompensa_min <= para <= self.recompensa_max:
                     violacoes.append("recompensa fora dos limites da Constituição")
@@ -230,7 +238,9 @@ class Constituicao:
         for d in diffs:
             campo = d["caminho"][-1]
             var = variacao_relativa(d["de"], d["para"])
-            if campo == "recompensa_base" and var > self.limite_risco_baixo_recompensa:
+            if len(d["caminho"]) >= 2 and d["caminho"][-2] == "ajuste_por_faixa":
+                risco = pior_risco(risco, "medio" if var > 0.15 else "baixo")
+            elif campo == "recompensa_base" and var > self.limite_risco_baixo_recompensa:
                 risco = pior_risco(risco, "medio")
             elif campo in ("distancia", "dificuldade") and var > self.limite_risco_baixo_distancia:
                 risco = pior_risco(risco, "medio")

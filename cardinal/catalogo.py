@@ -54,6 +54,18 @@ class LeitorCatalogo:
         return self._c.historico(chave)
 
 
+FAIXAS = ("0", "1", "2", "3")
+
+
+def com_ajustes_por_faixa(dados: dict) -> dict:
+    """Toda etapa de modelo ganha o ajuste de dificuldade por faixa de poder (1.0 = sem ajuste)."""
+    etapas = dados.get("etapas")
+    for e in (etapas.values() if isinstance(etapas, dict) else ()):
+        if isinstance(e, dict) and "dificuldade" in e:
+            e.setdefault("ajuste_por_faixa", {f: 1.0 for f in FAIXAS})
+    return dados
+
+
 class Catalogo:
     def __init__(self) -> None:
         self._v: dict[str, list[dict]] = {}
@@ -64,7 +76,7 @@ class Catalogo:
         lista.append(
             {
                 "versao": versao,
-                "dados": copy.deepcopy(dados),
+                "dados": com_ajustes_por_faixa(copy.deepcopy(dados)),
                 "autor": autor,
                 "motivo": motivo,
                 "dia": dia,

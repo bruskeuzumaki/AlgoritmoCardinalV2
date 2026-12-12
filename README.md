@@ -339,7 +339,7 @@ Cada nó do híbrido tem uma PORTA que exige os pais certos (rara: ferreiro raro
   nem a classe. `Telemetria.funil(..., faixa=)` agrega por faixa, com k-anonimato em cada uma.
 - **Motor de propostas:** antes de sugerir facilitar uma etapa, compara a falha entre as faixas com dados.
   Se só algumas falham, não propõe facilitar para todos; registra em `ignoradas_por_faixa` para o Admin ver.
-  (Ainda não existe dificuldade por faixa no catálogo: hoje o motor só deixa de errar o alvo.)
+  Agora o motor propõe o ajuste só para a faixa que falha (ver abaixo).
 
 ## Fila de funcionalidades
 
@@ -375,3 +375,16 @@ entre mutações). Efeitos: patamar do chefe +20% por nível e dos comuns +8%; s
 extras (a sorte segue como única regra de qualidade); o Estouro da Dungeon avança mais rápido. Derrotar o chefe
 desfaz tudo. O jogador só vê o novo nome do chefe; as condições nunca aparecem.
 Observação: nas zonas de elite, sem desafiantes, a mutação chega ao teto em poucos meses (calibração provisória).
+
+## Dificuldade por faixa de poder
+
+Cada etapa de modelo tem `ajuste_por_faixa` (faixas 0 a 3, 1,0 = neutro) que multiplica a dificuldade para
+quem está naquela faixa. Quando só algumas faixas falham, o motor propõe baixar o ajuste só delas (-15% por
+proposta); se todas falham, a proposta continua geral. A Constituição só deixa facilitar (piso 0,6, nunca acima
+de 1,0), e o Admin aprova como sempre.
+
+## Rumores
+
+`cardinal/rumores.py`: frases vagas, sem números, quando uma masmorra está enchendo (antes do chamado da Guilda),
+lotada, transbordando, ou quando o chefe mudou (só depois de a mutação acontecer). Nunca falam das condições da
+mutação.

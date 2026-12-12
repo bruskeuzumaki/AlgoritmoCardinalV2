@@ -29,6 +29,7 @@ from .combate_gestos import lutar
 from .cacada_livre import PODER_MINIMO_DA_ZONA, MundoAberto, expedicao
 from .estouro import GestaoDeEstouro
 from .mutacao import GestaoDeMutacao
+from .rumores import Rumores
 from .combate import Arma
 from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
@@ -117,6 +118,7 @@ class Ciclo:
         self.aberto = MundoAberto()
         self.estouro = GestaoDeEstouro(self.c)
         self.mutacao = GestaoDeMutacao(self.c)
+        self.rumores = Rumores(self.c)
         self.pago_no_chamado = 0
         self.niveis_subidos = 0
         self.hibridos_aceitos = 0
@@ -237,7 +239,7 @@ class Ciclo:
                     continue  # encomenda de equipamento: é com os ferreiros (_ferreiros_agem)
                 self.guilda.registrar_visualizacao(pedido, pseud)
                 modelo = self.catalogo.dados_da_versao(pedido.modelo_id, pedido.modelo_versao)
-                etapas = modelo["etapas"]
+                etapas = self._etapas_da_faixa(modelo["etapas"], self._faixa_de(jog.id))
                 if (pedido.id, jog.id) in self._ja_tentou:
                     continue
                 if self.rng.random() >= jog.prob_aceitar(pedido.recompensa, etapas):
@@ -650,6 +652,15 @@ class Ciclo:
             self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                       relevante=indice(nova.raridade) >= 2)
 
+    @staticmethod
+    def _etapas_da_faixa(etapas: dict, faixa: int) -> dict:
+        """Dificuldade efetiva da etapa para a faixa de poder do jogador (ajuste do catálogo, só facilita)."""
+        saida = {}
+        for nome, e in etapas.items():
+            f = e.get("ajuste_por_faixa", {}).get(str(faixa), 1.0)
+            saida[nome] = e if f == 1.0 else {**e, "dificuldade": e["dificuldade"] * f}
+        return saida
+
     def _faixa_de(self, jogador: str) -> int:
         """Faixa grossa de poder (0-3) pelos mesmos degraus das zonas. É só isso que a telemetria vê."""
         if not hasattr(self, "personagens") or jogador not in self.personagens:
@@ -737,6 +748,8 @@ class Ciclo:
             self._log("mutacao", ev.texto, relevante=True)
         for ev in self.estouro.fechar_dia(dia, self.aberto):
             self._log("estouro", ev.texto, relevante=ev.tipo in ("estouro", "dissipado", "contido"))
+        for texto in self.rumores.do_dia(dia, self.estouro, self.aberto, self.rf):
+            self._log("rumor", texto)
         if self.estouro.em_estouro():   # o estouro pesa sobre o mundo todo
             self.mundo.aplicar_tensao(self.c.estouro_tensao_diaria * len(self.estouro.em_estouro()))
 

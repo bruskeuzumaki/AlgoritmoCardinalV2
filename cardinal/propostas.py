@@ -134,6 +134,27 @@ class MotorDePropostas:
                 saida[faixa] = linha["taxa_falha"]
         return saida
 
+    def _ajustar_faixas(self, dia: int, chave: str, versao: int, nome: str, etapa: dict, ev: dict,
+                        por_faixa: dict[int, float]) -> list[Proposta]:
+        saida: list[Proposta] = []
+        ajustes = etapa.get("ajuste_por_faixa", {})
+        for faixa, taxa in sorted(por_faixa.items()):
+            linha = self.tele.funil(chave, versao, faixa).get(nome)
+            atual = ajustes.get(str(faixa), 1.0)
+            caminho = ("etapas", nome, "ajuste_por_faixa", str(faixa))
+            if (taxa < self.limiar_falha or linha is None or atual <= self.c.ajuste_por_faixa_min
+                    or intervalo_wilson(linha["falharam"], linha["chegaram"])[0] < self.piso_ic_falha
+                    or not self._livre(chave, caminho, dia)):
+                continue
+            novo = round(max(self.c.ajuste_por_faixa_min, atual * 0.85), 2)
+            saida.append(self._nova(
+                dia, "modelo", chave, [{"caminho": list(caminho), "de": atual, "para": novo}],
+                f"{taxa:.0%} falham na etapa '{nome}' só na faixa {faixa} (as outras estão bem); "
+                f"facilitar apenas essa faixa: ajuste {atual} -> {novo}",
+                {**ev, "faixa": faixa, "falha_por_faixa": {f: round(v, 2) for f, v in por_faixa.items()}},
+                {"metodo": "sem estimativa confiável", "confianca": "baixa"}))
+        return saida
+
     def _so_algumas_faixas_falham(self, chave: str, etapa: str, por_faixa: dict[int, float], dia: int) -> bool:
         """Se só parte das faixas falha, facilitar para todos puniria quem não tem problema: não propõe
         (fica registrado para o Admin enxergar). Com uma faixa só, não há como comparar."""
@@ -188,9 +209,13 @@ class MotorDePropostas:
                         ev, sim))
                 caminho_dif = ("etapas", nome, "dificuldade")
                 por_faixa = self._falha_por_faixa(chave, versao, nome)
-                if (linha["taxa_falha"] >= self.limiar_falha and ic_fa[0] >= self.piso_ic_falha
-                        and e["dificuldade"] > 0.3 and self._livre(chave, caminho_dif, dia)
-                        and not self._so_algumas_faixas_falham(chave, nome, por_faixa, dia)):
+                falha_geral = (linha["taxa_falha"] >= self.limiar_falha and ic_fa[0] >= self.piso_ic_falha
+                               and e["dificuldade"] > 0.3 and self._livre(chave, caminho_dif, dia))
+                parcial = (e["dificuldade"] > 0.3 and any(v >= self.limiar_falha for v in por_faixa.values())
+                           and self._so_algumas_faixas_falham(chave, nome, por_faixa, dia))
+                if parcial:   # só algumas faixas falham: facilita SÓ essas, sem punir as outras
+                    propostas.extend(self._ajustar_faixas(dia, chave, versao, nome, e, ev, por_faixa))
+                if falha_geral and not parcial:
                     ev["falha_por_faixa"] = {f: round(v, 2) for f, v in por_faixa.items()}
                     nova = round(e["dificuldade"] * 0.8, 2)
                     propostas.append(self._nova(

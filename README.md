@@ -344,6 +344,24 @@ Cada nó do híbrido tem uma PORTA que exige os pais certos (rara: ferreiro raro
 ## Fila de funcionalidades
 
 1. (feito, parcial) Zonas de elite recalibradas: patamar 1,5 e 2,0 (vitória de quem entra, habilidade 0,6: ~53% e ~23%). Na simulação de 360 dias a mortalidade nelas segue baixa (0–6%), porque só jogadores fortes chegam lá.
-2. Custo da classe lendária no estilo Overgeared (reset de nível), a decidir com o usuário.
-3. **Estouro da Dungeon (stampede):** dungeon sem conquista nem monstros mortos por muito tempo transborda e
+2. (feito) Custo da classe lendária: reset de nível e XP, poder segue acima do topo anterior.
+3. (feito) Estouro da Dungeon (stampede).
    devasta os campos de caça; a Guilda emite missão emergencial para jogadores de nível alto.
+
+## Estouro da Dungeon (stampede)
+
+`cardinal/estouro.py`, calibrado em `Constituicao.estouro_*`. Só enxerga contagens do território.
+- **Pressão:** +1 por dia com a masmorra cheia (≥85%) e o chefe vivo; −2 por dia se esvazia. Conquista (chefe
+  abatido) zera a pressão. Zonas de elite demoram mais (×1,5 e ×2).
+- **Alerta** (45 dias × fator): a Guilda abre um chamado emergencial para jogadores de poder alto (poder mínimo da
+  zona + 0,5), em grupo, pago por abate com orçamento diário próprio (300 moedas), só a quem lutou.
+- **Estouro** (90 dias × fator): os monstros da masmorra vazam para o campo (35% dos encontros, em fúria, patamar
+  ×1,15), o campo para de se regenerar e perde 15% dos monstros por dia; a tensão do mundo sobe.
+- **Fim:** contido (chefe abatido ou horda abaixo de 50%) ou dissipado após 12 dias (campo a 30%, masmorra a 40%):
+  o mundo segue, ninguém fica sem caminho.
+- **Limite:** o chamado é um quadro à parte da Guilda, resolvido por combate real; não passa pelo funil de
+  pedidos nem pela telemetria.
+
+## Classe lendária por missão (custo estilo Overgeared)
+A classe do slot é trocada e o nível e o XP voltam a 1/0 (o progresso anterior se perde), mas o recomeço
+lendário continua acima do topo da classe anterior (nível 1 lendário > nível máximo épico).

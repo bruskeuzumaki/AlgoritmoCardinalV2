@@ -101,6 +101,20 @@ class Constituicao:
     desavenca_tensao_max: float = 3.0       # efeito coletivo máximo de um caso
     atributo_orcamento_max: float = 450.0   # teto de atributos de qualquer classe, em qualquer nível
 
+    # Estouro da Dungeon (stampede)
+    estouro_lotacao: float = 0.85            # dungeon cheia: população >= esta fração da capacidade
+    estouro_dias_alerta: int = 45            # dias cheia e sem conquista até a Guilda convocar
+    estouro_dias_estouro: int = 90           # dias cheia e sem conquista até transbordar
+    estouro_escala_da_zona: tuple = (("dungeon", 1.0), ("ruinas_antigas", 1.5), ("abismo_da_forja", 2.0))  # zonas de elite demoram mais
+    estouro_duracao_max: int = 12            # o estouro se dissipa sozinho depois disso
+    estouro_devastacao_diaria: float = 0.15  # fração dos monstros do campo destruída por dia de estouro
+    estouro_transbordo: float = 0.35         # chance de um encontro no campo ser um monstro transbordado
+    estouro_enfurecimento: float = 1.15      # patamar extra dos monstros em fúria
+    estouro_contencao: float = 0.5           # população abaixo desta fração = estouro contido
+    estouro_bonus_por_abate: int = 12        # moedas por abate emergencial, por participante
+    estouro_orcamento_diario: int = 300      # teto diário gasto pela Guilda com o chamado
+    estouro_tensao_diaria: float = 0.3       # efeito coletivo no mundo, por dia de estouro
+
     # Mercado entre jogadores
     mercado_imposto: float = 0.05          # sai do mundo
     mercado_preco_min: float = 0.5         # faixa do preço em relação ao valor de referência

@@ -27,6 +27,7 @@ from .desavencas import PlanejadorDeCaminhos, RegistroDeDesavencas
 from .missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
 from .combate_gestos import lutar
 from .cacada_livre import PODER_MINIMO_DA_ZONA, MundoAberto, expedicao
+from .estouro import GestaoDeEstouro
 from .combate import Arma
 from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
@@ -113,6 +114,8 @@ class Ciclo:
                 profissao_inicial="ferreiro_normal" if jog.id in self.artesaos else None)
         self.armazem = Armazem(self.c)
         self.aberto = MundoAberto()
+        self.estouro = GestaoDeEstouro(self.c)
+        self.pago_no_chamado = 0
         self.niveis_subidos = 0
         self.hibridos_aceitos = 0
         self.hibridos_recusados_hoje = 0
@@ -679,6 +682,18 @@ class Ciclo:
         saindo = [j for j in ativos if self.rf.random() < (0.3 if j.id in self.artesaos else 0.5)]
         self.rf.shuffle(saindo)
         grupos: list[tuple[str, list]] = []
+        n_emergenciais = 0
+        for zona in self.estouro.convocadas():   # chamado da Guilda: só poder alto, em grupo
+            req = PODER_MINIMO_DA_ZONA[zona] + 0.5
+            fortes = [j for j in ativos if j.habilidade >= 0.4 and self._poder_de(j.id) >= req
+                      and self.rf.random() < 0.8]
+            self.rf.shuffle(fortes)
+            while len(fortes) >= 2:
+                time = [fortes.pop() for _ in range(min(3, len(fortes)))]
+                grupos.append((zona, time))
+                n_emergenciais += 1
+        ocupados = {j.id for _, g in grupos for j in g}
+        saindo = [j for j in saindo if j.id not in ocupados]
         aptos = [j for j in saindo if j.habilidade >= 0.4]
         while len(aptos) >= 3 and self.rf.random() < 0.5:
             trio = [aptos.pop(), aptos.pop(), aptos.pop()]
@@ -686,12 +701,20 @@ class Ciclo:
         em_grupo = {j.id for _, g in grupos for j in g}
         grupos += [(self._zona_para(self._poder_de(j.id), False), [j]) for j in saindo if j.id not in em_grupo]
         orcamento = self.c.orcamento_diario_guilda_cacada
-        for zona, membros in grupos:
+        chamado = self.c.estouro_orcamento_diario
+        for ordem, (zona, membros) in enumerate(grupos):
             grupo = [(self.personagens[j.id], max(0.0, min(1.0, j.habilidade + self.rf.uniform(-0.1, 0.1))))
                      for j in membros]
             exp = expedicao(zona, grupo, self.classes, self.aberto, self.rf, self.c,
                              gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
+            if ordem < n_emergenciais:   # pago pela Guilda, só a quem lutou, dentro do teto diário
+                for p, _ in grupo:
+                    bonus = min(chamado, len(exp.abates) * self.c.estouro_bonus_por_abate) if exp.xp.get(p.id) else 0
+                    if bonus:
+                        chamado -= bonus
+                        self.pago_no_chamado += bonus
+                        self.registro.creditar(p.id, bonus)
             for p, _ in grupo:    # xp de combate: já vem escalado pelo monstro e pela participação
                 self.niveis_subidos += len(ganhar_xp(self.classes, p, "combate", exp.xp.get(p.id, 0.0)))
             for jid, drops in exp.drops.items():
@@ -707,6 +730,10 @@ class Ciclo:
                     self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                               relevante=indice(nova.raridade) >= 2)
         self.gasto_cacada_por_dia[dia] = self.c.orcamento_diario_guilda_cacada - orcamento
+        for ev in self.estouro.fechar_dia(dia, self.aberto):
+            self._log("estouro", ev.texto, relevante=ev.tipo in ("estouro", "dissipado", "contido"))
+        if self.estouro.em_estouro():   # o estouro pesa sobre o mundo todo
+            self.mundo.aplicar_tensao(self.c.estouro_tensao_diaria * len(self.estouro.em_estouro()))
 
     def distribuicao_de_classes(self, slot: str = "profissao") -> dict[str, int]:
         """Contagem agregada por raridade (visão do Admin; nunca por jogador)."""

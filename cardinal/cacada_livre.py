@@ -37,9 +37,14 @@ GRUPO_MINIMO_PARA_CHEFE = 2
 class MundoAberto:
     def __init__(self) -> None:
         self.atual: dict[str, float] = {m.id: float(CAPACIDADE[m.id]) for m in BESTIARIO}
+        self.abates_do_dia: dict[str, int] = {}
+        self.transbordando: set[str] = set()   # zonas de masmorra em estouro: seus monstros vazam para o campo
+        self.campo_devastado = False           # durante o estouro o campo não se regenera
 
     def avancar(self) -> None:
         for m in BESTIARIO:
+            if self.campo_devastado and m.zona == "campo_aberto":
+                continue
             taxa = REGENERACAO_DO_CHEFE if m.chefe else REGENERACAO_DIARIA
             self.atual[m.id] = min(float(CAPACIDADE[m.id]), self.atual[m.id] + CAPACIDADE[m.id] * taxa)
 
@@ -50,6 +55,7 @@ class MundoAberto:
         if self.disponivel(monstro_id) < 1:
             raise ValueError("não há esse monstro por aqui")
         self.atual[monstro_id] -= 1.0
+        self.abates_do_dia[monstro_id] = self.abates_do_dia.get(monstro_id, 0) + 1
 
     def populacao_da_zona(self, zona: str) -> int:
         return sum(self.disponivel(m.id) for m in BESTIARIO if m.zona == zona)
@@ -107,18 +113,24 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         alvo = None
         if ultimo and chefes and len(grupo) >= GRUPO_MINIMO_PARA_CHEFE and mundo.disponivel(chefes[0].id) >= 1:
             alvo = chefes[0]
+        transbordado = False
+        if alvo is None and zona == "campo_aberto" and mundo.transbordando and rng.random() < c.estouro_transbordo:
+            origem = rng.choice(sorted(mundo.transbordando))
+            alvo = _sortear(monstros_da_zona(origem), mundo, rng)
+            transbordado = alvo is not None
         if alvo is None:
             alvo = _sortear(comuns, mundo, rng)
         if alvo is None:
             break  # a região está vazia
+        pat = alvo.patamar * (c.estouro_enfurecimento if transbordado else 1.0)
         exp.encontros += 1
         if gestos:
-            res = lutar(grupo, reg, alvo.perigo, rng.randrange(1, 2 ** 31), rng, c, alvo.patamar)
+            res = lutar(grupo, reg, alvo.perigo, rng.randrange(1, 2 ** 31), rng, c, pat)
             exp.habilidades_usadas += len(res.habilidades_usadas)
             venceu = res.venceu
             presentes = [participou(d, sum(res.dano), len(grupo)) for d in res.dano]
         else:
-            venceu = resolver(poder_do_grupo, alvo.perigo, rng, alvo.patamar)
+            venceu = resolver(poder_do_grupo, alvo.perigo, rng, pat)
             presentes = [True] * len(grupo)
         if not venceu:
             exp.morreu = True
@@ -131,7 +143,7 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         exp.chefe_abatido = exp.chefe_abatido or alvo.chefe
         for (p, _), presente in zip(grupo, presentes):
             if presente:   # quem não bateu em nada não ganha xp nem contadores (sem carregar ninguém)
-                exp.xp[p.id] += xp_de_abate(alvo.perigo, alvo.patamar, poder_de[p.id], alvo.chefe)
+                exp.xp[p.id] += xp_de_abate(alvo.perigo, pat, poder_de[p.id], alvo.chefe)
             if not presente:
                 continue   # carregado não leva xp, contadores nem saque: a sorte só rola para quem lutou
             p.registrar("monstros_abatidos")

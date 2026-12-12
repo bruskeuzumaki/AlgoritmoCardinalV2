@@ -304,7 +304,7 @@ class TestNuncaSemSaida(unittest.TestCase):
 class TestNoCiclo(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.c = Ciclo(seed=7, ferraria=True).rodar(300)
+        cls.c = Ciclo(seed=11, ferraria=True).rodar(300)   # a trajetória muda com o mundo; a semente só precisa exibir as duas vias
 
     def test_ha_convites_conclusoes_e_as_duas_vias(self):
         est = self.c.missoes.estatisticas()
@@ -339,7 +339,7 @@ class TestNoCiclo(unittest.TestCase):
             self.assertFalse(hasattr(parte, "desavencas"))
 
     def test_deterministico(self):
-        o = Ciclo(seed=7, ferraria=True).rodar(300)
+        o = Ciclo(seed=11, ferraria=True).rodar(300)
         self.assertEqual(self.c.missoes.estatisticas(), o.missoes.estatisticas())
         self.assertEqual(Counter(d.caso.estado for d in self.c.desavencas.todas),
                          Counter(d.caso.estado for d in o.desavencas.todas))

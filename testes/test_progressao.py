@@ -108,6 +108,20 @@ class TestXp(unittest.TestCase):
         self.assertEqual(1, p.niveis["profissao"])
         self.assertGreater(atributos(c, p)["precisao"], 75)
 
+    def test_classe_lendaria_por_missao_zera_nivel_e_xp_mas_nao_o_poder(self):
+        """Custo no estilo Overgeared: o progresso da classe anterior se perde (nível e XP voltam a 1/0),
+        mas o recomeço lendário continua acima do topo da classe anterior."""
+        c = reg()
+        p = c.criar_personagem("ana", "guerreiro_normal", profissao_inicial="ferreiro_normal")
+        c.conceder_por_missao(p, "forjador_de_reliquias", 1)
+        ganhar_xp(c, p, "profissao", 10 ** 6)
+        topo = atributos(c, p)["precisao"]
+        self.assertEqual(NIVEL_MAX["rara"], p.niveis["profissao"])
+        c.conceder_por_missao(p, "sucessor_do_tomo", 2)
+        self.assertEqual(1, p.niveis["profissao"])
+        self.assertEqual(0.0, p.xp["profissao"])
+        self.assertGreater(atributos(c, p)["precisao"], topo)
+
 
 class TestHibridoCongelaOsPais(unittest.TestCase):
     def test_o_xp_vai_so_para_o_no_hibrido(self):

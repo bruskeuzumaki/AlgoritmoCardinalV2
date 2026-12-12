@@ -85,12 +85,12 @@ class TestReparoEmOficinas(unittest.TestCase):
         self.assertEqual(custo, ganho + of.cofre)   # tudo ficou com os jogadores e o cofre da oficina
         self.assertGreater(of.cofre, 0)             # a taxa da oficina
 
-    def test_sem_ninguem_da_oficina_presente_o_ferreiro_do_mundo_cobra_mais_caro_e_o_dinheiro_sai(self):
+    def test_sem_ninguem_da_oficina_presente_o_ferreiro_do_mundo_cobra_o_mesmo_preco_e_o_dinheiro_sai(self):
         c, of, dono, ajudante, clientes, por_id = self._mundo()
         saldo = c.registro.saldo(clientes[0].id)
         c._reparar_armas([clientes[0]])
         custo = custo_do_reparo(replace(Arma("rara", 70.0), durabilidade=0.2))
-        self.assertGreater(c.moedas_de_reparo, custo)
+        self.assertEqual(custo, c.moedas_de_reparo)   # ninguém é punido por não haver oficina
         self.assertEqual(saldo - c.moedas_de_reparo, c.registro.saldo(clientes[0].id))
         self.assertEqual(0, c.moedas_de_reparo_em_oficinas)
 

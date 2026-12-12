@@ -407,7 +407,7 @@ Decisão do usuário: a derrota custa durabilidade da arma. Cada derrota desgast
 saída. A durabilidade encolhe só o bônus da arma, até 40% dele (nunca zera: ninguém fica sem caminho). Abaixo
 de 60% o jogador conserta se tiver moedas (40 por unidade de desgaste × multiplicador de valor da raridade); o
 dinheiro do conserto sai do mundo (sumidouro). Tudo em `Constituicao.durabilidade_*`, `desgaste_*`, `reparo_*`.
-O conserto é feito por oficinas de jogadores: precisa de alguém da oficina presente (que não seja o cliente), cada oficina atende até 5 por dia, a taxa dela vai para o cofre e o resto é dividido entre quem trabalhou. Sem oficina disponível, o ferreiro do mundo cobra 1,5x e o dinheiro sai do mundo (sumidouro).
+O conserto é feito por oficinas de jogadores: precisa de alguém da oficina presente (que não seja o cliente), cada oficina atende até 5 por dia, a taxa dela vai para o cofre e o resto é dividido entre quem trabalhou. Sem oficina disponível, o ferreiro do mundo cobra o mesmo preço (ninguém depende de outro jogador) e o dinheiro sai do mundo (sumidouro).
 
 ## Estudos e simulações longas
 - `revisao.py`: 360 dias, várias sementes. `revisao_longa.py <anos> <sementes>`: fotografia anual.

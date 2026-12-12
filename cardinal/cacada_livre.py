@@ -25,12 +25,13 @@ from .raridade import indice
 
 CAPACIDADE = {"lobo_cinzento": 40, "javali_de_ferro": 20, "golem_de_minerio": 12,
               "elemental_de_brasa": 8, "rei_golem": 1, "sentinela_de_pedra": 10, "guardiao_das_ruinas": 1,
-              "salamandra_do_abismo": 6, "tita_de_brasa": 1}
+              "salamandra_do_abismo": 6, "tita_de_brasa": 1,
+              "guardiao_do_nucleo": 5, "colosso_do_coracao": 1}
 REGENERACAO_DIARIA = 0.12     # fração da capacidade que volta por dia
 REGENERACAO_DO_CHEFE = 1 / 6  # o chefe volta em ~6 dias
-ENCONTROS = {"campo_aberto": 5, "dungeon": 4, "ruinas_antigas": 4, "abismo_da_forja": 3}
+ENCONTROS = {"campo_aberto": 5, "dungeon": 4, "ruinas_antigas": 4, "abismo_da_forja": 3, "coracao_da_forja": 3}
 # poder mínimo do jogador (classe, nível e arma) para a zona fazer sentido; abaixo disso é suicídio
-PODER_MINIMO_DA_ZONA = {"campo_aberto": 0.0, "dungeon": 1.5, "ruinas_antigas": 2.9, "abismo_da_forja": 4.2}
+PODER_MINIMO_DA_ZONA = {"campo_aberto": 0.0, "dungeon": 1.5, "ruinas_antigas": 2.9, "abismo_da_forja": 4.2, "coracao_da_forja": 6.0}
 GRUPO_MINIMO_PARA_CHEFE = 2
 
 
@@ -39,6 +40,7 @@ class MundoAberto:
         self.atual: dict[str, float] = {m.id: float(CAPACIDADE[m.id]) for m in BESTIARIO}
         self.abates_do_dia: dict[str, int] = {}
         self.transbordando: set[str] = set()   # zonas de masmorra em estouro: seus monstros vazam para o campo
+        self.adaptacao: dict[str, int] = {}    # nível de adaptação de cada masmorra
         self.mutacao: dict[str, int] = {}      # nível de mutação do chefe de cada masmorra
         self.campo_devastado = False           # durante o estouro o campo não se regenera
 
@@ -125,6 +127,7 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         if alvo is None:
             break  # a região está vazia
         pat = alvo.patamar * (c.estouro_enfurecimento if transbordado else 1.0)
+        pat *= 1.0 + mundo.adaptacao.get(alvo.zona, 0) * c.adaptacao_fator
         nivel_mut = mundo.mutacao.get(alvo.zona, 0)
         if nivel_mut:
             pat *= 1.0 + nivel_mut * (c.mutacao_fator_chefe if alvo.chefe else c.mutacao_fator_comuns)

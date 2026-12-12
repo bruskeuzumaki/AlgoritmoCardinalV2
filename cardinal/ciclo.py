@@ -31,6 +31,7 @@ from .cacada_livre import PODER_MINIMO_DA_ZONA, MundoAberto, expedicao
 from .estouro import GestaoDeEstouro
 from .mutacao import GestaoDeMutacao
 from .rumores import Rumores
+from .adaptacao import GestaoDeAdaptacao
 from .feitos import RegistroDeFeitos
 from .combate import Arma
 from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
@@ -121,6 +122,8 @@ class Ciclo:
         self.estouro = GestaoDeEstouro(self.c)
         self.mutacao = GestaoDeMutacao(self.c)
         self.rumores = Rumores(self.c)
+        self.adaptacao = GestaoDeAdaptacao(self.c)
+        self.alertas_ao_admin: list[dict] = []
         self.feitos = RegistroDeFeitos()
         self.pago_no_chamado = 0
         self.moedas_de_reparo = 0     # sumidouro de moedas: o conserto sai do mundo
@@ -178,6 +181,7 @@ class Ciclo:
             self._cacada_livre(dia)
             self._compras(dia)
             self._missoes_secretas(dia)
+            self._alerta_de_lendarios(dia)
             self._ofertas_de_hibrido(dia)
 
         # 4. pedidos vencidos são classificados; a necessidade volta a abrir
@@ -667,11 +671,11 @@ class Ciclo:
         return saida
 
     def _faixa_de(self, jogador: str) -> int:
-        """Faixa grossa de poder (0-3) pelos mesmos degraus das zonas. É só isso que a telemetria vê."""
+        """Faixa grossa de poder (0-4) pelos mesmos degraus das zonas. É só isso que a telemetria vê."""
         if not hasattr(self, "personagens") or jogador not in self.personagens:
             return 0
         p = self._poder_de(jogador)
-        return sum(1 for z in ("dungeon", "ruinas_antigas", "abismo_da_forja") if p >= PODER_MINIMO_DA_ZONA[z])
+        return sum(1 for z in ("dungeon", "ruinas_antigas", "abismo_da_forja", "coracao_da_forja") if p >= PODER_MINIMO_DA_ZONA[z])
 
     def _poder_de(self, jogador: str) -> float:
         p = self.personagens[jogador]
@@ -681,14 +685,32 @@ class Ciclo:
     def _zona_para(self, poder: float, em_grupo: bool) -> str:
         """O jogador sintético vai à zona mais difícil que o seu poder aguenta (grupo: masmorra),
         e às vezes volta a uma mais fácil."""
-        candidatas = [z for z in (("dungeon", "ruinas_antigas", "abismo_da_forja") if em_grupo else
-                                  ("campo_aberto", "ruinas_antigas", "abismo_da_forja"))
+        candidatas = [z for z in (("dungeon", "ruinas_antigas", "abismo_da_forja", "coracao_da_forja") if em_grupo else
+                                  ("campo_aberto", "ruinas_antigas", "abismo_da_forja", "coracao_da_forja"))
                       if poder >= PODER_MINIMO_DA_ZONA[z]]
         if not candidatas:
             return "dungeon" if em_grupo else "campo_aberto"
         if len(candidatas) > 1 and self.rf.random() < 0.25:
             return self.rf.choice(candidatas[:-1])
         return candidatas[-1]
+
+    def fracao_lendaria(self) -> float:
+        """Fração de personagens com alguma classe lendária (só agregado; nunca quem)."""
+        n = len(self.personagens)
+        com = sum(1 for p in self.personagens.values()
+                  if any(self.classes.raridade_da_classe(p, s) == "lendaria" for s in ("combate", "profissao", "legado")))
+        return com / n if n else 0.0
+
+    def _alerta_de_lendarios(self, dia: int) -> None:
+        """Avisa o Admin (sem nomes) quando os lendários passam do limite; não muda nenhuma regra sozinho."""
+        f = self.fracao_lendaria()
+        if f >= self.c.alerta_lendarios_fracao and not getattr(self, "_alerta_lend_ativo", False):
+            self._alerta_lend_ativo = True
+            self.alertas_ao_admin.append({"dia": dia, "tipo": "lendarios_demais", "fracao": round(f, 3)})
+            self._log("alerta", f"ALERTA AO ADMIN: {f:.0%} dos aventureiros têm classe lendária; o conteúdo de topo "
+                      "pode estar se esgotando.", relevante=True)
+        elif f < self.c.alerta_lendarios_histerese:
+            self._alerta_lend_ativo = False
 
     def _reparar_armas(self, ativos: list) -> None:
         """Quem tem moedas conserta a arma gasta antes de sair; sem moedas, segue com ela gasta."""
@@ -740,6 +762,7 @@ class Ciclo:
                              gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
             self.mutacao.registrar(exp)
+            self.adaptacao.registrar(zona, [self._faixa_de(j.id) for j in membros])
             if exp.morreu:   # a derrota custa durabilidade da arma de quem estava na saída
                 for p, _ in grupo:
                     p.arma = desgastar(p.arma, self.c)
@@ -771,6 +794,8 @@ class Ciclo:
                     self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                               relevante=indice(nova.raridade) >= 2)
         self.gasto_cacada_por_dia[dia] = self.c.orcamento_diario_guilda_cacada - orcamento
+        for ev in self.adaptacao.fechar_dia(dia, self.aberto):
+            self._log("adaptacao", ev.texto)
         for ev in self.mutacao.fechar_dia(dia, self.aberto, self.rf):
             self._log("mutacao", ev.texto, relevante=True)
         for ev in self.estouro.fechar_dia(dia, self.aberto):

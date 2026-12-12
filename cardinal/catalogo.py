@@ -54,7 +54,7 @@ class LeitorCatalogo:
         return self._c.historico(chave)
 
 
-FAIXAS = ("0", "1", "2", "3")
+FAIXAS = ("0", "1", "2", "3", "4")
 
 
 def com_ajustes_por_faixa(dados: dict) -> dict:

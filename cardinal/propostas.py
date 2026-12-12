@@ -128,7 +128,7 @@ class MotorDePropostas:
     def _falha_por_faixa(self, chave: str, versao: int, etapa: str) -> dict[int, float]:
         """Taxa de falha da etapa em cada faixa de poder com dados suficientes (k-anonimato por faixa)."""
         saida: dict[int, float] = {}
-        for faixa in range(4):
+        for faixa in range(5):
             linha = self.tele.funil(chave, versao, faixa).get(etapa)
             if linha and linha["chegaram"] >= self.n_min_etapa:
                 saida[faixa] = linha["taxa_falha"]

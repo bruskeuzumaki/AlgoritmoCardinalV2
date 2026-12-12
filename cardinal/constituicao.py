@@ -107,7 +107,7 @@ class Constituicao:
     estouro_lotacao: float = 0.85            # dungeon cheia: população >= esta fração da capacidade
     estouro_dias_alerta: int = 45            # dias cheia e sem conquista até a Guilda convocar
     estouro_dias_estouro: int = 90           # dias cheia e sem conquista até transbordar
-    estouro_escala_da_zona: tuple = (("dungeon", 1.0), ("ruinas_antigas", 1.5), ("abismo_da_forja", 2.0))  # zonas de elite demoram mais
+    estouro_escala_da_zona: tuple = (("dungeon", 1.0), ("ruinas_antigas", 1.5), ("abismo_da_forja", 2.0), ("coracao_da_forja", 2.5))  # zonas de elite demoram mais
     estouro_duracao_max: int = 12            # o estouro se dissipa sozinho depois disso
     estouro_devastacao_diaria: float = 0.15  # fração dos monstros do campo destruída por dia de estouro
     estouro_transbordo: float = 0.35         # chance de um encontro no campo ser um monstro transbordado
@@ -134,6 +134,17 @@ class Constituicao:
     desgaste_por_derrota: float = 0.15
     reparo_a_partir_de: float = 0.6          # o jogador sintético conserta abaixo disto, se tiver moedas
     reparo_custo_base: int = 40              # por unidade de desgaste, vezes o multiplicador de valor da raridade
+
+    # Adaptação da masmorra: caçadores muito acima da faixa da zona fazem os monstros se adaptarem
+    adaptacao_margem_de_faixas: int = 2      # quantas faixas acima da zona conta como "muito acima"
+    adaptacao_passo: int = 25                # incursões acima da faixa (com decaimento) por nível de adaptação
+    adaptacao_nivel_max: int = 3
+    adaptacao_fator: float = 0.10            # patamar dos monstros da zona por nível
+    adaptacao_decaimento_diario: float = 0.97
+
+    # Alerta ao Admin: lendários demais esgotam o conteúdo (estudo de 12/12/2026)
+    alerta_lendarios_fracao: float = 0.05
+    alerta_lendarios_histerese: float = 0.04   # só rearma o alerta quando a fração cai abaixo disto
 
     # Mercado entre jogadores
     mercado_imposto: float = 0.05          # sai do mundo

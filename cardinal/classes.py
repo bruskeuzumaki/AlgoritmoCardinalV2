@@ -340,10 +340,10 @@ CLASSES_INICIAIS: list[ClasseDef] = [
             (),
             ({"contador": "monstros_abatidos", "min": 30},),
             ({"contador": "monstros_abatidos", "min": 150}, {"contador": "dungeons_completas", "min": 3}),
-            ({"contador": "chefes_abatidos", "min": 5},),
-            ({"contador": "chefes_abatidos", "min": 25}, {"contador": "dungeons_completas", "min": 20}),
+            ({"contador": "chefes_abatidos", "min": 18}, {"contador": "dungeons_completas", "min": 15}),
+            ({"contador": "chefes_abatidos", "min": 35}, {"contador": "dungeons_completas", "min": 30}),
         ],
-        limitacoes=[(), (), (), ({"contador": "mortes", "max": 40},), ({"contador": "mortes", "max": 10},)],
+        limitacoes=[(), (), (), ({"contador": "mortes", "max": 40},), ({"contador": "mortes", "max": 20},)],
         habilidades=((), ("golpe_firme",), ("investida",), ("lamina_ressoante",), ("juramento_de_aco",)),
     ),
     # Linhagens: aparecem só para quem cruzou as duas árvores, e não são anunciadas.

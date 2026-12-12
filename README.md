@@ -378,7 +378,7 @@ Observação: nas zonas de elite, sem desafiantes, a mutação chega ao teto em 
 
 ## Dificuldade por faixa de poder
 
-Cada etapa de modelo tem `ajuste_por_faixa` (faixas 0 a 3, 1,0 = neutro) que multiplica a dificuldade para
+Cada etapa de modelo tem `ajuste_por_faixa` (faixas 0 a 4, 1,0 = neutro) que multiplica a dificuldade para
 quem está naquela faixa. Quando só algumas faixas falham, o motor propõe baixar o ajuste só delas (-15% por
 proposta); se todas falham, a proposta continua geral. A Constituição só deixa facilitar (piso 0,6, nunca acima
 de 1,0), e o Admin aprova como sempre.

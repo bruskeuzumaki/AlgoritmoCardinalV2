@@ -36,7 +36,7 @@ class TestAjustePorFaixa(unittest.TestCase):
 
     def test_todo_modelo_nasce_com_ajuste_neutro(self):
         e = self.cat.atual(ESCOLTA)["etapas"]["estrada"]
-        self.assertEqual({"0": 1.0, "1": 1.0, "2": 1.0, "3": 1.0}, e["ajuste_por_faixa"])
+        self.assertEqual({"0": 1.0, "1": 1.0, "2": 1.0, "3": 1.0, "4": 1.0}, e["ajuste_por_faixa"])
 
     def test_so_a_faixa_que_falha_e_facilitada(self):
         popular_faixa(self.tele, 0, 4, 16, "a")    # faixa fraca: 80% falham

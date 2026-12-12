@@ -14,7 +14,8 @@ from .constituicao import CONSTITUICAO, Constituicao
 from .estouro import ALERTA, CALMA, ESTOURO, GestaoDeEstouro
 from .cacada_livre import MundoAberto
 
-NOMES = {"dungeon": "a masmorra velha", "ruinas_antigas": "as Ruínas Antigas", "abismo_da_forja": "o Abismo da Forja"}
+NOMES = {"dungeon": "a masmorra velha", "ruinas_antigas": "as Ruínas Antigas", "abismo_da_forja": "o Abismo da Forja",
+         "coracao_da_forja": "o Coração da Forja"}
 
 ENCHENDO = ("Caçadores comentam que {lugar} anda mais barulhenta que o normal.",
             "Dizem que, perto de {lugar}, o chão tremeu à noite.",
@@ -22,6 +23,7 @@ ENCHENDO = ("Caçadores comentam que {lugar} anda mais barulhenta que o normal."
 LOTADA = ("A Guilda murmura que {lugar} está prestes a transbordar.",
           "Ninguém quer voltar sozinho de {lugar}; as bestias parecem não caber mais lá dentro.")
 TRANSBORDOU = ("Monstros de {lugar} foram vistos nos campos, em fúria.",)
+ADAPTOU = ("Os monstros de {lugar} parecem aprender com quem os caça: estão mais ariscos.",)
 MUDOU = ("Quem esteve em {lugar} jura que o chefe de lá já não é o mesmo.",)
 
 
@@ -31,6 +33,7 @@ class Rumores:
     emitidos: list[tuple[int, str, str]] = field(default_factory=list)   # (dia, zona, texto)
     _ultimo: dict[tuple[str, str], int] = field(default_factory=dict)
     _nivel_visto: dict[str, int] = field(default_factory=dict)
+    _adapt_visto: dict[str, int] = field(default_factory=dict)
 
     def _dizer(self, dia: int, zona: str, tipo: str, frases: tuple[str, ...], rng: random.Random, espera: int):
         if dia - self._ultimo.get((zona, tipo), -10 ** 6) < espera:
@@ -61,4 +64,10 @@ class Rumores:
                 if t:
                     textos.append(t)
             self._nivel_visto[zona] = nivel
+            adapt = mundo.adaptacao.get(zona, 0)
+            if adapt > self._adapt_visto.get(zona, 0):
+                t = self._dizer(dia, zona, "adaptou", ADAPTOU, rng, 0)
+                if t:
+                    textos.append(t)
+            self._adapt_visto[zona] = adapt
         return textos

@@ -17,8 +17,10 @@ from typing import Optional
 from .constituicao import CONSTITUICAO, Constituicao
 from .raridade import PESOS_DE_DROP_BASE, RARIDADES, indice
 
-ZONAS = ("campo_aberto", "dungeon", "ruinas_antigas", "abismo_da_forja")
-ZONAS_DE_MASMORRA = ("dungeon", "ruinas_antigas", "abismo_da_forja")   # contam como dungeon completa
+ZONAS = ("campo_aberto", "dungeon", "ruinas_antigas", "abismo_da_forja", "coracao_da_forja")
+ZONAS_DE_MASMORRA = ("dungeon", "ruinas_antigas", "abismo_da_forja", "coracao_da_forja")   # contam como dungeon completa
+
+TOPO = 2.6   # patamar da zona de topo
 
 # uso "nucleo": serve de núcleo na forja e eleva a raridade da peça (até o teto da classe).
 MATERIAIS_DE_MONSTRO = {
@@ -29,6 +31,7 @@ MATERIAIS_DE_MONSTRO = {
     "nucleo_de_brasa": {"uso": "nucleo"},
     "nucleo_de_runa": {"uso": "nucleo"},
     "nucleo_do_abismo": {"uso": "nucleo"},
+    "nucleo_primordial": {"uso": "nucleo"},
 }
 
 
@@ -64,6 +67,11 @@ BESTIARIO: tuple[Monstro, ...] = (
             (("nucleo_do_abismo", 0.35),), "epica", patamar=2.0),
     Monstro("tita_de_brasa", "Titã de Brasa", "abismo_da_forja", 0.9,
             (("nucleo_do_abismo", 1.0),), "lendaria", chefe=True, patamar=2.0),
+    # a zona de topo: existe para quem já passou da épica (os lendários não esgotam o conteúdo)
+    Monstro("guardiao_do_nucleo", "Guardião do Núcleo", "coracao_da_forja", 0.65,
+            (("nucleo_primordial", 0.30),), "epica", patamar=TOPO),
+    Monstro("colosso_do_coracao", "Colosso do Coração", "coracao_da_forja", 0.95,
+            (("nucleo_primordial", 1.0),), "lendaria", chefe=True, patamar=TOPO),
 )
 
 
@@ -73,6 +81,7 @@ FORMAS_EVOLUIDAS = {
     "rei_golem": ("Rei Golem Devorador", "Rei Golem Ancestral"),
     "guardiao_das_ruinas": ("Guardião Corrompido", "Guardião Desperto"),
     "tita_de_brasa": ("Titã de Brasa Voraz", "Titã de Brasa Primordial"),
+    "colosso_do_coracao": ("Colosso Desperto", "Colosso Primevo"),
 }
 
 

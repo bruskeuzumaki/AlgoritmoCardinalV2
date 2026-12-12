@@ -86,6 +86,12 @@ class Constituicao:
     margem_da_guilda: float = 0.5
     limiar_nucleos: int = 4
 
+    # Combate e habilidades: ninguém passa destes limites (as habilidades são dados dos designers)
+    habilidade_potencia_max: float = 5.0   # teto do multiplicador total de poder
+    calor_max: float = 100.0               # recurso que a forja dá ao ferreiro
+    calor_perda_diaria: float = 0.15       # a forja esfria: não dá para estocar calor
+    orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre
+
     # Privacidade
     k_anonimato: int = 5
 

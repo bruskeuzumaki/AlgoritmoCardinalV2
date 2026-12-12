@@ -21,7 +21,7 @@ from typing import Any, Iterable, Optional
 
 from .raridade import RARIDADES, indice
 
-SLOTS = ("combate", "profissao")  # uma classe de cada tipo por personagem
+SLOTS = ("combate", "profissao", "legado")  # legado = linhagem híbrida, cruza as duas árvores
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,12 @@ class ClasseDef:
     evolui_de: Optional[str] = None  # classe anterior da linha (None = classe inicial)
     condicoes: tuple[dict[str, Any], ...] = ()    # todas precisam valer: {"contador": c, "min": n}
     limitacoes: tuple[dict[str, Any], ...] = ()   # nenhuma pode ser violada: {"contador": c, "max": n}
+    # Linhagens cruzam as árvores: (slot, linha, raridade mínima) que o personagem já precisa ter.
+    requer: tuple[tuple[str, str, str], ...] = ()
+    # Teto de portadores simultâneos (None = sem teto). Fica configurável: o número final
+    # sai de uma projeção de longo prazo (ex.: 10 anos), não de um palpite.
+    limite_portadores: Optional[int] = None
+    habilidades: tuple[str, ...] = ()
 
 
 class ClasseDesconhecida(KeyError):
@@ -48,6 +54,8 @@ class Personagem:
     contadores: dict[str, float] = field(default_factory=dict)
     perdidas: set[str] = field(default_factory=set)             # classes que não dá mais para obter
     historico: list[tuple[int, str]] = field(default_factory=list)  # (dia, classe obtida)
+    calor: float = 0.0   # recurso que a forja dá ao ferreiro e as habilidades de ofício gastam
+    arma: Any = None     # equipamento em uso (cardinal.combate.Arma); None = arma comum
 
     def registrar(self, evento: str, n: float = 1.0) -> None:
         if n < 0:
@@ -79,6 +87,7 @@ class RegistroDeClasses:
             if d.evolui_de is not None and d.evolui_de not in self._defs:
                 raise ValueError(f"{d.id}: evolui_de aponta para classe inexistente")
         self._designers = frozenset(designers)
+        self.portadores: dict[str, int] = {}  # classe -> quantos personagens a têm agora
 
     @staticmethod
     def _validar(d: ClasseDef) -> None:
@@ -89,6 +98,14 @@ class RegistroDeClasses:
             raise ValueError(f"{d.id}: classe normal é de partida: sem condições nem evolução")
         if d.raridade != "normal" and not d.condicoes:
             raise ValueError(f"{d.id}: classe acima de normal precisa de condições")
+        if d.slot == "legado" and not d.requer:
+            raise ValueError(f"{d.id}: linhagem precisa exigir classes das outras árvores")
+        if d.slot != "legado" and d.requer:
+            raise ValueError(f"{d.id}: só linhagens cruzam árvores")
+        if d.limite_portadores is not None and d.limite_portadores < 1:
+            raise ValueError(f"{d.id}: limite de portadores inválido")
+        for _, _, r in d.requer:
+            indice(r)
 
     # --- o que o jogador pode ver ----------------------------------------
     def descricao_publica(self, classe_id: str) -> dict[str, str]:
@@ -123,7 +140,28 @@ class RegistroDeClasses:
                 raise ValueError("só classes normais na criação do personagem")
             p.classes[d.slot] = cid
             p.historico.append((0, cid))
+            self.portadores[cid] = self.portadores.get(cid, 0) + 1
         return p
+
+    def _requisitos_ok(self, d: ClasseDef, p: Personagem) -> bool:
+        for slot, linha, rmin in d.requer:
+            cid = p.classes.get(slot)
+            if cid is None:
+                return False
+            atual = self._def(cid)
+            if atual.linha != linha or indice(atual.raridade) < indice(rmin):
+                return False
+        return True
+
+    def habilidades_de(self, p: Personagem) -> list[str]:
+        """Habilidades de todas as classes do personagem e dos degraus que ele já subiu."""
+        ids: list[str] = []
+        for cid in p.classes.values():
+            while cid is not None:
+                d = self._def(cid)
+                ids.extend(h for h in d.habilidades if h not in ids)
+                cid = d.evolui_de
+        return ids
 
     def raridade_da_classe(self, p: Personagem, slot: str) -> Optional[str]:
         cid = p.classes.get(slot)
@@ -156,10 +194,16 @@ class RegistroDeClasses:
                 and p.classes.get(d.slot) == d.evolui_de
                 and indice(d.raridade) > indice(self.raridade_da_classe(p, d.slot) or "normal")
                 and all(_vale(c, p) for c in d.condicoes)
+                and self._requisitos_ok(d, p)
+                and (d.limite_portadores is None or self.portadores.get(d.id, 0) < d.limite_portadores)
             ]
             if candidatas:
                 d = max(candidatas, key=lambda x: indice(x.raridade))
+                antiga = p.classes.get(d.slot)
+                if antiga is not None:
+                    self.portadores[antiga] = self.portadores.get(antiga, 1) - 1
                 p.classes[d.slot] = d.id
+                self.portadores[d.id] = self.portadores.get(d.id, 0) + 1
                 p.historico.append((dia, d.id))
                 novas.append(d)
                 mudou = True
@@ -171,13 +215,21 @@ class RegistroDeClasses:
 # Os números são marcas de calibração; o que importa é a ESTRUTURA do segredo.
 # ----------------------------------------------------------------------
 def _linha(linha: str, slot: str, nomes: tuple[str, ...], condicoes: list[tuple[dict, ...]],
-           limitacoes: list[tuple[dict, ...]]) -> list[ClasseDef]:
+           limitacoes: list[tuple[dict, ...]], habilidades: tuple[tuple[str, ...], ...] = (),
+           requer: tuple[tuple[tuple[str, str, str], ...], ...] = ()) -> list[ClasseDef]:
+    """Monta uma linha. As linhas de profissão e combate começam em normal; as de linhagem
+    (slot 'legado') começam em rara e terminam em lendária."""
     defs: list[ClasseDef] = []
     anterior: Optional[str] = None
+    deslocamento = len(RARIDADES) - len(nomes) if slot == "legado" else 0
     for i, nome in enumerate(nomes):
-        cid = f"{linha}_{RARIDADES[i]}"
-        defs.append(ClasseDef(cid, nome, slot, RARIDADES[i], linha, anterior,
-                              condicoes[i] if i else (), limitacoes[i] if i else ()))
+        raridade = RARIDADES[i + deslocamento]
+        cid = f"{linha}_{raridade}"
+        inicial = raridade == "normal"
+        defs.append(ClasseDef(
+            cid, nome, slot, raridade, linha, anterior,
+            () if inicial else condicoes[i], () if inicial else limitacoes[i],
+            requer[i] if requer else (), None, habilidades[i] if habilidades else ()))
         anterior = cid
     return defs
 
@@ -194,12 +246,12 @@ CLASSES_INICIAIS: list[ClasseDef] = [
             ({"contador": "forjou_r_epica", "min": 15}, {"contador": "forjou_q_mestre", "min": 80}),
         ],
         limitacoes=[
-            (),
-            (),
+            (), (),
             ({"contador": "pecas_trincadas", "max": 15},),
             ({"contador": "pecas_trincadas", "max": 10},),
             ({"contador": "pecas_trincadas", "max": 6},),  # o lendário não admite descuido
         ],
+        habilidades=((), ("olho_de_ferreiro",), ("brasa_na_lamina",), ("martelo_de_batalha",), ("forja_de_campo",)),
     ),
     *_linha(
         "guerreiro", "combate",
@@ -212,5 +264,41 @@ CLASSES_INICIAIS: list[ClasseDef] = [
             ({"contador": "chefes_abatidos", "min": 25}, {"contador": "dungeons_completas", "min": 20}),
         ],
         limitacoes=[(), (), (), ({"contador": "mortes", "max": 40},), ({"contador": "mortes", "max": 10},)],
+        habilidades=((), ("golpe_firme",), ("investida",), ("lamina_ressoante",), ("juramento_de_aco",)),
+    ),
+    # Linhagens: aparecem só para quem cruzou as duas árvores, e não são anunciadas.
+    *_linha(
+        "forjador_de_guerra", "legado",
+        ("Forjador de Guerra", "Martelo Ardente", "Herdeiro da Forja Primordial"),
+        condicoes=[
+            ({"contador": "abates_com_arma_propria", "min": 40}, {"contador": "habilidades_de_oficio_usadas", "min": 20}),
+            ({"contador": "abates_com_arma_propria", "min": 150}, {"contador": "chefes_abatidos", "min": 8}),
+            ({"contador": "abates_com_arma_propria", "min": 500}, {"contador": "chefes_abatidos", "min": 30},
+             {"contador": "forjou_r_epica", "min": 10}),
+        ],
+        limitacoes=[
+            ({"contador": "mortes", "max": 60},),
+            ({"contador": "mortes", "max": 40}, {"contador": "pecas_trincadas", "max": 12}),
+            ({"contador": "mortes", "max": 15}, {"contador": "pecas_trincadas", "max": 6}),
+        ],
+        habilidades=(("tempera_em_batalha",), ("golpe_de_forja",), ("heranca_da_forja_primordial",)),
+        requer=((("profissao", "ferreiro", "rara"), ("combate", "guerreiro", "incomum")),
+                (("profissao", "ferreiro", "epica"), ("combate", "guerreiro", "rara")),
+                (("profissao", "ferreiro", "lendaria"), ("combate", "guerreiro", "epica"))),
+    ),
+    *_linha(
+        "guardiao_do_aco", "legado",
+        ("Guardião do Aço", "Sentinela de Ferro", "Custódio da Lâmina Eterna"),
+        condicoes=[
+            ({"contador": "abates_com_arma_rara", "min": 60},),
+            ({"contador": "abates_com_arma_rara", "min": 200}, {"contador": "chefes_abatidos", "min": 10}),
+            ({"contador": "abates_com_arma_epica", "min": 150}, {"contador": "chefes_abatidos", "min": 35}),
+        ],
+        limitacoes=[({"contador": "mortes", "max": 50},), ({"contador": "mortes", "max": 30},),
+                    ({"contador": "mortes", "max": 12},)],
+        habilidades=(("olhar_do_armeiro",), ("couraca_de_ferro",), ("lamina_eterna",)),
+        requer=((("combate", "guerreiro", "rara"), ("profissao", "ferreiro", "incomum")),
+                (("combate", "guerreiro", "epica"), ("profissao", "ferreiro", "incomum")),
+                (("combate", "guerreiro", "lendaria"), ("profissao", "ferreiro", "rara"))),
     ),
 ]

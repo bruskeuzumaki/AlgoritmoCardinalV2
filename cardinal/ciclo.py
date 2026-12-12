@@ -21,6 +21,8 @@ from .consequencias import MotorDeConsequencias
 from .guilda import Guilda
 from .jogadores import JogadorSimulado
 from .bestiario import Armazem, monstros_da_zona, rolar_drops
+from .cacada_livre import MundoAberto, expedicao
+from .combate import Arma
 from .classes import CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
 from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar_em_equipe
@@ -99,6 +101,10 @@ class Ciclo:
                 jog.id, "guerreiro_normal", sorte=round(self.rf.uniform(5, 40), 1),
                 profissao_inicial="ferreiro_normal" if jog.id in self.artesaos else None)
         self.armazem = Armazem(self.c)
+        self.aberto = MundoAberto()
+        self.expedicoes: list = []
+        self.vendas_nao_feitas = 0
+        self.gasto_cacada_por_dia: dict[int, int] = {}
         self.mundo.ativar_nucleos(self.armazem, self.c.limiar_nucleos)
         self.nucleos_usados: list[str] = []
         self.capacidade_por_dia: dict[int, str] = {}
@@ -136,6 +142,7 @@ class Ciclo:
         self._jogadores_agem(dia)
         if self.ferraria:
             self._ferreiros_agem(dia)
+            self._cacada_livre(dia)
 
         # 4. pedidos vencidos são classificados; a necessidade volta a abrir
         for p in self.guilda.expirar(dia):
@@ -372,6 +379,13 @@ class Ciclo:
         for jid in creditos:
             p = self.personagens[jid]
             p.registrar("pecas_forjadas")
+            if not item.trincou:
+                p.calor = min(self.c.calor_max, p.calor + 6.0 + 0.1 * item.score)  # a forja esquenta
+                if equip.receita in ("faca", "espada_curta") and creditos[jid] >= 0.5 and self.rf.random() < 0.10:
+                    nova = Arma(equip.raridade, item.score, True)
+                    a = p.arma
+                    if a is None or (indice(nova.raridade), nova.qualidade) > (indice(a.raridade), a.qualidade):
+                        p.arma = nova  # o ferreiro fica com uma de suas melhores lâminas
             if item.trincou:
                 if jid == tempera:
                     p.registrar("pecas_trincadas")
@@ -412,6 +426,41 @@ class Ciclo:
         for nova in self.classes.avaliar(pers, dia):
             self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                       relevante=indice(nova.raridade) >= 2)
+
+    def _cacada_livre(self, dia: int) -> None:
+        """Quem sai para caçar por conta própria: campo aberto sozinho, dungeon em grupo."""
+        self.aberto.avancar()
+        for p in self.personagens.values():
+            p.calor *= (1.0 - self.c.calor_perda_diaria)
+        mult = self._multiplicador_de_atividade(dia)
+        ativos = [j for j in self.jogadores if j.ativo_hoje(self.rf, mult)]
+        saindo = [j for j in ativos if self.rf.random() < (0.3 if j.id in self.artesaos else 0.5)]
+        self.rf.shuffle(saindo)
+        grupos: list[tuple[str, list]] = []
+        aptos = [j for j in saindo if j.habilidade >= 0.4]
+        while len(aptos) >= 3 and self.rf.random() < 0.5:
+            grupos.append(("dungeon", [aptos.pop(), aptos.pop(), aptos.pop()]))
+        em_grupo = {j.id for _, g in grupos for j in g}
+        grupos += [("campo_aberto", [j]) for j in saindo if j.id not in em_grupo]
+        orcamento = self.c.orcamento_diario_guilda_cacada
+        for zona, membros in grupos:
+            grupo = [(self.personagens[j.id], max(0.0, min(1.0, j.habilidade + self.rf.uniform(-0.1, 0.1))))
+                     for j in membros]
+            exp = expedicao(zona, grupo, self.classes, self.aberto, self.rf, self.c)
+            self.expedicoes.append(exp)
+            for jid, drops in exp.drops.items():
+                for d in sorted(drops, key=lambda x: -indice(x[1])):
+                    preco = self.armazem.preco_de_compra(d[1])
+                    if preco <= orcamento:  # a Guilda tem orçamento diário; o resto não vende
+                        orcamento -= self.armazem.comprar([d])
+                        self.registro.creditar(jid, preco)
+                    else:
+                        self.vendas_nao_feitas += 1
+            for p, _ in grupo:
+                for nova in self.classes.avaliar(p, dia):
+                    self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
+                              relevante=indice(nova.raridade) >= 2)
+        self.gasto_cacada_por_dia[dia] = self.c.orcamento_diario_guilda_cacada - orcamento
 
     def distribuicao_de_classes(self, slot: str = "profissao") -> dict[str, int]:
         """Contagem agregada por raridade (visão do Admin; nunca por jogador)."""

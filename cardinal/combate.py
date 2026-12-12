@@ -1,0 +1,101 @@
+"""Poder de combate e resolução de uma luta (abstrata).
+
+`resolver` é o ponto de encaixe do futuro simulador de combate por gestos: ele
+vai trocar a probabilidade por física, mantendo a mesma interface de poder.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass
+from typing import Optional
+
+from .classes import Personagem, RegistroDeClasses
+from .constituicao import CONSTITUICAO, Constituicao
+from .habilidades import HABILIDADES, Habilidade
+from .raridade import indice
+
+MULT_CLASSE_COMBATE = {"normal": 1.0, "incomum": 1.4, "rara": 2.0, "epica": 2.8, "lendaria": 4.0}
+
+
+@dataclass(frozen=True)
+class Arma:
+    raridade: str
+    qualidade: float          # nota técnica 0..100
+    forjada_por_si: bool = False
+
+
+ARMA_PADRAO = Arma("normal", 50.0, False)
+
+
+def poder_base(raridade_da_classe: str, arma: Optional[Arma]) -> float:
+    a = arma or ARMA_PADRAO
+    return MULT_CLASSE_COMBATE[raridade_da_classe] * (1.0 + 0.25 * indice(a.raridade) + 0.30 * a.qualidade / 100.0)
+
+
+def _aplicavel(h: Habilidade, arma: Optional[Arma], calor: float) -> bool:
+    a = arma or ARMA_PADRAO
+    if h.exige_obra_propria and not a.forjada_por_si:
+        return False
+    if h.arma_minima is not None and indice(a.raridade) < indice(h.arma_minima):
+        return False
+    return calor + 1e-9 >= h.custo_calor
+
+
+def bonus_da_habilidade(h: Habilidade, arma: Optional[Arma], precisao: float) -> float:
+    """Quanto a habilidade soma ao multiplicador. A híbrida cresce com a obra; todas
+    dependem da precisão do gesto (0..1) que o jogador executou."""
+    a = arma or ARMA_PADRAO
+    gesto = 0.6 + 0.4 * max(0.0, min(1.0, precisao))
+    if h.tipo == "hibrida":
+        obra = (0.5 + 0.5 * a.qualidade / 100.0) * (1.0 + 0.15 * indice(a.raridade))
+        return h.potencia * obra * gesto
+    return h.potencia * gesto
+
+
+def poder_do_personagem(reg: RegistroDeClasses, p: Personagem, precisao: float = 0.7,
+                        usar_habilidades: bool = True, max_habilidades: int = 2,
+                        c: Constituicao = CONSTITUICAO) -> tuple[float, list[str]]:
+    """Poder total e habilidades usadas. Gasta o calor das usadas.
+
+    O teto da Constituição vale sobre o multiplicador das habilidades, para ninguém
+    (nem uma linhagem lendária) virar intocável.
+    """
+    classe = reg.raridade_da_classe(p, "combate") or "normal"
+    base = poder_base(classe, p.arma)
+    if not usar_habilidades:
+        return base, []
+    candidatas = []
+    for hid in reg.habilidades_de(p):
+        h = HABILIDADES[hid]
+        if _aplicavel(h, p.arma, p.calor):
+            candidatas.append((bonus_da_habilidade(h, p.arma, precisao), h))
+    candidatas.sort(key=lambda x: -x[0])
+    usadas: list[str] = []
+    soma = 0.0
+    for bonus, h in candidatas:
+        if len(usadas) >= max_habilidades:
+            break
+        if h.custo_calor > p.calor + 1e-9:
+            continue
+        p.calor -= h.custo_calor
+        soma += bonus
+        usadas.append(h.id)
+        p.registrar("habilidades_de_oficio_usadas" if h.tipo != "combate" else "habilidades_de_combate_usadas")
+    mult = min(c.habilidade_potencia_max, 1.0 + soma)
+    return base * mult, usadas
+
+
+def poder_do_monstro(perigo: float) -> float:
+    return 0.8 + 3.2 * perigo
+
+
+def p_vitoria(poder: float, perigo: float) -> float:
+    razao = math.log(max(1e-6, poder) / poder_do_monstro(perigo))
+    return max(0.05, min(0.97, 0.5 + 0.5 * math.tanh(1.6 * razao + 0.9)))
+
+
+def resolver(poder: float, perigo: float, rng: random.Random) -> bool:
+    """Venceu a luta? Abstrato hoje; o simulador por gestos substituirá isto."""
+    return rng.random() < p_vitoria(poder, perigo)

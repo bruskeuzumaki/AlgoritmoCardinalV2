@@ -1,0 +1,126 @@
+"""Caça livre no mundo aberto: ninguém pediu, o jogador simplesmente vai caçar.
+
+- Os monstros são um recurso finito por território, com recuperação lenta: caçar
+  demais esvazia a região (e o chefe da dungeon só volta depois de dias).
+- Dungeons pedem grupo para o chefe; cada membro rola os PRÓPRIOS drops com a PRÓPRIA
+  sorte (loot pessoal: a sorte é privada e ninguém depende da sorte do outro).
+- O resultado alimenta os contadores secretos das classes (abates, chefes, mortes...).
+- A luta em si é abstrata aqui (cardinal.combate.resolver), pronta para ser trocada
+  pelo simulador de combate por gestos.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field
+
+from .bestiario import BESTIARIO, Monstro, monstros_da_zona, rolar_drops
+from .classes import Personagem, RegistroDeClasses
+from .combate import poder_do_personagem, resolver
+from .constituicao import CONSTITUICAO, Constituicao
+from .raridade import indice
+
+CAPACIDADE = {"lobo_cinzento": 40, "javali_de_ferro": 20, "golem_de_minerio": 12,
+              "elemental_de_brasa": 8, "rei_golem": 1}
+REGENERACAO_DIARIA = 0.12     # fração da capacidade que volta por dia
+REGENERACAO_DO_CHEFE = 1 / 6  # o chefe volta em ~6 dias
+ENCONTROS = {"campo_aberto": 5, "dungeon": 4}
+GRUPO_MINIMO_PARA_CHEFE = 2
+
+
+class MundoAberto:
+    def __init__(self) -> None:
+        self.atual: dict[str, float] = {m.id: float(CAPACIDADE[m.id]) for m in BESTIARIO}
+
+    def avancar(self) -> None:
+        for m in BESTIARIO:
+            taxa = REGENERACAO_DO_CHEFE if m.chefe else REGENERACAO_DIARIA
+            self.atual[m.id] = min(float(CAPACIDADE[m.id]), self.atual[m.id] + CAPACIDADE[m.id] * taxa)
+
+    def disponivel(self, monstro_id: str) -> int:
+        return int(math.floor(self.atual[monstro_id] + 1e-9))
+
+    def abater(self, monstro_id: str) -> None:
+        if self.disponivel(monstro_id) < 1:
+            raise ValueError("não há esse monstro por aqui")
+        self.atual[monstro_id] -= 1.0
+
+    def populacao_da_zona(self, zona: str) -> int:
+        return sum(self.disponivel(m.id) for m in BESTIARIO if m.zona == zona)
+
+
+@dataclass
+class Expedicao:
+    zona: str
+    membros: list[str]
+    encontros: int = 0
+    vitorias: int = 0
+    morreu: bool = False
+    chefe_abatido: bool = False
+    abates: list[str] = field(default_factory=list)
+    drops: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
+    habilidades_usadas: int = 0
+
+
+def _sortear(pool: list[Monstro], mundo: MundoAberto, rng: random.Random) -> Monstro | None:
+    pesos = [(m, mundo.disponivel(m.id)) for m in pool if mundo.disponivel(m.id) > 0]
+    if not pesos:
+        return None
+    x = rng.random() * sum(w for _, w in pesos)
+    acc = 0.0
+    for m, w in pesos:
+        acc += w
+        if x < acc:
+            return m
+    return pesos[-1][0]
+
+
+def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeClasses,
+              mundo: MundoAberto, rng: random.Random,
+              c: Constituicao = CONSTITUICAO) -> Expedicao:
+    """Uma saída de caça. `grupo` = [(personagem, precisão do gesto 0..1)]."""
+    exp = Expedicao(zona, [p.id for p, _ in grupo], drops={p.id: [] for p, _ in grupo})
+    poderes = []
+    for p, precisao in grupo:
+        poder, usadas = poder_do_personagem(reg, p, precisao, c=c)
+        poderes.append(poder)
+        exp.habilidades_usadas += len(usadas)
+    poder_do_grupo = poderes[0] if len(poderes) == 1 else 0.75 * sum(poderes)
+    comuns = monstros_da_zona(zona)
+    chefes = monstros_da_zona(zona, chefe=True)
+    for i in range(ENCONTROS[zona]):
+        ultimo = i == ENCONTROS[zona] - 1
+        alvo = None
+        if ultimo and chefes and len(grupo) >= GRUPO_MINIMO_PARA_CHEFE and mundo.disponivel(chefes[0].id) >= 1:
+            alvo = chefes[0]
+        if alvo is None:
+            alvo = _sortear(comuns, mundo, rng)
+        if alvo is None:
+            break  # a região está vazia
+        exp.encontros += 1
+        if not resolver(poder_do_grupo, alvo.perigo, rng):
+            exp.morreu = True
+            for p, _ in grupo:
+                p.registrar("mortes")
+            break
+        mundo.abater(alvo.id)
+        exp.vitorias += 1
+        exp.abates.append(alvo.id)
+        exp.chefe_abatido = exp.chefe_abatido or alvo.chefe
+        for p, _ in grupo:
+            p.registrar("monstros_abatidos")
+            if alvo.chefe:
+                p.registrar("chefes_abatidos")
+            a = p.arma
+            if a is not None and a.forjada_por_si:
+                p.registrar("abates_com_arma_propria")
+            if a is not None and indice(a.raridade) >= 2:
+                p.registrar("abates_com_arma_rara")
+            if a is not None and indice(a.raridade) >= 3:
+                p.registrar("abates_com_arma_epica")
+            exp.drops[p.id].extend(rolar_drops(alvo, p.sorte, rng, c))  # loot pessoal, sorte própria
+    if zona == "dungeon" and not exp.morreu and exp.vitorias >= 3:
+        for p, _ in grupo:
+            p.registrar("dungeons_completas")
+    return exp

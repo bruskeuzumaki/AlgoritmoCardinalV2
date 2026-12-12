@@ -124,17 +124,22 @@ cardinal/
   classes.py        linhas de classe com condições secretas e limitações
   equipamento.py    raridade (classe + material) separada da qualidade (técnica)
   bestiario.py      monstros, drops pela sorte, armazém da Guilda
+  habilidades.py    habilidades de combate, de ofício e híbridas (poder da obra)
+  combate.py        poder de combate e resolução abstrata das lutas
+  cacada_livre.py   caça livre: territórios finitos, grupos, loot pessoal
   oficinas.py       oficinas de jogadores, taxas, reputação, pagamento por trabalho
   ferraria/         simulador de forja por gestos e forja em equipe (ver seções abaixo)
 demo.py
 demo_ferraria.py
 demo_oficinas.py
 demo_classes.py
+demo_linhagens.py
 testes/test_cardinal.py
 testes/test_ferraria.py
 testes/test_oficinas.py
 testes/test_classes.py
 testes/test_bestiario.py
+testes/test_habilidades.py
 ```
 
 ## Ferraria
@@ -222,3 +227,35 @@ força da sorte) são placeholders para os designers e para calibração com tes
 Só as caçadas pedidas pela Guilda são simuladas, então as classes de combate evoluem
 devagar na simulação (a caça livre no mundo aberto ainda não existe). Um personagem
 tem uma classe de combate e uma de profissão (hipótese minha, a confirmar).
+
+## Duas árvores, linhagens híbridas e caça livre
+
+`python3 demo_linhagens.py` mostra tudo rodando.
+
+- **Duas árvores + um terceiro espaço.** A árvore de combate e a de profissão seguem
+  separadas e claras. Quem avança nas duas pode abrir uma **linhagem** (terceiro espaço),
+  por condições secretas que cruzam os dois históricos. Existem *Forjador de Guerra* (o
+  ferreiro que luta) e *Guardião do Aço* (o combatente que entende de equipamento). O
+  primeiro está no jogo; o segundo depende de armas raras nas mãos de combatentes, que
+  só chegarão com o mercado entre jogadores.
+- **Habilidades:** *combate* (especialista, não gasta recurso), *ofício* (efeito pequeno) e
+  *híbridas*: poder que vem da maestria da forja. Só funcionam com a **arma que o próprio
+  personagem forjou**, gastam **calor da forja** (que a forja produz e que esfria 15% por
+  dia) e crescem com a raridade e a qualidade da arma. O ferreiro lutador perde do
+  especialista no combate puro, e a linhagem só o supera usando a própria obra.
+- **Gestos:** cada habilidade já declara o gesto de VR que a ativa, e a precisão do gesto
+  entra no poder. O simulador de combate por gestos vem depois, no lugar de
+  `combate.resolver`, que hoje é uma probabilidade.
+- **Teto de portadores configurável:** cada classe aceita `limite_portadores`. Hoje é
+  `None` (muitos podem alcançar); o número final vem de uma projeção de longo prazo.
+  Quem espera por uma vaga não perde a classe.
+- **Caça livre:** monstros são recurso finito por território, com recuperação lenta (caçar
+  demais esvazia a região; o chefe volta em ~6 dias). Dungeons pedem grupo para o chefe.
+  O loot é pessoal (cada um rola com a própria sorte). A Guilda compra o que sobra dentro
+  de um orçamento diário, e o resto não vende.
+- **Segredo:** o Cardinal continua sem enxergar classes, contadores, sorte ou habilidades.
+
+**Limites honestos:** a luta é uma probabilidade e as potências, preços e a mortalidade (~24%
+das expedições) são marcas de calibração. Combatentes não têm armas raras até existir
+mercado. Se duas linhagens ficarem disponíveis, vence a de maior raridade (a escolha do
+jogador é tema futuro).

@@ -73,6 +73,7 @@ class Expedicao:
     abates: list[str] = field(default_factory=list)
     drops: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     habilidades_usadas: int = 0
+    chefe_mutante: int = 0   # nível de mutação do chefe abatido nesta saída (0 = forma normal)
     xp: dict[str, float] = field(default_factory=dict)   # xp ganho por cada membro (já com as regras)
 
 
@@ -145,6 +146,8 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         exp.vitorias += 1
         exp.abates.append(alvo.id)
         exp.chefe_abatido = exp.chefe_abatido or alvo.chefe
+        if alvo.chefe:
+            exp.chefe_mutante = nivel_mut
         for (p, _), presente in zip(grupo, presentes):
             if presente:   # quem não bateu em nada não ganha xp nem contadores (sem carregar ninguém)
                 exp.xp[p.id] += xp_de_abate(alvo.perigo, pat, poder_de[p.id], alvo.chefe)

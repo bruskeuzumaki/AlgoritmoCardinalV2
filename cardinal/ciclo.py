@@ -30,6 +30,7 @@ from .cacada_livre import PODER_MINIMO_DA_ZONA, MundoAberto, expedicao
 from .estouro import GestaoDeEstouro
 from .mutacao import GestaoDeMutacao
 from .rumores import Rumores
+from .feitos import RegistroDeFeitos
 from .combate import Arma
 from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
@@ -119,6 +120,7 @@ class Ciclo:
         self.estouro = GestaoDeEstouro(self.c)
         self.mutacao = GestaoDeMutacao(self.c)
         self.rumores = Rumores(self.c)
+        self.feitos = RegistroDeFeitos()
         self.pago_no_chamado = 0
         self.niveis_subidos = 0
         self.hibridos_aceitos = 0
@@ -722,6 +724,11 @@ class Ciclo:
                              gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
             self.mutacao.registrar(exp)
+            if exp.chefe_abatido and exp.chefe_mutante:
+                lutaram = [(j.id, j.consente) for j in membros if exp.xp.get(j.id, 0) > 0]
+                feito = self.feitos.registrar(dia, zona, exp.chefe_mutante, lutaram)
+                if feito:
+                    self._log("feito", feito.texto(), relevante=True)
             if ordem < n_emergenciais:   # pago pela Guilda, só a quem lutou, dentro do teto diário
                 for p, _ in grupo:
                     bonus = min(chamado, len(exp.abates) * self.c.estouro_bonus_por_abate) if exp.xp.get(p.id) else 0

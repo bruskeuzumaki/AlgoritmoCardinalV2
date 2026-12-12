@@ -388,3 +388,9 @@ de 1,0), e o Admin aprova como sempre.
 `cardinal/rumores.py`: frases vagas, sem números, quando uma masmorra está enchendo (antes do chamado da Guilda),
 lotada, transbordando, ou quando o chefe mudou (só depois de a mutação acontecer). Nunca falam das condições da
 mutação.
+
+## Registro de feitos
+
+`cardinal/feitos.py`: o primeiro grupo a derrotar cada forma evoluída de um chefe (por masmorra e nível) entra
+no registro da Guilda. Só conta quem lutou de fato. Quem não consentiu aparece como "um aventureiro anônimo";
+nada de classe, atributo ou estatística é gravado, e o Cardinal não lê o registro.

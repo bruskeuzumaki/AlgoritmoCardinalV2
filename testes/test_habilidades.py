@@ -58,10 +58,12 @@ class TestEstruturaDasClasses(unittest.TestCase):
         p.classes["profissao"] = "ferreiro_rara"   # só a árvore de ofício avançou
         p.registrar("abates_com_arma_propria", 100)
         p.registrar("habilidades_de_oficio_usadas", 100)
-        self.assertEqual([], [d for d in REG.avaliar(p, 1) if d.slot == "legado"])
+        self.assertEqual([], REG.ofertas_de_hibrido(p))
         p.classes["combate"] = "guerreiro_incomum"
-        novas = REG.avaliar(p, 2)
-        self.assertEqual(["forjador_de_guerra_rara"], [d.id for d in novas if d.slot == "legado"])
+        REG.avaliar(p, 2)
+        self.assertNotIn("legado", p.classes)   # o híbrido nunca vem sozinho: é uma escolha
+        self.assertEqual(["forjador_de_guerra_rara"], [d.id for d in REG.ofertas_de_hibrido(p)])
+        REG.aceitar_hibrido(p, "forjador_de_guerra_rara", 3, confirmou_sem_volta=True)
         self.assertEqual("forjador_de_guerra_rara", p.classes["legado"])
 
     def test_linhagem_tambem_tem_limitacao_que_perde_para_sempre(self):

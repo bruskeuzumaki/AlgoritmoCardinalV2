@@ -35,7 +35,7 @@ from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
 from .mercado import ErroDeMercado, Mercado
 from .combate import poder_base
-from .progressao import ganhar_xp, perfil_de_combate
+from .progressao import ganhar_xp, perfil_de_combate, previa_do_hibrido
 from .oficinas import ErroDeOficina, RegistroDeOficinas, ferro_necessario
 from .mundo import Mundo
 from .privacidade import ServidorDeConfianca
@@ -114,6 +114,8 @@ class Ciclo:
         self.armazem = Armazem(self.c)
         self.aberto = MundoAberto()
         self.niveis_subidos = 0
+        self.hibridos_aceitos = 0
+        self.hibridos_recusados_hoje = 0
         self.missoes = RegistroDeMissoes(MISSOES_INICIAIS, self.classes, c=self.c)
         # o Cardinal (Planejador) só lê o catálogo e só recebe CASOS ANÔNIMOS
         self.desavencas = RegistroDeDesavencas(
@@ -164,6 +166,7 @@ class Ciclo:
             self._cacada_livre(dia)
             self._compras(dia)
             self._missoes_secretas(dia)
+            self._ofertas_de_hibrido(dia)
 
         # 4. pedidos vencidos são classificados; a necessidade volta a abrir
         for p in self.guilda.expirar(dia):
@@ -391,6 +394,31 @@ class Ciclo:
             self._log("cumprido", f"Pedido #{pedido.id} cumprido por {oficina.nome} com {receita['titulo']} "
                                   f"{item.tier} (nota {item.score:.0f}): arsenal {antes:.0f}->"
                                   f"{self.mundo.recursos['arsenal']:.0f}; pago {pag['total']} (taxa {pag['taxa']}).")
+
+    def _ofertas_de_hibrido(self, dia: int) -> None:
+        """Quem merece um híbrido recebe a oferta (com a prévia e o aviso de que não há volta).
+        O jogador sintético pesa o que ganha e o que perde; quem não aceita hoje pode aceitar depois."""
+        mult = self._multiplicador_de_atividade(dia)
+        for j in self.jogadores:
+            if not j.ativo_hoje(self.rf, mult):
+                continue
+            p = self.personagens[j.id]
+            ofertas = self.classes.ofertas_de_hibrido(p)
+            if not ofertas:
+                continue
+            d = max(ofertas, key=lambda x: indice(x.raridade))
+            previa = previa_do_hibrido(self.classes, p, d.id)
+            agora, depois = sum(previa["agora"].values()), sum(previa["depois"].values())
+            ousadia = (zlib.crc32((j.id + "ousadia").encode()) % 1000) / 1000.0
+            prob = (0.5 if depois >= agora else 0.1) * (0.4 + ousadia)
+            if self.rf.random() >= prob:
+                self.hibridos_recusados_hoje += 1
+                continue
+            self.classes.aceitar_hibrido(p, d.id, dia, confirmou_sem_volta=True)
+            self.missoes.encerrar_dos_ramos_congelados(j.id)
+            self.hibridos_aceitos += 1
+            self._log("classe", f"Um aventureiro escolhe um caminho híbrido: {d.nome} ({d.raridade}). Sem volta.",
+                      relevante=True)
 
     def _escrupulo(self, jogador: str) -> float:
         """Traço fixo do jogador sintético (0 = ganancioso, 1 = íntegro), sem mexer nos sorteios."""

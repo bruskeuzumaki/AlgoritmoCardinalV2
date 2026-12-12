@@ -49,6 +49,10 @@ class ClasseDesconhecida(KeyError):
     pass
 
 
+class ErroDeHibrido(Exception):
+    """Entrada num híbrido recusada."""
+
+
 @dataclass
 class Personagem:
     id: str
@@ -183,6 +187,46 @@ class RegistroDeClasses:
         hib = self.raridade_da_classe(p, "legado")
         return hib if hib and indice(hib) > indice(base) else base
 
+    @staticmethod
+    def _eh_entrada_hibrida(d: ClasseDef) -> bool:
+        return d.slot == "legado" and d.evolui_de is None
+
+    def _disponivel(self, d: ClasseDef, p: Personagem) -> bool:
+        """A classe pode ser obtida agora por este personagem (condições, limitações, requisitos)?"""
+        return (d.raridade != "normal"
+                and d.via_missao is None
+                and not (d.slot in ("combate", "profissao") and "legado" in p.classes)  # pais congelados
+                and d.id not in p.perdidas
+                and d.id not in p.classes.values()
+                and p.classes.get(d.slot) == d.evolui_de
+                and indice(d.raridade) > indice(self.raridade_da_classe(p, d.slot) or "normal")
+                and all(_vale(c, p) for c in d.condicoes)
+                and self._requisitos_ok(d, p)
+                and (d.limite_portadores is None or self.portadores.get(d.id, 0) < d.limite_portadores))
+
+    # --- o híbrido é uma escolha: nunca vem sozinho -------------------------------
+    def ofertas_de_hibrido(self, p: Personagem) -> list[ClasseDef]:
+        """Híbridos que o personagem já merece. A oferta só aparece quando as condições
+        secretas valem; ela fica aberta (sem prazo) até o jogador decidir."""
+        for d in self._defs.values():
+            if d.id not in p.perdidas and any(not _vale(l, p) for l in d.limitacoes):
+                p.perdidas.add(d.id)
+        return [d for d in self._defs.values() if self._eh_entrada_hibrida(d) and self._disponivel(d, p)]
+
+    def aceitar_hibrido(self, p: Personagem, classe_id: str, dia: int, confirmou_sem_volta: bool = False) -> ClasseDef:
+        """Entra no híbrido. Exige a confirmação explícita de que NÃO HÁ VOLTA: os ramos de
+        combate e de ofício congelam. Não existe desfazer (desfazer espalharia como chegar lá)."""
+        if not confirmou_sem_volta:
+            raise ErroDeHibrido("é preciso confirmar que entende que não há volta")
+        d = self._def(classe_id)
+        if d not in self.ofertas_de_hibrido(p):
+            raise ErroDeHibrido("essa classe não está disponível para este personagem")
+        p.classes[d.slot] = d.id
+        p.niveis[d.slot], p.xp[d.slot] = 1, 0.0
+        self.portadores[d.id] = self.portadores.get(d.id, 0) + 1
+        p.historico.append((dia, d.id))
+        return d
+
     def conceder_por_missao(self, p: Personagem, classe_id: str, dia: int) -> ClasseDef:
         """A classe de uma missão secreta concluída. Troca a classe do slot (mesmo saltando
         degraus) e não depende dos contadores: o caminho foi a própria missão."""
@@ -191,6 +235,8 @@ class RegistroDeClasses:
             raise ValueError(f"{classe_id} não é classe de missão")
         if classe_id in p.perdidas:
             raise ValueError("classe perdida para este personagem")
+        if d.slot in ("combate", "profissao") and "legado" in p.classes:
+            raise ValueError("os ramos de quem escolheu um híbrido estão congelados")
         antiga = p.classes.get(d.slot)
         if antiga == classe_id:
             return d
@@ -217,19 +263,7 @@ class RegistroDeClasses:
         mudou = True
         while mudou:
             mudou = False
-            candidatas = [
-                d for d in self._defs.values()
-                if d.raridade != "normal"
-                and d.via_missao is None
-                and not (d.slot in ("combate", "profissao") and "legado" in p.classes)  # pais congelados
-                and d.id not in p.perdidas
-                and d.id not in p.classes.values()
-                and p.classes.get(d.slot) == d.evolui_de
-                and indice(d.raridade) > indice(self.raridade_da_classe(p, d.slot) or "normal")
-                and all(_vale(c, p) for c in d.condicoes)
-                and self._requisitos_ok(d, p)
-                and (d.limite_portadores is None or self.portadores.get(d.id, 0) < d.limite_portadores)
-            ]
+            candidatas = [d for d in self._defs.values() if self._disponivel(d, p) and not self._eh_entrada_hibrida(d)]
             if candidatas:
                 d = max(candidatas, key=lambda x: indice(x.raridade))
                 antiga = p.classes.get(d.slot)

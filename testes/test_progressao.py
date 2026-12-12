@@ -27,8 +27,9 @@ def hibrido(classes):
     p.classes.update({"combate": "guerreiro_incomum", "profissao": "ferreiro_rara"})
     p.registrar("abates_com_arma_propria", 40)
     p.registrar("habilidades_de_oficio_usadas", 20)
-    novas = classes.avaliar(p, 1)
-    assert [d.id for d in novas] == ["forjador_de_guerra_rara"], novas
+    classes.avaliar(p, 1)
+    assert [d.id for d in classes.ofertas_de_hibrido(p)] == ["forjador_de_guerra_rara"]
+    classes.aceitar_hibrido(p, "forjador_de_guerra_rara", 1, confirmou_sem_volta=True)
     return p
 
 

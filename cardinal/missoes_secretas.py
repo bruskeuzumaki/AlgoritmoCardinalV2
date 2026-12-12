@@ -140,6 +140,8 @@ class RegistroDeMissoes:
                 continue
             if d.classe_alvo in p.perdidas or d.classe_alvo in p.classes.values():
                 continue
+            if d.slot in ("combate", "profissao") and "legado" in p.classes:
+                continue          # quem escolheu o híbrido não volta a evoluir os ramos-pai
             atual = self.classes.raridade_da_classe(p, d.slot) or "normal"
             if indice(atual) >= indice(d.raridade):
                 continue
@@ -152,6 +154,14 @@ class RegistroDeMissoes:
             self.instancias.append(inst)
             novos.append(inst)
         return novos
+
+    def encerrar_dos_ramos_congelados(self, jogador: str) -> int:
+        """Ao escolher o híbrido, missões dos ramos-pai ainda abertas se encerram, sem punição."""
+        n = 0
+        for i in self.do_jogador(jogador):
+            if i.estado in ("convite", "ativa", "decidindo", "dormente") and self._defs[i.missao_id].slot in ("combate", "profissao"):
+                i.estado, n = "encerrada", n + 1
+        return n
 
     def do_jogador(self, jogador: str) -> list[Instancia]:
         return [i for i in self.instancias if i.jogador == jogador]

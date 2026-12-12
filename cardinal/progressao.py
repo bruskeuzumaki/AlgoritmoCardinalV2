@@ -109,3 +109,18 @@ def atributos(reg: Any, p: Any) -> dict[str, float]:
         for k, w in ATRIBUTOS_OFICIO.items():
             saida[k] = round(o * w, 2)
     return saida
+
+
+def previa_do_hibrido(reg: Any, p: Any, classe_id: str) -> dict[str, Any]:
+    """O que o jogador vê ao ser convidado a um híbrido: o próprio estado agora e depois, o
+    aviso de que não há volta. NUNCA as condições que levaram à oferta."""
+    import copy
+    d = reg._def(classe_id)
+    depois = copy.copy(p)
+    depois.classes = dict(p.classes)
+    depois.niveis = dict(p.niveis)
+    depois.classes[d.slot] = d.id
+    depois.niveis[d.slot] = 1
+    return {"classe": reg.descricao_publica(classe_id),
+            "aviso": "Sem volta: seus ramos de combate e de ofício ficam congelados e você evolui só por este caminho.",
+            "agora": atributos(reg, p), "depois": atributos(reg, depois)}

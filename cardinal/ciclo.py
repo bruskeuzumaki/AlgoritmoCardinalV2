@@ -10,6 +10,7 @@ sugere melhorias). O Admin só participa do segundo.
 from __future__ import annotations
 
 import dataclasses
+from dataclasses import replace
 import random
 from typing import Any, Callable, Optional
 
@@ -38,7 +39,7 @@ from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar, forjar_em_equi
 from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
 from .mercado import ErroDeMercado, Mercado
-from .combate import poder_base
+from .combate import custo_do_reparo, desgastar, poder_base
 from .progressao import ganhar_xp, perfil_de_combate, previa_do_hibrido
 from .oficinas import ErroDeOficina, RegistroDeOficinas, ferro_necessario
 from .mundo import Mundo
@@ -122,6 +123,8 @@ class Ciclo:
         self.rumores = Rumores(self.c)
         self.feitos = RegistroDeFeitos()
         self.pago_no_chamado = 0
+        self.moedas_de_reparo = 0     # sumidouro de moedas: o conserto sai do mundo
+        self.desgastes = 0
         self.niveis_subidos = 0
         self.hibridos_aceitos = 0
         self.hibridos_recusados_hoje = 0
@@ -687,6 +690,18 @@ class Ciclo:
             return self.rf.choice(candidatas[:-1])
         return candidatas[-1]
 
+    def _reparar_armas(self, ativos: list) -> None:
+        """Quem tem moedas conserta a arma gasta antes de sair; sem moedas, segue com ela gasta."""
+        for j in ativos:
+            p = self.personagens[j.id]
+            if p.arma is None or p.arma.durabilidade >= self.c.reparo_a_partir_de:
+                continue
+            custo = custo_do_reparo(p.arma, self.c)
+            if self.registro.saldo(j.id) >= custo:
+                self.registro.carteiras[j.id] -= custo
+                self.moedas_de_reparo += custo
+                p.arma = replace(p.arma, durabilidade=1.0)
+
     def _cacada_livre(self, dia: int) -> None:
         """Quem sai para caçar por conta própria: campo aberto sozinho, dungeon em grupo."""
         self.aberto.avancar()
@@ -694,6 +709,7 @@ class Ciclo:
             p.calor *= (1.0 - self.c.calor_perda_diaria)
         mult = self._multiplicador_de_atividade(dia)
         ativos = [j for j in self.jogadores if j.ativo_hoje(self.rf, mult)]
+        self._reparar_armas(ativos)
         saindo = [j for j in ativos if self.rf.random() < (0.3 if j.id in self.artesaos else 0.5)]
         self.rf.shuffle(saindo)
         grupos: list[tuple[str, list]] = []
@@ -701,7 +717,7 @@ class Ciclo:
         for zona in self.estouro.convocadas():   # chamado da Guilda: só poder alto, em grupo
             req = PODER_MINIMO_DA_ZONA[zona] + 0.5
             fortes = [j for j in ativos if j.habilidade >= 0.4 and self._poder_de(j.id) >= req
-                      and (self.feitos.reconhecido(j.id) or self.rf.random() < 0.8)]   # a Guilda convida os reconhecidos primeiro
+                      and self.rf.random() < 0.8]   # convite igual para todos: o título é só cosmético e reconhecimento de NPC
             self.rf.shuffle(fortes)
             while len(fortes) >= 2:
                 time = [fortes.pop() for _ in range(min(3, len(fortes)))]
@@ -724,6 +740,10 @@ class Ciclo:
                              gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
             self.mutacao.registrar(exp)
+            if exp.morreu:   # a derrota custa durabilidade da arma de quem estava na saída
+                for p, _ in grupo:
+                    p.arma = desgastar(p.arma, self.c)
+                    self.desgastes += 1
             if exp.chefe_abatido and exp.chefe_mutante:
                 lutaram = [(j.id, j.consente) for j in membros if exp.xp.get(j.id, 0) > 0]
                 feito = self.feitos.registrar(dia, zona, exp.chefe_mutante, lutaram)

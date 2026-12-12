@@ -398,5 +398,13 @@ Nada de classe, atributo ou estatística é gravado, e o Cardinal não lê o reg
 
 **Títulos (decisão do usuário: sem bônus de atributo).** O primeiro grupo ganha "Matador de <forma evoluída>".
 O título é cosmético (aparece ao lado do nome se o nome é público) e dá reconhecimento no mundo: NPCs reagem
-e a Guilda convida os reconhecidos primeiro nos chamados emergenciais (acesso, nunca poder). Quem tem título
+(os convites da Guilda são iguais para todos, por decisão do usuário). Quem tem título
 mas não é público segue reconhecido sem que ninguém veja o título. Um título equipado por vez.
+
+## Durabilidade do equipamento (custo da derrota)
+
+Decisão do usuário: a derrota custa durabilidade da arma. Cada derrota desgasta 15% da arma de quem estava na
+saída. A durabilidade encolhe só o bônus da arma, até 40% dele (nunca zera: ninguém fica sem caminho). Abaixo
+de 60% o jogador conserta se tiver moedas (40 por unidade de desgaste × multiplicador de valor da raridade); o
+dinheiro do conserto sai do mundo (sumidouro). Tudo em `Constituicao.durabilidade_*`, `desgaste_*`, `reparo_*`.
+Limite: o conserto vai para um ferreiro "do mundo"; ainda não paga oficinas de jogadores.

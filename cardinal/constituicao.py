@@ -129,6 +129,12 @@ class Constituicao:
     mutacao_fator_comuns: float = 0.08       # patamar dos monstros comuns por nível
     mutacao_drops_extra_por_nivel: int = 1   # rolagens extras de saque ao abater o chefe mutante
 
+    # Durabilidade do equipamento: a derrota desgasta a arma; ela nunca quebra de vez
+    durabilidade_piso: float = 0.4           # com a durabilidade em zero, a arma ainda dá 40% do seu bônus
+    desgaste_por_derrota: float = 0.15
+    reparo_a_partir_de: float = 0.6          # o jogador sintético conserta abaixo disto, se tiver moedas
+    reparo_custo_base: int = 40              # por unidade de desgaste, vezes o multiplicador de valor da raridade
+
     # Mercado entre jogadores
     mercado_imposto: float = 0.05          # sai do mundo
     mercado_preco_min: float = 0.5         # faixa do preço em relação ao valor de referência

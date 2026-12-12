@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from .classes import Personagem, RegistroDeClasses
 from .constituicao import CONSTITUICAO, Constituicao
 from .habilidades import HABILIDADES, Habilidade
 from .progressao import perfil_de_combate, poder_de_classe
-from .raridade import indice
+from .raridade import MULTIPLICADOR_DE_VALOR, indice
 
 MULT_CLASSE_COMBATE = {"normal": 1.0, "incomum": 1.4, "rara": 2.0, "epica": 2.8, "lendaria": 4.0}
 
@@ -25,14 +25,31 @@ class Arma:
     raridade: str
     qualidade: float          # nota técnica 0..100
     forjada_por_si: bool = False
+    durabilidade: float = 1.0   # 1.0 = nova; a derrota desgasta, o reparo restaura
 
 
 ARMA_PADRAO = Arma("normal", 50.0, False)
 
 
+def bonus_da_arma(a: Arma, c: Constituicao = CONSTITUICAO) -> float:
+    """Multiplicador da arma sobre o poder da classe. A durabilidade só encolhe o BÔNUS (até o piso):
+    uma arma gasta pesa menos, mas o jogador nunca fica sem caminho."""
+    cheio = 0.25 * indice(a.raridade) + 0.30 * a.qualidade / 100.0
+    return 1.0 + cheio * (c.durabilidade_piso + (1.0 - c.durabilidade_piso) * max(0.0, min(1.0, a.durabilidade)))
+
+
 def poder_base(raridade_da_classe: str, arma: Optional[Arma], nivel: int = 1, fator: float = 1.0) -> float:
     a = arma or ARMA_PADRAO
-    return poder_de_classe(raridade_da_classe, nivel, fator) * (1.0 + 0.25 * indice(a.raridade) + 0.30 * a.qualidade / 100.0)
+    return poder_de_classe(raridade_da_classe, nivel, fator) * bonus_da_arma(a)
+
+
+def desgastar(arma: Optional[Arma], c: Constituicao = CONSTITUICAO) -> Arma:
+    a = arma or ARMA_PADRAO
+    return replace(a, durabilidade=max(0.0, a.durabilidade - c.desgaste_por_derrota))
+
+
+def custo_do_reparo(arma: Arma, c: Constituicao = CONSTITUICAO) -> int:
+    return int(math.ceil((1.0 - arma.durabilidade) * c.reparo_custo_base * MULTIPLICADOR_DE_VALOR[arma.raridade]))
 
 
 def _aplicavel(h: Habilidade, arma: Optional[Arma], calor: float) -> bool:

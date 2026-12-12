@@ -85,8 +85,8 @@ class RegistroDeFeitos:
         return self._equipado.get(jid) if self._publico(jid) else None
 
     def reconhecido(self, jid: str) -> bool:
-        """Reconhecimento no mundo (NPCs reagem, Guilda convida primeiro): vale para quem tem título,
-        público ou não; é acesso, nunca poder."""
+        """Reconhecimento no mundo (NPCs reagem): vale para quem tem título, público ou não.
+        Não dá convite nem acesso a nada na Guilda: convites são iguais para todos."""
         return bool(self._titulos.get(jid))
 
     def saudacao_do_npc(self, jid: str) -> str | None:

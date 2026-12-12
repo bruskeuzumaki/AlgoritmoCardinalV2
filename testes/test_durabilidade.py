@@ -51,7 +51,7 @@ class TestDurabilidade(unittest.TestCase):
 class TestNoCiclo(unittest.TestCase):
     def test_derrotas_geram_desgaste_e_reparo_tira_moedas_do_mundo(self):
         from cardinal.ciclo import Ciclo
-        c = Ciclo(seed=7, ferraria=True).rodar(60)
+        c = Ciclo(seed=7, ferraria=True).rodar(180)
         self.assertGreater(c.desgastes, 0)
         self.assertGreater(c.moedas_de_reparo, 0)
         for p in c.personagens.values():

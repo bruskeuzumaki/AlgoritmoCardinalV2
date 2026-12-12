@@ -43,12 +43,15 @@ class MundoAberto:
         self.adaptacao: dict[str, int] = {}    # nível de adaptação de cada masmorra
         self.mutacao: dict[str, int] = {}      # nível de mutação do chefe de cada masmorra
         self.campo_devastado = False           # durante o estouro o campo não se regenera
+        self.mare: set[str] = set()            # zonas comuns em maré de monstros
 
     def avancar(self) -> None:
         for m in BESTIARIO:
             if self.campo_devastado and m.zona == "campo_aberto":
                 continue
             taxa = REGENERACAO_DO_CHEFE if m.chefe else REGENERACAO_DIARIA
+            if m.zona in self.mare and not m.chefe:   # a maré enche a zona
+                taxa *= CONSTITUICAO.mare_regeneracao
             self.atual[m.id] = min(float(CAPACIDADE[m.id]), self.atual[m.id] + CAPACIDADE[m.id] * taxa)
 
     def disponivel(self, monstro_id: str) -> int:
@@ -77,6 +80,7 @@ class Expedicao:
     habilidades_usadas: int = 0
     chefe_mutante: int = 0   # nível de mutação do chefe abatido nesta saída (0 = forma normal)
     xp: dict[str, float] = field(default_factory=dict)   # xp ganho por cada membro (já com as regras)
+    reanimados: int = 0   # derrotas evitadas por reanimação durante uma maré
 
 
 def _sortear(pool: list[Monstro], mundo: MundoAberto, rng: random.Random) -> Monstro | None:
@@ -152,6 +156,10 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         else:
             venceu = resolver(poder_do_grupo, alvo.perigo, rng, pat)
             presentes = [True] * len(grupo)
+        if not venceu and zona in mundo.mare and len(grupo) >= 2 and rng.random() < min(
+                c.mare_reanimacao_max, c.mare_reanimacao_por_aliado * (len(grupo) - 1)):
+            exp.reanimados += 1   # um aliado de pé levanta o caído: o grupo recua sem derrota nem desgaste
+            break
         if not venceu:
             exp.morreu = True
             for p, _ in grupo:
@@ -165,7 +173,8 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
             exp.chefe_mutante = nivel_mut
         for (p, _), presente in zip(grupo, presentes):
             if presente:   # quem não bateu em nada não ganha xp nem contadores (sem carregar ninguém)
-                exp.xp[p.id] += xp_de_abate(alvo.perigo, pat, poder_de[p.id], alvo.chefe)
+                exp.xp[p.id] += xp_de_abate(alvo.perigo, pat, poder_de[p.id], alvo.chefe) * (
+                    c.mare_xp_fator if zona in mundo.mare else 1.0)
             if not presente:
                 continue   # carregado não leva xp, contadores nem saque: a sorte só rola para quem lutou
             p.registrar("monstros_abatidos")

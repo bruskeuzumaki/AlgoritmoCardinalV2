@@ -30,6 +30,7 @@ from .missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
 from .combate_gestos import lutar
 from .cacada_livre import PODER_MINIMO_DA_ZONA, MundoAberto, expedicao
 from .estouro import GestaoDeEstouro
+from .mare import FAIXA_DA_ZONA_COMUM, GestaoDeMare
 from .mutacao import GestaoDeMutacao
 from .rumores import Rumores
 from .adaptacao import GestaoDeAdaptacao
@@ -124,6 +125,9 @@ class Ciclo:
         self.mutacao = GestaoDeMutacao(self.c)
         self.rumores = Rumores(self.c)
         self.adaptacao = GestaoDeAdaptacao(self.c)
+        self.mare = GestaoDeMare(self.c)
+        self.pago_na_mare = 0
+        self.reanimacoes = 0
         self.alertas_ao_admin: list[dict] = []
         self.feitos = RegistroDeFeitos()
         self.pago_no_chamado = 0
@@ -806,6 +810,21 @@ class Ciclo:
                 time = [fortes.pop() for _ in range(min(3, len(fortes)))]
                 grupos.append((zona, time))
                 n_emergenciais += 1
+        ordens_da_mare: set[int] = set()
+        for zona in self.mare.em_andamento():   # a Guilda chama veteranos para ajudar os novatos da zona
+            faixa_z = FAIXA_DA_ZONA_COMUM[zona]
+            livres = [j for j in ativos if not any(j in g for _, g in grupos)]
+            novatos = [j for j in livres if self._faixa_de(j.id) == faixa_z and self.rf.random() < self.c.mare_adesao_novatos]
+            veteranos = [j for j in livres if self._faixa_de(j.id) > faixa_z and self.rf.random() < self.c.mare_adesao_veteranos]
+            self.rf.shuffle(novatos)
+            self.rf.shuffle(veteranos)
+            while novatos and veteranos:
+                time = [veteranos.pop()] + [novatos.pop() for _ in range(min(2, len(novatos)))]
+                ordens_da_mare.add(len(grupos))
+                grupos.append((zona, time))
+            while len(novatos) >= 2:
+                time = [novatos.pop() for _ in range(min(3, len(novatos)))]
+                grupos.append((zona, time))
         ocupados = {j.id for _, g in grupos for j in g}
         saindo = [j for j in saindo if j.id not in ocupados]
         aptos = [j for j in saindo if j.habilidade >= 0.4]
@@ -816,6 +835,7 @@ class Ciclo:
         grupos += [(self._zona_para(self._poder_de(j.id), False), [j]) for j in saindo if j.id not in em_grupo]
         orcamento = self.c.orcamento_diario_guilda_cacada
         chamado = self.c.estouro_orcamento_diario
+        bonus_mare = self.c.mare_orcamento_diario
         for ordem, (zona, membros) in enumerate(grupos):
             grupo = [(self.personagens[j.id], max(0.0, min(1.0, j.habilidade + self.rf.uniform(-0.1, 0.1))))
                      for j in membros]
@@ -823,6 +843,8 @@ class Ciclo:
                              gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
             self.mutacao.registrar(exp)
+            self.mare.registrar(zona, exp.morreu)
+            self.reanimacoes += exp.reanimados
             self.adaptacao.registrar(zona, [self._faixa_de(j.id) for j in membros])
             if exp.morreu:   # a derrota custa durabilidade da arma de quem estava na saída
                 for p, _ in grupo:
@@ -833,6 +855,17 @@ class Ciclo:
                 feito = self.feitos.registrar(dia, zona, exp.chefe_mutante, lutaram)
                 if feito:
                     self._log("feito", self.feitos.texto(feito), relevante=True)
+            if ordem in ordens_da_mare:   # veterano que lutou ao lado de um novato que também lutou
+                faixa_z = FAIXA_DA_ZONA_COMUM[zona]
+                lutou = [p for p, _ in grupo if exp.xp.get(p.id)]
+                if any(self._faixa_de(p.id) <= faixa_z for p in lutou):
+                    for p in lutou:
+                        if self._faixa_de(p.id) > faixa_z:
+                            bonus = min(bonus_mare, len(exp.abates) * self.c.mare_bonus_por_abate)
+                            if bonus:
+                                bonus_mare -= bonus
+                                self.pago_na_mare += bonus
+                                self.registro.creditar(p.id, bonus)
             if ordem < n_emergenciais:   # pago pela Guilda, só a quem lutou, dentro do teto diário
                 for p, _ in grupo:
                     bonus = min(chamado, len(exp.abates) * self.c.estouro_bonus_por_abate) if exp.xp.get(p.id) else 0
@@ -860,6 +893,9 @@ class Ciclo:
             self._log("adaptacao", ev.texto)
         for ev in self.mutacao.fechar_dia(dia, self.aberto, self.rf):
             self._log("mutacao", ev.texto, relevante=True)
+        for ev in self.mare.fechar_dia(dia):
+            self._log("mare", ev.texto, relevante=ev.tipo == "mare")
+        self.aberto.mare = set(self.mare.em_andamento())
         for ev in self.estouro.fechar_dia(dia, self.aberto):
             self._log("estouro", ev.texto, relevante=ev.tipo in ("estouro", "dissipado", "contido"))
         for texto in self.rumores.do_dia(dia, self.estouro, self.aberto, self.rf):

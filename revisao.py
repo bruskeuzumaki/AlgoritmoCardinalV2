@@ -38,6 +38,7 @@ def medir(seed: int) -> dict:
         "pago_no_chamado": c.pago_no_chamado,
         "vendas_nao_feitas": c.vendas_nao_feitas, "vendas_perdidas": c.vendas_perdidas,
         "mochilas_no_fim": sum(len(m) for m in c.saque_pendente.values()),
+        "mares": Counter(e.zona for e in c.mare.historico if e.tipo == "mare"), "reanimacoes": c.reanimacoes, "pago_na_mare": c.pago_na_mare,
         "reparos": {"oficinas": c.reparos_em_oficinas, "moedas_oficinas": c.moedas_de_reparo_em_oficinas,
                     "mundo": c.reparos_no_mundo, "moedas_mundo": c.moedas_de_reparo, "desgastes": c.desgastes},
     }

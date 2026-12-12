@@ -96,6 +96,20 @@ class Constituicao:
     protecao_vitoria_max: float = 0.95
     iniciante_poder_max: float = 1.3          # abaixo deste poder, as saídas ao campo são mais curtas
     iniciante_encontros: int = 2
+    # Maré de Monstros (evento das zonas comuns de nivelamento)
+    mare_janela_dias: int = 14                 # janela agregada por zona para medir a mortalidade
+    mare_saidas_min: int = 15                  # saídas mínimas na janela para o sinal valer
+    mare_mortalidade_min: float = 0.30
+    mare_duracao: int = 7
+    mare_intervalo: int = 21                   # dias mínimos entre duas marés na mesma zona
+    mare_regeneracao: float = 2.0              # monstros comuns voltam o dobro da velocidade durante a maré
+    mare_reanimacao_por_aliado: float = 0.35   # chance de levantar o caído, por aliado de pé
+    mare_reanimacao_max: float = 0.9
+    mare_xp_fator: float = 0.6                 # o XP cai para todos: nada de power-leveling
+    mare_bonus_por_abate: int = 10             # só veteranos em grupo com novato; pago pela Guilda
+    mare_orcamento_diario: int = 250
+    mare_adesao_novatos: float = 0.7
+    mare_adesao_veteranos: float = 0.4         # igual para todos os veteranos
     mochila_de_saque_max: int = 30             # saque guardado por jogador quando a Guilda já gastou o orçamento do dia
     orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre
     # Missões secretas e desavenças: nunca inabilitam o jogador

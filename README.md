@@ -408,3 +408,8 @@ saída. A durabilidade encolhe só o bônus da arma, até 40% dele (nunca zera: 
 de 60% o jogador conserta se tiver moedas (40 por unidade de desgaste × multiplicador de valor da raridade); o
 dinheiro do conserto sai do mundo (sumidouro). Tudo em `Constituicao.durabilidade_*`, `desgaste_*`, `reparo_*`.
 Limite: o conserto vai para um ferreiro "do mundo"; ainda não paga oficinas de jogadores.
+
+## Estudos e simulações longas
+- `revisao.py`: 360 dias, várias sementes. `revisao_longa.py <anos> <sementes>`: fotografia anual.
+- `estudo_lendarios.py <dias> <semente> [frações]`: o que muda quando uma fração dos jogadores tem a classe de combate lendária.
+Resultados e leitura em `RESUMO_DO_MUNDO.md`.

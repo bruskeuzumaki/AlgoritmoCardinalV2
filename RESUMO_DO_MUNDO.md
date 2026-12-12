@@ -1,4 +1,4 @@
-# Algoritmo Cardinal: resumo do mundo (revisão de 12/12/2026)
+# Algoritmo Cardinal: resumo do mundo (revisão de 12/12/2026, atualizada)
 
 Números de 3 mundos simulados (sementes 3, 7 e 11), 360 dias, 60 jogadores sintéticos. Rodar: `python3 revisao.py 3 7 11`.
 Tudo é calibração provisória: não existe cliente de VR e os jogadores são simulados.
@@ -42,3 +42,25 @@ Tudo é calibração provisória: não existe cliente de VR e os jogadores são 
 - Acelerar a curva de XP ou ampliar o tempo simulado para exercitar épica e lendária.
 - Convite da Guilda a reconhecidos primeiro: manter ou igualar para todos.
 - Teto de portadores de cada classe lendária por projeção de 10 anos.
+
+## Atualização: decisões e simulações longas
+- **Derrota custa durabilidade da arma** (15% por derrota, bônus da arma nunca abaixo de 40%, conserto com moedas que saem do mundo).
+- **Convite da Guilda igual para todos;** título só cosmético e reação de NPC.
+- **10 anos, 3 mundos** (`python3 revisao_longa.py 10 <sementes>`): nível médio de 2 para ~4,4–5; mortes no campo de ~40% para <10% no fim; híbridos 8 a 10 por mundo a partir do 2º/3º ano; épica chega a 40–50 dos 60 jogadores no 3º ano; lendária quase nunca (0, 0 e 2 em 10 anos). Gasto acumulado em conserto sobe até ~80 mil no mundo mais ativo.
+- **Problema novo:** a épica virou o patamar de quase todos e a lendária fica longe demais.
+
+## Estudo: e se muitos jogadores tiverem a lendária de combate?
+`python3 estudo_lendarios.py 720 <semente> 0 0.05 0.15 0.30` (2 sementes, 2 anos, 60 jogadores; a coorte lendária não perde a classe por morte, para medir o efeito no mundo).
+| Fração lendária | Mortes em zonas de elite | Estouros (sementes 7 / 11) | Mutações de chefe | Chefes abatidos | Concentração de moedas (Gini) |
+|---|---|---|---|---|---|
+| 0% | 8% / 6% | 5 / 6 | 6 / 6 | 76 / 77 | 0,69 / 0,68 |
+| 5% | 6% / 4% | 0 / 0 | 3 / 3 | 91 / 103 | 0,69 / 0,68 |
+| 15% | 4% / 3% | 0 / 0 | 0 / 1 | 99 / 98 | 0,64 / 0,65 |
+| 30% | 3% / 3% | 0 / 0 | 0 / 0 | 102 / 100 | 0,67 / 0,73 |
+
+Leitura: o risco principal não é poder nem riqueza (o Gini quase não muda e a razão entre o topo e a mediana fica em 1,5 a 2,1), e sim **esgotar o conteúdo**: com 5% de lendários o Estouro e a mutação praticamente somem, e com 15% as zonas de elite deixam de ser perigosas. Os chefes abatidos estabilizam em ~100 (limitados pelo renascimento) enquanto as saídas à elite sobem 2,3 vezes: sobra gente para pouco chefe.
+Limites: 2 sementes, 2 anos, população de 60, lendários imortais por premissa, e as zonas de elite não têm degrau acima do épico.
+
+## Decisões em aberto
+- Limite de portadores lendários: o estudo não sustenta um teto numérico agora (a taxa natural é de 0 a 2 em 60 em 10 anos). Alternativa: escalar o conteúdo para o topo e alertar o Admin quando a fração lendária passar de ~5%.
+- Tornar a épica menos comum (condições mais duras) e a lendária alcançável.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import sys
 import unittest
 from dataclasses import replace
@@ -85,14 +86,21 @@ class TestReparoEmOficinas(unittest.TestCase):
         self.assertEqual(custo, ganho + of.cofre)   # tudo ficou com os jogadores e o cofre da oficina
         self.assertGreater(of.cofre, 0)             # a taxa da oficina
 
-    def test_sem_ninguem_da_oficina_presente_o_ferreiro_do_mundo_cobra_o_mesmo_preco_e_o_dinheiro_sai(self):
+    def test_sem_ninguem_da_oficina_presente_o_ferreiro_do_mundo_cobra_mais_caro_e_o_dinheiro_sai(self):
         c, of, dono, ajudante, clientes, por_id = self._mundo()
         saldo = c.registro.saldo(clientes[0].id)
         c._reparar_armas([clientes[0]])
         custo = custo_do_reparo(replace(Arma("rara", 70.0), durabilidade=0.2))
-        self.assertEqual(custo, c.moedas_de_reparo)   # ninguém é punido por não haver oficina
+        self.assertEqual(int(math.ceil(custo * 1.5)), c.moedas_de_reparo)   # arma rara: 1,5x
+        self.assertEqual(1.0, c.personagens[clientes[0].id].arma.durabilidade)   # mas nunca fica sem conserto
         self.assertEqual(saldo - c.moedas_de_reparo, c.registro.saldo(clientes[0].id))
         self.assertEqual(0, c.moedas_de_reparo_em_oficinas)
+
+    def test_o_npc_fica_mais_caro_quanto_mais_valiosa_a_arma_e_nunca_bloqueia(self):
+        fatores = dict(C.reparo_npc_fator_por_raridade)
+        self.assertEqual(sorted(fatores.values()), [fatores[r] for r in ("normal", "incomum", "rara", "epica", "lendaria")])
+        self.assertTrue(all(f > 1.0 for f in fatores.values()))   # sempre mais caro que a oficina de jogadores
+        self.assertLessEqual(max(fatores.values()), 2.0)           # mas nunca proibitivo
 
     def test_o_membro_nao_conserta_a_propria_arma_na_propria_oficina_sozinho(self):
         c, of, dono, ajudante, clientes, por_id = self._mundo()

@@ -134,7 +134,10 @@ class Constituicao:
     desgaste_por_derrota: float = 0.15
     reparo_a_partir_de: float = 0.6          # o jogador sintético conserta abaixo disto, se tiver moedas
     reparo_capacidade_por_oficina_dia: int = 5   # consertos que uma oficina de jogadores faz por dia
-    reparo_sem_oficina_fator: float = 1.0        # ferreiro do mundo (sumidouro): mesmo preço, ninguém depende de outro jogador
+    # Ferreiro do mundo (NPC, sumidouro): sempre disponível, nunca bloqueia, mas fica mais caro quanto mais
+    # valiosa a arma; assim as oficinas de jogadores atraem justamente quem tem equipamento valioso.
+    reparo_npc_fator_por_raridade: tuple = (("normal", 1.25), ("incomum", 1.25), ("rara", 1.5),
+                                            ("epica", 1.75), ("lendaria", 2.0))
     reparo_custo_base: int = 40              # por unidade de desgaste, vezes o multiplicador de valor da raridade
 
     # Adaptação da masmorra: caçadores muito acima da faixa da zona fazem os monstros se adaptarem

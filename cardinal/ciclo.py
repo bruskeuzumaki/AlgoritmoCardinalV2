@@ -731,7 +731,7 @@ class Ciclo:
                           if not o.comunal and o.aberta and usados.get(o.id, 0) < self.c.reparo_capacidade_por_oficina_dia
                           and any(m in presentes and m != j.id for m in o.membros)]
             oficina = max(candidatas, key=lambda o: (o.reputacao, -usados.get(o.id, 0), -o.id)) if candidatas else None
-            preco = custo if oficina else int(math.ceil(custo * self.c.reparo_sem_oficina_fator))
+            preco = custo if oficina else int(math.ceil(custo * dict(self.c.reparo_npc_fator_por_raridade)[p.arma.raridade]))
             if self.registro.saldo(j.id) < preco:
                 continue
             self.registro.carteiras[j.id] -= preco

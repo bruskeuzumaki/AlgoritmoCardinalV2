@@ -58,5 +58,60 @@ class TestNoCiclo(unittest.TestCase):
                 self.assertTrue(0.0 <= p.arma.durabilidade <= 1.0)
 
 
+class TestReparoEmOficinas(unittest.TestCase):
+    def _mundo(self):
+        from cardinal.ciclo import Ciclo
+        c = Ciclo(seed=3, ferraria=True)
+        ids = [j.id for j in c.jogadores]
+        dono, ajudante, cliente, cliente2 = ids[:4]
+        c.registro.creditar(dono, 1000)
+        of = c.registro.criar(dono, "Martelo Fiel", 1)
+        c.registro.entrar(ajudante, of.id, 1)
+        for jid in (cliente, cliente2):
+            c.personagens[jid].arma = replace(Arma("rara", 70.0), durabilidade=0.2)
+            c.registro.carteiras[jid] = 5000
+        por_id = {j.id: j for j in c.jogadores}
+        return c, of, dono, ajudante, [por_id[cliente], por_id[cliente2]], por_id
+
+    def test_o_conserto_paga_a_oficina_e_quem_trabalhou_e_o_dinheiro_fica_no_mundo(self):
+        c, of, dono, ajudante, clientes, por_id = self._mundo()
+        antes = c.registro.saldo(dono) + c.registro.saldo(ajudante)
+        c._reparar_armas([por_id[dono], por_id[ajudante], clientes[0]])
+        custo = custo_do_reparo(replace(Arma("rara", 70.0), durabilidade=0.2))
+        self.assertEqual(1.0, c.personagens[clientes[0].id].arma.durabilidade)
+        self.assertEqual(custo, c.moedas_de_reparo_em_oficinas)
+        self.assertEqual(0, c.moedas_de_reparo)
+        ganho = c.registro.saldo(dono) + c.registro.saldo(ajudante) - antes
+        self.assertEqual(custo, ganho + of.cofre)   # tudo ficou com os jogadores e o cofre da oficina
+        self.assertGreater(of.cofre, 0)             # a taxa da oficina
+
+    def test_sem_ninguem_da_oficina_presente_o_ferreiro_do_mundo_cobra_mais_caro_e_o_dinheiro_sai(self):
+        c, of, dono, ajudante, clientes, por_id = self._mundo()
+        saldo = c.registro.saldo(clientes[0].id)
+        c._reparar_armas([clientes[0]])
+        custo = custo_do_reparo(replace(Arma("rara", 70.0), durabilidade=0.2))
+        self.assertGreater(c.moedas_de_reparo, custo)
+        self.assertEqual(saldo - c.moedas_de_reparo, c.registro.saldo(clientes[0].id))
+        self.assertEqual(0, c.moedas_de_reparo_em_oficinas)
+
+    def test_o_membro_nao_conserta_a_propria_arma_na_propria_oficina_sozinho(self):
+        c, of, dono, ajudante, clientes, por_id = self._mundo()
+        c.personagens[dono].arma = replace(Arma("rara", 70.0), durabilidade=0.2)
+        c.registro.carteiras[dono] = 5000
+        c._reparar_armas([por_id[dono]])   # só o dono presente: não pode ser o próprio trabalhador
+        self.assertEqual(0, c.moedas_de_reparo_em_oficinas)
+        self.assertGreater(c.moedas_de_reparo, 0)
+
+    def test_a_oficina_tem_capacidade_diaria(self):
+        c, of, dono, ajudante, clientes, por_id = self._mundo()
+        ids = [j.id for j in c.jogadores][4:14]
+        for jid in ids:
+            c.personagens[jid].arma = replace(Arma("rara", 70.0), durabilidade=0.2)
+            c.registro.carteiras[jid] = 5000
+        c._reparar_armas([por_id[dono]] + [por_id[i] for i in ids])
+        self.assertEqual(C.reparo_capacidade_por_oficina_dia, c.reparos_em_oficinas)
+        self.assertEqual(len(ids) - C.reparo_capacidade_por_oficina_dia, c.reparos_no_mundo)
+
+
 if __name__ == "__main__":
     unittest.main()

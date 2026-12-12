@@ -36,7 +36,7 @@ def foto(c: Ciclo, ini: int) -> dict:
         "estouros": dict(Counter(e.tipo for e in c.estouro.historico)),
         "mutacoes": dict(Counter(e.tipo for e in c.mutacao.historico)),
         "feitos": len(c.feitos.todos()),
-        "desgastes": c.desgastes, "moedas_de_reparo": c.moedas_de_reparo,
+        "desgastes": c.desgastes, "reparo_no_mundo": c.moedas_de_reparo, "reparo_em_oficinas": c.moedas_de_reparo_em_oficinas,
         "vendas_nao_feitas": c.vendas_nao_feitas,
     }
 

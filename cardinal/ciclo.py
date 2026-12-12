@@ -10,6 +10,7 @@ sugere melhorias). O Admin só participa do segundo.
 from __future__ import annotations
 
 import dataclasses
+import math
 from dataclasses import replace
 import random
 from typing import Any, Callable, Optional
@@ -128,6 +129,9 @@ class Ciclo:
         self.pago_no_chamado = 0
         self.moedas_de_reparo = 0     # sumidouro de moedas: o conserto sai do mundo
         self.desgastes = 0
+        self.reparos_em_oficinas = 0
+        self.moedas_de_reparo_em_oficinas = 0   # fica no mundo: vai para jogadores e cofres de oficinas
+        self.reparos_no_mundo = 0
         self.niveis_subidos = 0
         self.hibridos_aceitos = 0
         self.hibridos_recusados_hoje = 0
@@ -713,16 +717,34 @@ class Ciclo:
             self._alerta_lend_ativo = False
 
     def _reparar_armas(self, ativos: list) -> None:
-        """Quem tem moedas conserta a arma gasta antes de sair; sem moedas, segue com ela gasta."""
+        """Quem tem moedas conserta a arma gasta antes de sair. O serviço vai para uma oficina de jogadores com
+        alguém presente (que não seja o próprio cliente): a taxa fica no cofre dela e o resto é dividido entre
+        quem trabalhou. Sem oficina disponível, o ferreiro do mundo cobra mais caro e o dinheiro sai do mundo."""
+        presentes = {j.id for j in ativos}
+        usados: dict[int, int] = {}
         for j in ativos:
             p = self.personagens[j.id]
             if p.arma is None or p.arma.durabilidade >= self.c.reparo_a_partir_de:
                 continue
             custo = custo_do_reparo(p.arma, self.c)
-            if self.registro.saldo(j.id) >= custo:
-                self.registro.carteiras[j.id] -= custo
-                self.moedas_de_reparo += custo
-                p.arma = replace(p.arma, durabilidade=1.0)
+            candidatas = [o for o in self.registro.oficinas.values()
+                          if not o.comunal and o.aberta and usados.get(o.id, 0) < self.c.reparo_capacidade_por_oficina_dia
+                          and any(m in presentes and m != j.id for m in o.membros)]
+            oficina = max(candidatas, key=lambda o: (o.reputacao, -usados.get(o.id, 0), -o.id)) if candidatas else None
+            preco = custo if oficina else int(math.ceil(custo * self.c.reparo_sem_oficina_fator))
+            if self.registro.saldo(j.id) < preco:
+                continue
+            self.registro.carteiras[j.id] -= preco
+            if oficina:
+                trabalhadores = {m: 1.0 for m in oficina.membros if m in presentes and m != j.id}
+                self.registro.pagar_venda(oficina, preco, trabalhadores)
+                usados[oficina.id] = usados.get(oficina.id, 0) + 1
+                self.reparos_em_oficinas += 1
+                self.moedas_de_reparo_em_oficinas += preco
+            else:
+                self.moedas_de_reparo += preco    # sumidouro: o ferreiro do mundo
+                self.reparos_no_mundo += 1
+            p.arma = replace(p.arma, durabilidade=1.0)
 
     def _cacada_livre(self, dia: int) -> None:
         """Quem sai para caçar por conta própria: campo aberto sozinho, dungeon em grupo."""

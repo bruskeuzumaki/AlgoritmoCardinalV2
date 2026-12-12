@@ -62,7 +62,7 @@ def rodar(dias: int, seed: int, f: float) -> dict:
         "feitos": len(c.feitos.todos()),
         "gini_moedas": round(gini([float(m) for m in moedas]), 3),
         "compras_mercado": c.compras, "vendas_nao_feitas": c.vendas_nao_feitas,
-        "moedas_de_reparo": c.moedas_de_reparo,
+        "reparo_no_mundo": c.moedas_de_reparo, "reparo_em_oficinas": c.moedas_de_reparo_em_oficinas,
         "lendarios_no_fim": sum(1 for p in c.personagens.values() if p.classes.get("combate") == "guerreiro_lendaria"),
     }
 

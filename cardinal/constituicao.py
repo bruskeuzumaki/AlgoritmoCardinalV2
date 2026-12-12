@@ -133,6 +133,8 @@ class Constituicao:
     durabilidade_piso: float = 0.4           # com a durabilidade em zero, a arma ainda dá 40% do seu bônus
     desgaste_por_derrota: float = 0.15
     reparo_a_partir_de: float = 0.6          # o jogador sintético conserta abaixo disto, se tiver moedas
+    reparo_capacidade_por_oficina_dia: int = 5   # consertos que uma oficina de jogadores faz por dia
+    reparo_sem_oficina_fator: float = 1.5        # preço do ferreiro do mundo (sumidouro) quando nenhuma oficina atende
     reparo_custo_base: int = 40              # por unidade de desgaste, vezes o multiplicador de valor da raridade
 
     # Adaptação da masmorra: caçadores muito acima da faixa da zona fazem os monstros se adaptarem

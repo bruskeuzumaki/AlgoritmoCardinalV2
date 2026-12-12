@@ -4,7 +4,7 @@ Uso: python3 comparacao_hibrido.py
 Modelo (calibração provisória): o jogador gasta esforço nas duas atividades. Cada unidade de
 esforço rende 1 xp ao ramo de combate e 1 xp ao ramo de ofício; no híbrido, as duas atividades
 alimentam o mesmo nó (2 xp por unidade). Os pais entram no nível 1 do patamar da porta."""
-from cardinal.progressao import ESPALHAMENTO, NIVEL_MAX, orcamento, poder_de_classe, xp_para_subir
+from cardinal.progressao import ESPALHAMENTO, NIVEL_MAX, fatia_do_hibrido, orcamento, poder_de_classe, xp_para_subir
 
 
 def nivel_com(raridade: str, xp: float) -> int:
@@ -25,18 +25,18 @@ PORTAS = (  # (porta, raridade do pai de combate, raridade do pai de ofício, ra
     ("lendária", "epica", "lendaria", "lendaria"),
 )
 
-print(f"Fatia por área do híbrido: {ESPALHAMENTO:.0%} (total {2 * ESPALHAMENTO:.2f}x o orçamento do patamar)\n")
+print(f"Fatia por área do híbrido: {ESPALHAMENTO:.0%} até a épica; no nó lendário, {fatia_do_hibrido('lendaria'):.0%} (fusão completa)\n")
 print("1) NA PORTA (nível 1 dos dois lados)")
 print(f"{'porta':9s} {'total pais':>10s} {'híbrido':>8s} {'dif.':>6s} | {'combate pai':>11s} {'híbrido':>8s} | {'ofício pai':>10s} {'híbrido':>8s}")
 for nome, rc, ro, rh in PORTAS:
     pais = orcamento(rc, 1) + orcamento(ro, 1)
-    hib = 2 * ESPALHAMENTO * orcamento(rh, 1)
-    print(f"{nome:9s} {pais:10.0f} {hib:8.0f} {hib / pais - 1:+6.0%} | {orcamento(rc, 1):11.0f} {ESPALHAMENTO * orcamento(rh, 1):8.0f} | "
-          f"{orcamento(ro, 1):10.0f} {ESPALHAMENTO * orcamento(rh, 1):8.0f}")
+    hib = 2 * fatia_do_hibrido(rh) * orcamento(rh, 1)
+    print(f"{nome:9s} {pais:10.0f} {hib:8.0f} {hib / pais - 1:+6.0%} | {orcamento(rc, 1):11.0f} {fatia_do_hibrido(rh) * orcamento(rh, 1):8.0f} | "
+          f"{orcamento(ro, 1):10.0f} {fatia_do_hibrido(rh) * orcamento(rh, 1):8.0f}")
 
 print("\n2) PODER DE COMBATE (x multiplicador), pai de combate contra híbrido, nível 1")
 for nome, rc, ro, rh in PORTAS:
-    print(f"  porta {nome:9s} pai {poder_de_classe(rc, 1):.2f}  híbrido {poder_de_classe(rh, 1, ESPALHAMENTO):.2f}")
+    print(f"  porta {nome:9s} pai {poder_de_classe(rc, 1):.2f}  híbrido {poder_de_classe(rh, 1, fatia_do_hibrido(rh)):.2f}")
 
 print("\n3) AO LONGO DO ESFORÇO (total de atributos; pais sobem juntos, híbrido recebe xp das duas atividades)")
 for nome, rc, ro, rh in PORTAS:
@@ -45,14 +45,14 @@ for nome, rc, ro, rh in PORTAS:
     topo = max(esforco_para_o_topo(ro, 1.0), esforco_para_o_topo(rh, 2.0))
     for e in [0, topo * 0.25, topo * 0.5, topo * 0.75, topo, topo * 1.25]:
         pais = orcamento(rc, nivel_com(rc, e)) + orcamento(ro, nivel_com(ro, e))
-        hib = 2 * ESPALHAMENTO * orcamento(rh, nivel_com(rh, 2 * e))
+        hib = 2 * fatia_do_hibrido(rh) * orcamento(rh, nivel_com(rh, 2 * e))
         print(f"    {e:8.0f} {pais:7.0f} {hib:8.0f}")
 
 print("\n4) O TETO DE CADA CAMINHO (nível máximo)")
 topo_l = orcamento("lendaria", NIVEL_MAX["lendaria"])
-hib_max = 2 * ESPALHAMENTO * topo_l
+hib_max = 2 * fatia_do_hibrido('lendaria') * topo_l
 for rotulo, total in (("ferreiro lendário + guerreiro épico", topo_l + orcamento("epica", NIVEL_MAX["epica"])),
                       ("ferreiro lendário + guerreiro lendário", 2 * topo_l)):
     print(f"  pais no topo ({rotulo}): {total:.0f}  | híbrido lendário: {hib_max:.0f} ({hib_max / total - 1:+.0%})")
-print("  Atenção: quem chega às DUAS classes lendárias em paralelo supera o híbrido lendário em atributos.")
-print("  O híbrido se paga nos patamares intermediários, em chegar mais cedo ao topo e nas habilidades que só ele tem.")
+print("  Com a fusão completa, o híbrido lendário se equipara a quem tem as duas lendárias em paralelo")
+print("  (e ainda traz as habilidades que só ele tem). Nos patamares abaixo, ele é a opção mais versátil e que satura mais cedo.")

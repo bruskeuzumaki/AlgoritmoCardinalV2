@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cardinal.ciclo import Ciclo
 from cardinal.classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, ErroDeHibrido, RegistroDeClasses
 from cardinal.missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
-from cardinal.progressao import ESPALHAMENTO, orcamento, previa_do_hibrido
+from cardinal.progressao import ESPALHAMENTO, FUSAO_LENDARIA, NIVEL_MAX, fatia_do_hibrido, orcamento, previa_do_hibrido
 
 
 def reg():
@@ -99,9 +99,20 @@ class TestPortasPorPatamar(unittest.TestCase):
     def test_o_total_do_hibrido_na_porta_fica_perto_do_total_dos_pais(self):
         for porta, comb, prof in PORTAS:
             pais = orcamento(comb.split("_")[-1], 1) + orcamento(prof.split("_")[-1], 1)
-            hib = 2 * ESPALHAMENTO * orcamento(porta.split("_")[-1], 1)
-            self.assertGreaterEqual(hib / pais, 0.93, porta)    # o preço do compromisso é pequeno
-            self.assertLessEqual(hib / pais, 1.07, porta)
+            r = porta.split("_")[-1]
+            hib = 2 * fatia_do_hibrido(r) * orcamento(r, 1)
+            if r == "lendaria":
+                self.assertGreater(hib / pais, 1.2, porta)   # a fusão completa é o prêmio da porta mais difícil
+            else:
+                self.assertGreaterEqual(hib / pais, 0.93, porta)    # o preço do compromisso é pequeno
+                self.assertLessEqual(hib / pais, 1.07, porta)
+
+    def test_o_no_lendario_do_hibrido_se_equipara_as_duas_lendarias_em_paralelo(self):
+        topo = orcamento("lendaria", NIVEL_MAX["lendaria"])
+        hibrido = 2 * fatia_do_hibrido("lendaria") * topo
+        self.assertAlmostEqual(1.0, hibrido / (2 * topo), places=6)
+        self.assertEqual(1.0, FUSAO_LENDARIA)
+        self.assertLess(fatia_do_hibrido("epica"), 1.0)
 
     def test_quem_tem_pais_altos_recebe_a_porta_alta_e_so_ela(self):
         c = reg()

@@ -35,6 +35,7 @@ from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
 from .mercado import ErroDeMercado, Mercado
 from .combate import poder_base
+from .progressao import ganhar_xp, perfil_de_combate
 from .oficinas import ErroDeOficina, RegistroDeOficinas, ferro_necessario
 from .mundo import Mundo
 from .privacidade import ServidorDeConfianca
@@ -112,6 +113,7 @@ class Ciclo:
                 profissao_inicial="ferreiro_normal" if jog.id in self.artesaos else None)
         self.armazem = Armazem(self.c)
         self.aberto = MundoAberto()
+        self.niveis_subidos = 0
         self.missoes = RegistroDeMissoes(MISSOES_INICIAIS, self.classes, c=self.c)
         # o Cardinal (Planejador) só lê o catálogo e só recebe CASOS ANÔNIMOS
         self.desavencas = RegistroDeDesavencas(
@@ -422,6 +424,8 @@ class Ciclo:
                 if inst.estado != "ativa":
                     continue
                 r = self.missoes.passo(inst, lambda e, i, j=j, pers=pers: self._executar_etapa(j, pers, e, i), dia)
+                if r in ("avancou", "decidir"):   # cada etapa vencida rende xp ao nó ativo
+                    self.niveis_subidos += len(ganhar_xp(self.classes, pers, "combate" if pers.classes.get("combate") else "profissao", 8.0))
                 if r == "decidir":
                     self._decidir_missao(j, pers, inst, dia)
             self._reparar(j, pers, dia)
@@ -526,14 +530,14 @@ class Ciclo:
             if not j.ativo_hoje(self.rf, mult) or self.rf.random() >= 0.3:
                 continue
             p = self.personagens[j.id]
-            classe = self.classes.raridade_da_classe(p, "combate") or "normal"
-            atual = poder_base(classe, p.arma)
+            classe, nivel, fator = perfil_de_combate(self.classes, p)
+            atual = poder_base(classe, p.arma, nivel, fator)
             teto_gasto = 0.7 * self.registro.saldo(j.id)
             melhor, melhor_nota = None, 0.0
             for o in self.mercado.abertas():
                 if j.id in o.equip.autores or o.preco > teto_gasto:
                     continue
-                ganho = poder_base(classe, Arma(o.equip.raridade, o.equip.item.score)) - atual
+                ganho = poder_base(classe, Arma(o.equip.raridade, o.equip.item.score), nivel, fator) - atual
                 if ganho < 0.3:
                     continue
                 nota = ganho / o.preco
@@ -581,6 +585,8 @@ class Ciclo:
                     p.registrar(f"forjou_r_{r}")
             if entregou:
                 p.registrar("entregas_guilda")
+            self.niveis_subidos += len(ganhar_xp(  # xp de ofício, pelo trabalho de cada um
+                self.classes, p, "profissao", (2.0 + item.score / 25.0) * min(1.0, creditos[jid] * 2)))
         for jid in equipe:
             for nova in self.classes.avaliar(self.personagens[jid], dia):
                 self._log("classe", f"Um ferreiro da {nome_oficina} alcança uma nova classe: {nova.nome} ({nova.raridade}).",
@@ -632,6 +638,9 @@ class Ciclo:
             exp = expedicao(zona, grupo, self.classes, self.aberto, self.rf, self.c,
                              gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
+            for p, _ in grupo:    # xp de combate: só vitórias contam, e vai para o nó ativo
+                self.niveis_subidos += len(ganhar_xp(self.classes, p, "combate",
+                                                     3.0 * exp.vitorias + (6.0 if exp.chefe_abatido else 0.0)))
             for jid, drops in exp.drops.items():
                 for d in sorted(drops, key=lambda x: -indice(x[1])):
                     preco = self.armazem.preco_de_compra(d[1])

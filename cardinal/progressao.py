@@ -1,0 +1,111 @@
+"""Níveis dentro da classe e orçamento de atributos.
+
+Premissas do projeto:
+  - a árvore é uma só (ver arvore.py); cada classe tem NÍVEIS, e o salto de raridade vem de
+    condições secretas ou de missão, nunca de xp;
+  - cada nível de uma classe rara vale MUITO mais que o de uma normal: o passo de atributos
+    cresce com a raridade e há menos níveis nas raridades altas (cada um é sentido);
+  - o orçamento do nível 1 de cada raridade reproduz o multiplicador de poder antigo
+    (poder = sqrt(orçamento / 10)), e o topo de uma raridade fica sempre abaixo do nível 1
+    da próxima: subir de raridade nunca é perder atributo;
+  - ninguém passa do teto da Constituição, e o caminho não decide o orçamento: o híbrido
+    ESPALHA o orçamento entre as duas áreas (cada uma fica com ESPALHAMENTO), em troca de
+    habilidades que só ele tem. Especialista é mais forte numa área; híbrido, mais versátil;
+  - a sorte NÃO faz parte do orçamento: segue sendo a única coisa que mexe nos drops.
+Os números são calibração provisória.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any, Optional
+
+from .constituicao import CONSTITUICAO, Constituicao
+from .raridade import RARIDADES, indice
+
+BASE = {"normal": 10.0, "incomum": 19.6, "rara": 40.0, "epica": 78.4, "lendaria": 160.0}
+PASSO = {"normal": 1.0, "incomum": 2.5, "rara": 5.0, "epica": 12.0, "lendaria": 45.0}
+NIVEL_MAX = {"normal": 8, "incomum": 8, "rara": 6, "epica": 5, "lendaria": 5}
+ESPALHAMENTO = 0.55   # fatia do orçamento que cada área do híbrido recebe (soma 1,10)
+ATRIBUTOS_COMBATE = {"forca": 0.4, "agilidade": 0.3, "vigor": 0.3}
+ATRIBUTOS_OFICIO = {"precisao": 0.5, "paciencia": 0.25, "resistencia_ao_calor": 0.25}
+
+
+def nivel_max(raridade: str) -> int:
+    return NIVEL_MAX[raridade]
+
+
+def orcamento(raridade: str, nivel: int, c: Constituicao = CONSTITUICAO) -> float:
+    if not 1 <= nivel <= NIVEL_MAX[raridade]:
+        raise ValueError("nível fora do intervalo da raridade")
+    return min(c.atributo_orcamento_max, BASE[raridade] + PASSO[raridade] * (nivel - 1))
+
+
+def poder_de_classe(raridade: str, nivel: int = 1, fator: float = 1.0) -> float:
+    """Multiplicador de poder da classe (o que antes era a tabela fixa por raridade)."""
+    return math.sqrt(orcamento(raridade, nivel) * fator / 10.0)
+
+
+def xp_para_subir(raridade: str, nivel: int) -> float:
+    """Custo do próximo nível: sobe com o nível e com a raridade (as altas pedem mais jogo)."""
+    return 30.0 * nivel * (1.0 + 0.6 * indice(raridade))
+
+
+def ganhar_xp(reg: Any, p: Any, slot: str, quantidade: float) -> list[int]:
+    """Soma xp ao slot ATIVO e devolve os níveis novos. O slot congelado (pai de um híbrido)
+    não evolui: todo o progresso passa a ser do nó híbrido. No topo da raridade o xp para."""
+    if quantidade <= 0:
+        return []
+    slot = slot_ativo(p, slot)
+    r = reg.raridade_da_classe(p, slot)
+    if r is None:
+        return []
+    novos = []
+    p.xp[slot] = p.xp.get(slot, 0.0) + quantidade
+    n = p.niveis.get(slot, 1)
+    while n < NIVEL_MAX[r] and p.xp[slot] >= xp_para_subir(r, n):
+        p.xp[slot] -= xp_para_subir(r, n)
+        n += 1
+        novos.append(n)
+    p.niveis[slot] = n
+    if n >= NIVEL_MAX[r]:
+        p.xp[slot] = 0.0
+    return novos
+
+
+def slot_ativo(p: Any, slot: str) -> str:
+    """Quem tem um híbrido evolui só por ele: os slots de combate e de ofício ficam congelados."""
+    return "legado" if "legado" in p.classes and slot in ("combate", "profissao") else slot
+
+
+def perfil_de_combate(reg: Any, p: Any) -> tuple[str, int, float]:
+    """(raridade, nível, fator de espalhamento) da classe que dá o poder de combate."""
+    if "legado" in p.classes:
+        return reg.raridade_da_classe(p, "legado"), p.niveis.get("legado", 1), ESPALHAMENTO
+    r = reg.raridade_da_classe(p, "combate") or "normal"
+    return r, p.niveis.get("combate", 1), 1.0
+
+
+def perfil_de_oficio(reg: Any, p: Any) -> tuple[str, int, float]:
+    if "legado" in p.classes:
+        return reg.raridade_da_classe(p, "legado"), p.niveis.get("legado", 1), ESPALHAMENTO
+    r = reg.raridade_da_classe(p, "profissao") or "normal"
+    return r, p.niveis.get("profissao", 1), 1.0
+
+
+def atributos(reg: Any, p: Any) -> dict[str, float]:
+    """Atributos do personagem (privados: só ele vê). Não inclui sorte."""
+    saida: dict[str, float] = {}
+    rc, nc, fc = perfil_de_combate(reg, p)
+    ro, no, fo = perfil_de_oficio(reg, p)
+    tem_combate = "combate" in p.classes or "legado" in p.classes
+    tem_oficio = "profissao" in p.classes or "legado" in p.classes
+    if tem_combate:
+        o = orcamento(rc, nc) * fc
+        for k, w in ATRIBUTOS_COMBATE.items():
+            saida[k] = round(o * w, 2)
+    if tem_oficio:
+        o = orcamento(ro, no) * fo
+        for k, w in ATRIBUTOS_OFICIO.items():
+            saida[k] = round(o * w, 2)
+    return saida

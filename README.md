@@ -295,3 +295,16 @@ Limites honestos: não há cliente VR, então os "jogadores" são sintéticos (r
 - **Efeito coletivo pequeno:** cada caso soma uma tensão limitada ao mundo.
 
 Limites honestos: o custo da classe de Overgeared (reset de nível) NÃO foi aplicado, porque ainda não decidimos o equivalente aqui. Os números de dificuldade são calibração. Os jogadores sintéticos escolhem entregar ou roubar por um traço fixo derivado do id. Em 300 dias, cerca de 3 em 10 conclusões foram por roubo.
+
+## Árvore unificada, níveis e atributos
+
+`cardinal/arvore.py`, `cardinal/progressao.py`.
+
+- **Um tronco só:** todo personagem nasce na raiz (o Aventureiro). Os ramos de combate e de ofício saem dela e se cruzam nos nós híbridos por uma ponte (é preciso ter subido os dois). As classes de missão são portas laterais. O jogador só vê por onde já passou, e a árvore inteira é dos designers. `ArvoreUnificada.validar` confere que tudo é alcançável, que ninguém desce de raridade e que cada híbrido é alcançável pelos dois ramos.
+- **Níveis dentro da classe, salto de raridade por condição:** o nível sobe por uso (xp de caçada, forja e missão), e a raridade só sobe por condição secreta ou missão. Mudar de classe recomeça no nível 1, mas com mais atributos que o topo da raridade anterior.
+- **Cada nível alto vale muito mais:** o passo de atributos por nível é 1 na normal e 45 na lendária. As raridades altas têm menos níveis (8, 8, 6, 5, 5), então cada um é sentido. O nível 1 de cada raridade reproduz o multiplicador de poder de antes (poder = raiz de orçamento/10), e o teto vem da Constituição.
+- **O híbrido evolui só por si:** ao entrar no nó híbrido, os ramos-pai congelam (o xp vai todo para o híbrido, e eles não evoluem nem por contador). Só a entrada do híbrido exige os pais, e os níveis seguintes só pedem os contadores dele. O guerreiro-ferreiro não "desponta" como guerreiro puro.
+- **Especialista versus híbrido:** a mesma raridade e o mesmo nível dão a cada área do híbrido só 55% do orçamento (o especialista fica com 100% da sua área). O híbrido compensa com as habilidades que só ele tem e com subir até a lendária.
+- **A sorte fica fora dos atributos:** continua sendo a única coisa que mexe nos drops.
+
+Limites honestos: a curva de xp e os passos são calibração provisória. Ao entrar no híbrido o ferreiro perde cerca de metade dos atributos de ofício no nível 1, e isso pode desestimular a entrada. A compensação são as habilidades e o teto mais alto, e isso precisa de teste. Nas simulações ninguém entrou num híbrido em 360 dias.

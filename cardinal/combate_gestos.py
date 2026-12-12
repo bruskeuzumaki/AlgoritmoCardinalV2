@@ -27,6 +27,7 @@ from typing import Any, Optional
 from .combate import Arma, _aplicavel, bonus_da_habilidade, poder_base, poder_do_monstro
 from .constituicao import CONSTITUICAO, Constituicao
 from .habilidades import HABILIDADES, Habilidade
+from .progressao import perfil_de_combate
 
 LIMITE_DE_LUTA = 90.0        # segundos; depois disso o monstro enfurece e a luta está perdida
 INTERVALO_MINIMO = 0.25      # s entre ações do mesmo jogador
@@ -376,8 +377,8 @@ def lutar(grupo: list[tuple[Any, float]], reg: Any, perigo: float, semente: int,
     desfecho (calor gasto, contadores). `grupo` = [(personagem, habilidade 0..1)]."""
     cbs = []
     for p, _ in grupo:
-        classe = reg.raridade_da_classe(p, "combate") or "normal"
-        cbs.append(Combatente(p.id, poder_base(classe, p.arma),
+        classe, nivel, fator = perfil_de_combate(reg, p)
+        cbs.append(Combatente(p.id, poder_base(classe, p.arma, nivel, fator),
                               tuple(HABILIDADES[h] for h in reg.habilidades_de(p)), p.arma, p.calor))
     log = jogar(cbs, [s for _, s in grupo], perigo, semente, rng)
     res = reproduzir(cbs, perigo, semente, log, c)

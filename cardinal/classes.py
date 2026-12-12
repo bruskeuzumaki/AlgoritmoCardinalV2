@@ -58,6 +58,8 @@ class Personagem:
     perdidas: set[str] = field(default_factory=set)             # classes que não dá mais para obter
     historico: list[tuple[int, str]] = field(default_factory=list)  # (dia, classe obtida)
     calor: float = 0.0   # recurso que a forja dá ao ferreiro e as habilidades de ofício gastam
+    niveis: dict[str, int] = field(default_factory=dict)    # slot -> nível dentro da classe
+    xp: dict[str, float] = field(default_factory=dict)
     arma: Any = None     # equipamento em uso (cardinal.combate.Arma); None = arma comum
 
     def registrar(self, evento: str, n: float = 1.0) -> None:
@@ -103,8 +105,10 @@ class RegistroDeClasses:
             raise ValueError(f"{d.id}: classe de missão não tem condições de contador nem degrau anterior")
         if d.raridade != "normal" and not d.condicoes and not d.via_missao:
             raise ValueError(f"{d.id}: classe acima de normal precisa de condições")
-        if d.slot == "legado" and not d.requer:
-            raise ValueError(f"{d.id}: linhagem precisa exigir classes das outras árvores")
+        if d.slot == "legado" and d.evolui_de is None and not d.requer:
+            raise ValueError(f"{d.id}: a entrada da linhagem precisa exigir classes das outras árvores")
+        if d.slot == "legado" and d.evolui_de is not None and d.requer:
+            raise ValueError(f"{d.id}: depois da entrada o híbrido evolui só por si (sem exigir os pais)")
         if d.slot != "legado" and d.requer:
             raise ValueError(f"{d.id}: só linhagens cruzam árvores")
         if d.limite_portadores is not None and d.limite_portadores < 1:
@@ -144,6 +148,7 @@ class RegistroDeClasses:
             if d.raridade != "normal":
                 raise ValueError("só classes normais na criação do personagem")
             p.classes[d.slot] = cid
+            p.niveis[d.slot], p.xp[d.slot] = 1, 0.0
             p.historico.append((0, cid))
             self.portadores[cid] = self.portadores.get(cid, 0) + 1
         return p
@@ -174,7 +179,9 @@ class RegistroDeClasses:
 
     def teto_de_forja(self, p: Personagem) -> str:
         """Raridade máxima que o personagem pode criar com a sua classe de profissão."""
-        return self.raridade_da_classe(p, "profissao") or "normal"
+        base = self.raridade_da_classe(p, "profissao") or "normal"
+        hib = self.raridade_da_classe(p, "legado")
+        return hib if hib and indice(hib) > indice(base) else base
 
     def conceder_por_missao(self, p: Personagem, classe_id: str, dia: int) -> ClasseDef:
         """A classe de uma missão secreta concluída. Troca a classe do slot (mesmo saltando
@@ -190,6 +197,7 @@ class RegistroDeClasses:
         if antiga is not None:
             self.portadores[antiga] = self.portadores.get(antiga, 1) - 1
         p.classes[d.slot] = classe_id
+        p.niveis[d.slot], p.xp[d.slot] = 1, 0.0
         self.portadores[classe_id] = self.portadores.get(classe_id, 0) + 1
         p.historico.append((dia, classe_id))
         return d
@@ -213,6 +221,7 @@ class RegistroDeClasses:
                 d for d in self._defs.values()
                 if d.raridade != "normal"
                 and d.via_missao is None
+                and not (d.slot in ("combate", "profissao") and "legado" in p.classes)  # pais congelados
                 and d.id not in p.perdidas
                 and d.id not in p.classes.values()
                 and p.classes.get(d.slot) == d.evolui_de
@@ -227,6 +236,7 @@ class RegistroDeClasses:
                 if antiga is not None:
                     self.portadores[antiga] = self.portadores.get(antiga, 1) - 1
                 p.classes[d.slot] = d.id
+                p.niveis[d.slot], p.xp[d.slot] = 1, 0.0   # a nova classe recomeça no nível 1 (e em atributos maiores)
                 self.portadores[d.id] = self.portadores.get(d.id, 0) + 1
                 p.historico.append((dia, d.id))
                 novas.append(d)
@@ -253,7 +263,7 @@ def _linha(linha: str, slot: str, nomes: tuple[str, ...], condicoes: list[tuple[
         defs.append(ClasseDef(
             cid, nome, slot, raridade, linha, anterior,
             () if inicial else condicoes[i], () if inicial else limitacoes[i],
-            requer[i] if requer else (), None, habilidades[i] if habilidades else ()))
+            requer[i] if (requer and i == 0) else (), None, habilidades[i] if habilidades else ()))
         anterior = cid
     return defs
 

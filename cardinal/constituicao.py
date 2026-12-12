@@ -99,6 +99,7 @@ class Constituicao:
     desavenca_indenizacao_max: int = 400
     desavenca_multa_fracao_max: float = 0.10  # retaliação nunca toma mais que isso do saldo
     desavenca_tensao_max: float = 3.0       # efeito coletivo máximo de um caso
+    atributo_orcamento_max: float = 450.0   # teto de atributos de qualquer classe, em qualquer nível
 
     # Mercado entre jogadores
     mercado_imposto: float = 0.05          # sai do mundo

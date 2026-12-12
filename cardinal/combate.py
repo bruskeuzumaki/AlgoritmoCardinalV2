@@ -14,6 +14,7 @@ from typing import Optional
 from .classes import Personagem, RegistroDeClasses
 from .constituicao import CONSTITUICAO, Constituicao
 from .habilidades import HABILIDADES, Habilidade
+from .progressao import perfil_de_combate, poder_de_classe
 from .raridade import indice
 
 MULT_CLASSE_COMBATE = {"normal": 1.0, "incomum": 1.4, "rara": 2.0, "epica": 2.8, "lendaria": 4.0}
@@ -29,9 +30,9 @@ class Arma:
 ARMA_PADRAO = Arma("normal", 50.0, False)
 
 
-def poder_base(raridade_da_classe: str, arma: Optional[Arma]) -> float:
+def poder_base(raridade_da_classe: str, arma: Optional[Arma], nivel: int = 1, fator: float = 1.0) -> float:
     a = arma or ARMA_PADRAO
-    return MULT_CLASSE_COMBATE[raridade_da_classe] * (1.0 + 0.25 * indice(a.raridade) + 0.30 * a.qualidade / 100.0)
+    return poder_de_classe(raridade_da_classe, nivel, fator) * (1.0 + 0.25 * indice(a.raridade) + 0.30 * a.qualidade / 100.0)
 
 
 def _aplicavel(h: Habilidade, arma: Optional[Arma], calor: float) -> bool:
@@ -62,8 +63,8 @@ def poder_do_personagem(reg: RegistroDeClasses, p: Personagem, precisao: float =
     O teto da Constituição vale sobre o multiplicador das habilidades, para ninguém
     (nem uma linhagem lendária) virar intocável.
     """
-    classe = reg.raridade_da_classe(p, "combate") or "normal"
-    base = poder_base(classe, p.arma)
+    classe, nivel, fator = perfil_de_combate(reg, p)
+    base = poder_base(classe, p.arma, nivel, fator)
     if not usar_habilidades:
         return base, []
     candidatas = []

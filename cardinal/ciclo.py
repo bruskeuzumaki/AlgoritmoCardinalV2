@@ -127,6 +127,10 @@ class Ciclo:
         self.adaptacao = GestaoDeAdaptacao(self.c)
         self.mare = GestaoDeMare(self.c)
         self.pago_na_mare = 0
+        self.moedas_de_manutencao = 0     # sumidouro: manutenção das oficinas
+        self.moedas_de_pedidos = 0        # recompensas dos pedidos da Guilda
+        self.moedas_de_missoes = 0        # recompensas das missões secretas
+        self.moedas_de_coleta = 0         # compras de saque das coletas dos pedidos
         self.reanimacoes = 0
         self.alertas_ao_admin: list[dict] = []
         self.feitos = RegistroDeFeitos()
@@ -190,6 +194,7 @@ class Ciclo:
             self._ferreiros_agem(dia)
             self._cacada_livre(dia)
             self._compras(dia)
+            self._manutencao_das_oficinas()
             self._missoes_secretas(dia)
             self._alerta_de_lendarios(dia)
             self._ofertas_de_hibrido(dia)
@@ -277,6 +282,7 @@ class Ciclo:
                         self.guilda.cumprir(pedido, dia)
                         if self.ferraria:
                             self.registro.creditar(jog.id, pedido.recompensa)
+                            self.moedas_de_pedidos += pedido.recompensa
                             if pedido.coleta:
                                 self._colher(dia, jog, pedido)
                         antes = self._influencias()
@@ -500,6 +506,7 @@ class Ciclo:
             return
         d = self.missoes.def_(inst)
         self.registro.creditar(j.id, desfecho.moedas)
+        self.moedas_de_missoes += desfecho.moedas
         if desfecho.desavenca_gravidade:
             caso = self.desavencas.abrir(j.id, inst.solicitante, "obra_tomada", desfecho.desavenca_gravidade, dia)
             self.mundo.aplicar_tensao(self.desavencas.efeito_coletivo(caso.caso))
@@ -663,7 +670,9 @@ class Ciclo:
             pers.registrar("monstros_abatidos")
         if z["zona"] == "dungeon":
             pers.registrar("dungeons_completas")
-        self.registro.creditar(jog.id, self.armazem.comprar(drops))
+        pago = self.armazem.comprar(drops)
+        self.moedas_de_coleta += pago
+        self.registro.creditar(jog.id, pago)
         melhor = max((r for _, r in drops), key=indice, default=None)
         if melhor is not None and indice(melhor) >= 2:
             self._log("drop", f"Um aventureiro volta à Guilda com um material de raridade {melhor}.", relevante=True)
@@ -721,6 +730,15 @@ class Ciclo:
                       "pode estar se esgotando.", relevante=True)
         elif f < self.c.alerta_lendarios_histerese:
             self._alerta_lend_ativo = False
+
+    def _manutencao_das_oficinas(self) -> None:
+        """Forja parada gasta: carvão, aluguel do espaço, ferramentas. Uma fração pequena do cofre sai do mundo todo dia,
+        então o cofre não vira reserva infinita (sumidouro de moedas)."""
+        for o in self.registro.oficinas.values():
+            custo = int(o.cofre * self.c.oficina_manutencao_diaria)
+            if custo > 0:
+                o.cofre -= custo
+                self.moedas_de_manutencao += custo
 
     def _guardar_na_mochila(self, jid: str, drop: tuple) -> None:
         """Saque que a Guilda não pôde comprar hoje fica com o jogador; se a mochila enche, descarta o de menor valor."""

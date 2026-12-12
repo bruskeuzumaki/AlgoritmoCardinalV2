@@ -53,7 +53,7 @@ class TestNoCiclo(unittest.TestCase):
         from cardinal.ciclo import Ciclo
         c = Ciclo(seed=7, ferraria=True).rodar(180)
         self.assertGreater(c.desgastes, 0)
-        self.assertGreater(c.moedas_de_reparo, 0)
+        self.assertGreater(c.moedas_de_reparo + c.moedas_de_reparo_em_oficinas, 0)   # o conserto gasta moedas (o do NPC sai do mundo: testado à parte)
         for p in c.personagens.values():
             if p.arma is not None:
                 self.assertTrue(0.0 <= p.arma.durabilidade <= 1.0)

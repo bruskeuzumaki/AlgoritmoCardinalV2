@@ -25,12 +25,15 @@ def foto(c: Ciclo, anterior: dict) -> dict:
     cofres = sum(o.cofre for o in c.registro.oficinas.values())
     massa = sum(carteiras) + cofres
     fontes = c.armazem.gasto_em_compras + c.pago_no_chamado + c.pago_na_mare
-    sumidouros = c.moedas_de_reparo + c.mercado.imposto_total + c.moedas_de_multas
+    sumidouros = c.moedas_de_reparo + c.mercado.imposto_total + c.moedas_de_multas + c.moedas_de_manutencao
     ordenadas = sorted(carteiras, reverse=True)
     f = {"dia": c.dia, "massa": massa, "mediana": int(st.median(carteiras)), "media": int(st.mean(carteiras)),
          "gini": round(gini(carteiras), 2), "top10_share": round(sum(ordenadas[:6]) / max(1, sum(carteiras)), 2),
          "cofres": cofres, "fontes_acum": fontes, "sumidouros_acum": sumidouros,
-         "reparo_em_oficinas_acum": c.moedas_de_reparo_em_oficinas}
+         "reparo_em_oficinas_acum": c.moedas_de_reparo_em_oficinas,
+         "encomendas_acum": c.registro.pago_em_encomendas, "sucata_acum": c.mercado.sucata_paga, "vendas_da_guilda_acum": c.armazem.recebido_em_vendas,
+         "pedidos_acum": c.moedas_de_pedidos, "missoes_acum": c.moedas_de_missoes, "coleta_acum": c.moedas_de_coleta,
+         "caca_acum": c.armazem.gasto_em_compras - c.moedas_de_coleta}
     f["fontes_ano"] = fontes - anterior.get("fontes_acum", 0)
     f["sumidouros_ano"] = sumidouros - anterior.get("sumidouros_acum", 0)
     f["razao_sumidouro_fonte"] = round(f["sumidouros_ano"] / f["fontes_ano"], 3) if f["fontes_ano"] else None

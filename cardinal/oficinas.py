@@ -61,6 +61,7 @@ class RegistroDeOficinas:
             ID_COMUNAL: Oficina(ID_COMUNAL, "Forja Comunal da Vila", None, 0, taxa=0.20)
         }
         self.carteiras: dict[str, int] = {}
+        self.pago_em_encomendas = 0   # recompensas de encomendas pagas pela Guilda (fonte de moedas)
         self._onde: dict[str, int] = {}  # jogador -> oficina (só quem pertence a uma)
         self._prox = 1
 
@@ -198,6 +199,7 @@ class RegistroDeOficinas:
         taxa = int(total * oficina.taxa)
         a_repartir = total - taxa
         oficina.cofre += taxa
+        self.pago_em_encomendas += total
         partes = _repartir(a_repartir, creditos)
         for jogador, moedas in partes.items():
             self.creditar(jogador, moedas)

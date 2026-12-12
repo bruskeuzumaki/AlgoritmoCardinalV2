@@ -69,6 +69,7 @@ class Constituicao:
 
     # Oficinas e equipamento: ninguém (nem o Cardinal) fica acima destas regras
     oficina_custo_criacao: int = 120
+    oficina_manutencao_diaria: float = 0.0005   # fração do cofre que sai do mundo por dia
     max_oficinas_por_jogador: int = 1  # dono OU membro: uma por vez
     max_membros_oficina: int = 6
     taxa_max_oficina: float = 0.30     # fatia máxima da oficina sobre a recompensa
@@ -183,7 +184,7 @@ class Constituicao:
     mercado_preco_max: float = 4.0
     mercado_max_ofertas_por_oficina: int = 5
     mercado_validade_dias: int = 14
-    mercado_sucata: float = 0.4            # fração do valor paga pela Guilda por oferta vencida
+    mercado_sucata: float = 0.1            # fração do valor paga pela Guilda por oferta vencida
 
     # Privacidade
     k_anonimato: int = 5

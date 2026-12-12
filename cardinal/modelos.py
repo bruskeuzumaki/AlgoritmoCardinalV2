@@ -74,6 +74,7 @@ class Evento:
     tipo: str  # aceitou | concluiu_etapa | abandonou | falhou | concluiu
     duracao: float = 0.0
     dificuldade_percebida: Optional[float] = None
+    faixa: int = 0  # faixa de poder GROSSA (0-3), nunca o valor: serve para não confundir fracos com fortes
 
 
 @dataclass

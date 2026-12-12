@@ -65,5 +65,44 @@ class TestPatamar(unittest.TestCase):
         self.assertEqual(pats, sorted(pats))
 
 
+class TestSaqueExigeParticipacao(unittest.TestCase):
+    def test_o_codigo_nao_rola_saque_para_quem_nao_participou(self):
+        import inspect
+        from cardinal import cacada_livre
+        src = inspect.getsource(cacada_livre.expedicao)
+        trecho = src.split("if not presente:")[1].split("continue")[0]
+        self.assertNotIn("rolar_drops", trecho)
+
+
+class TestTelemetriaPorFaixa(unittest.TestCase):
+    def test_evento_guarda_so_a_faixa_grossa(self):
+        from cardinal.modelos import Evento
+        self.assertIn("faixa", Evento.__dataclass_fields__)
+        self.assertEqual(Evento.__dataclass_fields__["faixa"].type in (int, "int"), True)
+
+    def test_funil_separa_por_faixa_com_k_anonimato(self):
+        from types import SimpleNamespace
+        from cardinal.telemetria import Telemetria
+        tele = Telemetria(b"sal")
+        ped = SimpleNamespace(id=1, modelo_id="m", modelo_versao=1)
+        for i in range(6):   # faixa 0: 6 jogadores falham
+            tele.registrar(1, f"a{i}", True, ped, "falhou", etapa="x", faixa=0)
+        for i in range(2):   # faixa 3: só 2 jogadores (abaixo de k)
+            tele.registrar(1, f"b{i}", True, ped, "concluiu_etapa", etapa="x", faixa=3)
+        self.assertEqual(tele.funil("m", 1, 0)["x"]["falharam"], 6)
+        self.assertEqual(tele.funil("m", 1, 3), {})
+        self.assertEqual(tele.funil("m", 1)["x"]["chegaram"], 8)
+
+    def test_motor_nao_facilita_para_todos_se_so_uma_faixa_falha(self):
+        from cardinal.propostas import MotorDePropostas
+        m = MotorDePropostas.__new__(MotorDePropostas)
+        m.limiar_falha = 0.4
+        m.ignoradas_por_faixa = []
+        self.assertTrue(m._so_algumas_faixas_falham("m", "x", {0: 0.7, 3: 0.05}, 5))
+        self.assertEqual(len(m.ignoradas_por_faixa), 1)
+        self.assertFalse(m._so_algumas_faixas_falham("m", "x", {0: 0.7, 3: 0.6}, 5))
+        self.assertFalse(m._so_algumas_faixas_falham("m", "x", {0: 0.7}, 5))
+
+
 if __name__ == "__main__":
     unittest.main()

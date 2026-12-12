@@ -29,14 +29,15 @@ class Telemetria:
 
     def registrar(self, dia: int, jogador_id: str, consentiu: bool, pedido: Pedido,
                   tipo: str, etapa: Optional[str] = None, duracao: float = 0.0,
-                  dificuldade_percebida: Optional[float] = None) -> Optional[Evento]:
+                  dificuldade_percebida: Optional[float] = None,
+                  faixa: int = 0) -> Optional[Evento]:
         if not consentiu:
             return None
         ev = Evento(
             id=self._prox_id, dia=dia, jogador=self.pseudonimo(jogador_id),
             pedido_id=pedido.id, modelo_id=pedido.modelo_id,
             modelo_versao=pedido.modelo_versao, etapa=etapa, tipo=tipo,
-            duracao=duracao, dificuldade_percebida=dificuldade_percebida,
+            duracao=duracao, dificuldade_percebida=dificuldade_percebida, faixa=faixa,
         )
         self._prox_id += 1
         self._eventos.append(ev)
@@ -45,8 +46,10 @@ class Telemetria:
     def total_eventos(self) -> int:
         return len(self._eventos)
 
-    def funil(self, modelo_id: str, versao: Optional[int] = None) -> dict[str, dict]:
-        """Agregado por etapa. Etapas com poucos jogadores distintos são omitidas."""
+    def funil(self, modelo_id: str, versao: Optional[int] = None,
+              faixa: Optional[int] = None) -> dict[str, dict]:
+        """Agregado por etapa (opcionalmente de uma faixa de poder). Grupos com poucos jogadores
+        distintos são omitidos, também por faixa."""
         grupos: dict[str, dict] = defaultdict(
             lambda: {"concluiram": 0, "abandonaram": 0, "falharam": 0, "_jogadores": set()}
         )
@@ -54,6 +57,8 @@ class Telemetria:
             if e.modelo_id != modelo_id or e.etapa is None:
                 continue
             if versao is not None and e.modelo_versao != versao:
+                continue
+            if faixa is not None and e.faixa != faixa:
                 continue
             g = grupos[e.etapa]
             g["_jogadores"].add(e.jogador)

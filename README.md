@@ -324,9 +324,26 @@ Cada nó do híbrido tem uma PORTA que exige os pais certos (rara: ferreiro raro
 - **XP de abate** (`progressao.xp_de_abate`): proporcional a `(poder do monstro / poder do jogador)^1.5`,
   limitado entre 5% e 125% do XP base; chefe vale o dobro. Farmar monstro fraco não sobe nível.
 - **Participação** (`progressao.participou`): em grupo, quem causou menos de 25% da sua fatia justa de dano
-  não recebe XP nem contadores. O saque continua pessoal (decisão em aberto: exigir participação também nele?).
+  não recebe XP nem contadores. O saque segue pessoal (sorte própria), mas só rola para quem participou: carregado não leva nada.
 - **Patamar** (`Monstro.patamar`, `MissaoDef.patamar`): escala o poder do inimigo sem mexer no `perigo`.
   Novas zonas de elite: `ruinas_antigas` (1,3) e `abismo_da_forja` (1,6), com poder mínimo de entrada.
   Missões secretas: rara 1,0 / épica 1,2 / lendária 1,3 (todas viáveis solo para a classe um degrau abaixo).
 - **Limites conhecidos:** as zonas de elite quase não registram mortes (calibração provisória);
   a telemetria por faixa de poder (para o Cardinal não facilitar tudo) ainda não existe.
+
+## Saque só para quem participou e telemetria por faixa de poder
+
+- **Saque:** em grupo, quem não participou (menos de 25% da fatia justa de dano) não rola saque, além de não
+  ganhar XP nem contadores.
+- **Faixa de poder (0–3):** a telemetria guarda só essa faixa grossa (mesmos degraus das zonas), nunca o poder
+  nem a classe. `Telemetria.funil(..., faixa=)` agrega por faixa, com k-anonimato em cada uma.
+- **Motor de propostas:** antes de sugerir facilitar uma etapa, compara a falha entre as faixas com dados.
+  Se só algumas falham, não propõe facilitar para todos; registra em `ignoradas_por_faixa` para o Admin ver.
+  (Ainda não existe dificuldade por faixa no catálogo: hoje o motor só deixa de errar o alvo.)
+
+## Fila de funcionalidades
+
+1. Calibrar as zonas de elite (quase sem mortes).
+2. Custo da classe lendária no estilo Overgeared (reset de nível), a decidir com o usuário.
+3. **Estouro da Dungeon (stampede):** dungeon sem conquista nem monstros mortos por muito tempo transborda e
+   devasta os campos de caça; a Guilda emite missão emergencial para jogadores de nível alto.

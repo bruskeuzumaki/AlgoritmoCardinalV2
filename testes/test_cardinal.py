@@ -141,7 +141,7 @@ class TestTelemetria(unittest.TestCase):
     def test_evento_nao_carrega_estatisticas_do_jogador(self):
         campos = set(Evento.__dataclass_fields__)
         permitidos = {"id", "dia", "jogador", "pedido_id", "modelo_id", "modelo_versao", "etapa",
-                      "tipo", "duracao", "dificuldade_percebida"}
+                      "tipo", "duracao", "dificuldade_percebida", "faixa"}
         self.assertEqual(permitidos, campos)
 
     def test_k_anonimato_omite_grupos_pequenos(self):

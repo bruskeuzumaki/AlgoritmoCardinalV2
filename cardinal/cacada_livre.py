@@ -133,8 +133,7 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
             if presente:   # quem não bateu em nada não ganha xp nem contadores (sem carregar ninguém)
                 exp.xp[p.id] += xp_de_abate(alvo.perigo, alvo.patamar, poder_de[p.id], alvo.chefe)
             if not presente:
-                exp.drops[p.id].extend(rolar_drops(alvo, p.sorte, rng, c))  # o loot pessoal segue valendo
-                continue
+                continue   # carregado não leva xp, contadores nem saque: a sorte só rola para quem lutou
             p.registrar("monstros_abatidos")
             if alvo.chefe:
                 p.registrar("chefes_abatidos")

@@ -75,6 +75,7 @@ class MotorDePropostas:
         self.n_min_etapa = n_min_etapa
         self.limiar_abandono = limiar_abandono
         self.limiar_falha = limiar_falha
+        self.ignoradas_por_faixa: list[dict] = []   # falhas que só atingem parte das faixas: nada a facilitar para todos
         self.n_min_vistas = n_min_vistas
         self.limiar_recusa = limiar_recusa
         self.dias_carencia = dias_carencia
@@ -124,6 +125,26 @@ class MotorDePropostas:
              "etapa_que_mais_falha": pior, "falhas_por_etapa": falhas},
             {"metodo": "sem estimativa confiável", "confianca": "baixa"}, risco="medio")]
 
+    def _falha_por_faixa(self, chave: str, versao: int, etapa: str) -> dict[int, float]:
+        """Taxa de falha da etapa em cada faixa de poder com dados suficientes (k-anonimato por faixa)."""
+        saida: dict[int, float] = {}
+        for faixa in range(4):
+            linha = self.tele.funil(chave, versao, faixa).get(etapa)
+            if linha and linha["chegaram"] >= self.n_min_etapa:
+                saida[faixa] = linha["taxa_falha"]
+        return saida
+
+    def _so_algumas_faixas_falham(self, chave: str, etapa: str, por_faixa: dict[int, float], dia: int) -> bool:
+        """Se só parte das faixas falha, facilitar para todos puniria quem não tem problema: não propõe
+        (fica registrado para o Admin enxergar). Com uma faixa só, não há como comparar."""
+        if len(por_faixa) < 2:
+            return False
+        if all(v >= self.limiar_falha for v in por_faixa.values()):
+            return False
+        self.ignoradas_por_faixa.append({"dia": dia, "modelo": chave, "etapa": etapa,
+                                         "falha_por_faixa": {f: round(v, 2) for f, v in por_faixa.items()}})
+        return True
+
     def analisar(self, dia: int, mundo: Mundo) -> list[Proposta]:
         propostas: list[Proposta] = []
         for chave in self.catalogo.chaves("modelo:"):
@@ -166,8 +187,11 @@ class MotorDePropostas:
                         f"encurtar a distância de {e['distancia']} para {nova}",
                         ev, sim))
                 caminho_dif = ("etapas", nome, "dificuldade")
+                por_faixa = self._falha_por_faixa(chave, versao, nome)
                 if (linha["taxa_falha"] >= self.limiar_falha and ic_fa[0] >= self.piso_ic_falha
-                        and e["dificuldade"] > 0.3 and self._livre(chave, caminho_dif, dia)):
+                        and e["dificuldade"] > 0.3 and self._livre(chave, caminho_dif, dia)
+                        and not self._so_algumas_faixas_falham(chave, nome, por_faixa, dia)):
+                    ev["falha_por_faixa"] = {f: round(v, 2) for f, v in por_faixa.items()}
                     nova = round(e["dificuldade"] * 0.8, 2)
                     propostas.append(self._nova(
                         dia, "modelo", chave,

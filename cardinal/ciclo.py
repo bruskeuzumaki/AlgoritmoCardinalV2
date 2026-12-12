@@ -239,13 +239,14 @@ class Ciclo:
                     continue
                 self._ja_tentou.add((pedido.id, jog.id))
                 self.guilda.registrar_aceite(pedido)
-                self.telemetria.registrar(dia, jog.id, jog.consente, pedido, "aceitou")
+                self.telemetria.registrar(dia, jog.id, jog.consente, pedido, "aceitou", faixa=self._faixa_de(jog.id))
                 for res in jog.tentar(etapas, self.rng):
                     if self.ferraria and pedido.coleta and res["tipo"] == "falhou":
                         self.personagens[jog.id].registrar("mortes")
                     self.telemetria.registrar(dia, jog.id, jog.consente, pedido, res["tipo"],
                                               etapa=res["etapa"], duracao=res["duracao"],
-                                              dificuldade_percebida=res["percebida"])
+                                              dificuldade_percebida=res["percebida"],
+                                              faixa=self._faixa_de(jog.id))
                     if res["tipo"] == "concluiu":
                         self.guilda.cumprir(pedido, dia)
                         if self.ferraria:
@@ -644,6 +645,13 @@ class Ciclo:
             self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                       relevante=indice(nova.raridade) >= 2)
 
+    def _faixa_de(self, jogador: str) -> int:
+        """Faixa grossa de poder (0-3) pelos mesmos degraus das zonas. É só isso que a telemetria vê."""
+        if not hasattr(self, "personagens") or jogador not in self.personagens:
+            return 0
+        p = self._poder_de(jogador)
+        return sum(1 for z in ("dungeon", "ruinas_antigas", "abismo_da_forja") if p >= PODER_MINIMO_DA_ZONA[z])
+
     def _poder_de(self, jogador: str) -> float:
         p = self.personagens[jogador]
         r, n, f = perfil_de_combate(self.classes, p)
@@ -713,16 +721,17 @@ class Ciclo:
         """Cada etapa da forja é um passo do funil; a falha aponta a etapa crítica."""
         critica = None if ok else (item.etapa_critica() or "acabar")
         for j in equipe_j:
-            self.telemetria.registrar(dia, j.id, j.consente, pedido, "aceitou")
+            self.telemetria.registrar(dia, j.id, j.consente, pedido, "aceitou", faixa=self._faixa_de(j.id))
             for etapa in ETAPAS:
                 if etapa == critica:
                     self.telemetria.registrar(dia, j.id, j.consente, pedido, "falhou", etapa=etapa,
-                                              duracao=item.tempo_total / len(ETAPAS))
+                                              duracao=item.tempo_total / len(ETAPAS), faixa=self._faixa_de(j.id))
                     break
                 self.telemetria.registrar(dia, j.id, j.consente, pedido, "concluiu_etapa", etapa=etapa,
-                                          duracao=item.tempo_total / len(ETAPAS))
+                                          duracao=item.tempo_total / len(ETAPAS), faixa=self._faixa_de(j.id))
             else:
-                self.telemetria.registrar(dia, j.id, j.consente, pedido, "concluiu", duracao=item.tempo_total)
+                self.telemetria.registrar(dia, j.id, j.consente, pedido, "concluiu", duracao=item.tempo_total,
+                                          faixa=self._faixa_de(j.id))
 
     def _admin_decide(self, dia: int) -> None:
         for prop in list(self.admin.pendentes()):

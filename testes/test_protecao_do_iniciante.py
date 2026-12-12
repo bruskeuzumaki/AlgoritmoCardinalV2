@@ -46,7 +46,7 @@ class TestEntradaDasRuinas(unittest.TestCase):
     def test_quem_chega_com_o_poder_minimo_encontra_o_aprendiz_e_o_forte_so_os_mais_duros(self):
         ruinas = monstros_da_zona("ruinas_antigas")
         self.assertIn("aprendiz_de_pedra", {m.id for m in monstros_ao_alcance(ruinas, 3.0, C)})
-        forte = {m.id for m in monstros_ao_alcance(ruinas, 6.0, C)}
+        forte = {m.id for m in monstros_ao_alcance(ruinas, 4.5, C)}
         self.assertNotIn("aprendiz_de_pedra", forte)
         self.assertIn("sentinela_de_pedra", forte)
 

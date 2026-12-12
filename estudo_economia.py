@@ -1,0 +1,48 @@
+"""Estudo da economia: massa de moedas, fontes e sumidouros, e concentração, ano a ano.
+
+Uso: python3 estudo_economia.py <anos> <semente> [<semente> ...]
+"""
+
+from __future__ import annotations
+
+import json
+import statistics as st
+import sys
+
+from cardinal.ciclo import Ciclo
+
+ANO = 360
+
+
+def gini(xs: list[float]) -> float:
+    xs = sorted(xs)
+    n, s = len(xs), sum(xs)
+    return 0.0 if not s else sum((2 * i - n + 1) * x for i, x in enumerate(xs)) / (n * s)
+
+
+def foto(c: Ciclo, anterior: dict) -> dict:
+    carteiras = [c.registro.saldo(j.id) for j in c.jogadores]
+    cofres = sum(o.cofre for o in c.registro.oficinas.values())
+    massa = sum(carteiras) + cofres
+    fontes = c.armazem.gasto_em_compras + c.pago_no_chamado + c.pago_na_mare
+    sumidouros = c.moedas_de_reparo + c.mercado.imposto_total + c.moedas_de_multas
+    ordenadas = sorted(carteiras, reverse=True)
+    f = {"dia": c.dia, "massa": massa, "mediana": int(st.median(carteiras)), "media": int(st.mean(carteiras)),
+         "gini": round(gini(carteiras), 2), "top10_share": round(sum(ordenadas[:6]) / max(1, sum(carteiras)), 2),
+         "cofres": cofres, "fontes_acum": fontes, "sumidouros_acum": sumidouros,
+         "reparo_em_oficinas_acum": c.moedas_de_reparo_em_oficinas}
+    f["fontes_ano"] = fontes - anterior.get("fontes_acum", 0)
+    f["sumidouros_ano"] = sumidouros - anterior.get("sumidouros_acum", 0)
+    f["razao_sumidouro_fonte"] = round(f["sumidouros_ano"] / f["fontes_ano"], 3) if f["fontes_ano"] else None
+    return f
+
+
+if __name__ == "__main__":
+    anos, sementes = int(sys.argv[1]), [int(s) for s in sys.argv[2:]]
+    for s in sementes:
+        c = Ciclo(seed=s, ferraria=True)
+        ant: dict = {}
+        for a in range(anos):
+            c.rodar(ANO)
+            ant = foto(c, ant)
+            print(json.dumps({"seed": s, "ano": a + 1, **ant}, ensure_ascii=False), flush=True)

@@ -326,7 +326,7 @@ Cada nó do híbrido tem uma PORTA que exige os pais certos (rara: ferreiro raro
 - **Participação** (`progressao.participou`): em grupo, quem causou menos de 25% da sua fatia justa de dano
   não recebe XP nem contadores. O saque segue pessoal (sorte própria), mas só rola para quem participou: carregado não leva nada.
 - **Patamar** (`Monstro.patamar`, `MissaoDef.patamar`): escala o poder do inimigo sem mexer no `perigo`.
-  Novas zonas de elite: `ruinas_antigas` (1,3) e `abismo_da_forja` (1,6), com poder mínimo de entrada.
+  Novas zonas de elite: `ruinas_antigas` (1,5) e `abismo_da_forja` (2,0), com poder mínimo de entrada.
   Missões secretas: rara 1,0 / épica 1,2 / lendária 1,3 (todas viáveis solo para a classe um degrau abaixo).
 - **Limites conhecidos:** as zonas de elite quase não registram mortes (calibração provisória);
   a telemetria por faixa de poder (para o Cardinal não facilitar tudo) ainda não existe.
@@ -343,7 +343,7 @@ Cada nó do híbrido tem uma PORTA que exige os pais certos (rara: ferreiro raro
 
 ## Fila de funcionalidades
 
-1. Calibrar as zonas de elite (quase sem mortes).
+1. (feito, parcial) Zonas de elite recalibradas: patamar 1,5 e 2,0 (vitória de quem entra, habilidade 0,6: ~53% e ~23%). Na simulação de 360 dias a mortalidade nelas segue baixa (0–6%), porque só jogadores fortes chegam lá.
 2. Custo da classe lendária no estilo Overgeared (reset de nível), a decidir com o usuário.
 3. **Estouro da Dungeon (stampede):** dungeon sem conquista nem monstros mortos por muito tempo transborda e
    devasta os campos de caça; a Guilda emite missão emergencial para jogadores de nível alto.

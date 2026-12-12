@@ -57,13 +57,13 @@ BESTIARIO: tuple[Monstro, ...] = (
             (("nucleo_de_minerio", 1.0),), "lendaria", chefe=True),
     # conteúdo das classes altas: o perigo dá o ritmo da luta, o patamar escala o poder
     Monstro("sentinela_de_pedra", "Sentinela de Pedra", "ruinas_antigas", 0.5,
-            (("nucleo_de_runa", 0.40),), "epica", patamar=1.3),
+            (("nucleo_de_runa", 0.40),), "epica", patamar=1.5),
     Monstro("guardiao_das_ruinas", "Guardião das Ruínas", "ruinas_antigas", 0.85,
-            (("nucleo_de_runa", 1.0),), "lendaria", chefe=True, patamar=1.3),
+            (("nucleo_de_runa", 1.0),), "lendaria", chefe=True, patamar=1.5),
     Monstro("salamandra_do_abismo", "Salamandra do Abismo", "abismo_da_forja", 0.6,
-            (("nucleo_do_abismo", 0.35),), "epica", patamar=1.6),
+            (("nucleo_do_abismo", 0.35),), "epica", patamar=2.0),
     Monstro("tita_de_brasa", "Titã de Brasa", "abismo_da_forja", 0.9,
-            (("nucleo_do_abismo", 1.0),), "lendaria", chefe=True, patamar=1.6),
+            (("nucleo_do_abismo", 1.0),), "lendaria", chefe=True, patamar=2.0),
 )
 
 

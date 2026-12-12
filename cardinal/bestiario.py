@@ -61,6 +61,8 @@ BESTIARIO: tuple[Monstro, ...] = (
     Monstro("rei_golem", "Rei Golem", "dungeon", 0.95,
             (("nucleo_de_minerio", 1.0),), "lendaria", chefe=True),
     # conteúdo das classes altas: o perigo dá o ritmo da luta, o patamar escala o poder
+    Monstro("aprendiz_de_pedra", "Aprendiz de Pedra", "ruinas_antigas", 0.3,
+            (("nucleo_de_runa", 0.25),), "rara", patamar=1.5),   # o degrau de entrada das Ruínas
     Monstro("sentinela_de_pedra", "Sentinela de Pedra", "ruinas_antigas", 0.5,
             (("nucleo_de_runa", 0.40),), "epica", patamar=1.5),
     Monstro("guardiao_das_ruinas", "Guardião das Ruínas", "ruinas_antigas", 0.85,

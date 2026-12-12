@@ -35,3 +35,37 @@ class TestProtecaoDoIniciante(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEntradaDasRuinas(unittest.TestCase):
+    def test_ha_um_degrau_de_entrada_mais_fraco_que_a_sentinela(self):
+        ruinas = {m.id: m for m in monstros_da_zona("ruinas_antigas")}
+        self.assertLess(ruinas["aprendiz_de_pedra"].perigo, ruinas["sentinela_de_pedra"].perigo)
+        self.assertEqual(ruinas["aprendiz_de_pedra"].patamar, ruinas["sentinela_de_pedra"].patamar)
+
+    def test_quem_chega_com_o_poder_minimo_encontra_o_aprendiz_e_o_forte_so_os_mais_duros(self):
+        ruinas = monstros_da_zona("ruinas_antigas")
+        self.assertIn("aprendiz_de_pedra", {m.id for m in monstros_ao_alcance(ruinas, 3.0, C)})
+        forte = {m.id for m in monstros_ao_alcance(ruinas, 6.0, C)}
+        self.assertNotIn("aprendiz_de_pedra", forte)
+        self.assertIn("sentinela_de_pedra", forte)
+
+    def test_saida_de_entrada_e_curta_e_nao_enfrenta_o_chefe(self):
+        import random
+        from cardinal.cacada_livre import MundoAberto, expedicao
+        from cardinal.ciclo import Ciclo
+        c = Ciclo(seed=3, ferraria=True)
+        ids = [j.id for j in c.jogadores][:3]
+        grupo = [(c.personagens[i], 0.9) for i in ids]
+        for p, _ in grupo:   # poder logo acima do mínimo da zona
+            p.arma = None
+        import cardinal.cacada_livre as cl
+        original = cl.poder_base
+        cl.poder_base = lambda *a, **k: 3.0
+        try:
+            for semente in range(40):
+                e = expedicao("ruinas_antigas", grupo, c.classes, MundoAberto(), random.Random(semente), C)
+                self.assertLessEqual(e.encontros, C.entrada_encontros)
+                self.assertFalse(e.chefe_abatido)
+        finally:
+            cl.poder_base = original

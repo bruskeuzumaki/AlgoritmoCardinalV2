@@ -24,7 +24,7 @@ from .progressao import participou, perfil_de_combate, xp_de_abate
 from .raridade import indice
 
 CAPACIDADE = {"coelho_chifrudo": 40, "lobo_cinzento": 40, "javali_de_ferro": 20, "golem_de_minerio": 12,
-              "elemental_de_brasa": 8, "rei_golem": 1, "sentinela_de_pedra": 10, "guardiao_das_ruinas": 1,
+              "elemental_de_brasa": 8, "rei_golem": 1, "aprendiz_de_pedra": 20, "sentinela_de_pedra": 10, "guardiao_das_ruinas": 1,
               "salamandra_do_abismo": 6, "tita_de_brasa": 1,
               "guardiao_do_nucleo": 5, "colosso_do_coracao": 1}
 REGENERACAO_DIARIA = 0.12     # fração da capacidade que volta por dia
@@ -127,10 +127,14 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
     limite = ENCONTROS[zona]
     if zona == "campo_aberto" and min(poder_de.values()) < c.iniciante_poder_max:
         limite = min(limite, c.iniciante_encontros)   # o iniciante volta para casa mais cedo: saídas mais curtas
+    encurtada = False
+    if zona == "ruinas_antigas" and min(poder_de.values()) < PODER_MINIMO_DA_ZONA[zona] + c.entrada_margem_de_poder:
+        limite = min(limite, c.entrada_encontros)     # quem acabou de chegar às Ruínas faz saídas mais curtas...
+        encurtada = True                              # ...e não enfrenta o chefe nelas
     for i in range(limite):
         ultimo = i == limite - 1
         alvo = None
-        if ultimo and chefes and len(grupo) >= GRUPO_MINIMO_PARA_CHEFE and mundo.disponivel(chefes[0].id) >= 1:
+        if ultimo and not encurtada and chefes and len(grupo) >= GRUPO_MINIMO_PARA_CHEFE and mundo.disponivel(chefes[0].id) >= 1:
             alvo = chefes[0]
         transbordado = False
         if alvo is None and zona == "campo_aberto" and mundo.transbordando and rng.random() < c.estouro_transbordo:
@@ -138,7 +142,8 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
             alvo = _sortear(monstros_da_zona(origem), mundo, rng)
             transbordado = alvo is not None
         if alvo is None:
-            pool = monstros_ao_alcance(comuns, min(poder_de.values()), c) if zona == "campo_aberto" else comuns
+            pool = (monstros_ao_alcance(comuns, min(poder_de.values()), c)
+                    if zona in ("campo_aberto", "ruinas_antigas") else comuns)
             alvo = _sortear(pool, mundo, rng) or _sortear(comuns, mundo, rng)
         if alvo is None:
             break  # a região está vazia

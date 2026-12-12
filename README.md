@@ -450,3 +450,5 @@ Limites: 2 sementes, 60 jogadores sintéticos; não medi a concentração de moe
 - **Mediana por jogador:** 700–800 no meio do período e 450 / 710 no ano 10 (antes 1.000 a 1.500 no auge), porque parte da renda vira conforto.
 - **Não resolvido:** a concentração continua alta (Gini 0,8 e 70–74% das moedas nos 10% mais ricos no ano 10). Imóveis e treino pesam sobre todos, não só sobre quem mais acumula, porque o topo do imóvel (mansão) tem preço fixo e poucos chegam a ele.
 Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são calibração provisória.
+
+- **Entrada das Ruínas Antigas:** novo monstro de entrada, o Aprendiz de Pedra (perigo 0,3, mesmo patamar da Sentinela), e a seleção de monstros ao alcance (a mesma do campo) passa a valer nas Ruínas. Quem chega com poder até 0,6 acima do mínimo da zona faz saídas de 2 encontros e não enfrenta o chefe nelas. Sete anos na semente 7: a mortalidade de quem entra (poder 2,9 a 3,5) caiu de 36% para 21%, e a das Ruínas no geral de 19% para 14%; acima de 4,2 de poder quase ninguém morre (1%). Fica um desafio de entrada em torno de 1 derrota a cada 5 saídas.

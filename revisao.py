@@ -37,6 +37,8 @@ def medir(seed: int) -> dict:
         "propostas": Counter(c.admin.proposta(i).estado for i in range(1, 400) if c.admin.proposta(i)),
         "pago_no_chamado": c.pago_no_chamado,
         "vendas_nao_feitas": c.vendas_nao_feitas,
+        "reparos": {"oficinas": c.reparos_em_oficinas, "moedas_oficinas": c.moedas_de_reparo_em_oficinas,
+                    "mundo": c.reparos_no_mundo, "moedas_mundo": c.moedas_de_reparo, "desgastes": c.desgastes},
     }
 
 

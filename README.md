@@ -392,5 +392,11 @@ mutação.
 ## Registro de feitos
 
 `cardinal/feitos.py`: o primeiro grupo a derrotar cada forma evoluída de um chefe (por masmorra e nível) entra
-no registro da Guilda. Só conta quem lutou de fato. Quem não consentiu aparece como "um aventureiro anônimo";
-nada de classe, atributo ou estatística é gravado, e o Cardinal não lê o registro.
+no registro da Guilda. Só conta quem lutou de fato. Quem não consentiu aparece como "um aventureiro anônimo",
+e quem consentiu pode ocultar o nome depois (e mostrar de novo); quem nunca consentiu não consegue se mostrar.
+Nada de classe, atributo ou estatística é gravado, e o Cardinal não lê o registro.
+
+**Títulos (decisão do usuário: sem bônus de atributo).** O primeiro grupo ganha "Matador de <forma evoluída>".
+O título é cosmético (aparece ao lado do nome se o nome é público) e dá reconhecimento no mundo: NPCs reagem
+e a Guilda convida os reconhecidos primeiro nos chamados emergenciais (acesso, nunca poder). Quem tem título
+mas não é público segue reconhecido sem que ninguém veja o título. Um título equipado por vez.

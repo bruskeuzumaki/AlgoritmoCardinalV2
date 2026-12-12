@@ -701,7 +701,7 @@ class Ciclo:
         for zona in self.estouro.convocadas():   # chamado da Guilda: só poder alto, em grupo
             req = PODER_MINIMO_DA_ZONA[zona] + 0.5
             fortes = [j for j in ativos if j.habilidade >= 0.4 and self._poder_de(j.id) >= req
-                      and self.rf.random() < 0.8]
+                      and (self.feitos.reconhecido(j.id) or self.rf.random() < 0.8)]   # a Guilda convida os reconhecidos primeiro
             self.rf.shuffle(fortes)
             while len(fortes) >= 2:
                 time = [fortes.pop() for _ in range(min(3, len(fortes)))]
@@ -728,7 +728,7 @@ class Ciclo:
                 lutaram = [(j.id, j.consente) for j in membros if exp.xp.get(j.id, 0) > 0]
                 feito = self.feitos.registrar(dia, zona, exp.chefe_mutante, lutaram)
                 if feito:
-                    self._log("feito", feito.texto(), relevante=True)
+                    self._log("feito", self.feitos.texto(feito), relevante=True)
             if ordem < n_emergenciais:   # pago pela Guilda, só a quem lutou, dentro do teto diário
                 for p, _ in grupo:
                     bonus = min(chamado, len(exp.abates) * self.c.estouro_bonus_por_abate) if exp.xp.get(p.id) else 0

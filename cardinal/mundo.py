@@ -33,6 +33,22 @@ class Mundo:
         self.necessidades: list[Necessidade] = []
         self._prox_id = 1
         self.dias_no_teto: dict[str, int] = {fid: 0 for fid in self.faccoes}
+        self.arsenal_ativo = False
+        self.desgaste_arsenal = 0.0
+        self.limiar_arsenal = 0.0
+
+    def ativar_arsenal(self, inicial: float = 30.0, desgaste: float = 4.0, limiar: float = 20.0) -> None:
+        """Liga o arsenal da Ordem: o equipamento se gasta e precisa ser forjado."""
+        self.arsenal_ativo = True
+        self.recursos["arsenal"] = inicial
+        self.desgaste_arsenal = desgaste
+        self.limiar_arsenal = limiar
+
+    def retirar(self, recurso: str, quantidade: float) -> float:
+        """Tira do estoque da vila o que houver, até `quantidade`. Devolve o que saiu."""
+        saiu = max(0.0, min(quantidade, self.recursos.get(recurso, 0.0)))
+        self.recursos[recurso] = self.recursos.get(recurso, 0.0) - saiu
+        return saiu
 
     # --- economia -------------------------------------------------------
     def producao_ferro(self) -> float:
@@ -44,6 +60,8 @@ class Mundo:
         self.recursos["ferro"] = max(
             0.0, self.recursos["ferro"] - self.consumo_ferro + self.producao_ferro()
         )
+        if self.arsenal_ativo:
+            self.recursos["arsenal"] = max(0.0, self.recursos["arsenal"] - self.desgaste_arsenal)
 
     # --- necessidades ---------------------------------------------------
     def _tem_necessidade_ativa(self, tipo: str) -> bool:
@@ -65,6 +83,14 @@ class Mundo:
             novas.append(
                 Necessidade(self._prox_id, dia, "ameaca_faccao",
                             {"local": "vila_piloto", "faccao": SEITA}, grav)
+            )
+            self._prox_id += 1
+        if (self.arsenal_ativo and self.recursos["arsenal"] < self.limiar_arsenal
+                and not self._tem_necessidade_ativa("demanda_equipamento")):
+            grav = round(min(1.0, max(0.1, 1 - self.recursos["arsenal"] / self.limiar_arsenal)), 2)
+            novas.append(
+                Necessidade(self._prox_id, dia, "demanda_equipamento",
+                            {"local": "vila_piloto", "recurso": "arsenal"}, grav)
             )
             self._prox_id += 1
         self.necessidades.extend(novas)
@@ -108,7 +134,9 @@ class Mundo:
                 self.dias_no_teto[fid] = 0
 
     def instantaneo(self) -> dict[str, Optional[float]]:
+        extra = {"arsenal": round(self.recursos["arsenal"], 1)} if self.arsenal_ativo else {}
         return {
+            **extra,
             "dia": self.dia,
             "ferro": round(self.recursos["ferro"], 1),
             "ordem": round(self.faccoes[ORDEM].influencia, 1),

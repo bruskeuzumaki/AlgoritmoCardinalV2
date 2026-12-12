@@ -94,6 +94,71 @@ CONSEQUENCIAS = {
 }
 
 
+# Conteúdo da ferraria: encomendas de equipamento da Ordem do Martelo.
+# A qualidade mínima é nota do simulador (0-100); o Cardinal só pode propor mexer
+# nela dentro do piso e do teto da Constituição.
+MODELOS_FERRARIA = {
+    "modelo:encomenda_ferraduras": {
+        "titulo": "Ferraduras para a cavalaria",
+        "atende": "demanda_equipamento",
+        "faccao": "ordem_do_martelo",
+        "emissores": ["Capitã Verra"],
+        "texto": "{emissor} precisa de ferraduras novas: a cavalaria da vila anda descalça.",
+        "recompensa_base": 40,
+        "expira_dias": 3,
+        "rendimento": {"recurso": "arsenal", "quantidade": 4},
+        "etapas": {},
+        "exigencia": {"receita": "ferradura", "qualidade_minima": 45},
+    },
+    "modelo:encomenda_facas": {
+        "titulo": "Facas para a guarda",
+        "atende": "demanda_equipamento",
+        "faccao": "ordem_do_martelo",
+        "emissores": ["Capitã Verra", "Ferreiro Aldric"],
+        "texto": "{emissor} quer facas boas para a guarda: lâmina que segure o fio e não quebre.",
+        "recompensa_base": 70,
+        "expira_dias": 4,
+        "rendimento": {"recurso": "arsenal", "quantidade": 8},
+        "etapas": {},
+        "exigencia": {"receita": "faca", "qualidade_minima": 50},
+    },
+    "modelo:encomenda_espadas": {
+        "titulo": "Espadas curtas para a patrulha",
+        "atende": "demanda_equipamento",
+        "faccao": "ordem_do_martelo",
+        "emissores": ["Capitã Verra"],
+        "texto": "{emissor} encomenda espadas curtas para a patrulha das minas. Nada de lâmina que lasca.",
+        "recompensa_base": 150,
+        "expira_dias": 5,
+        "rendimento": {"recurso": "arsenal", "quantidade": 14},
+        "etapas": {},
+        "exigencia": {"receita": "espada_curta", "qualidade_minima": 58},
+    },
+}
+
+CONSEQUENCIAS_FERRARIA = {
+    "consequencia:arsenal_vazio_enfraquece_ordem": {
+        "gatilho": {"tipo": "demanda_equipamento", "falhas_reais_na_janela": 3, "janela_dias": 12},
+        "aviso_em": 2,
+        "rumor": "A guarda patrulha com lâminas cegas e remendadas, e os acólitos já reparam.",
+        "efeitos": [
+            {"faccao": "seita_das_cinzas", "delta_influencia": 6},
+            {"faccao": "ordem_do_martelo", "delta_influencia": -5},
+        ],
+        "delta_tensao": 6,
+        "cooldown_dias": 6,
+        "contrapeso": {"faccao": "seita_das_cinzas", "limiar_influencia": 65, "delta_por_dia": -2},
+        "reversivel": True,
+        "risco": "medio",
+    },
+}
+
+
+def carregar_conteudo_ferraria(catalogo: Catalogo) -> None:
+    for chave, dados in {**MODELOS_FERRARIA, **CONSEQUENCIAS_FERRARIA}.items():
+        catalogo.publicar(chave, dados, autor="designers", motivo="conteúdo da ferraria", dia=0)
+
+
 def carregar_conteudo_inicial(catalogo: Catalogo) -> None:
     for chave, dados in {**MODELOS, **CONSEQUENCIAS}.items():
         catalogo.publicar(chave, dados, autor="designers", motivo="conteúdo inicial", dia=0)

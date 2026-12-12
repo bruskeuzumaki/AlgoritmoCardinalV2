@@ -98,8 +98,8 @@ intervalo de confiança de Wilson), a estimativa de impacto e o risco.
 2. Persistência (catálogo, auditoria, telemetria) e API entre núcleo e cliente.
 3. Camada de texto com IA generativa sobre fatos da simulação, validada contra
    a Constituição.
-4. Ligar a ferraria (já simulada, ver abaixo) à economia da Vila Piloto: encomendas
-   na Guilda com qualidade mínima, consumo de ferro, telemetria por etapa.
+4. Ferraria com mais profundidade: dobragem e solda de padrões, forja de armaduras,
+   encantamento, mercado entre jogadores.
 5. Console do Admin de verdade (hoje é uma classe + política roteirizada na demo).
 
 ## Mapa dos arquivos
@@ -120,11 +120,14 @@ cardinal/
   privacidade.py    perfil privado, compartilhamento assinado
   jogadores.py      testadores sintéticos (o "mundo real" da demo)
   ciclo.py          orquestra um dia do ciclo
-  ferraria/         simulador de forja por gestos (ver seção Ferraria)
+  oficinas.py       oficinas de jogadores, taxas, reputação, pagamento por trabalho
+  ferraria/         simulador de forja por gestos e forja em equipe (ver seções abaixo)
 demo.py
 demo_ferraria.py
+demo_oficinas.py
 testes/test_cardinal.py
 testes/test_ferraria.py
+testes/test_oficinas.py
 ```
 
 ## Ferraria
@@ -148,3 +151,34 @@ a qualidade vem da técnica, não de um menu.
 **Limites honestos:** a física é uma aproximação de jogo, não metalurgia validada;
 os números (nota, dureza, faixas de tier) são marcadores de calibração a serem
 ajustados com testadores humanos; os artesãos são sintéticos.
+
+## Oficinas e a ferraria dentro do mundo
+
+`python3 demo_oficinas.py` mostra tudo isto rodando. Para ligar no ciclo: `Ciclo(ferraria=True)`.
+
+- **Encomendas de equipamento:** o arsenal da Ordem se desgasta; quando cai abaixo
+  do limiar, a Guilda emite encomendas (ferraduras, facas, espadas) com receita e
+  **qualidade mínima**. A peça precisa atingir a nota e não trincar. Encomenda não
+  cumprida é falha real e coletiva: arsenal vazio enfraquece a Ordem, com rumor
+  antes do efeito e contrapeso, como nas outras consequências.
+- **Oficinas:** existe sempre a Forja Comunal (aberta a todos, só ferro bruto).
+  Jogadores podem **criar a sua** (custa moedas, que saem do mundo) ou **entrar na
+  de outro**. Cada pessoa pertence a uma só. O dono cobra uma taxa até o teto da
+  Constituição; o resto vai para quem forjou. Reputação por entregas libera ferro
+  refinado e aço.
+- **Forja em equipe:** várias pessoas na mesma peça, com papéis (fornalha, martelo,
+  têmpera, acabamento). Passar a peça custa segundos e ela esfria. O crédito sai dos
+  gestos de cada um (`SessaoEmEquipe` guarda o autor de cada gesto), então um mestre
+  com um aprendiz ensina e paga o aprendiz pelo que ele fez.
+- **Ferro de verdade:** a oficina puxa ferro do estoque da vila. Forjar disputa
+  ferro com todo mundo e pode agravar a escassez.
+- **Telemetria e automelhoria:** cada etapa da forja é um passo do funil, e a falha
+  aponta a etapa crítica. Se quase ninguém consegue entregar (limite superior do
+  intervalo de confiança baixo), o Cardinal **sugere** baixar a qualidade mínima, com
+  evidência. O piso da Constituição (arma fraca mata) vale para ele, e o Admin decide.
+
+**Limites honestos:** jogadores e equipes são simulados, e a economia (taxas, preços,
+unidades de ferro por kg, bônus de qualidade) é um primeiro chute para calibrar com
+testadores reais. A divisão de crédito por etapa usa pesos escolhidos à mão. A forja
+em equipe simulada atribui papéis pelo melhor atributo; jogadores reais combinariam
+isso de outro jeito.

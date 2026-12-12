@@ -15,12 +15,14 @@ from typing import Any, Callable, Optional
 from .admin import Admin
 from .auditoria import Auditoria
 from .catalogo import Catalogo
-from .conteudo import carregar_conteudo_inicial
+from .conteudo import carregar_conteudo_ferraria, carregar_conteudo_inicial
 from .constituicao import CONSTITUICAO, Constituicao
 from .consequencias import MotorDeConsequencias
 from .guilda import Guilda
 from .jogadores import JogadorSimulado
-from .modelos import Proposta
+from .ferraria import ETAPAS, RECEITAS, Artesao, forjar_em_equipe
+from .modelos import Pedido, Proposta
+from .oficinas import ErroDeOficina, RegistroDeOficinas, ferro_necessario
 from .mundo import Mundo
 from .privacidade import ServidorDeConfianca
 from .propostas import MotorDePropostas, avaliar_aplicacao
@@ -40,11 +42,15 @@ class Ciclo:
                  admins: tuple[str, ...] = ("admin_1", "admin_2"),
                  constituicao: Constituicao = CONSTITUICAO,
                  intervalo_analise: int = 7,
-                 choques_de_atividade: tuple[tuple[int, int, float], ...] = ((20, 40, 0.15),)) -> None:
+                 choques_de_atividade: tuple[tuple[int, int, float], ...] = ((20, 40, 0.15),),
+                 ferraria: bool = False, taxa_ferreiros: float = 0.25) -> None:
         self.c = constituicao
         self.rng = random.Random(seed)
         self.catalogo = Catalogo()  # escrita: só o Admin
         carregar_conteudo_inicial(self.catalogo)
+        self.ferraria = ferraria
+        if ferraria:
+            carregar_conteudo_ferraria(self.catalogo)
         leitor = self.catalogo.somente_leitura()  # o Cardinal só recebe isto
         self.auditoria = Auditoria()
         self.admin = Admin(self.catalogo, self.auditoria, constituicao)
@@ -66,6 +72,22 @@ class Ciclo:
         self.serie: list[dict[str, Any]] = []
         self._ja_tentou: set[tuple[int, str]] = set()
         self._aprovadas_avaliadas: set[int] = set()
+        if ferraria:
+            self._iniciar_ferraria(seed, taxa_ferreiros)
+
+    def _iniciar_ferraria(self, seed: int, taxa_ferreiros: float) -> None:
+        # fluxo aleatório próprio: ligar a ferraria não muda o que o resto do mundo sorteia
+        self.rf = random.Random(seed * 7919 + 13)
+        self.mundo.ativar_arsenal()
+        self.mundo.consumo_ferro = 6.0  # o resto do consumo agora é a forja explícita
+        self.registro = RegistroDeOficinas(self.c)
+        self.artesaos: dict[str, Artesao] = {}
+        for jog in self.jogadores:
+            self.registro.creditar(jog.id, self.rf.randint(40, 260))
+            if self.rf.random() < taxa_ferreiros:
+                self.artesaos[jog.id] = Artesao.sortear(jog.id, self.rf, centro=jog.habilidade)
+        self._encomendas_tentadas: set[tuple[int, str]] = set()
+        self.sem_ferro_dias = 0
 
     def _log(self, tipo: str, texto: str, **extra: Any) -> None:
         self.cronica.append({"dia": self.dia, "tipo": tipo, "texto": texto, **extra})
@@ -94,6 +116,8 @@ class Ciclo:
 
         # 3. jogadores agem; a telemetria grava só quem consentiu
         self._jogadores_agem(dia)
+        if self.ferraria:
+            self._ferreiros_agem(dia)
 
         # 4. pedidos vencidos são classificados; a necessidade volta a abrir
         for p in self.guilda.expirar(dia):
@@ -122,7 +146,11 @@ class Ciclo:
             self._admin_decide(dia)
         self._avaliar_aprovadas(dia)
 
-        self.serie.append({**self.mundo.instantaneo(),
+        extra = {}
+        if self.ferraria:
+            extra = {"oficinas": len(self.registro.oficinas) - 1,
+                     "entregas": sum(o.entregas for o in self.registro.oficinas.values())}
+        self.serie.append({**self.mundo.instantaneo(), **extra,
                            "pedidos_abertos": len(self.guilda.abertos()),
                            "eventos": self.telemetria.total_eventos()})
 
@@ -150,6 +178,8 @@ class Ciclo:
                 continue
             pseud = self.telemetria.pseudonimo(jog.id)
             for pedido in list(self.guilda.abertos()):
+                if pedido.exigencia is not None:
+                    continue  # encomenda de equipamento: é com os ferreiros (_ferreiros_agem)
                 self.guilda.registrar_visualizacao(pedido, pseud)
                 modelo = self.catalogo.dados_da_versao(pedido.modelo_id, pedido.modelo_versao)
                 etapas = modelo["etapas"]
@@ -166,6 +196,8 @@ class Ciclo:
                                               dificuldade_percebida=res["percebida"])
                     if res["tipo"] == "concluiu":
                         self.guilda.cumprir(pedido, dia)
+                        if self.ferraria:
+                            self.registro.creditar(jog.id, pedido.recompensa)
                         antes = self._influencias()
                         self.mundo.aplicar_rendimento(pedido.rendimento)
                         self.mundo.necessidade(pedido.necessidade_id).estado = "atendida"
@@ -178,6 +210,110 @@ class Ciclo:
                         break
                 if pedido.estado != "aberto":
                     break
+
+    # ------------------------------------------------------------------
+    # Ferraria: oficinas, equipes e encomendas de equipamento
+    # ------------------------------------------------------------------
+    def _organizar_oficina(self, jog, dia: int) -> None:
+        reg = self.registro
+        if reg.oficina_de(jog.id) is not None:
+            return
+        if (reg.saldo(jog.id) >= self.c.oficina_custo_criacao and jog.habilidade > 0.5
+                and self.rf.random() < 0.15):
+            nome = f"Forja {jog.id[-3:]}"
+            o = reg.criar(jog.id, nome, dia)
+            reg.definir_taxa(jog.id, round(self.rf.uniform(0.08, 0.25), 2))
+            self._log("oficina", f"{nome} abre as portas (taxa {o.taxa:.0%}).", relevante=True)
+        elif reg.abertas_com_vaga() and self.rf.random() < 0.25:
+            alvo = max(reg.abertas_com_vaga(), key=lambda o: (o.reputacao, -o.id))
+            reg.entrar(jog.id, alvo.id, dia)
+            self._log("oficina", f"Um ferreiro entra na {alvo.nome} ({len(alvo.membros)} membros).")
+
+    def _escolher_encomenda(self, abertas: list[Pedido], equipe: dict[str, Artesao]) -> Optional[Pedido]:
+        """O time olha o quadro e decide se topa. Não sabe a nota que vai tirar, só tem noção."""
+        habilidade = sum((a.precisao + a.conhecimento + a.leitura_de_cor) / 3 for a in equipe.values()) / len(equipe)
+        melhor, melhor_valor = None, 0.0
+        for p in abertas:
+            minimo = p.exigencia["qualidade_minima"] / 100.0
+            p_topa = max(0.1, min(0.9, 0.55 + (habilidade - minimo) * 1.2))
+            if self.rf.random() >= p_topa:
+                continue
+            valor = p.recompensa / (1.0 + RECEITAS[p.exigencia["receita"]]["massa_kg"])
+            if valor > melhor_valor:
+                melhor, melhor_valor = p, valor
+        return melhor
+
+    def _ferreiros_agem(self, dia: int) -> None:
+        mult = self._multiplicador_de_atividade(dia)
+        ativos = [j for j in self.jogadores if j.id in self.artesaos and j.ativo_hoje(self.rf, mult)]
+        for jog in ativos:
+            self._organizar_oficina(jog, dia)
+        # unidades de trabalho: cada oficina trabalha em equipe; quem usa a comunal, sozinho
+        unidades: list[tuple[int, list]] = []
+        por_oficina: dict[int, list] = {}
+        for jog in ativos:
+            o = self.registro.oficina_de(jog.id)
+            if o is None:
+                unidades.append((0, [jog]))
+            else:
+                por_oficina.setdefault(o.id, []).append(jog)
+        unidades += list(por_oficina.items())
+        self.rf.shuffle(unidades)
+        for oid, equipe_j in unidades:
+            abertas = [p for p in self.guilda.abertos() if p.exigencia is not None]
+            if not abertas:
+                break
+            oficina = self.registro.oficinas[oid]
+            for j in equipe_j:
+                pseud = self.telemetria.pseudonimo(j.id)
+                for p in abertas:
+                    self.guilda.registrar_visualizacao(p, pseud)
+            equipe = {j.id: self.artesaos[j.id] for j in equipe_j[: self.c.max_membros_oficina]}
+            pedido = self._escolher_encomenda(abertas, equipe)
+            if pedido is None:
+                continue
+            receita = RECEITAS[pedido.exigencia["receita"]]
+            need = ferro_necessario(receita)
+            if oficina.estoque_ferro < need:
+                self.registro.abastecer(oficina, self.mundo, need - oficina.estoque_ferro)
+            if oficina.estoque_ferro < need:
+                self.sem_ferro_dias += 1  # a vila não tem ferro: o trabalho não começa
+                continue
+            self.guilda.registrar_aceite(pedido)
+            material = self.registro.materiais(oficina)[-1]
+            item, _, creditos = forjar_em_equipe(receita, material, equipe, self.rf)
+            self.registro.gastar_ferro(oficina, need)
+            motivo = self.registro.avaliar_entrega(pedido, item, receita["id"])
+            self._telemetria_da_forja(dia, pedido, equipe_j, item, motivo is None)
+            if motivo is not None:
+                self._log("forja", f"{oficina.nome}: {receita['titulo']} recusada no pedido #{pedido.id} ({motivo}).")
+                continue
+            self.guilda.cumprir(pedido, dia)
+            pag = self.registro.pagar(oficina, pedido, item, creditos)
+            fator = max(0.6, min(1.3, item.score / 70.0))
+            rend = dict(pedido.rendimento)
+            rend["quantidade"] = round(rend["quantidade"] * fator, 1)
+            antes = self.mundo.recursos["arsenal"]
+            self.mundo.aplicar_rendimento(rend)
+            self.mundo.necessidade(pedido.necessidade_id).estado = "atendida"
+            self._log("cumprido", f"Pedido #{pedido.id} cumprido por {oficina.nome} com {receita['titulo']} "
+                                  f"{item.tier} (nota {item.score:.0f}): arsenal {antes:.0f}->"
+                                  f"{self.mundo.recursos['arsenal']:.0f}; pago {pag['total']} (taxa {pag['taxa']}).")
+
+    def _telemetria_da_forja(self, dia: int, pedido: Pedido, equipe_j: list, item, ok: bool) -> None:
+        """Cada etapa da forja é um passo do funil; a falha aponta a etapa crítica."""
+        critica = None if ok else (item.etapa_critica() or "acabar")
+        for j in equipe_j:
+            self.telemetria.registrar(dia, j.id, j.consente, pedido, "aceitou")
+            for etapa in ETAPAS:
+                if etapa == critica:
+                    self.telemetria.registrar(dia, j.id, j.consente, pedido, "falhou", etapa=etapa,
+                                              duracao=item.tempo_total / len(ETAPAS))
+                    break
+                self.telemetria.registrar(dia, j.id, j.consente, pedido, "concluiu_etapa", etapa=etapa,
+                                          duracao=item.tempo_total / len(ETAPAS))
+            else:
+                self.telemetria.registrar(dia, j.id, j.consente, pedido, "concluiu", duracao=item.tempo_total)
 
     def _admin_decide(self, dia: int) -> None:
         for prop in list(self.admin.pendentes()):

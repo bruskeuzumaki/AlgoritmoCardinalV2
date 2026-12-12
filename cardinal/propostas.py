@@ -62,7 +62,10 @@ class MotorDePropostas:
                  limiar_abandono: float = 0.20, limiar_falha: float = 0.50,
                  n_min_vistas: int = 40, limiar_recusa: float = 0.08,
                  dias_carencia: int = 14, piso_ic_abandono: float = 0.10,
-                 piso_ic_falha: float = 0.35) -> None:
+                 piso_ic_falha: float = 0.35, n_min_encomenda: int = 15,
+                 teto_ic_conclusao: float = 0.35) -> None:
+        self.n_min_encomenda = n_min_encomenda
+        self.teto_ic_conclusao = teto_ic_conclusao
         self.piso_ic_abandono = piso_ic_abandono
         self.piso_ic_falha = piso_ic_falha
         self.catalogo = catalogo
@@ -92,6 +95,35 @@ class MotorDePropostas:
         self._prox_id += 1
         return p
 
+    def _analisar_encomenda(self, dia: int, chave: str, modelo: dict, versao: int,
+                            funil: dict[str, dict]) -> list[Proposta]:
+        """Encomenda de equipamento: se quase ninguém consegue entregar, sugere baixar o mínimo.
+
+        Só olha o limite superior do intervalo de confiança: o pior caso ainda precisa
+        ser ruim. O piso da Constituição impede que a qualidade seja diluída sem fim, e
+        a evidência mostra em que etapa as peças falham: se for sempre a têmpera, o
+        problema é técnica, e o Admin decide se baixar o mínimo é a resposta.
+        """
+        caminho = ("exigencia", "qualidade_minima")
+        concl = self.tele.conclusao_do_modelo(chave, versao)
+        if concl is None or concl["tentativas"] < self.n_min_encomenda or not self._livre(chave, caminho, dia):
+            return []
+        ic = intervalo_wilson(concl["concluidas"], concl["tentativas"])
+        atual = modelo["exigencia"]["qualidade_minima"]
+        nova = max(self.c.qualidade_minima_piso, int(round(atual * 0.9)))
+        if ic[1] > self.teto_ic_conclusao or nova >= atual:
+            return []
+        falhas = {e: l["falharam"] for e, l in funil.items() if l["falharam"] > 0}
+        pior = max(falhas, key=falhas.get) if falhas else None
+        return [self._nova(
+            dia, "modelo", chave, [{"caminho": list(caminho), "de": atual, "para": nova}],
+            f"só {concl['taxa_conclusao']:.0%} das {concl['tentativas']} tentativas atingem a nota "
+            f"{atual}; baixar o mínimo para {nova} (piso da Constituição: {self.c.qualidade_minima_piso})",
+            {"modelo": chave, "versao": versao, "tentativas": concl["tentativas"],
+             "concluidas": concl["concluidas"], "ic95_conclusao": [round(ic[0], 2), round(ic[1], 2)],
+             "etapa_que_mais_falha": pior, "falhas_por_etapa": falhas},
+            {"metodo": "sem estimativa confiável", "confianca": "baixa"}, risco="medio")]
+
     def analisar(self, dia: int, mundo: Mundo) -> list[Proposta]:
         propostas: list[Proposta] = []
         for chave in self.catalogo.chaves("modelo:"):
@@ -99,6 +131,8 @@ class MotorDePropostas:
             versao = self.catalogo.versao(chave)
             funil = self.tele.funil(chave, versao)
             etapas = list(modelo["etapas"])
+            if "exigencia" in modelo:
+                propostas.extend(self._analisar_encomenda(dia, chave, modelo, versao, funil))
             for nome, linha in funil.items():
                 if linha["chegaram"] < self.n_min_etapa or nome not in modelo["etapas"]:
                     continue
@@ -176,6 +210,16 @@ def avaliar_aplicacao(tele: Telemetria, proposta: Proposta) -> Optional[dict[str
     if proposta.versao_aplicada is None or proposta.alvo_tipo != "modelo":
         return None
     caminho = proposta.diffs[0]["caminho"]
+    if caminho[0] == "exigencia":
+        antes = tele.conclusao_do_modelo(proposta.alvo_chave, proposta.versao_anterior)
+        depois = tele.conclusao_do_modelo(proposta.alvo_chave, proposta.versao_aplicada)
+        if not antes or not depois:
+            return {"proposta": proposta.id, "veredito": "dados insuficientes"}
+        delta = depois["taxa_conclusao"] - antes["taxa_conclusao"]
+        return {"proposta": proposta.id, "campo": "qualidade_minima",
+                "conclusao_antes": round(antes["taxa_conclusao"], 2),
+                "conclusao_depois": round(depois["taxa_conclusao"], 2),
+                "veredito": "melhorou" if delta > 0.02 else ("piorou" if delta < -0.02 else "sem mudança")}
     if caminho[0] != "etapas":
         return None
     etapa = caminho[1]

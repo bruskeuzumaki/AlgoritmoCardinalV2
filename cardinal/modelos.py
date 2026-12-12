@@ -48,6 +48,8 @@ class Pedido:
     texto: str
     visto_por: int = 0
     tentativas: int = 0
+    # Encomenda de equipamento: {"receita": id, "qualidade_minima": nota}; None nos demais
+    exigencia: Optional[dict[str, Any]] = None
     estado: str = "aberto"
     encerrado_em: Optional[int] = None
 

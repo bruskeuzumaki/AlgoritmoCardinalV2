@@ -18,6 +18,7 @@ CAMINHOS_MODELO = (
     ("expira_dias",),
     ("etapas", "*", "distancia"),
     ("etapas", "*", "dificuldade"),
+    ("exigencia", "qualidade_minima"),
 )
 CAMINHOS_CONSEQUENCIA = (
     ("aviso_em",),
@@ -65,6 +66,19 @@ class Constituicao:
     limite_risco_baixo_recompensa: float = 0.20
     limite_risco_baixo_distancia: float = 0.30
 
+    # Oficinas e equipamento: ninguém (nem o Cardinal) fica acima destas regras
+    oficina_custo_criacao: int = 120
+    max_oficinas_por_jogador: int = 1  # dono OU membro: uma por vez
+    max_membros_oficina: int = 6
+    taxa_max_oficina: float = 0.30     # fatia máxima da oficina sobre a recompensa
+    reputacao_para_refinado: float = 20.0
+    reputacao_para_aco: float = 50.0
+    qualidade_minima_piso: int = 40    # arma fraca mata: o Cardinal nunca baixa disto
+    qualidade_minima_teto: int = 85
+    bonus_qualidade_max: float = 0.25  # acréscimo máximo à recompensa por qualidade
+    estoque_base_oficina: float = 12.0  # kg de ferro que a oficina pode guardar
+    estoque_por_membro: float = 6.0
+
     # Privacidade
     k_anonimato: int = 5
 
@@ -82,6 +96,9 @@ class Constituicao:
             "medio": self.aprovacoes_medio,
             "alto": self.aprovacoes_alto,
         }[risco]
+
+    def estoque_maximo(self, membros: int) -> float:
+        return self.estoque_base_oficina + self.estoque_por_membro * membros
 
     def limitar_influencia(self, valor: float) -> float:
         return max(self.influencia_min, min(self.influencia_max, valor))
@@ -119,6 +136,11 @@ class Constituicao:
                     violacoes.append(f"{campo} deve ficar entre 0 e 1")
                 if variacao_relativa(de, para) > self.max_variacao_por_proposta:
                     violacoes.append(f"variação de {campo} acima do permitido")
+            elif campo == "qualidade_minima":
+                if not self.qualidade_minima_piso <= para <= self.qualidade_minima_teto:
+                    violacoes.append("qualidade mínima fora dos limites da Constituição")
+                if variacao_relativa(de, para) > self.max_variacao_por_proposta:
+                    violacoes.append("variação de qualidade mínima acima do permitido")
             elif campo == "expira_dias":
                 if not 1 <= para <= 14:
                     violacoes.append("expira_dias deve ficar entre 1 e 14")
@@ -156,6 +178,8 @@ class Constituicao:
                 risco = pior_risco(risco, "medio")
             elif campo in ("distancia", "dificuldade") and var > self.limite_risco_baixo_distancia:
                 risco = pior_risco(risco, "medio")
+            elif campo == "qualidade_minima":
+                risco = pior_risco(risco, "medio" if var > 0.10 else "baixo")
             elif campo == "expira_dias" and var > 0.5:
                 risco = pior_risco(risco, "medio")
         return risco

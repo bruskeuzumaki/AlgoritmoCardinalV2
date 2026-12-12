@@ -98,8 +98,8 @@ intervalo de confiança de Wilson), a estimativa de impacto e o risco.
 2. Persistência (catálogo, auditoria, telemetria) e API entre núcleo e cliente.
 3. Camada de texto com IA generativa sobre fatos da simulação, validada contra
    a Constituição.
-4. O simulador da ferraria (qualidade do item dependendo da técnica manual) ligado
-   à economia da Vila Piloto.
+4. Ligar a ferraria (já simulada, ver abaixo) à economia da Vila Piloto: encomendas
+   na Guilda com qualidade mínima, consumo de ferro, telemetria por etapa.
 5. Console do Admin de verdade (hoje é uma classe + política roteirizada na demo).
 
 ## Mapa dos arquivos
@@ -120,6 +120,31 @@ cardinal/
   privacidade.py    perfil privado, compartilhamento assinado
   jogadores.py      testadores sintéticos (o "mundo real" da demo)
   ciclo.py          orquestra um dia do ciclo
+  ferraria/         simulador de forja por gestos (ver seção Ferraria)
 demo.py
+demo_ferraria.py
 testes/test_cardinal.py
+testes/test_ferraria.py
 ```
+
+## Ferraria
+
+`python3 demo_ferraria.py` roda o simulador de forja. A peça é conduzida por
+**gestos** (`aquecer`, `esperar`, `martelar`, `temperar`, `revenir`, `acabar`);
+a qualidade vem da técnica, não de um menu.
+
+- **O que é simulado:** temperatura e cor da peça (o ferreiro vê cores, não graus),
+  trabalhabilidade por temperatura, perfil de espessura em 8 zonas (metal não volta),
+  queima por fogo forte, martelagem fria (tensão e fissuras), temperatura crítica
+  conforme o carbono, têmpera (ar/óleo/água), risco de trinca, revenimento por cor.
+- **Materiais:** ferro bruto, ferro refinado e aço. Aço rende mais e pune mais.
+- **Diagnóstico:** cada defeito aponta a etapa responsável, no mesmo vocabulário do
+  funil do Cardinal (aquecer, martelar, temperar, revenir, acabar), pronto para a telemetria.
+- **Contrato com o cliente VR:** o cliente envia só o log de gestos; o servidor
+  reproduz (`reproduzir`) e calcula a nota. Gestos desconhecidos ou fora de faixa são recusados.
+- **Artesãos simulados** (mestre, aprendiz, novato): servem para calibrar. Os testes
+  exigem mestre > aprendiz > novato em toda receita e material.
+
+**Limites honestos:** a física é uma aproximação de jogo, não metalurgia validada;
+os números (nota, dureza, faixas de tier) são marcadores de calibração a serem
+ajustados com testadores humanos; os artesãos são sintéticos.

@@ -20,7 +20,10 @@ from .constituicao import CONSTITUICAO, Constituicao
 from .consequencias import MotorDeConsequencias
 from .guilda import Guilda
 from .jogadores import JogadorSimulado
-from .ferraria import ETAPAS, RECEITAS, Artesao, forjar_em_equipe
+from .classes import CLASSES_INICIAIS, RegistroDeClasses
+from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
+from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar_em_equipe
+from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
 from .oficinas import ErroDeOficina, RegistroDeOficinas, ferro_necessario
 from .mundo import Mundo
@@ -87,6 +90,15 @@ class Ciclo:
             if self.rf.random() < taxa_ferreiros:
                 self.artesaos[jog.id] = Artesao.sortear(jog.id, self.rf, centro=jog.habilidade)
         self._encomendas_tentadas: set[tuple[int, str]] = set()
+        # classes: o catálogo secreto fica só aqui; o Cardinal (leitor do catálogo) não o recebe
+        self.classes = RegistroDeClasses(CLASSES_INICIAIS)
+        self.personagens = {}
+        for jog in self.jogadores:
+            self.personagens[jog.id] = self.classes.criar_personagem(
+                jog.id, "guerreiro_normal", sorte=round(self.rf.uniform(5, 40), 1),
+                profissao_inicial="ferreiro_normal" if jog.id in self.artesaos else None)
+        self.capacidade_por_dia: dict[int, str] = {}
+        self.equipamentos = []  # tudo que foi forjado (para estatística agregada)
         self.sem_ferro_dias = 0
 
     def _log(self, tipo: str, texto: str, **extra: Any) -> None:
@@ -107,9 +119,11 @@ class Ciclo:
                       relevante=n.tipo == "ameaca_faccao")
 
         # 2. a Guilda transforma necessidades abertas em pedidos
+        if self.ferraria:
+            self.capacidade_por_dia[dia] = self._capacidade_da_vila()
         for n in self.mundo.necessidades:
             if n.estado == "aberta":
-                p = self.guilda.emitir(n, dia)
+                p = self.guilda.emitir(n, dia, self._capacidade_da_vila())
                 self._log("pedido", f"Guilda: pedido #{p.id} '{p.modelo_id}' v{p.modelo_versao} "
                                     f"({p.emissor}, recompensa {p.recompensa}, expira dia {p.expira_em})",
                           relevante=p.tipo == "ameaca_faccao")
@@ -229,11 +243,35 @@ class Ciclo:
             reg.entrar(jog.id, alvo.id, dia)
             self._log("oficina", f"Um ferreiro entra na {alvo.nome} ({len(alvo.membros)} membros).")
 
-    def _escolher_encomenda(self, abertas: list[Pedido], equipe: dict[str, Artesao]) -> Optional[Pedido]:
+    def _capacidade_da_vila(self) -> str:
+        """Maior raridade que alguma oficina já consegue forjar hoje (classe + material)."""
+        if not self.ferraria:
+            return "lendaria"
+        melhor = "normal"
+        for o in self.registro.oficinas.values():
+            if o.comunal or not o.membros:
+                continue
+            teto = max((self.classes.teto_de_forja(self.personagens[m]) for m in o.membros), key=indice)
+            r = raridade_possivel(self.registro.materiais(o)[-1], teto)
+            if indice(r) > indice(melhor):
+                melhor = r
+        return melhor
+
+    def _teto_da_equipe(self, equipe: dict[str, Artesao]) -> str:
+        """Quem decide a peça (martelo e têmpera) dá o teto de raridade da equipe."""
+        papeis = escalar(equipe)
+        lideres = {papeis["martelo"], papeis["tempera"]}
+        tetos = [self.classes.teto_de_forja(self.personagens[m]) for m in lideres]
+        return max(tetos, key=indice)
+
+    def _escolher_encomenda(self, abertas: list[Pedido], equipe: dict[str, Artesao],
+                            rar_possivel: str = "lendaria") -> Optional[Pedido]:
         """O time olha o quadro e decide se topa. Não sabe a nota que vai tirar, só tem noção."""
         habilidade = sum((a.precisao + a.conhecimento + a.leitura_de_cor) / 3 for a in equipe.values()) / len(equipe)
         melhor, melhor_valor = None, 0.0
         for p in abertas:
+            if indice(p.exigencia.get("raridade_minima", "normal")) > indice(rar_possivel):
+                continue  # a equipe não pode fazer essa raridade: nem tenta
             minimo = p.exigencia["qualidade_minima"] / 100.0
             p_topa = max(0.1, min(0.9, 0.55 + (habilidade - minimo) * 1.2))
             if self.rf.random() >= p_topa:
@@ -269,7 +307,9 @@ class Ciclo:
                 for p in abertas:
                     self.guilda.registrar_visualizacao(p, pseud)
             equipe = {j.id: self.artesaos[j.id] for j in equipe_j[: self.c.max_membros_oficina]}
-            pedido = self._escolher_encomenda(abertas, equipe)
+            teto = self._teto_da_equipe(equipe)
+            material = self.registro.materiais(oficina)[-1]
+            pedido = self._escolher_encomenda(abertas, equipe, raridade_possivel(material, teto))
             if pedido is None:
                 continue
             receita = RECEITAS[pedido.exigencia["receita"]]
@@ -280,11 +320,13 @@ class Ciclo:
                 self.sem_ferro_dias += 1  # a vila não tem ferro: o trabalho não começa
                 continue
             self.guilda.registrar_aceite(pedido)
-            material = self.registro.materiais(oficina)[-1]
             item, _, creditos = forjar_em_equipe(receita, material, equipe, self.rf)
+            equip = classificar(item, material, teto)
+            self.equipamentos.append(equip)
             self.registro.gastar_ferro(oficina, need)
-            motivo = self.registro.avaliar_entrega(pedido, item, receita["id"])
+            motivo = self.registro.avaliar_entrega(pedido, item, receita["id"], equip.raridade)
             self._telemetria_da_forja(dia, pedido, equipe_j, item, motivo is None)
+            self._progresso_de_classes(dia, equipe, creditos, equip, motivo is None, oficina.nome)
             if motivo is not None:
                 self._log("forja", f"{oficina.nome}: {receita['titulo']} recusada no pedido #{pedido.id} ({motivo}).")
                 continue
@@ -299,6 +341,40 @@ class Ciclo:
             self._log("cumprido", f"Pedido #{pedido.id} cumprido por {oficina.nome} com {receita['titulo']} "
                                   f"{item.tier} (nota {item.score:.0f}): arsenal {antes:.0f}->"
                                   f"{self.mundo.recursos['arsenal']:.0f}; pago {pag['total']} (taxa {pag['taxa']}).")
+
+    def _progresso_de_classes(self, dia: int, equipe: dict[str, Artesao], creditos: dict[str, float],
+                              equip, entregou: bool, nome_oficina: str) -> None:
+        """Alimenta os contadores secretos e vê se alguma classe nova veio. Sem aviso prévio."""
+        item = equip.item
+        tempera = escalar(equipe)["tempera"]
+        for jid in creditos:
+            p = self.personagens[jid]
+            p.registrar("pecas_forjadas")
+            if item.trincou:
+                if jid == tempera:
+                    p.registrar("pecas_trincadas")
+                continue
+            for nome, minimo in (("q_boa", 55), ("q_rara", 72), ("q_mestre", 85)):
+                if item.score >= minimo:
+                    p.registrar(f"forjou_{nome}")
+            for r in RARIDADES[1:]:
+                if indice(equip.raridade) >= indice(r):
+                    p.registrar(f"forjou_r_{r}")
+            if entregou:
+                p.registrar("entregas_guilda")
+        for jid in equipe:
+            for nova in self.classes.avaliar(self.personagens[jid], dia):
+                self._log("classe", f"Um ferreiro da {nome_oficina} alcança uma nova classe: {nova.nome} ({nova.raridade}).",
+                          relevante=indice(nova.raridade) >= 2)
+
+    def distribuicao_de_classes(self, slot: str = "profissao") -> dict[str, int]:
+        """Contagem agregada por raridade (visão do Admin; nunca por jogador)."""
+        cont = {r: 0 for r in RARIDADES}
+        for p in self.personagens.values():
+            r = self.classes.raridade_da_classe(p, slot)
+            if r:
+                cont[r] += 1
+        return cont
 
     def _telemetria_da_forja(self, dia: int, pedido: Pedido, equipe_j: list, item, ok: bool) -> None:
         """Cada etapa da forja é um passo do funil; a falha aponta a etapa crítica."""

@@ -17,6 +17,7 @@ from typing import Any, Optional
 from .constituicao import CONSTITUICAO, Constituicao
 from .ferraria.avaliacao import ItemForjado
 from .modelos import Pedido
+from .raridade import indice
 from .mundo import Mundo
 
 ID_COMUNAL = 0
@@ -160,7 +161,8 @@ class RegistroDeOficinas:
         oficina.estoque_ferro -= kg
 
     # --- entrega ---------------------------------------------------------
-    def avaliar_entrega(self, pedido: Pedido, item: ItemForjado, receita_id: str) -> Optional[str]:
+    def avaliar_entrega(self, pedido: Pedido, item: ItemForjado, receita_id: str,
+                        raridade: Optional[str] = None) -> Optional[str]:
         """Devolve o motivo da recusa, ou None se a peça atende a encomenda."""
         ex = pedido.exigencia
         if ex is None:
@@ -169,6 +171,9 @@ class RegistroDeOficinas:
             return f"a encomenda pede {ex['receita']}"
         if item.trincou:
             return "a peça trincou"
+        exigida = ex.get("raridade_minima", "normal")
+        if raridade is not None and indice(raridade) < indice(exigida):
+            return f"a encomenda pede raridade {exigida}, a peça saiu {raridade}"
         if item.score < ex["qualidade_minima"]:
             return f"qualidade {item.score:.0f} abaixo do mínimo {ex['qualidade_minima']}"
         return None

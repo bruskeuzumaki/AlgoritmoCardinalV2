@@ -136,6 +136,19 @@ MODELOS_FERRARIA = {
     },
 }
 
+MODELOS_FERRARIA["modelo:encomenda_espadas_de_elite"] = {
+    "titulo": "Espadas de elite para a guarda",
+    "atende": "demanda_equipamento",
+    "faccao": "ordem_do_martelo",
+    "emissores": ["Capitã Verra"],
+    "texto": "{emissor} quer espadas de elite para a guarda de honra: só serve lâmina de ferreiro de nome.",
+    "recompensa_base": 260,
+    "expira_dias": 6,
+    "rendimento": {"recurso": "arsenal", "quantidade": 22},
+    "etapas": {},
+    "exigencia": {"receita": "espada_curta", "qualidade_minima": 62, "raridade_minima": "incomum"},
+}
+
 CONSEQUENCIAS_FERRARIA = {
     "consequencia:arsenal_vazio_enfraquece_ordem": {
         "gatilho": {"tipo": "demanda_equipamento", "falhas_reais_na_janela": 3, "janela_dias": 12},

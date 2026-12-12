@@ -16,6 +16,7 @@ from typing import Optional
 from .catalogo import LeitorCatalogo
 from .constituicao import CONSTITUICAO, Constituicao
 from .modelos import Necessidade, Pedido
+from .raridade import indice
 
 
 class Guilda:
@@ -32,10 +33,15 @@ class Guilda:
         self.aceitos_por_versao: dict[tuple[str, int], int] = defaultdict(int)
 
     # --- emissão --------------------------------------------------------
-    def emitir(self, necessidade: Necessidade, dia: int) -> Pedido:
+    def emitir(self, necessidade: Necessidade, dia: int, capacidade: str = "lendaria") -> Pedido:
+        """`capacidade` é a maior raridade que a vila já consegue forjar (informação pública
+        do quadro de ofícios). A Guilda não pede o que ninguém pode fazer: pedido impossível
+        seria uma dica de que existe progressão escondida."""
         candidatos = [
             k for k in self.catalogo.chaves("modelo:")
             if self.catalogo.atual(k)["atende"] == necessidade.tipo
+            and indice(self.catalogo.atual(k).get("exigencia", {}).get("raridade_minima", "normal"))
+            <= indice(capacidade)
         ]
         chave = self.rng.choice(candidatos)
         modelo = self.catalogo.atual(chave)

@@ -36,7 +36,8 @@ def medir(seed: int) -> dict:
         "hibridos": c.hibridos_aceitos if isinstance(c.hibridos_aceitos, int) else len(c.hibridos_aceitos),
         "propostas": Counter(c.admin.proposta(i).estado for i in range(1, 400) if c.admin.proposta(i)),
         "pago_no_chamado": c.pago_no_chamado,
-        "vendas_nao_feitas": c.vendas_nao_feitas,
+        "vendas_nao_feitas": c.vendas_nao_feitas, "vendas_perdidas": c.vendas_perdidas,
+        "mochilas_no_fim": sum(len(m) for m in c.saque_pendente.values()),
         "reparos": {"oficinas": c.reparos_em_oficinas, "moedas_oficinas": c.moedas_de_reparo_em_oficinas,
                     "mundo": c.reparos_no_mundo, "moedas_mundo": c.moedas_de_reparo, "desgastes": c.desgastes},
     }

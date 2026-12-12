@@ -416,3 +416,5 @@ Resultados e leitura em `RESUMO_DO_MUNDO.md`.
 
 ## Zona de topo, adaptação e alerta de lendários
 `coracao_da_forja` (patamar 2,6, poder mínimo 6,0, faixa 4); `adaptacao.py` (monstros +10% por nível quando grupos 2+ faixas acima caçam na zona, máx. 3, desfaz sozinho); `Ciclo.alertas_ao_admin` (5% de lendários, agregado e sem nomes). Épica de combate agora pede 18 chefes e 15 masmorras; lendária, 35 chefes, 30 masmorras e no máximo 20 mortes.
+
+- **Mochila de saque:** o que a Guilda não compra no dia (orçamento esgotado) fica com o jogador (até 30 itens) e é comprado nos dias seguintes com a sobra do orçamento, o de maior valor primeiro. Em 360 dias (sementes 3 e 7): 64 e 73 itens adiados, 0 perdidos e mochilas vazias no fim (antes, 92 a 94 itens por mundo se perdiam).

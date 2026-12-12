@@ -143,7 +143,9 @@ class Ciclo:
         self.mercado = Mercado(self.c)
         self.compras = 0
         self.expedicoes: list = []
-        self.vendas_nao_feitas = 0
+        self.vendas_nao_feitas = 0      # saque que não coube no orçamento do dia e ficou na mochila
+        self.vendas_perdidas = 0        # saque descartado porque a mochila encheu
+        self.saque_pendente: dict[str, list] = {}
         self.gasto_cacada_por_dia: dict[int, int] = {}
         self.mundo.ativar_nucleos(self.armazem, self.c.limiar_nucleos)
         self.nucleos_usados: list[str] = []
@@ -716,6 +718,30 @@ class Ciclo:
         elif f < self.c.alerta_lendarios_histerese:
             self._alerta_lend_ativo = False
 
+    def _guardar_na_mochila(self, jid: str, drop: tuple) -> None:
+        """Saque que a Guilda não pôde comprar hoje fica com o jogador; se a mochila enche, descarta o de menor valor."""
+        self.vendas_nao_feitas += 1
+        mochila = self.saque_pendente.setdefault(jid, [])
+        mochila.append(drop)
+        if len(mochila) > self.c.mochila_de_saque_max:
+            mochila.remove(min(mochila, key=lambda x: indice(x[1])))
+            self.vendas_perdidas += 1
+
+    def _vender_mochilas(self, orcamento: int) -> int:
+        """Com o orçamento que sobrou no dia, a Guilda compra o saque guardado: o de maior valor primeiro, e quem
+        espera há mais tempo (ordem de chegada) antes, sem favorecer ninguém."""
+        for jid in list(self.saque_pendente):
+            mochila = self.saque_pendente[jid]
+            for d in sorted(mochila, key=lambda x: -indice(x[1])):
+                preco = self.armazem.preco_de_compra(d[1])
+                if preco <= orcamento:
+                    orcamento -= self.armazem.comprar([d])
+                    self.registro.creditar(jid, preco)
+                    mochila.remove(d)
+            if not mochila:
+                del self.saque_pendente[jid]
+        return orcamento
+
     def _grau_da_oficina(self, oficina, presentes: set, cliente: str) -> int:
         """Raridade (0..4) do melhor ofício entre os membros presentes que podem atender o cliente."""
         graus = [indice(perfil_de_oficio(self.classes, self.personagens[m])[0]) for m in oficina.membros
@@ -823,11 +849,12 @@ class Ciclo:
                         orcamento -= self.armazem.comprar([d])
                         self.registro.creditar(jid, preco)
                     else:
-                        self.vendas_nao_feitas += 1
+                        self._guardar_na_mochila(jid, d)
             for p, _ in grupo:
                 for nova in self.classes.avaliar(p, dia):
                     self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                               relevante=indice(nova.raridade) >= 2)
+        orcamento = self._vender_mochilas(orcamento)   # o que sobrou do orçamento compra o saque guardado
         self.gasto_cacada_por_dia[dia] = self.c.orcamento_diario_guilda_cacada - orcamento
         for ev in self.adaptacao.fechar_dia(dia, self.aberto):
             self._log("adaptacao", ev.texto)

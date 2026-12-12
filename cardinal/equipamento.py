@@ -26,6 +26,8 @@ class Equipamento:
     material: str
     raridade: str
     valor: int
+    id: int = 0                      # número da peça no mundo (0 = ainda sem registro)
+    autores: tuple[str, ...] = ()    # quem forjou: a marca do artesão na peça
 
     @property
     def qualidade(self) -> str:

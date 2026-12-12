@@ -275,9 +275,12 @@ class TestSegredoDasClasses(unittest.TestCase):
 
     def test_equipamento_respeita_o_teto_do_material_sem_nucleo(self):
         self.assertTrue(self.c.equipamentos)
+        acima = 0
         for eq in self.c.equipamentos:
-            self.assertLessEqual(indice(eq.raridade), indice(RARIDADE_DO_METAL[eq.material]))
-        self.assertTrue(all(eq.raridade == "normal" for eq in self.c.equipamentos if eq.material != "aco"))
+            base = indice(RARIDADE_DO_METAL[eq.material])
+            self.assertLessEqual(indice(eq.raridade), base + 1)  # só o núcleo passa do metal, e em um grau
+            acima += indice(eq.raridade) > base
+        self.assertLessEqual(acima, len(self.c.nucleos_usados))  # cada exceção tem um núcleo gasto
 
     def test_a_guilda_nao_pede_o_que_ninguem_consegue_fazer(self):
         """Pedido impossível seria dica de progressão escondida."""

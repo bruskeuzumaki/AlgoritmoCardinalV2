@@ -92,6 +92,14 @@ class Constituicao:
     calor_perda_diaria: float = 0.15       # a forja esfria: não dá para estocar calor
     orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre
 
+    # Mercado entre jogadores
+    mercado_imposto: float = 0.05          # sai do mundo
+    mercado_preco_min: float = 0.5         # faixa do preço em relação ao valor de referência
+    mercado_preco_max: float = 4.0
+    mercado_max_ofertas_por_oficina: int = 5
+    mercado_validade_dias: int = 14
+    mercado_sucata: float = 0.4            # fração do valor paga pela Guilda por oferta vencida
+
     # Privacidade
     k_anonimato: int = 5
 

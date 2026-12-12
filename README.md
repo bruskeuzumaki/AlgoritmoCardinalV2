@@ -259,3 +259,13 @@ tem uma classe de combate e uma de profissão (hipótese minha, a confirmar).
 das expedições) são marcas de calibração. Combatentes não têm armas raras até existir
 mercado. Se duas linhagens ficarem disponíveis, vence a de maior raridade (a escolha do
 jogador é tema futuro).
+
+## Mercado entre jogadores
+
+`cardinal/mercado.py`. Oficinas que não têm encomenda da Guilda forjam espadas e facas para vender; aventureiros compram o que mais aumenta seu poder por moeda.
+
+Regras da Constituição (valem para todos): preço entre 0,5x e 4x o valor de referência, imposto de 5% que sai do mundo, no máximo 5 ofertas abertas por oficina, oferta vale 14 dias e depois vira sucata paga pela Guilda (40% do valor), ninguém compra a própria obra, peça trincada não se vende. O líquido da venda é dividido como na forja em equipe (taxa da oficina e crédito pelo trabalho de cada um).
+
+O Cardinal não enxerga o mercado (nem ofertas, nem compradores). Comprar arma rara abre os contadores `abates_com_arma_rara/epica` das linhagens.
+
+Limites honestos: compradores e preços da simulação são sintéticos, e os números (probabilidade de produzir, faixa 0,8x a 1,3x) são calibração provisória. Em 360 dias cerca de 40% das ofertas vendem e o resto expira. Não há leilão, encomenda direta entre jogadores nem revenda de peças.

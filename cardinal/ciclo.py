@@ -9,6 +9,7 @@ sugere melhorias). O Admin só participa do segundo.
 
 from __future__ import annotations
 
+import dataclasses
 import random
 from typing import Any, Callable, Optional
 
@@ -28,6 +29,8 @@ from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
 from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar_em_equipe
 from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
+from .mercado import ErroDeMercado, Mercado
+from .combate import poder_base
 from .oficinas import ErroDeOficina, RegistroDeOficinas, ferro_necessario
 from .mundo import Mundo
 from .privacidade import ServidorDeConfianca
@@ -102,6 +105,8 @@ class Ciclo:
                 profissao_inicial="ferreiro_normal" if jog.id in self.artesaos else None)
         self.armazem = Armazem(self.c)
         self.aberto = MundoAberto()
+        self.mercado = Mercado(self.c)
+        self.compras = 0
         self.expedicoes: list = []
         self.vendas_nao_feitas = 0
         self.gasto_cacada_por_dia: dict[int, int] = {}
@@ -143,6 +148,7 @@ class Ciclo:
         if self.ferraria:
             self._ferreiros_agem(dia)
             self._cacada_livre(dia)
+            self._compras(dia)
 
         # 4. pedidos vencidos são classificados; a necessidade volta a abrir
         for p in self.guilda.expirar(dia):
@@ -173,7 +179,8 @@ class Ciclo:
 
         extra = {}
         if self.ferraria:
-            extra = {"nucleos": self.armazem.nucleos(), "oficinas": len(self.registro.oficinas) - 1,
+            extra = {"nucleos": self.armazem.nucleos(), "ofertas": len(self.mercado.abertas()),
+                     "vendas": len(self.mercado.vendas), "oficinas": len(self.registro.oficinas) - 1,
                      "entregas": sum(o.entregas for o in self.registro.oficinas.values())}
         self.serie.append({**self.mundo.instantaneo(), **extra,
                            "pedidos_abertos": len(self.guilda.abertos()),
@@ -315,8 +322,6 @@ class Ciclo:
         self.rf.shuffle(unidades)
         for oid, equipe_j in unidades:
             abertas = [p for p in self.guilda.abertos() if p.eh_encomenda]
-            if not abertas:
-                break
             oficina = self.registro.oficinas[oid]
             for j in equipe_j:
                 pseud = self.telemetria.pseudonimo(j.id)
@@ -328,8 +333,10 @@ class Ciclo:
             base_sem_nucleo = raridade_possivel(material, teto)
             disponivel = None if oficina.comunal else self.armazem.melhor_nucleo(teto, orcamento=oficina.cofre)
             pedido = self._escolher_encomenda(
-                abertas, equipe, raridade_possivel(material, teto, disponivel[1] if disponivel else None))
+                abertas, equipe, raridade_possivel(material, teto, disponivel[1] if disponivel else None)) \
+                if abertas else None
             if pedido is None:
+                self._produzir_para_o_mercado(dia, oficina, equipe_j, equipe, teto, material, disponivel)
                 continue
             receita = RECEITAS[pedido.exigencia["receita"]]
             need = ferro_necessario(receita)
@@ -350,8 +357,7 @@ class Ciclo:
                 nucleo = alvo[1]
                 self.nucleos_usados.append(nucleo)
             item, _, creditos = forjar_em_equipe(receita, material, equipe, self.rf)
-            equip = classificar(item, material, teto, nucleo)
-            self.equipamentos.append(equip)
+            equip = self._registrar_equip(classificar(item, material, teto, nucleo), creditos)
             self.registro.gastar_ferro(oficina, need)
             motivo = self.registro.avaliar_entrega(pedido, item, receita["id"], equip.raridade)
             self._telemetria_da_forja(dia, pedido, equipe_j, item, motivo is None)
@@ -370,6 +376,79 @@ class Ciclo:
             self._log("cumprido", f"Pedido #{pedido.id} cumprido por {oficina.nome} com {receita['titulo']} "
                                   f"{item.tier} (nota {item.score:.0f}): arsenal {antes:.0f}->"
                                   f"{self.mundo.recursos['arsenal']:.0f}; pago {pag['total']} (taxa {pag['taxa']}).")
+
+    def _registrar_equip(self, equip, creditos: dict[str, float]):
+        equip = dataclasses.replace(equip, id=len(self.equipamentos) + 1, autores=tuple(creditos))
+        self.equipamentos.append(equip)
+        return equip
+
+    def _produzir_para_o_mercado(self, dia: int, oficina, equipe_j: list, equipe: dict[str, Artesao],
+                                 teto: str, material: str, disponivel) -> None:
+        """Sem encomenda para atender, a oficina forja para vender: espadas e facas."""
+        if len(self.mercado.abertas_da_oficina(oficina.id)) >= self.c.mercado_max_ofertas_por_oficina:
+            return
+        if self.rf.random() >= 0.25:
+            return
+        receita = RECEITAS["espada_curta" if self.rf.random() < 0.6 else "faca"]
+        need = ferro_necessario(receita)
+        if oficina.estoque_ferro < need:
+            self.registro.abastecer(oficina, self.mundo, need - oficina.estoque_ferro)
+        if oficina.estoque_ferro < need:
+            self.sem_ferro_dias += 1
+            return
+        nucleo = None
+        if (disponivel is not None and not oficina.comunal and self.rf.random() < 0.25
+                and oficina.cofre >= 3 * self.armazem.preco_de_venda(disponivel[1])):
+            oficina.cofre -= self.armazem.vender(disponivel[0], disponivel[1], oficina.cofre)
+            nucleo = disponivel[1]
+            self.nucleos_usados.append(nucleo)
+        item, _, creditos = forjar_em_equipe(receita, material, equipe, self.rf)
+        equip = self._registrar_equip(classificar(item, material, teto, nucleo), creditos)
+        self.registro.gastar_ferro(oficina, need)
+        self._progresso_de_classes(dia, equipe, creditos, equip, False, oficina.nome)
+        if item.trincou:
+            return
+        preco = int(round(equip.valor * self.rf.uniform(0.8, 1.3)))
+        lo, hi = self.mercado.faixa_de_preco(equip)
+        self.mercado.anunciar(oficina.id, equip, creditos, max(lo, min(hi, preco)), dia)
+
+    def _compras(self, dia: int) -> None:
+        """Quem precisa de arma melhor olha a vitrine: compra o melhor ganho de poder por moeda."""
+        for venc, sucata in self.mercado.expirar(dia):
+            self.registro.pagar_venda(self.registro.oficinas.get(venc.oficina_id) or self.registro.oficinas[0],
+                                      sucata, venc.creditos)
+        mult = self._multiplicador_de_atividade(dia)
+        for j in self.jogadores:
+            if not j.ativo_hoje(self.rf, mult) or self.rf.random() >= 0.3:
+                continue
+            p = self.personagens[j.id]
+            classe = self.classes.raridade_da_classe(p, "combate") or "normal"
+            atual = poder_base(classe, p.arma)
+            teto_gasto = 0.7 * self.registro.saldo(j.id)
+            melhor, melhor_nota = None, 0.0
+            for o in self.mercado.abertas():
+                if j.id in o.equip.autores or o.preco > teto_gasto:
+                    continue
+                ganho = poder_base(classe, Arma(o.equip.raridade, o.equip.item.score)) - atual
+                if ganho < 0.3:
+                    continue
+                nota = ganho / o.preco
+                if nota > melhor_nota:
+                    melhor, melhor_nota = o, nota
+            if melhor is None:
+                continue
+            try:
+                rec = self.mercado.comprar(melhor.id, j.id, self.registro.saldo(j.id))
+            except ErroDeMercado:
+                continue
+            self.registro.carteiras[j.id] -= rec["total"]
+            of = self.registro.oficinas.get(melhor.oficina_id) or self.registro.oficinas[0]
+            self.registro.pagar_venda(of, rec["liquido"], melhor.creditos)
+            p.arma = Arma(melhor.equip.raridade, melhor.equip.item.score, False)
+            self.compras += 1
+            for nova in self.classes.avaliar(p, dia):
+                self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
+                          relevante=indice(nova.raridade) >= 2)
 
     def _progresso_de_classes(self, dia: int, equipe: dict[str, Artesao], creditos: dict[str, float],
                               equip, entregou: bool, nome_oficina: str) -> None:

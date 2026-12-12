@@ -160,6 +160,15 @@ class RegistroDeOficinas:
             raise ErroDeOficina("ferro insuficiente na oficina")
         oficina.estoque_ferro -= kg
 
+    def pagar_venda(self, oficina: Oficina, liquido: int, creditos: dict[str, float]) -> dict[str, Any]:
+        """Divide o líquido de uma venda: taxa da oficina, resto pelo trabalho de cada um."""
+        taxa = int(liquido * oficina.taxa)
+        oficina.cofre += taxa
+        partes = _repartir(liquido - taxa, creditos)
+        for jogador, moedas in partes.items():
+            self.creditar(jogador, moedas)
+        return {"taxa": taxa, "partes": partes}
+
     # --- entrega ---------------------------------------------------------
     def avaliar_entrega(self, pedido: Pedido, item: ItemForjado, receita_id: str,
                         raridade: Optional[str] = None) -> Optional[str]:

@@ -281,3 +281,17 @@ O servidor recusa o impossível: velocidade de braço acima de 12 m/s, ações c
 Equilíbrio: o poder da classe e da arma escala dano e resistência; arma fraca demais "raspa" no monstro (penetração), e o dano do monstro cresce com o tempo de luta. Gesto bom ajuda muito, mas não compensa arma muito abaixo do monstro. Em grupo a vida do monstro cresce 60% por aliado.
 
 Limites honestos: não há cliente VR, então os "jogadores" são sintéticos (reflexo, mira e tremor ligados a um número de habilidade). Os gestos são desenhos 2D simples, e o reconhecimento real em 3D com controle de movimento precisa de testes com pessoas. Todos os números são calibração provisória; nas simulações cerca de 30 a 35% das expedições terminam em morte, acima dos 24% do modo abstrato. A suíte ficou mais lenta (cerca de 70 s) porque cada luta é simulada.
+
+## Missões secretas e desavenças
+
+`cardinal/missoes_secretas.py`, `cardinal/desavencas.py`. Base de design: o episódio 1 de Overgeared (uma missão de alto risco leva a um tomo lendário e a uma classe que salta degraus e muda o jogo; os designers não esperavam que alguém chegasse ali tão cedo). Fonte consultada: resumos do episódio, que não detalham os requisitos da missão, então as etapas aqui são nossas.
+
+- **Convite silencioso:** o gatilho é um conjunto de contadores como o das classes, avaliado sem aviso. O jogador só vê um NPC chamando; ler o gatilho exige ser designer.
+- **Dificuldade pela raridade, sempre solo:** rara, épica e lendária têm etapas cada vez mais duras; o registro recusa etapa de grupo ou perigo acima do máximo da Constituição. Derrota numa etapa não conta como morte e a etapa se refaz.
+- **Classes de missão:** `via_missao` no `ClasseDef`. A classe troca a do slot e pode saltar degraus, e nunca vem por contador. Exemplos: Forjador de Relíquias (rara), Caçador de Lendas (épica) e Sucessor do Tomo Primordial (lendária, teto de forja lendário).
+- **Decisão livre:** entregar (moedas e reputação), roubar (a classe vem, sem moedas, e abre uma desavença proporcional à raridade) ou desistir (a missão adormece). Os dois contadores novos, `missoes_concluidas_honestamente` e `obras_tomadas_do_solicitante`, podem alimentar outras classes no futuro.
+- **Alerta aos designers** quando uma classe secreta é alcançada antes do dia previsto (a reunião de emergência da SATISFY). O alerta não leva identidade.
+- **Nunca sem saída:** a desavença só faz a parte ofendida deixar de oferecer pedidos ao jogador. Não mexe em contadores, não faz perder classe e não trava forja, mercado nem caça. O Cardinal recebe só um caso anônimo (parte, motivo, gravidade, obstáculos) e o Planejador monta um caminho de reparação a partir do catálogo (restituir, indenizar, servir, mediar). O plano nunca cobra moedas que o jogador não tem, e se falha ou vence o prazo ele replaneja com menos esforço e mais prazo. A mediação é sempre possível, e o catálogo que não a tenha é recusado. Sem reparação o mundo esfria sozinho em 60 dias (coexistência). Missão adormecida há 20 dias ganha um desvio: o mesmo desafio por um rival, um pouco mais duro. A retaliação é uma multa de no máximo 10% do saldo.
+- **Efeito coletivo pequeno:** cada caso soma uma tensão limitada ao mundo.
+
+Limites honestos: o custo da classe de Overgeared (reset de nível) NÃO foi aplicado, porque ainda não decidimos o equivalente aqui. Os números de dificuldade são calibração. Os jogadores sintéticos escolhem entregar ou roubar por um traço fixo derivado do id. Em 300 dias, cerca de 3 em 10 conclusões foram por roubo.

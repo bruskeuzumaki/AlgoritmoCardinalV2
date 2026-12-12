@@ -91,6 +91,14 @@ class Constituicao:
     calor_max: float = 100.0               # recurso que a forja dá ao ferreiro
     calor_perda_diaria: float = 0.15       # a forja esfria: não dá para estocar calor
     orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre
+    # Missões secretas e desavenças: nunca inabilitam o jogador
+    missao_perigo_max: float = 0.9          # perigo máximo de qualquer etapa (sempre solo)
+    missao_prazo_dias: int = 30
+    missao_dormente_dias: int = 20          # parada há tanto tempo, o mundo oferece outro caminho
+    desavenca_esquecimento_dias: int = 60   # sem reparar, o mundo esfria e vira coexistência
+    desavenca_indenizacao_max: int = 400
+    desavenca_multa_fracao_max: float = 0.10  # retaliação nunca toma mais que isso do saldo
+    desavenca_tensao_max: float = 3.0       # efeito coletivo máximo de um caso
 
     # Mercado entre jogadores
     mercado_imposto: float = 0.05          # sai do mundo

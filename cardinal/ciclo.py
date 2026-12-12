@@ -16,17 +16,21 @@ from typing import Any, Callable, Optional
 from .admin import Admin
 from .auditoria import Auditoria
 from .catalogo import Catalogo
-from .conteudo import carregar_conteudo_ferraria, carregar_conteudo_inicial
+from .conteudo import carregar_conteudo_secreto, carregar_conteudo_ferraria, carregar_conteudo_inicial
 from .constituicao import CONSTITUICAO, Constituicao
 from .consequencias import MotorDeConsequencias
 from .guilda import Guilda
 from .jogadores import JogadorSimulado
 from .bestiario import Armazem, monstros_da_zona, rolar_drops
+import zlib
+from .desavencas import PlanejadorDeCaminhos, RegistroDeDesavencas
+from .missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
+from .combate_gestos import lutar
 from .cacada_livre import MundoAberto, expedicao
 from .combate import Arma
-from .classes import CLASSES_INICIAIS, RegistroDeClasses
+from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
-from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar_em_equipe
+from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar, forjar_em_equipe
 from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
 from .mercado import ErroDeMercado, Mercado
@@ -62,6 +66,7 @@ class Ciclo:
         self.ferraria = ferraria
         if ferraria:
             carregar_conteudo_ferraria(self.catalogo)
+            carregar_conteudo_secreto(self.catalogo)
         leitor = self.catalogo.somente_leitura()  # o Cardinal só recebe isto
         self.auditoria = Auditoria()
         self.admin = Admin(self.catalogo, self.auditoria, constituicao)
@@ -99,7 +104,7 @@ class Ciclo:
                 self.artesaos[jog.id] = Artesao.sortear(jog.id, self.rf, centro=jog.habilidade)
         self._encomendas_tentadas: set[tuple[int, str]] = set()
         # classes: o catálogo secreto fica só aqui; o Cardinal (leitor do catálogo) não o recebe
-        self.classes = RegistroDeClasses(CLASSES_INICIAIS)
+        self.classes = RegistroDeClasses(CLASSES_INICIAIS + CLASSES_DE_MISSAO)
         self.personagens = {}
         for jog in self.jogadores:
             self.personagens[jog.id] = self.classes.criar_personagem(
@@ -107,6 +112,11 @@ class Ciclo:
                 profissao_inicial="ferreiro_normal" if jog.id in self.artesaos else None)
         self.armazem = Armazem(self.c)
         self.aberto = MundoAberto()
+        self.missoes = RegistroDeMissoes(MISSOES_INICIAIS, self.classes, c=self.c)
+        # o Cardinal (Planejador) só lê o catálogo e só recebe CASOS ANÔNIMOS
+        self.desavencas = RegistroDeDesavencas(
+            PlanejadorDeCaminhos(self.catalogo.somente_leitura(), random.Random(seed * 31 + 5), self.c), self.c)
+        self.moedas_de_multas = 0
         self.mercado = Mercado(self.c)
         self.compras = 0
         self.expedicoes: list = []
@@ -151,6 +161,7 @@ class Ciclo:
             self._ferreiros_agem(dia)
             self._cacada_livre(dia)
             self._compras(dia)
+            self._missoes_secretas(dia)
 
         # 4. pedidos vencidos são classificados; a necessidade volta a abrir
         for p in self.guilda.expirar(dia):
@@ -378,6 +389,97 @@ class Ciclo:
             self._log("cumprido", f"Pedido #{pedido.id} cumprido por {oficina.nome} com {receita['titulo']} "
                                   f"{item.tier} (nota {item.score:.0f}): arsenal {antes:.0f}->"
                                   f"{self.mundo.recursos['arsenal']:.0f}; pago {pag['total']} (taxa {pag['taxa']}).")
+
+    def _escrupulo(self, jogador: str) -> float:
+        """Traço fixo do jogador sintético (0 = ganancioso, 1 = íntegro), sem mexer nos sorteios."""
+        return (zlib.crc32(jogador.encode()) % 1000) / 1000.0
+
+    def _executar_etapa(self, jogador, pers, etapa, inst) -> bool:
+        if etapa.tipo == "combate":
+            res = lutar([(pers, jogador.habilidade)], self.classes, etapa.perigo,
+                        self.rf.randrange(1, 2 ** 31), self.rf, self.c)
+            return res.venceu             # derrota em missão secreta não conta como morte
+        if etapa.tipo == "oficio":
+            art = self.artesaos.get(jogador.id)
+            if art is None:
+                return False
+            item, _ = forjar(RECEITAS[etapa.receita], "aco", art, self.rf)
+            return (not item.trincou) and item.score >= etapa.qualidade_minima
+        return True
+
+    def _missoes_secretas(self, dia: int) -> None:
+        mult = self._multiplicador_de_atividade(dia)
+        por_id = {j.id: j for j in self.jogadores}
+        recusa = self.desavencas.parte_recusa
+        for j in self.jogadores:
+            if not j.ativo_hoje(self.rf, mult):
+                continue
+            pers = self.personagens[j.id]
+            for inst in self.missoes.convites(pers, dia, recusa):
+                if self.rf.random() < 0.35 + 0.5 * j.paciencia:
+                    self.missoes.aceitar(inst, dia)
+            for inst in self.missoes.do_jogador(j.id):
+                if inst.estado != "ativa":
+                    continue
+                r = self.missoes.passo(inst, lambda e, i, j=j, pers=pers: self._executar_etapa(j, pers, e, i), dia)
+                if r == "decidir":
+                    self._decidir_missao(j, pers, inst, dia)
+            self._reparar(j, pers, dia)
+        for inst in self.missoes.dormentes_ha(dia):          # o mundo oferece outro caminho
+            d = self.missoes.def_(inst)
+            desvio = self.desavencas.planejador.desvio_de_missao(inst.solicitante, d.raridade)
+            novo = self.missoes.criar_desvio(inst, desvio, dia)
+            self._log("missao", "Um novo contato oferece um trabalho a um aventureiro.", relevante=False)
+        for d in self.desavencas.esfriar(dia):
+            self._log("desavenca", "Uma antiga desavença esfria com o tempo.", relevante=False)
+
+    def _decidir_missao(self, j, pers, inst, dia: int) -> None:
+        esc = self._escrupulo(j.id)
+        escolha = "desistir" if esc > 0.97 else ("roubar" if esc < 0.3 else "entregar")
+        desfecho = self.missoes.decidir(inst, escolha, pers, dia)
+        if desfecho is None:
+            return
+        d = self.missoes.def_(inst)
+        self.registro.creditar(j.id, desfecho.moedas)
+        if desfecho.desavenca_gravidade:
+            caso = self.desavencas.abrir(j.id, inst.solicitante, "obra_tomada", desfecho.desavenca_gravidade, dia)
+            self.mundo.aplicar_tensao(self.desavencas.efeito_coletivo(caso.caso))
+        self.classes.avaliar(pers, dia)
+        self._log("classe", f"Um aventureiro alcança uma classe de raridade {d.raridade} por um caminho secreto.",
+                  relevante=indice(d.raridade) >= 2)
+        if desfecho.antecipacao:
+            self._log("alerta", "ALERTA AOS DESIGNERS: uma classe secreta foi alcançada antes do previsto.",
+                      relevante=True)
+
+    def _reparar(self, j, pers, dia: int) -> None:
+        for d in self.desavencas.do_jogador(j.id):
+            saldo = self.registro.saldo(j.id)
+            if d.caminho is None:
+                if self.rf.random() < 0.3 + 0.4 * self._escrupulo(j.id):   # quem quer reparar, repara
+                    self.desavencas.propor(d, saldo, dia)
+                elif self.rf.random() < 0.15:
+                    multa = self.desavencas.retaliacao(d, saldo, self.rf)   # social: não é morte
+                    self.registro.carteiras[j.id] -= multa
+                    self.moedas_de_multas += multa
+                continue
+            if dia > d.prazo_ate:
+                self.desavencas.falhou(d, "prazo_vencido", saldo, dia)
+                continue
+            etapa = d.caminho.etapas[d.etapa]
+            if etapa["tipo"] == "pagar":
+                if d.caminho.custo_moedas > saldo:
+                    self.desavencas.falhou(d, "sem_moedas", saldo, dia)
+                    continue
+                self.registro.carteiras[j.id] -= d.caminho.custo_moedas      # sumidouro
+                ok = True
+            else:
+                res = lutar([(pers, j.habilidade)], self.classes, etapa["perigo"], self.rf.randrange(1, 2 ** 31), self.rf, self.c)
+                ok = res.venceu
+            if ok:
+                d.etapa += 1
+                if d.etapa >= len(d.caminho.etapas):
+                    self.desavencas.resolver(d, dia)
+                    pers.registrar("desavencas_reparadas")
 
     def _registrar_equip(self, equip, creditos: dict[str, float]):
         equip = dataclasses.replace(equip, id=len(self.equipamentos) + 1, autores=tuple(creditos))

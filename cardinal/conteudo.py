@@ -222,3 +222,41 @@ def carregar_conteudo_ferraria(catalogo: Catalogo) -> None:
 def carregar_conteudo_inicial(catalogo: Catalogo) -> None:
     for chave, dados in {**MODELOS, **CONSEQUENCIAS}.items():
         catalogo.publicar(chave, dados, autor="designers", motivo="conteúdo inicial", dia=0)
+
+
+# Caminhos de reparação (o Cardinal escolhe e parametriza; os designers escrevem). "exclui" lista
+# os obstáculos que tornam o caminho inviável. A mediação não exclui nada: é a saída garantida.
+CAMINHOS_DE_REPARACAO = {
+    "caminho:restituir": {
+        "prazo_dias": 20, "exclui": ["bem_perdido"], "efeito": "o bem volta ao dono",
+        "etapas": [{"tipo": "combate", "perigo_base": 0.3, "perigo_por_gravidade": 0.35,
+                    "texto": "Recuperar o bem do covil que o levou"}],
+    },
+    "caminho:indenizar": {
+        "prazo_dias": 15, "exclui": ["sem_moedas"], "custo_base": 300, "efeito": "o valor do prejuízo é pago",
+        "etapas": [{"tipo": "pagar", "texto": "Pagar a indenização ao ofendido"}],
+    },
+    "caminho:servico": {
+        "prazo_dias": 25, "exclui": [], "efeito": "o jogador serve ao domínio até compensar",
+        "etapas": [{"tipo": "combate", "perigo_base": 0.2, "perigo_por_gravidade": 0.4,
+                    "texto": "Limpar a estrada das feras que atacam o domínio"},
+                   {"tipo": "combate", "perigo_base": 0.25, "perigo_por_gravidade": 0.45,
+                    "texto": "Caçar o chefe que assola as terras do ofendido"}],
+    },
+    "caminho:mediacao": {
+        "prazo_dias": 30, "exclui": [], "efeito": "um terceiro intercede e a paz é refeita",
+        "etapas": [{"tipo": "combate", "perigo_base": 0.15, "perigo_por_gravidade": 0.15,
+                    "texto": "Escoltar a carta do mediador até o ofendido"}],
+    },
+    # quando o solicitante deixa de servir, um rival oferece o mesmo desafio por outro caminho
+    "caminho:desvio": {
+        "rivais": {"barao_aldrik": "conde_vesper", "mestre_orsk": "ferreira_ilma", "capitao_brenn": "capita_dara",
+                   "*": "mercador_oto"},
+        "ajuste_perigo": 0.05, "prazo_extra": 20, "etapas": [],
+    },
+}
+
+
+def carregar_conteudo_secreto(catalogo: Catalogo) -> None:
+    for chave, dados in CAMINHOS_DE_REPARACAO.items():
+        catalogo.publicar(chave, dados, autor="designers", motivo="caminhos de reparação", dia=0)

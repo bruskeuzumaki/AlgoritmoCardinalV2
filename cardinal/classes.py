@@ -40,6 +40,9 @@ class ClasseDef:
     # sai de uma projeção de longo prazo (ex.: 10 anos), não de um palpite.
     limite_portadores: Optional[int] = None
     habilidades: tuple[str, ...] = ()
+    # Classe que só se obtém ao CONCLUIR uma missão secreta: pode saltar degraus (como o
+    # tomo do primeiro episódio de Overgeared) e substitui a classe do slot.
+    via_missao: Optional[str] = None
 
 
 class ClasseDesconhecida(KeyError):
@@ -96,7 +99,9 @@ class RegistroDeClasses:
             raise ValueError(f"{d.id}: slot inválido")
         if d.raridade == "normal" and (d.condicoes or d.evolui_de):
             raise ValueError(f"{d.id}: classe normal é de partida: sem condições nem evolução")
-        if d.raridade != "normal" and not d.condicoes:
+        if d.via_missao and (d.condicoes or d.evolui_de or d.requer):
+            raise ValueError(f"{d.id}: classe de missão não tem condições de contador nem degrau anterior")
+        if d.raridade != "normal" and not d.condicoes and not d.via_missao:
             raise ValueError(f"{d.id}: classe acima de normal precisa de condições")
         if d.slot == "legado" and not d.requer:
             raise ValueError(f"{d.id}: linhagem precisa exigir classes das outras árvores")
@@ -171,6 +176,24 @@ class RegistroDeClasses:
         """Raridade máxima que o personagem pode criar com a sua classe de profissão."""
         return self.raridade_da_classe(p, "profissao") or "normal"
 
+    def conceder_por_missao(self, p: Personagem, classe_id: str, dia: int) -> ClasseDef:
+        """A classe de uma missão secreta concluída. Troca a classe do slot (mesmo saltando
+        degraus) e não depende dos contadores: o caminho foi a própria missão."""
+        d = self._def(classe_id)
+        if d.via_missao is None:
+            raise ValueError(f"{classe_id} não é classe de missão")
+        if classe_id in p.perdidas:
+            raise ValueError("classe perdida para este personagem")
+        antiga = p.classes.get(d.slot)
+        if antiga == classe_id:
+            return d
+        if antiga is not None:
+            self.portadores[antiga] = self.portadores.get(antiga, 1) - 1
+        p.classes[d.slot] = classe_id
+        self.portadores[classe_id] = self.portadores.get(classe_id, 0) + 1
+        p.historico.append((dia, classe_id))
+        return d
+
     def avaliar(self, p: Personagem, dia: int) -> list[ClasseDef]:
         """Aplica perdas e evoluções. Devolve as classes NOVAS obtidas agora.
 
@@ -189,6 +212,7 @@ class RegistroDeClasses:
             candidatas = [
                 d for d in self._defs.values()
                 if d.raridade != "normal"
+                and d.via_missao is None
                 and d.id not in p.perdidas
                 and d.id not in p.classes.values()
                 and p.classes.get(d.slot) == d.evolui_de
@@ -301,4 +325,18 @@ CLASSES_INICIAIS: list[ClasseDef] = [
                 (("combate", "guerreiro", "epica"), ("profissao", "ferreiro", "incomum")),
                 (("combate", "guerreiro", "lendaria"), ("profissao", "ferreiro", "rara"))),
     ),
+]
+
+
+# Classes que só chegam por missão secreta (conteúdo dos designers). Os nomes e a ligação com
+# a missão ficam aqui, longe do Cardinal e dos jogadores.
+CLASSES_DE_MISSAO: list[ClasseDef] = [
+    ClasseDef("forjador_de_reliquias", "Forjador de Relíquias", "profissao", "rara", "ferreiro",
+              habilidades=("olho_de_ferreiro", "brasa_na_lamina"), via_missao="o_martelo_esquecido",
+              limitacoes=({"contador": "pecas_trincadas", "max": 40},)),
+    ClasseDef("cacador_de_lendas", "Caçador de Lendas", "combate", "epica", "guerreiro",
+              habilidades=("golpe_firme", "investida", "lamina_ressoante"), via_missao="o_rastro_do_lobo_cinzento"),
+    ClasseDef("sucessor_do_tomo", "Sucessor do Tomo Primordial", "profissao", "lendaria", "ferreiro",
+              habilidades=("olho_de_ferreiro", "brasa_na_lamina", "martelo_de_batalha", "forja_de_campo"),
+              via_missao="o_tomo_do_barao"),
 ]

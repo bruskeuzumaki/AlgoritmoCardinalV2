@@ -30,6 +30,7 @@ from .missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
 from .combate_gestos import lutar
 from .cacada_livre import PODER_MINIMO_DA_ZONA, MundoAberto, expedicao
 from .estouro import GestaoDeEstouro
+from .imoveis import RegistroDeImoveis
 from .mare import FAIXA_DA_ZONA_COMUM, GestaoDeMare
 from .mutacao import GestaoDeMutacao
 from .rumores import Rumores
@@ -127,6 +128,8 @@ class Ciclo:
         self.adaptacao = GestaoDeAdaptacao(self.c)
         self.mare = GestaoDeMare(self.c)
         self.pago_na_mare = 0
+        self.imoveis = RegistroDeImoveis(self.c)
+        self.moedas_de_treino = 0         # sumidouro: taxa de treino das classes novas
         self.moedas_de_manutencao = 0     # sumidouro: manutenção das oficinas
         self.moedas_de_pedidos = 0        # recompensas dos pedidos da Guilda
         self.moedas_de_missoes = 0        # recompensas das missões secretas
@@ -195,6 +198,7 @@ class Ciclo:
             self._cacada_livre(dia)
             self._compras(dia)
             self._manutencao_das_oficinas()
+            self._imoveis_do_dia()
             self._missoes_secretas(dia)
             self._alerta_de_lendarios(dia)
             self._ofertas_de_hibrido(dia)
@@ -510,7 +514,7 @@ class Ciclo:
         if desfecho.desavenca_gravidade:
             caso = self.desavencas.abrir(j.id, inst.solicitante, "obra_tomada", desfecho.desavenca_gravidade, dia)
             self.mundo.aplicar_tensao(self.desavencas.efeito_coletivo(caso.caso))
-        self.classes.avaliar(pers, dia)
+        self._avaliar_classes(pers, dia)
         self._log("classe", f"Um aventureiro alcança uma classe de raridade {d.raridade} por um caminho secreto.",
                   relevante=indice(d.raridade) >= 2)
         if desfecho.antecipacao:
@@ -616,7 +620,7 @@ class Ciclo:
             self.registro.pagar_venda(of, rec["liquido"], melhor.creditos)
             p.arma = Arma(melhor.equip.raridade, melhor.equip.item.score, False)
             self.compras += 1
-            for nova in self.classes.avaliar(p, dia):
+            for nova in self._avaliar_classes(p, dia):
                 self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                           relevante=indice(nova.raridade) >= 2)
 
@@ -650,7 +654,7 @@ class Ciclo:
             self.niveis_subidos += len(ganhar_xp(  # xp de ofício, pelo trabalho de cada um
                 self.classes, p, "profissao", (2.0 + item.score / 25.0) * min(1.0, creditos[jid] * 2)))
         for jid in equipe:
-            for nova in self.classes.avaliar(self.personagens[jid], dia):
+            for nova in self._avaliar_classes(self.personagens[jid], dia):
                 self._log("classe", f"Um ferreiro da {nome_oficina} alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                           relevante=indice(nova.raridade) >= 2)
 
@@ -676,7 +680,7 @@ class Ciclo:
         melhor = max((r for _, r in drops), key=indice, default=None)
         if melhor is not None and indice(melhor) >= 2:
             self._log("drop", f"Um aventureiro volta à Guilda com um material de raridade {melhor}.", relevante=True)
-        for nova in self.classes.avaliar(pers, dia):
+        for nova in self._avaliar_classes(pers, dia):
             self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                       relevante=indice(nova.raridade) >= 2)
 
@@ -731,6 +735,29 @@ class Ciclo:
         elif f < self.c.alerta_lendarios_histerese:
             self._alerta_lend_ativo = False
 
+    def _avaliar_classes(self, p, dia: int) -> list:
+        """Avalia as classes e cobra a taxa de treino das novas: no máximo metade do saldo, então nunca
+        impede a classe nem deixa o jogador sem moedas."""
+        novas = self.classes.avaliar(p, dia)
+        taxas = dict(self.c.taxa_de_treino)
+        for d in novas:
+            taxa = min(taxas[d.raridade], int(self.registro.saldo(p.id) * self.c.treino_fracao_max_do_saldo))
+            if taxa > 0:
+                self.registro.carteiras[p.id] -= taxa
+                self.moedas_de_treino += taxa
+        return novas
+
+    def _imoveis_do_dia(self) -> None:
+        """Manutenção diária de quem tem imóvel; quem junta moedas de sobra compra ou melhora o seu."""
+        for j in self.jogadores:
+            custo = self.imoveis.manutencao_do_dia(j.id, self.registro.saldo(j.id))
+            if custo:
+                self.registro.carteiras[j.id] -= custo
+            prox = self.imoveis.proximo(j.id)
+            if (prox and self.registro.saldo(j.id) >= prox[1] * self.c.imovel_folga
+                    and self.rf.random() < self.c.imovel_chance_diaria):
+                self.registro.carteiras[j.id] -= self.imoveis.comprar(j.id, self.registro.saldo(j.id))
+
     def _manutencao_das_oficinas(self) -> None:
         """Forja parada gasta: carvão, aluguel do espaço, ferramentas. Uma fração pequena do cofre sai do mundo todo dia,
         então o cofre não vira reserva infinita (sumidouro de moedas)."""
@@ -745,7 +772,7 @@ class Ciclo:
         self.vendas_nao_feitas += 1
         mochila = self.saque_pendente.setdefault(jid, [])
         mochila.append(drop)
-        if len(mochila) > self.c.mochila_de_saque_max:
+        if len(mochila) > self.c.mochila_de_saque_max + self.imoveis.deposito_extra(jid):
             mochila.remove(min(mochila, key=lambda x: indice(x[1])))
             self.vendas_perdidas += 1
 
@@ -902,7 +929,7 @@ class Ciclo:
                     else:
                         self._guardar_na_mochila(jid, d)
             for p, _ in grupo:
-                for nova in self.classes.avaliar(p, dia):
+                for nova in self._avaliar_classes(p, dia):
                     self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                               relevante=indice(nova.raridade) >= 2)
         orcamento = self._vender_mochilas(orcamento)   # o que sobrou do orçamento compra o saque guardado

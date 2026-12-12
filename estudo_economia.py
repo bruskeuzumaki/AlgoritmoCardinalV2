@@ -25,13 +25,15 @@ def foto(c: Ciclo, anterior: dict) -> dict:
     cofres = sum(o.cofre for o in c.registro.oficinas.values())
     massa = sum(carteiras) + cofres
     fontes = c.armazem.gasto_em_compras + c.pago_no_chamado + c.pago_na_mare
-    sumidouros = c.moedas_de_reparo + c.mercado.imposto_total + c.moedas_de_multas + c.moedas_de_manutencao
+    sumidouros = c.moedas_de_reparo + c.mercado.imposto_total + c.moedas_de_multas + c.moedas_de_manutencao + c.moedas_de_treino + c.imoveis.moedas_de_compra + c.imoveis.moedas_de_manutencao
     ordenadas = sorted(carteiras, reverse=True)
     f = {"dia": c.dia, "massa": massa, "mediana": int(st.median(carteiras)), "media": int(st.mean(carteiras)),
          "gini": round(gini(carteiras), 2), "top10_share": round(sum(ordenadas[:6]) / max(1, sum(carteiras)), 2),
          "cofres": cofres, "fontes_acum": fontes, "sumidouros_acum": sumidouros,
          "reparo_em_oficinas_acum": c.moedas_de_reparo_em_oficinas,
          "encomendas_acum": c.registro.pago_em_encomendas, "sucata_acum": c.mercado.sucata_paga, "vendas_da_guilda_acum": c.armazem.recebido_em_vendas,
+         "treino_acum": c.moedas_de_treino, "imoveis_compra_acum": c.imoveis.moedas_de_compra, "imoveis_manut_acum": c.imoveis.moedas_de_manutencao,
+         "com_imovel": sum(1 for n in c.imoveis.nivel.values() if n), "mansoes": sum(1 for n in c.imoveis.nivel.values() if n == 3),
          "pedidos_acum": c.moedas_de_pedidos, "missoes_acum": c.moedas_de_missoes, "coleta_acum": c.moedas_de_coleta,
          "caca_acum": c.armazem.gasto_em_compras - c.moedas_de_coleta}
     f["fontes_ano"] = fontes - anterior.get("fontes_acum", 0)

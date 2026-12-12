@@ -111,6 +111,13 @@ class Constituicao:
     mare_orcamento_diario: int = 250
     mare_adesao_novatos: float = 0.7
     mare_adesao_veteranos: float = 0.4         # igual para todos os veteranos
+    # Taxa de treino ao receber uma classe nova (sumidouro; nunca impede a classe: cobra no máximo metade do saldo)
+    taxa_de_treino: tuple = (("normal", 0), ("incomum", 40), ("rara", 150), ("epica", 500), ("lendaria", 1500))
+    treino_fracao_max_do_saldo: float = 0.5
+    # Imóveis: (nome, preço de compra, manutenção por dia, depósito extra na mochila de saque)
+    imoveis: tuple = (("casebre", 300, 0.3, 20), ("casa", 1500, 1.2, 50), ("mansao", 6000, 4.5, 100))
+    imovel_chance_diaria: float = 0.03         # jogador sintético: chance de olhar a próxima compra
+    imovel_folga: float = 2.5                  # só compra se o saldo for pelo menos isto vezes o preço
     mochila_de_saque_max: int = 30             # saque guardado por jogador quando a Guilda já gastou o orçamento do dia
     orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre
     # Missões secretas e desavenças: nunca inabilitam o jogador

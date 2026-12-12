@@ -91,6 +91,9 @@ class Constituicao:
     habilidade_potencia_max: float = 5.0   # teto do multiplicador total de poder
     calor_max: float = 100.0               # recurso que a forja dá ao ferreiro
     calor_perda_diaria: float = 0.15       # a forja esfria: não dá para estocar calor
+    # proteção do iniciante no campo: só aparecem monstros que o jogador vence entre estes limites
+    protecao_vitoria_min: float = 0.75
+    protecao_vitoria_max: float = 0.95
     mochila_de_saque_max: int = 30             # saque guardado por jogador quando a Guilda já gastou o orçamento do dia
     orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre
     # Missões secretas e desavenças: nunca inabilitam o jogador

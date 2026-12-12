@@ -92,3 +92,6 @@ O conserto de armas agora é um serviço das oficinas de jogadores (alguém da o
 
 ## Atualização: mochila de saque
 - **Mochila de saque:** o que a Guilda não compra no dia (orçamento esgotado) fica com o jogador (até 30 itens) e é comprado nos dias seguintes com a sobra do orçamento, o de maior valor primeiro. Em 360 dias (sementes 3 e 7): 64 e 73 itens adiados, 0 perdidos e mochilas vazias no fim (antes, 92 a 94 itens por mundo se perdiam).
+
+## Atualização: proteção do iniciante
+- **Proteção do iniciante no campo:** o campo não sorteia às cegas. Só aparecem monstros que o jogador vence entre 75% e 95% das vezes (se nada sobra, vale a lista inteira). Quem começa encontra o Coelho Chifrudo (novo, só solta o comum) e o lobo; os fortes deixam de perder tempo com o trivial. Em 360 dias a mortalidade nas saídas ao campo caiu de 34% / 39% para 22% / 26% (sementes 3 e 7); no primeiro trimestre ainda é de 40% / 50% (era 52% / 56%), porque os jogadores simulados de pouca habilidade ainda perdem. Calibração provisória (`protecao_vitoria_min/max`).

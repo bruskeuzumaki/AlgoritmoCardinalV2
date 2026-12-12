@@ -17,13 +17,13 @@ from dataclasses import dataclass, field
 
 from .bestiario import BESTIARIO, ZONAS_DE_MASMORRA, Monstro, monstros_da_zona, rolar_drops
 from .classes import Personagem, RegistroDeClasses
-from .combate import Arma, poder_base, poder_do_personagem, resolver
+from .combate import Arma, p_vitoria, poder_base, poder_do_personagem, resolver
 from .combate_gestos import lutar
 from .constituicao import CONSTITUICAO, Constituicao
 from .progressao import participou, perfil_de_combate, xp_de_abate
 from .raridade import indice
 
-CAPACIDADE = {"lobo_cinzento": 40, "javali_de_ferro": 20, "golem_de_minerio": 12,
+CAPACIDADE = {"coelho_chifrudo": 40, "lobo_cinzento": 40, "javali_de_ferro": 20, "golem_de_minerio": 12,
               "elemental_de_brasa": 8, "rei_golem": 1, "sentinela_de_pedra": 10, "guardiao_das_ruinas": 1,
               "salamandra_do_abismo": 6, "tita_de_brasa": 1,
               "guardiao_do_nucleo": 5, "colosso_do_coracao": 1}
@@ -94,6 +94,14 @@ def _sortear(pool: list[Monstro], mundo: MundoAberto, rng: random.Random) -> Mon
     return pesos[-1][0]
 
 
+def monstros_ao_alcance(comuns: list[Monstro], poder: float, c: Constituicao) -> list[Monstro]:
+    """O campo não é um sorteio cego: quem acabou de começar não esbarra em monstros que o venceriam com folga
+    e quem já é forte não perde tempo com os triviais. Se nada sobra, vale a lista inteira (nunca esvazia a zona)."""
+    ao_alcance = [m for m in comuns
+                  if c.protecao_vitoria_min <= p_vitoria(poder, m.perigo, m.patamar) <= c.protecao_vitoria_max]
+    return ao_alcance or comuns
+
+
 def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeClasses,
               mundo: MundoAberto, rng: random.Random,
               c: Constituicao = CONSTITUICAO, gestos: bool = False) -> Expedicao:
@@ -125,7 +133,8 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
             alvo = _sortear(monstros_da_zona(origem), mundo, rng)
             transbordado = alvo is not None
         if alvo is None:
-            alvo = _sortear(comuns, mundo, rng)
+            pool = monstros_ao_alcance(comuns, min(poder_de.values()), c) if zona == "campo_aberto" else comuns
+            alvo = _sortear(pool, mundo, rng) or _sortear(comuns, mundo, rng)
         if alvo is None:
             break  # a região está vazia
         pat = alvo.patamar * (c.estouro_enfurecimento if transbordado else 1.0)

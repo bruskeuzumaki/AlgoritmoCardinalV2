@@ -78,3 +78,8 @@ Resultado (mesmos estudos, `estudo_lendarios.py` e `revisao_longa.py`):
 - Os mundos de 10 anos tiveram de 20 a 23 estouros e de 15 a 17 mutações, e os chefes mutantes foram derrotados 10 vezes.
 
 Limites: 2 a 3 sementes, 60 jogadores sintéticos; as mudanças de condição de classe são calibração provisória.
+
+## Atualização: reabastecimento adaptativo e decisão sobre a épica
+- **Decisão do usuário:** a épica fica como o patamar normal de um jogador dedicado (sem endurecer mais) e a lendária como o prestígio.
+- **Implementado:** masmorra adaptada reabastece os monstros comuns 50% mais rápido por nível (chefe e outras zonas não mudam), para manter o Estouro da Dungeon possível quando há muitos fortes. Pode ser ajustado depois (`adaptacao_regeneracao_por_nivel`).
+- **Resultado (2 sementes, 2 anos):** o efeito sobre o estouro foi pequeno. Com 5% de lendários, os estouros seguem em 1 por mundo (sem lendários: 10); os alertas subiram (4 a 6, antes 2 a 3). Com 15%, 1 estouro por mundo. Os grupos fortes limpam a masmorra mais depressa do que ela enche, então a lotação quase nunca chega a 85% por tempo suficiente.

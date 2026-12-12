@@ -6,7 +6,8 @@ Resposta ao estudo dos lendários (12/12/2026): com poucos jogadores muito forte
 - Cada incursão em que TODO o grupo está `adaptacao_margem_de_faixas` faixas ou mais acima da zona soma 1
   ao "excesso" da masmorra; o excesso decai 3% ao dia.
 - A cada `adaptacao_passo` de excesso, a masmorra ganha 1 nível de adaptação (máx. 3): patamar dos seus
-  monstros +10% por nível. Quando os fortes param de aparecer, o excesso decai e o nível volta sozinho.
+  monstros +10% por nível e os comuns voltam 50% mais depressa por nível (a masmorra enche de novo e o
+  Estouro da Dungeon continua possível). Quando os fortes param de aparecer, o excesso decai e o nível volta sozinho.
 - Só vê faixas grossas (0 a 4), como a telemetria: não conhece jogadores, classes nem atributos.
 - Não pune ninguém: quem caça na faixa certa nunca soma excesso.
 """

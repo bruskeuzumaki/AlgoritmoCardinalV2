@@ -365,3 +365,13 @@ Cada nó do híbrido tem uma PORTA que exige os pais certos (rara: ferreiro raro
 ## Classe lendária por missão (custo estilo Overgeared)
 A classe do slot é trocada e o nível e o XP voltam a 1/0 (o progresso anterior se perde), mas o recomeço
 lendário continua acima do topo da classe anterior (nível 1 lendário > nível máximo épico).
+
+## Mutação evolutiva dos chefes de masmorra
+
+`cardinal/mutacao.py` (inspirada na "Existence Evolution" de The Exiled Heavy Knight Knows How to Game the System:
+chefes que devoram aventureiros e evoluem). Três sinais secretos da masmorra: aventureiros caídos nela, tempo
+sem conquista e masmorra lotada; com 2 dos 3, há 10% de chance por dia de o chefe evoluir (até nível 2, com 45 dias
+entre mutações). Efeitos: patamar do chefe +20% por nível e dos comuns +8%; saque do chefe mutante com rolagens
+extras (a sorte segue como única regra de qualidade); o Estouro da Dungeon avança mais rápido. Derrotar o chefe
+desfaz tudo. O jogador só vê o novo nome do chefe; as condições nunca aparecem.
+Observação: nas zonas de elite, sem desafiantes, a mutação chega ao teto em poucos meses (calibração provisória).

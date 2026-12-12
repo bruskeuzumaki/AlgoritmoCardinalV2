@@ -34,7 +34,7 @@ class EventoDeEstouro:
 
 @dataclass
 class EstadoDaMasmorra:
-    pressao: int = 0
+    pressao: float = 0
     fase: str = CALMA
     inicio_do_estouro: int | None = None
 
@@ -78,7 +78,7 @@ class GestaoDeEstouro:
                 else:
                     self._devastar(mundo)
             else:
-                e.pressao = e.pressao + 1 if cheia else max(0, e.pressao - 2)
+                e.pressao = e.pressao + 1 + 0.5 * mundo.mutacao.get(zona, 0) if cheia else max(0, e.pressao - 2)
                 f = dict(c.estouro_escala_da_zona)[zona]
                 dias_alerta, dias_estouro = c.estouro_dias_alerta * f, c.estouro_dias_estouro * f
                 if e.pressao >= dias_estouro:

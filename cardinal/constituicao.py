@@ -115,6 +115,18 @@ class Constituicao:
     estouro_orcamento_diario: int = 300      # teto diário gasto pela Guilda com o chamado
     estouro_tensao_diaria: float = 0.3       # efeito coletivo no mundo, por dia de estouro
 
+    # Mutação evolutiva dos chefes de masmorra (condições secretas: nada daqui é mostrado ao jogador)
+    mutacao_nivel_max: int = 2               # teto duro: o chefe nunca evolui além disso
+    mutacao_mortes_limiar: int = 6           # aventureiros caídos na masmorra (janela com decaimento)
+    mutacao_dias_sem_conquista: int = 60
+    mutacao_dias_lotada: int = 40
+    mutacao_condicoes_min: int = 2           # quantas das três precisam estar atendidas
+    mutacao_chance_diaria: float = 0.10
+    mutacao_intervalo_min: int = 45          # dias entre duas mutações da mesma masmorra
+    mutacao_fator_chefe: float = 0.20        # patamar do chefe por nível de mutação
+    mutacao_fator_comuns: float = 0.08       # patamar dos monstros comuns por nível
+    mutacao_drops_extra_por_nivel: int = 1   # rolagens extras de saque ao abater o chefe mutante
+
     # Mercado entre jogadores
     mercado_imposto: float = 0.05          # sai do mundo
     mercado_preco_min: float = 0.5         # faixa do preço em relação ao valor de referência

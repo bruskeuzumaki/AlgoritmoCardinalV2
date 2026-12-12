@@ -28,6 +28,7 @@ from .missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
 from .combate_gestos import lutar
 from .cacada_livre import PODER_MINIMO_DA_ZONA, MundoAberto, expedicao
 from .estouro import GestaoDeEstouro
+from .mutacao import GestaoDeMutacao
 from .combate import Arma
 from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
@@ -115,6 +116,7 @@ class Ciclo:
         self.armazem = Armazem(self.c)
         self.aberto = MundoAberto()
         self.estouro = GestaoDeEstouro(self.c)
+        self.mutacao = GestaoDeMutacao(self.c)
         self.pago_no_chamado = 0
         self.niveis_subidos = 0
         self.hibridos_aceitos = 0
@@ -708,6 +710,7 @@ class Ciclo:
             exp = expedicao(zona, grupo, self.classes, self.aberto, self.rf, self.c,
                              gestos=self.combate_por_gestos)
             self.expedicoes.append(exp)
+            self.mutacao.registrar(exp)
             if ordem < n_emergenciais:   # pago pela Guilda, só a quem lutou, dentro do teto diário
                 for p, _ in grupo:
                     bonus = min(chamado, len(exp.abates) * self.c.estouro_bonus_por_abate) if exp.xp.get(p.id) else 0
@@ -730,6 +733,8 @@ class Ciclo:
                     self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                               relevante=indice(nova.raridade) >= 2)
         self.gasto_cacada_por_dia[dia] = self.c.orcamento_diario_guilda_cacada - orcamento
+        for ev in self.mutacao.fechar_dia(dia, self.aberto, self.rf):
+            self._log("mutacao", ev.texto, relevante=True)
         for ev in self.estouro.fechar_dia(dia, self.aberto):
             self._log("estouro", ev.texto, relevante=ev.tipo in ("estouro", "dissipado", "contido"))
         if self.estouro.em_estouro():   # o estouro pesa sobre o mundo todo

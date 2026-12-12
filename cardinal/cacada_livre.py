@@ -39,6 +39,7 @@ class MundoAberto:
         self.atual: dict[str, float] = {m.id: float(CAPACIDADE[m.id]) for m in BESTIARIO}
         self.abates_do_dia: dict[str, int] = {}
         self.transbordando: set[str] = set()   # zonas de masmorra em estouro: seus monstros vazam para o campo
+        self.mutacao: dict[str, int] = {}      # nível de mutação do chefe de cada masmorra
         self.campo_devastado = False           # durante o estouro o campo não se regenera
 
     def avancar(self) -> None:
@@ -123,6 +124,9 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         if alvo is None:
             break  # a região está vazia
         pat = alvo.patamar * (c.estouro_enfurecimento if transbordado else 1.0)
+        nivel_mut = mundo.mutacao.get(alvo.zona, 0)
+        if nivel_mut:
+            pat *= 1.0 + nivel_mut * (c.mutacao_fator_chefe if alvo.chefe else c.mutacao_fator_comuns)
         exp.encontros += 1
         if gestos:
             res = lutar(grupo, reg, alvo.perigo, rng.randrange(1, 2 ** 31), rng, c, pat)
@@ -157,6 +161,9 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
             if a is not None and indice(a.raridade) >= 3:
                 p.registrar("abates_com_arma_epica")
             exp.drops[p.id].extend(rolar_drops(alvo, p.sorte, rng, c))  # loot pessoal, sorte própria
+            if alvo.chefe and nivel_mut:   # derrotar a forma evoluída rende mais saque (a sorte continua sendo a única regra)
+                for _ in range(nivel_mut * c.mutacao_drops_extra_por_nivel):
+                    exp.drops[p.id].extend(rolar_drops(alvo, p.sorte, rng, c))
     if zona in ZONAS_DE_MASMORRA and not exp.morreu and exp.vitorias >= 3:
         for p, _ in grupo:
             p.registrar("dungeons_completas")

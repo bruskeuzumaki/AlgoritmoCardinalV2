@@ -67,6 +67,22 @@ BESTIARIO: tuple[Monstro, ...] = (
 )
 
 
+# Formas evoluídas dos chefes (inspiração: a "Existence Evolution" de The Exiled Heavy Knight). O jogador só
+# fica sabendo que o chefe mudou ao reencontrá-lo; as condições nunca aparecem em lugar nenhum.
+FORMAS_EVOLUIDAS = {
+    "rei_golem": ("Rei Golem Devorador", "Rei Golem Ancestral"),
+    "guardiao_das_ruinas": ("Guardião Corrompido", "Guardião Desperto"),
+    "tita_de_brasa": ("Titã de Brasa Voraz", "Titã de Brasa Primordial"),
+}
+
+
+def nome_do_chefe(m: Monstro, nivel_de_mutacao: int = 0) -> str:
+    if nivel_de_mutacao <= 0 or m.id not in FORMAS_EVOLUIDAS:
+        return m.nome
+    formas = FORMAS_EVOLUIDAS[m.id]
+    return formas[min(nivel_de_mutacao, len(formas)) - 1]
+
+
 def monstros_da_zona(zona: str, chefe: bool = False) -> list[Monstro]:
     return [m for m in BESTIARIO if m.zona == zona and m.chefe == chefe]
 

@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cardinal.ciclo import Ciclo
 from cardinal.classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, ErroDeHibrido, RegistroDeClasses
 from cardinal.missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
-from cardinal.progressao import previa_do_hibrido
+from cardinal.progressao import ESPALHAMENTO, orcamento, previa_do_hibrido
 
 
 def reg():
@@ -86,6 +86,50 @@ class TestEscolha(unittest.TestCase):
         antes = (dict(self.p.classes), dict(self.p.niveis))
         previa_do_hibrido(self.c, self.p, "forjador_de_guerra_rara")
         self.assertEqual(antes, (dict(self.p.classes), dict(self.p.niveis)))
+
+
+PORTAS = (  # (porta, pai de combate, pai de ofício) da linhagem do forjador de guerra
+    ("forjador_de_guerra_rara", "guerreiro_incomum", "ferreiro_rara"),
+    ("forjador_de_guerra_epica", "guerreiro_rara", "ferreiro_epica"),
+    ("forjador_de_guerra_lendaria", "guerreiro_epica", "ferreiro_lendaria"),
+)
+
+
+class TestPortasPorPatamar(unittest.TestCase):
+    def test_o_total_do_hibrido_na_porta_fica_perto_do_total_dos_pais(self):
+        for porta, comb, prof in PORTAS:
+            pais = orcamento(comb.split("_")[-1], 1) + orcamento(prof.split("_")[-1], 1)
+            hib = 2 * ESPALHAMENTO * orcamento(porta.split("_")[-1], 1)
+            self.assertGreaterEqual(hib / pais, 0.93, porta)    # o preço do compromisso é pequeno
+            self.assertLessEqual(hib / pais, 1.07, porta)
+
+    def test_quem_tem_pais_altos_recebe_a_porta_alta_e_so_ela(self):
+        c = reg()
+        p = c.criar_personagem("ana", "guerreiro_normal", profissao_inicial="ferreiro_normal")
+        p.classes.update({"combate": "guerreiro_rara", "profissao": "ferreiro_epica"})
+        p.registrar("abates_com_arma_propria", 150)
+        p.registrar("habilidades_de_oficio_usadas", 20)
+        p.registrar("chefes_abatidos", 8)
+        self.assertEqual(["forjador_de_guerra_epica"], [d.id for d in c.ofertas_de_hibrido(p)])
+        c.aceitar_hibrido(p, "forjador_de_guerra_epica", 1, confirmou_sem_volta=True)
+        self.assertEqual("forjador_de_guerra_epica", p.classes["legado"])
+        self.assertEqual(1, p.niveis["legado"])
+
+    def test_porta_alta_nao_rebaixa_quem_tem_pais_altos(self):
+        c = reg()
+        p = c.criar_personagem("ana", "guerreiro_normal", profissao_inicial="ferreiro_normal")
+        p.classes.update({"combate": "guerreiro_rara", "profissao": "ferreiro_epica"})
+        for k, v in (("abates_com_arma_propria", 150), ("chefes_abatidos", 8), ("habilidades_de_oficio_usadas", 20)):
+            p.registrar(k, v)
+        pv = previa_do_hibrido(c, p, "forjador_de_guerra_epica")
+        self.assertGreaterEqual(sum(pv["depois"].values()) / sum(pv["agora"].values()), 0.9)
+
+    def test_pais_insuficientes_nao_abrem_a_porta_alta(self):
+        c = reg()
+        p = merecedor(c)
+        p.registrar("abates_com_arma_propria", 500)
+        p.registrar("chefes_abatidos", 30)
+        self.assertEqual(["forjador_de_guerra_rara"], [d.id for d in c.ofertas_de_hibrido(p)])
 
 
 class TestMissoesDosRamosCongelados(unittest.TestCase):

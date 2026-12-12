@@ -9,8 +9,9 @@ Premissas do projeto:
     (poder = sqrt(orçamento / 10)), e o topo de uma raridade fica sempre abaixo do nível 1
     da próxima: subir de raridade nunca é perder atributo;
   - ninguém passa do teto da Constituição, e o caminho não decide o orçamento: o híbrido
-    ESPALHA o orçamento entre as duas áreas (cada uma fica com ESPALHAMENTO), em troca de
-    habilidades que só ele tem. Especialista é mais forte numa área; híbrido, mais versátil;
+    ESPALHA o orçamento entre as duas áreas (cada uma fica com ESPALHAMENTO). Com 0,72, o total
+    do híbrido na porta de cada patamar fica a poucos pontos do total dos pais que o levam até lá
+    (a diferença é o preço do compromisso), e ele ganha habilidades que só ele tem. Especialista é mais forte numa área; híbrido, mais versátil;
   - a sorte NÃO faz parte do orçamento: segue sendo a única coisa que mexe nos drops.
 Os números são calibração provisória.
 """
@@ -26,7 +27,7 @@ from .raridade import RARIDADES, indice
 BASE = {"normal": 10.0, "incomum": 19.6, "rara": 40.0, "epica": 78.4, "lendaria": 160.0}
 PASSO = {"normal": 1.0, "incomum": 2.5, "rara": 5.0, "epica": 12.0, "lendaria": 45.0}
 NIVEL_MAX = {"normal": 8, "incomum": 8, "rara": 6, "epica": 5, "lendaria": 5}
-ESPALHAMENTO = 0.55   # fatia do orçamento que cada área do híbrido recebe (soma 1,10)
+ESPALHAMENTO = 0.72   # fatia do orçamento que cada área do híbrido recebe (soma 1,44)
 ATRIBUTOS_COMBATE = {"forca": 0.4, "agilidade": 0.3, "vigor": 0.3}
 ATRIBUTOS_OFICIO = {"precisao": 0.5, "paciencia": 0.25, "resistencia_ao_calor": 0.25}
 

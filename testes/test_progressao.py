@@ -137,13 +137,17 @@ class TestHibridoCongelaOsPais(unittest.TestCase):
         c.avaliar(p, 2)
         self.assertEqual("forjador_de_guerra_epica", p.classes["legado"])
 
-    def test_so_a_entrada_exige_os_pais(self):
-        defs = {d.id: d for d in CLASSES_INICIAIS if d.slot == "legado"}
+    def test_toda_porta_exige_os_pais_mas_a_evolucao_por_dentro_nao(self):
+        c = reg()
+        p = hibrido(c)
+        p.classes["profissao"] = "ferreiro_normal"      # os pais não importam depois de entrar
+        p.classes["combate"] = "guerreiro_normal"
+        p.registrar("abates_com_arma_propria", 150)
+        p.registrar("chefes_abatidos", 8)
+        c.avaliar(p, 2)
+        self.assertEqual("forjador_de_guerra_epica", p.classes["legado"])
         for linha in ("forjador_de_guerra", "guardiao_do_aco"):
-            ds = [d for d in defs.values() if d.linha == linha]
-            entrada = next(d for d in ds if d.evolui_de is None)
-            self.assertTrue(entrada.requer)
-            self.assertTrue(all(not d.requer for d in ds if d.evolui_de is not None))
+            self.assertTrue(all(d.requer for d in CLASSES_INICIAIS if d.linha == linha))
 
     def test_o_poder_do_hibrido_usa_o_orcamento_espalhado(self):
         c = reg()

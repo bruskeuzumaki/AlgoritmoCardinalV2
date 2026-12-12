@@ -309,3 +309,12 @@ Limites honestos: o custo da classe de Overgeared (reset de nível) NÃO foi apl
 - **A sorte fica fora dos atributos:** continua sendo a única coisa que mexe nos drops.
 
 Limites honestos: a curva de xp e os passos são calibração provisória. Ao entrar no híbrido o ferreiro perde cerca de metade dos atributos de ofício no nível 1, e isso pode desestimular a entrada. A compensação são as habilidades e o teto mais alto, e isso precisa de teste. Nas simulações ninguém entrou num híbrido em 360 dias.
+
+### Híbrido: portas por patamar e comparação com os ramos puros
+
+Cada nó do híbrido tem uma PORTA que exige os pais certos (rara: ferreiro raro + guerreiro incomum; épica: ferreiro épico + guerreiro raro; lendária: ferreiro lendário + guerreiro épico). Quem já merece uma porta alta só recebe a oferta dela (a mais alta por linhagem), então ninguém entra num patamar abaixo do que já tem. Quem já é híbrido evolui por dentro, sem olhar os pais congelados. A fatia por área do híbrido subiu para 72% (total 1,44x o orçamento do patamar), e assim o total do híbrido na porta fica de 3% a 5% abaixo do total dos pais, o preço do compromisso.
+
+`python3 comparacao_hibrido.py` imprime a comparação. Resumo do que ela mostra:
+- Na porta, o híbrido ganha em combate (poder 1,70 contra 1,40 na porta rara) e perde em ofício (29 contra 40).
+- Ao longo do esforço, o híbrido sobe mais rápido (recebe xp das duas atividades) e satura cedo, ficando de 3% a 6% abaixo dos pais nos patamares rara e épica e 5% acima no lendário contra um par ferreiro lendário e guerreiro épico.
+- Ponto em aberto: quem chega às duas classes lendárias em paralelo supera o híbrido lendário em 39% nos atributos brutos (680 contra 490). Isso é difícil pelas condições de cada uma, e as habilidades exclusivas do híbrido compensam parte, mas precisa de decisão e calibração.

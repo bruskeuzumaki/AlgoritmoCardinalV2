@@ -35,13 +35,15 @@ class ArvoreUnificada:
         for d in self.defs.values():
             if d.via_missao is not None:
                 self.arestas[RAIZ].append((d.id, "missao"))      # porta lateral, sem dica de onde
-            elif d.evolui_de is not None:
-                self.arestas[d.evolui_de].append((d.id, "evolucao"))
             elif d.slot == "legado":
-                for slot, linha, rmin in d.requer:                  # a ponte: os dois ramos convergem
+                if d.evolui_de is not None:
+                    self.arestas[d.evolui_de].append((d.id, "evolucao"))
+                for slot, linha, rmin in d.requer:                  # as portas: os dois ramos convergem
                     pai = next(x for x in self.defs.values() if x.slot == slot and x.linha == linha
                                and x.raridade == rmin and x.via_missao is None)
                     self.arestas[pai.id].append((d.id, "ponte"))
+            elif d.evolui_de is not None:
+                self.arestas[d.evolui_de].append((d.id, "evolucao"))
             else:
                 self.arestas[RAIZ].append((d.id, "tronco"))
         self.validar()
@@ -64,7 +66,7 @@ class ArvoreUnificada:
                 if tipo != "missao" and indice(self.defs[dest].raridade) < indice(d.raridade):
                     raise ArvoreInvalida(f"{d.id}->{dest} desce de raridade")
         for d in self.defs.values():
-            if d.slot == "legado" and d.evolui_de is None:  # um híbrido é alcançável pelos DOIS ramos
+            if d.slot == "legado":  # toda porta é alcançável pelos DOIS ramos
                 for slot, linha, _ in d.requer:
                     ramo = next(x for x in self.defs.values() if x.slot == slot and x.linha == linha
                                 and x.evolui_de is None and x.via_missao is None)

@@ -109,10 +109,8 @@ class RegistroDeClasses:
             raise ValueError(f"{d.id}: classe de missão não tem condições de contador nem degrau anterior")
         if d.raridade != "normal" and not d.condicoes and not d.via_missao:
             raise ValueError(f"{d.id}: classe acima de normal precisa de condições")
-        if d.slot == "legado" and d.evolui_de is None and not d.requer:
-            raise ValueError(f"{d.id}: a entrada da linhagem precisa exigir classes das outras árvores")
-        if d.slot == "legado" and d.evolui_de is not None and d.requer:
-            raise ValueError(f"{d.id}: depois da entrada o híbrido evolui só por si (sem exigir os pais)")
+        if d.slot == "legado" and not d.requer:
+            raise ValueError(f"{d.id}: toda porta de linhagem precisa exigir classes das outras árvores")
         if d.slot != "legado" and d.requer:
             raise ValueError(f"{d.id}: só linhagens cruzam árvores")
         if d.limite_portadores is not None and d.limite_portadores < 1:
@@ -188,20 +186,28 @@ class RegistroDeClasses:
         return hib if hib and indice(hib) > indice(base) else base
 
     @staticmethod
-    def _eh_entrada_hibrida(d: ClasseDef) -> bool:
-        return d.slot == "legado" and d.evolui_de is None
+    def _evolucao_de_hibrido(d: ClasseDef, p: Personagem) -> bool:
+        """O personagem já é híbrido e esta é a próxima classe da MESMA linhagem."""
+        return d.slot == "legado" and d.evolui_de is not None and p.classes.get("legado") == d.evolui_de
 
     def _disponivel(self, d: ClasseDef, p: Personagem) -> bool:
-        """A classe pode ser obtida agora por este personagem (condições, limitações, requisitos)?"""
-        return (d.raridade != "normal"
+        """A classe pode ser obtida agora por este personagem (condições, limitações, requisitos)?
+        Híbrido: evolui de dentro; quem ainda não é híbrido só chega por uma PORTA (os pais)."""
+        if d.slot == "legado":
+            if self._evolucao_de_hibrido(d, p):
+                caminho = True
+            else:
+                caminho = "legado" not in p.classes and self._requisitos_ok(d, p)
+        else:
+            caminho = (p.classes.get(d.slot) == d.evolui_de and self._requisitos_ok(d, p)
+                       and not (d.slot in ("combate", "profissao") and "legado" in p.classes))  # pais congelados
+        return (caminho
+                and d.raridade != "normal"
                 and d.via_missao is None
-                and not (d.slot in ("combate", "profissao") and "legado" in p.classes)  # pais congelados
                 and d.id not in p.perdidas
                 and d.id not in p.classes.values()
-                and p.classes.get(d.slot) == d.evolui_de
                 and indice(d.raridade) > indice(self.raridade_da_classe(p, d.slot) or "normal")
                 and all(_vale(c, p) for c in d.condicoes)
-                and self._requisitos_ok(d, p)
                 and (d.limite_portadores is None or self.portadores.get(d.id, 0) < d.limite_portadores))
 
     # --- o híbrido é uma escolha: nunca vem sozinho -------------------------------
@@ -211,7 +217,12 @@ class RegistroDeClasses:
         for d in self._defs.values():
             if d.id not in p.perdidas and any(not _vale(l, p) for l in d.limitacoes):
                 p.perdidas.add(d.id)
-        return [d for d in self._defs.values() if self._eh_entrada_hibrida(d) and self._disponivel(d, p)]
+        portas = [d for d in self._defs.values() if d.slot == "legado" and self._disponivel(d, p)]
+        melhor: dict[str, ClasseDef] = {}   # por linhagem, só a porta mais alta que ele merece
+        for d in portas:
+            if d.linha not in melhor or indice(d.raridade) > indice(melhor[d.linha].raridade):
+                melhor[d.linha] = d
+        return list(melhor.values())
 
     def aceitar_hibrido(self, p: Personagem, classe_id: str, dia: int, confirmou_sem_volta: bool = False) -> ClasseDef:
         """Entra no híbrido. Exige a confirmação explícita de que NÃO HÁ VOLTA: os ramos de
@@ -263,7 +274,8 @@ class RegistroDeClasses:
         mudou = True
         while mudou:
             mudou = False
-            candidatas = [d for d in self._defs.values() if self._disponivel(d, p) and not self._eh_entrada_hibrida(d)]
+            candidatas = [d for d in self._defs.values() if self._disponivel(d, p)
+                          and (d.slot != "legado" or self._evolucao_de_hibrido(d, p))]   # porta = oferta, nunca automática
             if candidatas:
                 d = max(candidatas, key=lambda x: indice(x.raridade))
                 antiga = p.classes.get(d.slot)
@@ -297,7 +309,7 @@ def _linha(linha: str, slot: str, nomes: tuple[str, ...], condicoes: list[tuple[
         defs.append(ClasseDef(
             cid, nome, slot, raridade, linha, anterior,
             () if inicial else condicoes[i], () if inicial else limitacoes[i],
-            requer[i] if (requer and i == 0) else (), None, habilidades[i] if habilidades else ()))
+            requer[i] if requer else (), None, habilidades[i] if habilidades else ()))
         anterior = cid
     return defs
 

@@ -1,0 +1,164 @@
+"""Constituição do Mundo: a camada que o Cardinal NUNCA edita.
+
+Tudo aqui é imutável (dataclass congelada). O Cardinal recebe apenas leitura:
+ele valida e classifica propostas contra estas regras, mas não consegue
+alterá-las. Só um humano muda este arquivo.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Iterable, Sequence
+
+NIVEIS_RISCO = ("baixo", "medio", "alto")
+
+# Caminhos que o Cardinal pode propor alterar. "*" casa qualquer nome/índice.
+CAMINHOS_MODELO = (
+    ("recompensa_base",),
+    ("expira_dias",),
+    ("etapas", "*", "distancia"),
+    ("etapas", "*", "dificuldade"),
+)
+CAMINHOS_CONSEQUENCIA = (
+    ("aviso_em",),
+    ("cooldown_dias",),
+    ("delta_tensao",),
+    ("reversivel",),
+    ("gatilho", "falhas_reais_na_janela"),
+    ("gatilho", "janela_dias"),
+    ("efeitos", "*", "delta_influencia"),
+    ("contrapeso", "delta_por_dia"),
+    ("contrapeso", "limiar_influencia"),
+)
+
+
+def _casa(caminho: Sequence[Any], padrao: Sequence[Any]) -> bool:
+    return len(caminho) == len(padrao) and all(
+        p == "*" or p == c for c, p in zip(caminho, padrao)
+    )
+
+
+def variacao_relativa(de: float, para: float) -> float:
+    return abs(para - de) / max(abs(de), 1e-9)
+
+
+def pior_risco(*niveis: str) -> str:
+    return max(niveis, key=NIVEIS_RISCO.index)
+
+
+@dataclass(frozen=True)
+class Constituicao:
+    # Facções
+    influencia_min: int = 10
+    influencia_max: int = 90
+    tensao_min: int = 0
+    tensao_max: int = 100
+    max_delta_influencia_por_efeito: int = 15
+    max_delta_tensao_por_efeito: int = 20
+    janela_min_dias: int = 3
+    falhas_min_para_gatilho: int = 2
+
+    # Economia / conteúdo
+    recompensa_min: int = 10
+    recompensa_max: int = 500
+    max_variacao_por_proposta: float = 0.5
+    limite_risco_baixo_recompensa: float = 0.20
+    limite_risco_baixo_distancia: float = 0.30
+
+    # Privacidade
+    k_anonimato: int = 5
+
+    # Governança: aprovações do Admin exigidas por nível de risco
+    aprovacoes_baixo: int = 1
+    aprovacoes_medio: int = 1
+    aprovacoes_alto: int = 2
+
+    # O Cardinal nunca cria efeitos permanentes por conta própria
+    cardinal_pode_criar_efeito_irreversivel: bool = False
+
+    def aprovacoes_necessarias(self, risco: str) -> int:
+        return {
+            "baixo": self.aprovacoes_baixo,
+            "medio": self.aprovacoes_medio,
+            "alto": self.aprovacoes_alto,
+        }[risco]
+
+    def limitar_influencia(self, valor: float) -> float:
+        return max(self.influencia_min, min(self.influencia_max, valor))
+
+    def limitar_tensao(self, valor: float) -> float:
+        return max(self.tensao_min, min(self.tensao_max, valor))
+
+    # ------------------------------------------------------------------
+    # Validação e classificação de propostas
+    # ------------------------------------------------------------------
+    def validar_proposta(self, alvo_tipo: str, diffs: Iterable[dict]) -> list[str]:
+        """Devolve a lista de violações (vazia = proposta admissível)."""
+        if alvo_tipo == "modelo":
+            permitidos = CAMINHOS_MODELO
+        elif alvo_tipo == "consequencia":
+            permitidos = CAMINHOS_CONSEQUENCIA
+        else:
+            return [f"alvo '{alvo_tipo}' não é editável pelo Cardinal"]
+
+        violacoes: list[str] = []
+        for d in diffs:
+            caminho = tuple(d["caminho"])
+            de, para = d["de"], d["para"]
+            if not any(_casa(caminho, p) for p in permitidos):
+                violacoes.append(f"caminho não editável pelo Cardinal: {caminho}")
+                continue
+            campo = caminho[-1]
+            if campo == "recompensa_base":
+                if not self.recompensa_min <= para <= self.recompensa_max:
+                    violacoes.append("recompensa fora dos limites da Constituição")
+                if variacao_relativa(de, para) > self.max_variacao_por_proposta:
+                    violacoes.append("variação de recompensa acima do permitido")
+            elif campo in ("distancia", "dificuldade"):
+                if not 0.0 <= para <= 1.0:
+                    violacoes.append(f"{campo} deve ficar entre 0 e 1")
+                if variacao_relativa(de, para) > self.max_variacao_por_proposta:
+                    violacoes.append(f"variação de {campo} acima do permitido")
+            elif campo == "expira_dias":
+                if not 1 <= para <= 14:
+                    violacoes.append("expira_dias deve ficar entre 1 e 14")
+            elif campo == "delta_influencia":
+                if abs(para) > self.max_delta_influencia_por_efeito:
+                    violacoes.append("delta de influência acima do limite")
+            elif campo == "delta_tensao":
+                if abs(para) > self.max_delta_tensao_por_efeito:
+                    violacoes.append("delta de tensão acima do limite")
+            elif campo == "janela_dias":
+                if para < self.janela_min_dias:
+                    violacoes.append("janela menor que o mínimo da Constituição")
+            elif campo == "falhas_reais_na_janela":
+                if para < self.falhas_min_para_gatilho:
+                    violacoes.append("gatilho com poucas falhas: punição individual")
+            elif campo == "reversivel":
+                if para is False and not self.cardinal_pode_criar_efeito_irreversivel:
+                    violacoes.append("o Cardinal não pode criar efeitos irreversíveis")
+        return violacoes
+
+    def classificar_risco(self, alvo_tipo: str, diffs: Iterable[dict]) -> str:
+        """O risco REAL é calculado aqui, nunca pelo próprio Cardinal."""
+        diffs = list(diffs)
+        if alvo_tipo == "consequencia":
+            for d in diffs:
+                raiz = d["caminho"][0]
+                if raiz in ("efeitos", "reversivel", "gatilho", "delta_tensao"):
+                    return "alto"
+            return "medio"
+        risco = "baixo"
+        for d in diffs:
+            campo = d["caminho"][-1]
+            var = variacao_relativa(d["de"], d["para"])
+            if campo == "recompensa_base" and var > self.limite_risco_baixo_recompensa:
+                risco = pior_risco(risco, "medio")
+            elif campo in ("distancia", "dificuldade") and var > self.limite_risco_baixo_distancia:
+                risco = pior_risco(risco, "medio")
+            elif campo == "expira_dias" and var > 0.5:
+                risco = pior_risco(risco, "medio")
+        return risco
+
+
+CONSTITUICAO = Constituicao()

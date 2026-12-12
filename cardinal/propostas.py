@@ -1,0 +1,193 @@
+"""Motor de Propostas: a automelhoria do Cardinal.
+
+Ele LÊ telemetria agregada (k-anonimato) e o catálogo, e SUGERE mudanças.
+Nunca escreve no catálogo: cada proposta carrega o diff, o motivo, a evidência
+e uma estimativa de impacto, e segue para o Admin. A estimativa é uma hipótese
+declarada como tal; a validação real vem da telemetria por versão depois da
+aprovação (ver avaliar_aplicacao).
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from .catalogo import LeitorCatalogo
+from .constituicao import CONSTITUICAO, Constituicao
+from .guilda import Guilda
+from .modelos import Proposta
+from .mundo import Mundo
+from .telemetria import Telemetria
+
+RUIDO_BASE_ABANDONO = 0.05  # hipótese: parte do abandono não depende da distância
+
+
+def intervalo_wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Intervalo de confiança de Wilson (95%) para uma proporção k/n.
+
+    Com amostras pequenas (o normal num piloto) uma taxa bruta engana; só
+    propomos mudanças quando o LIMITE INFERIOR já indica um problema real.
+    """
+    if n == 0:
+        return 0.0, 1.0
+    p = k / n
+    denom = 1 + z * z / n
+    centro = (p + z * z / (2 * n)) / denom
+    meia = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+    return max(0.0, centro - meia), min(1.0, centro + meia)
+
+
+def estimar_abandono_com_nova_distancia(taxa: float, dist_antiga: float, dist_nova: float) -> float:
+    """Hipótese de proporcionalidade: o abandono acima do ruído escala com a distância."""
+    componente = max(taxa - RUIDO_BASE_ABANDONO, 0.0)
+    return RUIDO_BASE_ABANDONO + componente * (dist_nova / dist_antiga)
+
+
+def conclusao_do_funil(funil: dict[str, dict], etapas: list[str], sobrescrever: Optional[dict[str, float]] = None) -> float:
+    """Probabilidade de concluir = produto da taxa de sucesso de cada etapa."""
+    p = 1.0
+    for e in etapas:
+        linha = funil.get(e)
+        if linha is None:
+            continue
+        sucesso = 1.0 - linha["taxa_abandono"] - linha["taxa_falha"]
+        if sobrescrever and e in sobrescrever:
+            sucesso = sobrescrever[e]
+        p *= max(sucesso, 0.0)
+    return p
+
+
+class MotorDePropostas:
+    def __init__(self, catalogo: LeitorCatalogo, telemetria: Telemetria, guilda: Guilda,
+                 constituicao: Constituicao = CONSTITUICAO, n_min_etapa: int = 12,
+                 limiar_abandono: float = 0.20, limiar_falha: float = 0.50,
+                 n_min_vistas: int = 40, limiar_recusa: float = 0.08,
+                 dias_carencia: int = 14, piso_ic_abandono: float = 0.10,
+                 piso_ic_falha: float = 0.35) -> None:
+        self.piso_ic_abandono = piso_ic_abandono
+        self.piso_ic_falha = piso_ic_falha
+        self.catalogo = catalogo
+        self.tele = telemetria
+        self.guilda = guilda
+        self.c = constituicao
+        self.n_min_etapa = n_min_etapa
+        self.limiar_abandono = limiar_abandono
+        self.limiar_falha = limiar_falha
+        self.n_min_vistas = n_min_vistas
+        self.limiar_recusa = limiar_recusa
+        self.dias_carencia = dias_carencia
+        self._prox_id = 1
+        self._ultima_tentativa: dict[tuple, int] = {}
+
+    def _livre(self, chave: str, caminho: tuple, dia: int) -> bool:
+        ultimo = self._ultima_tentativa.get((chave, caminho))
+        return ultimo is None or dia - ultimo >= self.dias_carencia
+
+    def _nova(self, dia: int, alvo_tipo: str, chave: str, diffs: list[dict], motivo: str,
+              evidencia: dict, simulacao: dict, risco: str = "baixo") -> Proposta:
+        for d in diffs:
+            self._ultima_tentativa[(chave, tuple(d["caminho"]))] = dia
+        p = Proposta(id=self._prox_id, criada_em=dia, alvo_tipo=alvo_tipo, alvo_chave=chave,
+                     versao_base=self.catalogo.versao(chave), diffs=diffs, motivo=motivo,
+                     evidencia=evidencia, simulacao=simulacao, risco_declarado=risco, risco=risco)
+        self._prox_id += 1
+        return p
+
+    def analisar(self, dia: int, mundo: Mundo) -> list[Proposta]:
+        propostas: list[Proposta] = []
+        for chave in self.catalogo.chaves("modelo:"):
+            modelo = self.catalogo.atual(chave)
+            versao = self.catalogo.versao(chave)
+            funil = self.tele.funil(chave, versao)
+            etapas = list(modelo["etapas"])
+            for nome, linha in funil.items():
+                if linha["chegaram"] < self.n_min_etapa or nome not in modelo["etapas"]:
+                    continue
+                e = modelo["etapas"][nome]
+                ic_ab = intervalo_wilson(linha["abandonaram"], linha["chegaram"])
+                ic_fa = intervalo_wilson(linha["falharam"], linha["chegaram"])
+                ev = {"modelo": chave, "versao": versao, "etapa": nome,
+                      "chegaram": linha["chegaram"], "jogadores_distintos": linha["jogadores"],
+                      "taxa_abandono": round(linha["taxa_abandono"], 2),
+                      "ic95_abandono": [round(ic_ab[0], 2), round(ic_ab[1], 2)],
+                      "taxa_falha": round(linha["taxa_falha"], 2),
+                      "ic95_falha": [round(ic_fa[0], 2), round(ic_fa[1], 2)]}
+                caminho_dist = ("etapas", nome, "distancia")
+                if (linha["taxa_abandono"] >= self.limiar_abandono and ic_ab[0] >= self.piso_ic_abandono
+                        and e["distancia"] > 0.25 and self._livre(chave, caminho_dist, dia)):
+                    nova = round(max(0.2, e["distancia"] * 0.7), 2)
+                    ab_prev = estimar_abandono_com_nova_distancia(
+                        linha["taxa_abandono"], e["distancia"], nova)
+                    sim = {
+                        "metodo": "proporcionalidade (hipótese)", "confianca": "baixa",
+                        "abandono_atual": round(linha["taxa_abandono"], 2),
+                        "abandono_previsto": round(ab_prev, 2),
+                        "conclusao_atual": round(conclusao_do_funil(funil, etapas), 2),
+                        "conclusao_prevista": round(conclusao_do_funil(
+                            funil, etapas, {nome: 1 - ab_prev - linha["taxa_falha"]}), 2),
+                    }
+                    propostas.append(self._nova(
+                        dia, "modelo", chave,
+                        [{"caminho": list(caminho_dist), "de": e["distancia"], "para": nova}],
+                        f"{linha['taxa_abandono']:.0%} abandonam na etapa '{nome}'; "
+                        f"encurtar a distância de {e['distancia']} para {nova}",
+                        ev, sim))
+                caminho_dif = ("etapas", nome, "dificuldade")
+                if (linha["taxa_falha"] >= self.limiar_falha and ic_fa[0] >= self.piso_ic_falha
+                        and e["dificuldade"] > 0.3 and self._livre(chave, caminho_dif, dia)):
+                    nova = round(e["dificuldade"] * 0.8, 2)
+                    propostas.append(self._nova(
+                        dia, "modelo", chave,
+                        [{"caminho": list(caminho_dif), "de": e["dificuldade"], "para": nova}],
+                        f"{linha['taxa_falha']:.0%} falham na etapa '{nome}'; reduzir a dificuldade",
+                        ev, {"metodo": "sem estimativa confiável", "confianca": "baixa"}))
+            # recusa: muitos viram o pedido e quase ninguém aceita
+            ac = self.guilda.taxa_aceite(chave, versao)
+            caminho_rec = ("recompensa_base",)
+            if (ac and ac["vistos"] >= self.n_min_vistas and ac["taxa"] <= self.limiar_recusa
+                    and self._livre(chave, caminho_rec, dia)):
+                nova = int(round(modelo["recompensa_base"] * 1.15))
+                propostas.append(self._nova(
+                    dia, "modelo", chave,
+                    [{"caminho": list(caminho_rec), "de": modelo["recompensa_base"], "para": nova}],
+                    f"só {ac['taxa']:.0%} dos {ac['vistos']} que viram o pedido aceitam; +15% de recompensa",
+                    {"modelo": chave, "versao": versao, "vistos": ac["vistos"], "aceitos": ac["aceitos"]},
+                    {"metodo": "elasticidade 1 (hipótese)", "confianca": "baixa",
+                     "aceite_atual": round(ac["taxa"], 3),
+                     "aceite_previsto": round(min(1.0, ac["taxa"] * 1.15), 3)}))
+        # facção encostada no teto por muitos dias: contrapeso mais forte
+        for chave in self.catalogo.chaves("consequencia:"):
+            regra = self.catalogo.atual(chave)
+            cp = regra["contrapeso"]
+            dias = mundo.dias_no_teto.get(cp["faccao"], 0)
+            caminho = ("contrapeso", "delta_por_dia")
+            if dias >= 5 and cp["delta_por_dia"] > -5 and self._livre(chave, caminho, dia):
+                novo = cp["delta_por_dia"] - 1
+                propostas.append(self._nova(
+                    dia, "consequencia", chave,
+                    [{"caminho": list(caminho), "de": cp["delta_por_dia"], "para": novo}],
+                    f"a facção ficou {dias} dias perto do teto de influência; reforçar o contrapeso",
+                    {"faccao": cp["faccao"], "dias_no_teto": dias},
+                    {"metodo": "sem estimativa confiável", "confianca": "baixa"}, risco="medio"))
+        return propostas
+
+
+def avaliar_aplicacao(tele: Telemetria, proposta: Proposta) -> Optional[dict[str, Any]]:
+    """Compara o abandono da etapa alterada antes e depois da versão aprovada."""
+    if proposta.versao_aplicada is None or proposta.alvo_tipo != "modelo":
+        return None
+    caminho = proposta.diffs[0]["caminho"]
+    if caminho[0] != "etapas":
+        return None
+    etapa = caminho[1]
+    antes = tele.funil(proposta.alvo_chave, proposta.versao_anterior).get(etapa)
+    depois = tele.funil(proposta.alvo_chave, proposta.versao_aplicada).get(etapa)
+    if not antes or not depois:
+        return {"proposta": proposta.id, "veredito": "dados insuficientes"}
+    delta = depois["taxa_abandono"] - antes["taxa_abandono"]
+    return {
+        "proposta": proposta.id, "etapa": etapa,
+        "abandono_antes": round(antes["taxa_abandono"], 2),
+        "abandono_depois": round(depois["taxa_abandono"], 2),
+        "previsto": proposta.simulacao.get("abandono_previsto"),
+        "veredito": "melhorou" if delta < -0.02 else ("piorou" if delta > 0.02 else "sem mudança"),
+    }

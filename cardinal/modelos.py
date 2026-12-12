@@ -1,0 +1,99 @@
+"""Objetos de dados do ciclo. Tudo é dado, nada de regra escondida em código."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+# Estados finais de um Pedido que NÃO foi cumprido. A distinção é central:
+#   falhou                    -> alguém tentou e não conseguiu (conta como falha real)
+#   expirou_visto_e_recusado  -> foi visto por jogadores e ninguém tentou (falha real)
+#   expirou_sem_ser_visto     -> ninguém viu: NÃO é culpa dos jogadores, não conta
+FALHAS_REAIS = ("falhou", "expirou_visto_e_recusado")
+ESTADOS_PEDIDO = (
+    "aberto",
+    "cumprido",
+    "falhou",
+    "expirou_visto_e_recusado",
+    "expirou_sem_ser_visto",
+)
+
+
+@dataclass
+class Necessidade:
+    id: int
+    criada_em: int
+    tipo: str  # "escassez_recurso" | "ameaca_faccao"
+    alvo: dict[str, Any]
+    gravidade: float  # 0.0 - 1.0
+    origem: str = "simulacao"
+    estado: str = "aberta"  # aberta | em_atendimento | atendida
+    reemissoes: int = 0
+
+
+@dataclass
+class Pedido:
+    id: int
+    necessidade_id: int
+    tipo: str  # tipo da necessidade que o originou
+    modelo_id: str  # chave no catálogo, ex.: "modelo:escoltar_minerio"
+    modelo_versao: int
+    emissor: str
+    faccao: Optional[str]
+    etapas: list[str]
+    recompensa: int
+    rendimento: dict[str, Any]  # o que muda no mundo quando é cumprido
+    criado_em: int
+    expira_em: int
+    texto: str
+    visto_por: int = 0
+    tentativas: int = 0
+    estado: str = "aberto"
+    encerrado_em: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class Evento:
+    """Evento de telemetria. Note: nenhum campo de estatística do jogador."""
+
+    id: int
+    dia: int
+    jogador: str  # pseudônimo (HMAC), nunca o identificador real
+    pedido_id: int
+    modelo_id: str
+    modelo_versao: int
+    etapa: Optional[str]
+    tipo: str  # aceitou | concluiu_etapa | abandonou | falhou | concluiu
+    duracao: float = 0.0
+    dificuldade_percebida: Optional[float] = None
+
+
+@dataclass
+class Faccao:
+    id: str
+    nome: str
+    influencia: float
+    tensao_com: dict[str, float] = field(default_factory=dict)
+
+
+@dataclass
+class Proposta:
+    id: int
+    criada_em: int
+    alvo_tipo: str  # "modelo" | "consequencia"
+    alvo_chave: str
+    versao_base: int
+    diffs: list[dict[str, Any]]
+    motivo: str
+    evidencia: dict[str, Any]
+    simulacao: dict[str, Any]
+    risco_declarado: str
+    risco: str  # risco real, calculado pela Constituição
+    violacoes: list[str] = field(default_factory=list)
+    # pendente | aprovada | rejeitada | revertida | bloqueada
+    estado: str = "pendente"
+    aprovacoes: list[dict[str, Any]] = field(default_factory=list)
+    decidida_em: Optional[int] = None
+    nota: str = ""
+    versao_anterior: Optional[int] = None
+    versao_aplicada: Optional[int] = None

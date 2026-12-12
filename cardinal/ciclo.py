@@ -1,0 +1,208 @@
+"""Orquestrador do ciclo completo, um dia por vez.
+
+  necessidade -> pedido -> jogadores -> telemetria -> consequência no mundo
+                                                  \\-> proposta -> Admin -> catálogo
+
+Dois laços: o NARRATIVO (o mundo reage às falhas) e o EVOLUTIVO (o sistema
+sugere melhorias). O Admin só participa do segundo.
+"""
+
+from __future__ import annotations
+
+import random
+from typing import Any, Callable, Optional
+
+from .admin import Admin
+from .auditoria import Auditoria
+from .catalogo import Catalogo
+from .conteudo import carregar_conteudo_inicial
+from .constituicao import CONSTITUICAO, Constituicao
+from .consequencias import MotorDeConsequencias
+from .guilda import Guilda
+from .jogadores import JogadorSimulado
+from .modelos import Proposta
+from .mundo import Mundo
+from .privacidade import ServidorDeConfianca
+from .propostas import MotorDePropostas, avaliar_aplicacao
+from .telemetria import Telemetria
+
+PoliticaAdmin = Callable[[Proposta], tuple[str, str]]
+
+
+def politica_demo(p: Proposta) -> tuple[str, str]:
+    """Admin roteirizado da demo: aprova tudo que passou pela Constituição."""
+    return "aprovar", "revisado: dentro do esperado"
+
+
+class Ciclo:
+    def __init__(self, seed: int = 7, n_jogadores: int = 60,
+                 politica_admin: Optional[PoliticaAdmin] = politica_demo,
+                 admins: tuple[str, ...] = ("admin_1", "admin_2"),
+                 constituicao: Constituicao = CONSTITUICAO,
+                 intervalo_analise: int = 7,
+                 choques_de_atividade: tuple[tuple[int, int, float], ...] = ((20, 40, 0.15),)) -> None:
+        self.c = constituicao
+        self.rng = random.Random(seed)
+        self.catalogo = Catalogo()  # escrita: só o Admin
+        carregar_conteudo_inicial(self.catalogo)
+        leitor = self.catalogo.somente_leitura()  # o Cardinal só recebe isto
+        self.auditoria = Auditoria()
+        self.admin = Admin(self.catalogo, self.auditoria, constituicao)
+        self.mundo = Mundo(constituicao)
+        self.guilda = Guilda(leitor, self.rng, constituicao)
+        self.servidor = ServidorDeConfianca(f"chave-{seed}".encode())
+        self.telemetria = Telemetria(f"sal-{seed}".encode(), constituicao)
+        self.consequencias = MotorDeConsequencias(leitor, constituicao)
+        self.motor = MotorDePropostas(leitor, self.telemetria, self.guilda, constituicao)
+        self.jogadores = [JogadorSimulado.sortear(i, self.rng) for i in range(n_jogadores)]
+        self.politica_admin = politica_admin
+        self.admins = admins
+        self.intervalo_analise = intervalo_analise
+        # (dia_inicial, dia_final, multiplicador): ex.: feriado, manutenção.
+        # É o mundo real; o Cardinal não sabe disso, só vê os pedidos falharem.
+        self.choques = choques_de_atividade
+        self.dia = 0
+        self.cronica: list[dict[str, Any]] = []
+        self.serie: list[dict[str, Any]] = []
+        self._ja_tentou: set[tuple[int, str]] = set()
+        self._aprovadas_avaliadas: set[int] = set()
+
+    def _log(self, tipo: str, texto: str, **extra: Any) -> None:
+        self.cronica.append({"dia": self.dia, "tipo": tipo, "texto": texto, **extra})
+
+    # ------------------------------------------------------------------
+    def passo(self) -> None:
+        self.dia += 1
+        dia = self.dia
+        self.mundo.dia = dia
+
+        # 1. a simulação avança e o mundo gera necessidades
+        self.mundo.avancar_economia()
+        for r in self.consequencias.aplicar_contrapeso(self.mundo):
+            self._log("contrapeso", f"Resistência local enfraquece {r['faccao']}: {r['de']:.0f} -> {r['para']:.0f}")
+        for n in self.mundo.detectar_necessidades(dia):
+            self._log("necessidade", f"O mundo precisa de atenção: {n.tipo} (gravidade {n.gravidade})",
+                      relevante=n.tipo == "ameaca_faccao")
+
+        # 2. a Guilda transforma necessidades abertas em pedidos
+        for n in self.mundo.necessidades:
+            if n.estado == "aberta":
+                p = self.guilda.emitir(n, dia)
+                self._log("pedido", f"Guilda: pedido #{p.id} '{p.modelo_id}' v{p.modelo_versao} "
+                                    f"({p.emissor}, recompensa {p.recompensa}, expira dia {p.expira_em})",
+                          relevante=p.tipo == "ameaca_faccao")
+
+        # 3. jogadores agem; a telemetria grava só quem consentiu
+        self._jogadores_agem(dia)
+
+        # 4. pedidos vencidos são classificados; a necessidade volta a abrir
+        for p in self.guilda.expirar(dia):
+            self.mundo.necessidade(p.necessidade_id).estado = "aberta"
+            self.mundo.necessidade(p.necessidade_id).reemissoes += 1
+            self._log("expirou", f"Pedido #{p.id} encerrou como '{p.estado}' (visto por {p.visto_por}, tentativas {p.tentativas})")
+
+        # 5. falhas reais e coletivas viram consequência no mundo
+        antes = self._influencias()
+        for r in self.consequencias.avaliar(dia, self.mundo, self.guilda.pedidos):
+            if r["tipo"] == "aviso":
+                self._log("rumor", f"RUMOR ({r['falhas']} falhas reais): {r['rumor']}")
+            else:
+                self._log("consequencia",
+                          f"CONSEQUÊNCIA '{r['regra']}' após {r['falhas']} falhas reais: "
+                          f"{self._mudanca(antes, self._influencias())}")
+        self.mundo.decair_tensao()
+        self.mundo.contar_teto()
+
+        # 6. automelhoria: o Cardinal propõe, o Admin decide
+        if dia % self.intervalo_analise == 0:
+            for prop in self.motor.analisar(dia, self.mundo):
+                prop = self.admin.submeter(prop)
+                self._log("proposta", f"Proposta #{prop.id} [{prop.risco}/{prop.estado}] {prop.motivo}", proposta=prop.id)
+        if self.politica_admin is not None:
+            self._admin_decide(dia)
+        self._avaliar_aprovadas(dia)
+
+        self.serie.append({**self.mundo.instantaneo(),
+                           "pedidos_abertos": len(self.guilda.abertos()),
+                           "eventos": self.telemetria.total_eventos()})
+
+    def _influencias(self) -> dict[str, float]:
+        return {fid: f.influencia for fid, f in self.mundo.faccoes.items()}
+
+    @staticmethod
+    def _mudanca(antes: dict[str, float], depois: dict[str, float]) -> str:
+        nomes = {"ordem_do_martelo": "Ordem", "seita_das_cinzas": "Seita"}
+        partes = [f"{nomes.get(k, k)} {antes[k]:.0f}->{depois[k]:.0f}"
+                  for k in antes if antes[k] != depois[k]]
+        return ", ".join(partes) or "sem mudança de influência"
+
+    def _multiplicador_de_atividade(self, dia: int) -> float:
+        mult = 1.0
+        for ini, fim, m in self.choques:
+            if ini <= dia <= fim:
+                mult *= m
+        return mult
+
+    def _jogadores_agem(self, dia: int) -> None:
+        mult = self._multiplicador_de_atividade(dia)
+        for jog in self.rng.sample(self.jogadores, len(self.jogadores)):
+            if not jog.ativo_hoje(self.rng, mult):
+                continue
+            pseud = self.telemetria.pseudonimo(jog.id)
+            for pedido in list(self.guilda.abertos()):
+                self.guilda.registrar_visualizacao(pedido, pseud)
+                modelo = self.catalogo.dados_da_versao(pedido.modelo_id, pedido.modelo_versao)
+                etapas = modelo["etapas"]
+                if (pedido.id, jog.id) in self._ja_tentou:
+                    continue
+                if self.rng.random() >= jog.prob_aceitar(pedido.recompensa, etapas):
+                    continue
+                self._ja_tentou.add((pedido.id, jog.id))
+                self.guilda.registrar_aceite(pedido)
+                self.telemetria.registrar(dia, jog.id, jog.consente, pedido, "aceitou")
+                for res in jog.tentar(etapas, self.rng):
+                    self.telemetria.registrar(dia, jog.id, jog.consente, pedido, res["tipo"],
+                                              etapa=res["etapa"], duracao=res["duracao"],
+                                              dificuldade_percebida=res["percebida"])
+                    if res["tipo"] == "concluiu":
+                        self.guilda.cumprir(pedido, dia)
+                        antes = self._influencias()
+                        self.mundo.aplicar_rendimento(pedido.rendimento)
+                        self.mundo.necessidade(pedido.necessidade_id).estado = "atendida"
+                        muda = ""
+                        if "efeitos" in pedido.rendimento:
+                            muda = f" - {self._mudanca(antes, self._influencias())}"
+                        self._log("cumprido", f"Pedido #{pedido.id} cumprido: o mundo muda "
+                                              f"({pedido.rendimento}){muda}",
+                                  relevante="efeitos" in pedido.rendimento)
+                        break
+                if pedido.estado != "aberto":
+                    break
+
+    def _admin_decide(self, dia: int) -> None:
+        for prop in list(self.admin.pendentes()):
+            decisao, nota = self.politica_admin(prop)  # type: ignore[misc]
+            if decisao == "aprovar":
+                for adm in self.admins[: self.c.aprovacoes_necessarias(prop.risco)]:
+                    if prop.estado == "pendente":
+                        self.admin.aprovar(prop.id, adm, dia, nota)
+                self._log("admin", f"Admin aprova proposta #{prop.id} -> {prop.alvo_chave} v{prop.versao_aplicada}")
+            else:
+                self.admin.rejeitar(prop.id, self.admins[0], dia, nota)
+                self._log("admin", f"Admin rejeita proposta #{prop.id}: {nota}")
+
+    def _avaliar_aprovadas(self, dia: int) -> None:
+        for pid, prop in self.admin.propostas.items():
+            if prop.estado != "aprovada" or pid in self._aprovadas_avaliadas:
+                continue
+            if dia - (prop.decidida_em or dia) < self.intervalo_analise * 2:
+                continue
+            res = avaliar_aplicacao(self.telemetria, prop)
+            if res and res.get("veredito") != "dados insuficientes":
+                self._aprovadas_avaliadas.add(pid)
+                self._log("avaliacao", f"Avaliação da proposta #{pid}: {res}")
+
+    def rodar(self, dias: int) -> "Ciclo":
+        for _ in range(dias):
+            self.passo()
+        return self

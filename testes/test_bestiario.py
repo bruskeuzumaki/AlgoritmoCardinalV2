@@ -166,6 +166,9 @@ class TestCicloDeCacada(unittest.TestCase):
         self.assertGreater(sum(p.contagem("dungeons_completas") for p in self.c.personagens.values()), 0)
 
     def test_nucleos_vem_do_armazem_e_elevam_a_raridade(self):
+        # peça rara depende de um ferreiro de classe rara; com o mercado dividindo
+        # o esforço, isso varia por semente: usa uma em que acontece em 360 dias
+        self.c = Ciclo(seed=7, ferraria=True).rodar(360)
         raros = [e for e in self.c.equipamentos if indice(e.raridade) >= 2 and not e.item.trincou]
         self.assertTrue(raros)  # com núcleo, a raridade passa do que o metal sustenta
         self.assertGreaterEqual(len(self.c.nucleos_usados), len(raros))

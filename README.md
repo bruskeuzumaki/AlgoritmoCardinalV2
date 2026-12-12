@@ -120,14 +120,21 @@ cardinal/
   privacidade.py    perfil privado, compartilhamento assinado
   jogadores.py      testadores sintéticos (o "mundo real" da demo)
   ciclo.py          orquestra um dia do ciclo
+  raridade.py       normal, incomum, rara, épica, lendária
+  classes.py        linhas de classe com condições secretas e limitações
+  equipamento.py    raridade (classe + material) separada da qualidade (técnica)
+  bestiario.py      monstros, drops pela sorte, armazém da Guilda
   oficinas.py       oficinas de jogadores, taxas, reputação, pagamento por trabalho
   ferraria/         simulador de forja por gestos e forja em equipe (ver seções abaixo)
 demo.py
 demo_ferraria.py
 demo_oficinas.py
+demo_classes.py
 testes/test_cardinal.py
 testes/test_ferraria.py
 testes/test_oficinas.py
+testes/test_classes.py
+testes/test_bestiario.py
 ```
 
 ## Ferraria
@@ -182,3 +189,36 @@ unidades de ferro por kg, bônus de qualidade) é um primeiro chute para calibra
 testadores reais. A divisão de crédito por etapa usa pesos escolhidos à mão. A forja
 em equipe simulada atribui papéis pelo melhor atributo; jogadores reais combinariam
 isso de outro jeito.
+
+## Classes, raridade e drops
+
+`python3 demo_classes.py` mostra tudo rodando.
+
+- **Duas escalas, de propósito.** *Raridade* (normal, incomum, rara, épica, lendária)
+  vem da classe de quem forja e do material. *Qualidade* (Refugo a Mestre) é a nota
+  técnica. Uma espada épica mal forjada vale menos que uma épica perfeita.
+- **Teto de raridade:** a raridade da peça é o menor valor entre o teto da classe de
+  profissão e o material (o metal ou um núcleo de monstro). Uma classe épica faz de
+  normal a épico. Lendário só sai de classe lendária com núcleo lendário. Em equipe,
+  quem faz o martelo e a têmpera dá o teto.
+- **Classes secretas:** todo personagem começa em classes normais. As de raridade
+  maior se destravam por condições restritas, sem missão, rumor ou dica: a recompensa
+  é a própria classe. **Limitações:** passar de um limite (por exemplo, peças
+  trincadas) perde a classe para sempre naquele personagem. Os contadores só crescem.
+  As condições só são lidas por designers; o Cardinal não recebe esse catálogo, não
+  propõe mudar classes (a Constituição recusa) e a Guilda só pede o que alguém na
+  vila já consegue forjar, para um pedido impossível não virar dica.
+- **Monstros e drops:** campo aberto e dungeons. A raridade do drop depende **somente
+  da sorte** do personagem (estatística privada); a sorte não muda se o monstro solta
+  algo nem quanto. O teto do monstro limita a raridade (só o chefe da dungeon chega a
+  lendária).
+- **Guilda compra, oficina compra da Guilda:** a Guilda pede caçadas quando o armazém
+  de núcleos seca, paga por peça conforme a raridade e revende núcleos às oficinas
+  com margem (as moedas da margem saem do mundo). A oficina usa o cofre (taxas) e
+  só compra núcleo quando a encomenda exige raridade que o metal não sustenta.
+
+**Limites honestos:** as condições de classe e os números (preços, pesos de drop,
+força da sorte) são placeholders para os designers e para calibração com testadores.
+Só as caçadas pedidas pela Guilda são simuladas, então as classes de combate evoluem
+devagar na simulação (a caça livre no mundo aberto ainda não existe). Um personagem
+tem uma classe de combate e uma de profissão (hipótese minha, a confirmar).

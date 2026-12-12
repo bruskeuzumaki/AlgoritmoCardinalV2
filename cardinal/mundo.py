@@ -34,6 +34,8 @@ class Mundo:
         self._prox_id = 1
         self.dias_no_teto: dict[str, int] = {fid: 0 for fid in self.faccoes}
         self.arsenal_ativo = False
+        self.armazem = None
+        self.limiar_nucleos = 0
         self.desgaste_arsenal = 0.0
         self.limiar_arsenal = 0.0
 
@@ -43,6 +45,11 @@ class Mundo:
         self.recursos["arsenal"] = inicial
         self.desgaste_arsenal = desgaste
         self.limiar_arsenal = limiar
+
+    def ativar_nucleos(self, armazem, limiar: int) -> None:
+        """Liga a demanda por materiais de monstro: a Guilda compra quando o armazém seca."""
+        self.armazem = armazem
+        self.limiar_nucleos = limiar
 
     def retirar(self, recurso: str, quantidade: float) -> float:
         """Tira do estoque da vila o que houver, até `quantidade`. Devolve o que saiu."""
@@ -91,6 +98,14 @@ class Mundo:
             novas.append(
                 Necessidade(self._prox_id, dia, "demanda_equipamento",
                             {"local": "vila_piloto", "recurso": "arsenal"}, grav)
+            )
+            self._prox_id += 1
+        if (self.armazem is not None and self.armazem.nucleos("incomum") < self.limiar_nucleos
+                and not self._tem_necessidade_ativa("demanda_material")):
+            grav = round(min(1.0, max(0.1, 1 - self.armazem.nucleos("incomum") / self.limiar_nucleos)), 2)
+            novas.append(
+                Necessidade(self._prox_id, dia, "demanda_material",
+                            {"local": "vila_piloto", "material": "nucleo"}, grav)
             )
             self._prox_id += 1
         self.necessidades.extend(novas)

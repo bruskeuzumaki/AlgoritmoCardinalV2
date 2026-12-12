@@ -131,7 +131,7 @@ class MotorDePropostas:
             versao = self.catalogo.versao(chave)
             funil = self.tele.funil(chave, versao)
             etapas = list(modelo["etapas"])
-            if "exigencia" in modelo:
+            if "receita" in modelo.get("exigencia", {}):
                 propostas.extend(self._analisar_encomenda(dia, chave, modelo, versao, funil))
             for nome, linha in funil.items():
                 if linha["chegaram"] < self.n_min_etapa or nome not in modelo["etapas"]:

@@ -20,6 +20,7 @@ from .constituicao import CONSTITUICAO, Constituicao
 from .consequencias import MotorDeConsequencias
 from .guilda import Guilda
 from .jogadores import JogadorSimulado
+from .bestiario import Armazem, monstros_da_zona, rolar_drops
 from .classes import CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
 from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar_em_equipe
@@ -97,6 +98,9 @@ class Ciclo:
             self.personagens[jog.id] = self.classes.criar_personagem(
                 jog.id, "guerreiro_normal", sorte=round(self.rf.uniform(5, 40), 1),
                 profissao_inicial="ferreiro_normal" if jog.id in self.artesaos else None)
+        self.armazem = Armazem(self.c)
+        self.mundo.ativar_nucleos(self.armazem, self.c.limiar_nucleos)
+        self.nucleos_usados: list[str] = []
         self.capacidade_por_dia: dict[int, str] = {}
         self.equipamentos = []  # tudo que foi forjado (para estatística agregada)
         self.sem_ferro_dias = 0
@@ -162,7 +166,7 @@ class Ciclo:
 
         extra = {}
         if self.ferraria:
-            extra = {"oficinas": len(self.registro.oficinas) - 1,
+            extra = {"nucleos": self.armazem.nucleos(), "oficinas": len(self.registro.oficinas) - 1,
                      "entregas": sum(o.entregas for o in self.registro.oficinas.values())}
         self.serie.append({**self.mundo.instantaneo(), **extra,
                            "pedidos_abertos": len(self.guilda.abertos()),
@@ -205,6 +209,8 @@ class Ciclo:
                 self.guilda.registrar_aceite(pedido)
                 self.telemetria.registrar(dia, jog.id, jog.consente, pedido, "aceitou")
                 for res in jog.tentar(etapas, self.rng):
+                    if self.ferraria and pedido.coleta and res["tipo"] == "falhou":
+                        self.personagens[jog.id].registrar("mortes")
                     self.telemetria.registrar(dia, jog.id, jog.consente, pedido, res["tipo"],
                                               etapa=res["etapa"], duracao=res["duracao"],
                                               dificuldade_percebida=res["percebida"])
@@ -212,6 +218,8 @@ class Ciclo:
                         self.guilda.cumprir(pedido, dia)
                         if self.ferraria:
                             self.registro.creditar(jog.id, pedido.recompensa)
+                            if pedido.coleta:
+                                self._colher(dia, jog, pedido)
                         antes = self._influencias()
                         self.mundo.aplicar_rendimento(pedido.rendimento)
                         self.mundo.necessidade(pedido.necessidade_id).estado = "atendida"
@@ -252,7 +260,8 @@ class Ciclo:
             if o.comunal or not o.membros:
                 continue
             teto = max((self.classes.teto_de_forja(self.personagens[m]) for m in o.membros), key=indice)
-            r = raridade_possivel(self.registro.materiais(o)[-1], teto)
+            nucleo = self.armazem.melhor_nucleo(teto, orcamento=o.cofre)
+            r = raridade_possivel(self.registro.materiais(o)[-1], teto, nucleo[1] if nucleo else None)
             if indice(r) > indice(melhor):
                 melhor = r
         return melhor
@@ -298,7 +307,7 @@ class Ciclo:
         unidades += list(por_oficina.items())
         self.rf.shuffle(unidades)
         for oid, equipe_j in unidades:
-            abertas = [p for p in self.guilda.abertos() if p.exigencia is not None]
+            abertas = [p for p in self.guilda.abertos() if p.eh_encomenda]
             if not abertas:
                 break
             oficina = self.registro.oficinas[oid]
@@ -309,7 +318,10 @@ class Ciclo:
             equipe = {j.id: self.artesaos[j.id] for j in equipe_j[: self.c.max_membros_oficina]}
             teto = self._teto_da_equipe(equipe)
             material = self.registro.materiais(oficina)[-1]
-            pedido = self._escolher_encomenda(abertas, equipe, raridade_possivel(material, teto))
+            base_sem_nucleo = raridade_possivel(material, teto)
+            disponivel = None if oficina.comunal else self.armazem.melhor_nucleo(teto, orcamento=oficina.cofre)
+            pedido = self._escolher_encomenda(
+                abertas, equipe, raridade_possivel(material, teto, disponivel[1] if disponivel else None))
             if pedido is None:
                 continue
             receita = RECEITAS[pedido.exigencia["receita"]]
@@ -320,8 +332,18 @@ class Ciclo:
                 self.sem_ferro_dias += 1  # a vila não tem ferro: o trabalho não começa
                 continue
             self.guilda.registrar_aceite(pedido)
+            exigida = pedido.exigencia.get("raridade_minima", "normal")
+            nucleo = None
+            if indice(exigida) > indice(base_sem_nucleo):
+                # a raridade pedida passa do que o metal sustenta: a oficina compra um núcleo da Guilda
+                alvo = self.armazem.melhor_nucleo(teto, alvo=exigida, orcamento=oficina.cofre)
+                if alvo is None:
+                    continue
+                oficina.cofre -= self.armazem.vender(alvo[0], alvo[1], oficina.cofre)
+                nucleo = alvo[1]
+                self.nucleos_usados.append(nucleo)
             item, _, creditos = forjar_em_equipe(receita, material, equipe, self.rf)
-            equip = classificar(item, material, teto)
+            equip = classificar(item, material, teto, nucleo)
             self.equipamentos.append(equip)
             self.registro.gastar_ferro(oficina, need)
             motivo = self.registro.avaliar_entrega(pedido, item, receita["id"], equip.raridade)
@@ -366,6 +388,30 @@ class Ciclo:
             for nova in self.classes.avaliar(self.personagens[jid], dia):
                 self._log("classe", f"Um ferreiro da {nome_oficina} alcança uma nova classe: {nova.nome} ({nova.raridade}).",
                           relevante=indice(nova.raridade) >= 2)
+
+    def _colher(self, dia: int, jog, pedido: Pedido) -> None:
+        """Volta da caçada: os drops (raridade só pela sorte) são vendidos à Guilda."""
+        z = pedido.coleta
+        pers = self.personagens[jog.id]
+        drops: list[tuple[str, str]] = []
+        for _ in range(z["abates"]):
+            m = self.rf.choice(monstros_da_zona(z["zona"]))
+            drops += rolar_drops(m, pers.sorte, self.rf, self.c)
+            pers.registrar("monstros_abatidos")
+        if z.get("chefe"):
+            chefe = monstros_da_zona(z["zona"], chefe=True)[0]
+            drops += rolar_drops(chefe, pers.sorte, self.rf, self.c)
+            pers.registrar("chefes_abatidos")
+            pers.registrar("monstros_abatidos")
+        if z["zona"] == "dungeon":
+            pers.registrar("dungeons_completas")
+        self.registro.creditar(jog.id, self.armazem.comprar(drops))
+        melhor = max((r for _, r in drops), key=indice, default=None)
+        if melhor is not None and indice(melhor) >= 2:
+            self._log("drop", f"Um aventureiro volta à Guilda com um material de raridade {melhor}.", relevante=True)
+        for nova in self.classes.avaliar(pers, dia):
+            self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).",
+                      relevante=indice(nova.raridade) >= 2)
 
     def distribuicao_de_classes(self, slot: str = "profissao") -> dict[str, int]:
         """Contagem agregada por raridade (visão do Admin; nunca por jogador)."""

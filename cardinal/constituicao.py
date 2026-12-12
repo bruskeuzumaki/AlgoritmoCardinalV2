@@ -79,6 +79,13 @@ class Constituicao:
     estoque_base_oficina: float = 12.0  # kg de ferro que a oficina pode guardar
     estoque_por_membro: float = 6.0
 
+    # Sorte e materiais: a sorte só mexe na raridade do drop; preços têm margem da Guilda
+    sorte_max: float = 100.0
+    sorte_forca_maxima: float = 0.9
+    preco_compra_base: int = 6
+    margem_da_guilda: float = 0.5
+    limiar_nucleos: int = 4
+
     # Privacidade
     k_anonimato: int = 5
 

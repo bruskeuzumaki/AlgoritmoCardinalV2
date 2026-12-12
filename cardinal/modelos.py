@@ -50,8 +50,14 @@ class Pedido:
     tentativas: int = 0
     # Encomenda de equipamento: {"receita": id, "qualidade_minima": nota}; None nos demais
     exigencia: Optional[dict[str, Any]] = None
+    # Caçada: {"zona": ..., "abates": n, "chefe": bool}. O que a Guilda compra é o drop.
+    coleta: Optional[dict[str, Any]] = None
     estado: str = "aberto"
     encerrado_em: Optional[int] = None
+
+    @property
+    def eh_encomenda(self) -> bool:
+        return self.exigencia is not None and "receita" in self.exigencia
 
 
 @dataclass(frozen=True)

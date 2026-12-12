@@ -59,6 +59,7 @@ class Guilda:
             faccao=modelo.get("faccao"),
             etapas=list(modelo.get("etapas", {})),
             exigencia=dict(modelo["exigencia"]) if "exigencia" in modelo else None,
+            coleta=dict(modelo["coleta"]) if "coleta" in modelo else None,
             recompensa=recompensa,
             rendimento=modelo["rendimento"],
             criado_em=dia,

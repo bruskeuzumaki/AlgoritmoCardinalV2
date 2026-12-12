@@ -149,6 +149,53 @@ MODELOS_FERRARIA["modelo:encomenda_espadas_de_elite"] = {
     "exigencia": {"receita": "espada_curta", "qualidade_minima": 62, "raridade_minima": "incomum"},
 }
 
+MODELOS_FERRARIA["modelo:encomenda_espadas_de_campeao"] = {
+    "titulo": "Espadas de campeão",
+    "atende": "demanda_equipamento",
+    "faccao": "ordem_do_martelo",
+    "emissores": ["Capitã Verra"],
+    "texto": "{emissor} procura uma lâmina digna de um campeão da Ordem. Quem forjar, que mostre o nome.",
+    "recompensa_base": 420,
+    "expira_dias": 7,
+    "rendimento": {"recurso": "arsenal", "quantidade": 30},
+    "etapas": {},
+    "exigencia": {"receita": "espada_curta", "qualidade_minima": 66, "raridade_minima": "rara"},
+}
+
+# Caçadas: a Guilda compra o que os monstros deixam cair. A raridade do drop só depende da sorte.
+MODELOS_FERRARIA["modelo:cacada_campo"] = {
+    "titulo": "Caça no campo aberto",
+    "atende": "demanda_material",
+    "faccao": "ordem_do_martelo",
+    "emissores": ["Capitã Verra", "Ferreiro Aldric"],
+    "texto": "{emissor} compra o que as feras do campo deixam: traga núcleos e peles, pago por peça.",
+    "recompensa_base": 55,
+    "expira_dias": 4,
+    "rendimento": {},
+    "coleta": {"zona": "campo_aberto", "abates": 6, "chefe": False},
+    "etapas": {
+        "ir_ao_campo": {"descricao": "Chegar às campinas", "distancia": 0.4, "dificuldade": 0.2},
+        "cacar": {"descricao": "Abater as feras", "distancia": 0.3, "dificuldade": 0.5},
+        "voltar": {"descricao": "Voltar à vila com a carga", "distancia": 0.4, "dificuldade": 0.1},
+    },
+}
+MODELOS_FERRARIA["modelo:cacada_dungeon"] = {
+    "titulo": "Masmorra do Rei Golem",
+    "atende": "demanda_material",
+    "faccao": "ordem_do_martelo",
+    "emissores": ["Capitã Verra"],
+    "texto": "{emissor} paga caro pelo que vier da masmorra: núcleos de minério e brasa, e o que o Rei Golem guardar.",
+    "recompensa_base": 140,
+    "expira_dias": 5,
+    "rendimento": {},
+    "coleta": {"zona": "dungeon", "abates": 4, "chefe": True},
+    "etapas": {
+        "chegar_a_masmorra": {"descricao": "Chegar à entrada da masmorra", "distancia": 0.6, "dificuldade": 0.3},
+        "enfrentar": {"descricao": "Atravessar a masmorra e o chefe", "distancia": 0.3, "dificuldade": 0.8},
+        "sair": {"descricao": "Voltar vivo", "distancia": 0.5, "dificuldade": 0.3},
+    },
+}
+
 CONSEQUENCIAS_FERRARIA = {
     "consequencia:arsenal_vazio_enfraquece_ordem": {
         "gatilho": {"tipo": "demanda_equipamento", "falhas_reais_na_janela": 3, "janela_dias": 12},

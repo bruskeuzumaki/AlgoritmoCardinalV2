@@ -449,7 +449,7 @@ class TestPropostaDeQualidade(unittest.TestCase):
         p = next(p for p in self.c.admin.propostas.values()
                  if p.diffs[0]["caminho"] == ["exigencia", "qualidade_minima"])
         self.assertEqual(p.diffs[0]["para"],
-                         self.c.catalogo.atual(p.alvo_chave)["exigencia"]["qualidade_minima"])
+                         self.c.catalogo.dados_da_versao(p.alvo_chave, p.versao_aplicada)["exigencia"]["qualidade_minima"])
         antiga = self.c.catalogo.dados_da_versao(p.alvo_chave, p.versao_anterior)
         self.assertEqual(82, antiga["exigencia"]["qualidade_minima"])
 

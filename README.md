@@ -442,3 +442,11 @@ Limites: 2 sementes, 60 jogadores sintéticos; não medi a concentração de moe
 - Mudanças: a sucata paga 10% do valor em vez de 40% (a massa em 3 anos caiu de 213 mil para 173 mil, sem prejudicar a mediana) e as oficinas pagam manutenção de 0,05% do cofre por dia (sumidouro pequeno: o dinheiro está nas carteiras, não nos cofres).
 - Testado e descartado: a Guilda pagar menos pelo saque quando o estoque dela enche. Cortou pela metade o ganho dos caçadores (a renda da maioria): a mediana caiu de ~1.000 para ~420 e o Gini subiu para 0,77, sem atingir quem mais acumula.
 - Conclusão: o que falta são **coisas para gastar**, não cortar a renda. Ver propostas ao usuário.
+
+**Economia, parte 2: imóveis e taxa de treino** (opções 2 e 4 escolhidas pelo usuário)
+- **Imóveis** (`imoveis.py`): casebre (300 moedas, manutenção de 0,3 por dia, depósito +20 itens na mochila de saque), casa (1.500, 1,2 por dia, +50) e mansão (6.000, 4,5 por dia, +100). Um por jogador, com melhoria em ordem. Não dá atributo, poder nem saque melhor; só conforto. A compra sai do mundo e a manutenção também. Se a manutenção atrasa, o conforto é suspenso, mas o imóvel nunca é tomado. Jogadores simulados compram quando têm 2,5 vezes o preço.
+- **Taxa de treino:** ao receber uma classe nova paga-se 0 (normal), 40 (incomum), 150 (rara), 500 (épica) ou 1.500 (lendária), no máximo metade do saldo. Nunca impede a classe nem deixa o jogador sem moedas.
+- **Resultado em 10 anos (sementes 3 e 7):** a massa de moedas no ano 10 caiu de 674 mil / 578 mil para 280 mil / 256 mil, e o crescimento de ~65 mil por ano para ~20 mil. Os sumidouros subiram de ~1 mil por ano para 20–30 mil, perto do que entra pela caça. Cerca de 60 jogadores (todos) chegam a ter imóvel; 6 a 7 têm mansão no fim. A taxa de treino soma ~18 mil em 10 anos, menos que os imóveis.
+- **Mediana por jogador:** 700–800 no meio do período e 450 / 710 no ano 10 (antes 1.000 a 1.500 no auge), porque parte da renda vira conforto.
+- **Não resolvido:** a concentração continua alta (Gini 0,8 e 70–74% das moedas nos 10% mais ricos no ano 10). Imóveis e treino pesam sobre todos, não só sobre quem mais acumula, porque o topo do imóvel (mansão) tem preço fixo e poucos chegam a ele.
+Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são calibração provisória.

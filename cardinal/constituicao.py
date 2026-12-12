@@ -94,6 +94,8 @@ class Constituicao:
     # proteção do iniciante no campo: só aparecem monstros que o jogador vence entre estes limites
     protecao_vitoria_min: float = 0.75
     protecao_vitoria_max: float = 0.95
+    iniciante_poder_max: float = 1.3          # abaixo deste poder, as saídas ao campo são mais curtas
+    iniciante_encontros: int = 2
     mochila_de_saque_max: int = 30             # saque guardado por jogador quando a Guilda já gastou o orçamento do dia
     orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre
     # Missões secretas e desavenças: nunca inabilitam o jogador

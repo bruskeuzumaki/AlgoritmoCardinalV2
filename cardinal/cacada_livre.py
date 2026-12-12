@@ -122,8 +122,11 @@ def expedicao(zona: str, grupo: list[tuple[Personagem, float]], reg: RegistroDeC
         poder_do_grupo = poderes[0] if len(poderes) == 1 else 0.75 * sum(poderes)
     comuns = monstros_da_zona(zona)
     chefes = monstros_da_zona(zona, chefe=True)
-    for i in range(ENCONTROS[zona]):
-        ultimo = i == ENCONTROS[zona] - 1
+    limite = ENCONTROS[zona]
+    if zona == "campo_aberto" and min(poder_de.values()) < c.iniciante_poder_max:
+        limite = min(limite, c.iniciante_encontros)   # o iniciante volta para casa mais cedo: saídas mais curtas
+    for i in range(limite):
+        ultimo = i == limite - 1
         alvo = None
         if ultimo and chefes and len(grupo) >= GRUPO_MINIMO_PARA_CHEFE and mundo.disponivel(chefes[0].id) >= 1:
             alvo = chefes[0]

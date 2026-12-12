@@ -48,7 +48,7 @@ class Monstro:
 
 
 BESTIARIO: tuple[Monstro, ...] = (
-    Monstro("coelho_chifrudo", "Coelho Chifrudo", "campo_aberto", 0.05,
+    Monstro("coelho_chifrudo", "Coelho Chifrudo", "campo_aberto", 0.0,
             (("pele_de_lobo", 0.3),), "normal"),   # o primeiro passo: quem acabou de começar consegue vencer
     Monstro("lobo_cinzento", "Lobo Cinzento", "campo_aberto", 0.2,
             (("pele_de_lobo", 0.6), ("presa_afiada", 0.3)), "incomum"),

@@ -95,3 +95,15 @@ O conserto de armas agora é um serviço das oficinas de jogadores (alguém da o
 
 ## Atualização: proteção do iniciante
 - **Proteção do iniciante no campo:** o campo não sorteia às cegas. Só aparecem monstros que o jogador vence entre 75% e 95% das vezes (se nada sobra, vale a lista inteira). Quem começa encontra o Coelho Chifrudo (novo, só solta o comum) e o lobo; os fortes deixam de perder tempo com o trivial. Quem tem poder abaixo de 1,3 faz saídas mais curtas (2 encontros em vez de 5). Em 360 dias a mortalidade nas saídas ao campo caiu de 34% / 39% para 22% / 24% (sementes 3 e 7); no primeiro trimestre ainda é de 32% / 40% (era 52% / 56%). Os jogadores simulados de pouca habilidade continuam perdendo cerca de 1 em cada 4 lutas (derrota por luta ≈ 21%, contra ≈ 5% a 10% dos mais hábeis): é o desafio que sobra para o iniciante. Calibração provisória (`protecao_vitoria_min/max`).
+
+## Revisão de 10 anos com todas as mudanças do dia
+
+**10 anos com tudo junto** (sementes 3 e 7, 60 jogadores sintéticos; `python3 revisao_longa.py 10 3 7`):
+- Nível médio de 2,3 / 2,1 no ano 1 para 4,6 / 5,2 no ano 10 (máximo 8).
+- Classe de combate épica: 41 / 37 de 60 no ano 10 (mais 9 / 10 com a épica de legado); lendária: 0 / 1. A lendária continua sendo prestígio e a épica o patamar do jogador dedicado, como você decidiu.
+- Mortalidade no campo: 22% / 24% no ano 1, menos de 8% a partir do ano 2 e 0% no fim, porque os fortes saem do campo. Abismo e Coração da Forja ficam entre 1% e 23%.
+- Ruínas Antigas: a mortalidade sobe nos anos finais (25% e 41% no ano 10). Não é efeito da adaptação (ela ficou em 0 nas Ruínas); é composição: os fortes migram para o Abismo e o Coração, e ficam nas Ruínas os jogadores logo acima do poder mínimo (2,9 a 3,5), que morrem 36% das saídas; entre 3,5 e 4,2 morrem 10%, e acima de 4,2 nenhum.
+- Estouros: 23 e 13 em 10 anos; mutações de chefe 17 e 15, com 11 derrotadas; 5 feitos registrados; 9 e 10 híbridos.
+- Conserto: as moedas pagas a oficinas de jogadores somam 56 mil e 116 mil em 10 anos; o ferreiro do mundo (sumidouro) recebeu só 104 e 97 moedas em todo o período. Ou seja, quase nenhum dinheiro de conserto sai do mundo; falta medir a inflação.
+- Saque guardado na mochila: 811 e 779 itens adiados no total, nenhum perdido.
+Limites: 2 sementes, 60 jogadores sintéticos; não medi a concentração de moedas (Gini) nem a inflação desta rodada.

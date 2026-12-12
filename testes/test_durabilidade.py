@@ -79,7 +79,7 @@ class TestReparoEmOficinas(unittest.TestCase):
         antes = c.registro.saldo(dono) + c.registro.saldo(ajudante)
         c._reparar_armas([por_id[dono], por_id[ajudante], clientes[0]])
         custo = custo_do_reparo(replace(Arma("rara", 70.0), durabilidade=0.2))
-        self.assertEqual(1.0, c.personagens[clientes[0].id].arma.durabilidade)
+        self.assertEqual(0.90, c.personagens[clientes[0].id].arma.durabilidade)   # ofício normal
         self.assertEqual(custo, c.moedas_de_reparo_em_oficinas)
         self.assertEqual(0, c.moedas_de_reparo)
         ganho = c.registro.saldo(dono) + c.registro.saldo(ajudante) - antes
@@ -92,9 +92,36 @@ class TestReparoEmOficinas(unittest.TestCase):
         c._reparar_armas([clientes[0]])
         custo = custo_do_reparo(replace(Arma("rara", 70.0), durabilidade=0.2))
         self.assertEqual(int(math.ceil(custo * 1.5)), c.moedas_de_reparo)   # arma rara: 1,5x
-        self.assertEqual(1.0, c.personagens[clientes[0].id].arma.durabilidade)   # mas nunca fica sem conserto
+        self.assertEqual(0.85, c.personagens[clientes[0].id].arma.durabilidade)   # conserta, mas pior que um ofício
         self.assertEqual(saldo - c.moedas_de_reparo, c.registro.saldo(clientes[0].id))
         self.assertEqual(0, c.moedas_de_reparo_em_oficinas)
+
+    def test_o_oficio_de_quem_conserta_so_melhora_o_resultado_e_nunca_bloqueia(self):
+        res = dict(C.reparo_restaura_por_oficio)
+        ordem = [res[r] for r in ("normal", "incomum", "rara", "epica", "lendaria")]
+        self.assertEqual(sorted(ordem), ordem)                   # mais ofício, melhor conserto
+        self.assertGreater(min(ordem), C.reparo_restaura_npc)    # qualquer oficina supera o NPC
+        self.assertEqual(1.0, ordem[-1])
+        premio_max = 1.0 + C.reparo_premio_por_nivel_de_oficio * 4
+        self.assertLess(premio_max, min(dict(C.reparo_npc_fator_por_raridade).values()))   # oficina sempre mais barata
+        # um ferreiro de ofício normal conserta uma arma lendária: ninguém depende de ferreiro avançado
+        c, of, dono, ajudante, clientes, por_id = self._mundo()
+        c.personagens[clientes[0].id].arma = replace(Arma("lendaria", 200.0), durabilidade=0.2)
+        c._reparar_armas([por_id[dono], por_id[ajudante], clientes[0]])
+        self.assertGreater(c.personagens[clientes[0].id].arma.durabilidade, 0.2)
+
+    def test_a_oficina_com_melhor_oficio_presente_e_a_escolhida_e_cobra_o_premio(self):
+        c, of, dono, ajudante, clientes, por_id = self._mundo()
+        import cardinal.ciclo as ciclo
+        original = ciclo.perfil_de_oficio
+        ciclo.perfil_de_oficio = lambda reg, p: ("rara", 1, 1.0) if p is c.personagens[dono] else original(reg, p)
+        try:
+            c._reparar_armas([por_id[dono], clientes[0]])
+        finally:
+            ciclo.perfil_de_oficio = original
+        custo = custo_do_reparo(replace(Arma("rara", 70.0), durabilidade=0.2))
+        self.assertEqual(0.96, c.personagens[clientes[0].id].arma.durabilidade)
+        self.assertEqual(int(math.ceil(custo * 1.10)), c.moedas_de_reparo_em_oficinas)
 
     def test_o_npc_fica_mais_caro_quanto_mais_valiosa_a_arma_e_nunca_bloqueia(self):
         fatores = dict(C.reparo_npc_fator_por_raridade)

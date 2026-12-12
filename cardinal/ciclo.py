@@ -42,7 +42,7 @@ from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
 from .mercado import ErroDeMercado, Mercado
 from .combate import custo_do_reparo, desgastar, poder_base
-from .progressao import ganhar_xp, perfil_de_combate, previa_do_hibrido
+from .progressao import ganhar_xp, perfil_de_combate, perfil_de_oficio, previa_do_hibrido
 from .oficinas import ErroDeOficina, RegistroDeOficinas, ferro_necessario
 from .mundo import Mundo
 from .privacidade import ServidorDeConfianca
@@ -716,6 +716,12 @@ class Ciclo:
         elif f < self.c.alerta_lendarios_histerese:
             self._alerta_lend_ativo = False
 
+    def _grau_da_oficina(self, oficina, presentes: set, cliente: str) -> int:
+        """Raridade (0..4) do melhor ofício entre os membros presentes que podem atender o cliente."""
+        graus = [indice(perfil_de_oficio(self.classes, self.personagens[m])[0]) for m in oficina.membros
+                 if m in presentes and m != cliente and m in self.personagens]
+        return max(graus, default=0)
+
     def _reparar_armas(self, ativos: list) -> None:
         """Quem tem moedas conserta a arma gasta antes de sair. O serviço vai para uma oficina de jogadores com
         alguém presente (que não seja o próprio cliente): a taxa fica no cofre dela e o resto é dividido entre
@@ -730,8 +736,15 @@ class Ciclo:
             candidatas = [o for o in self.registro.oficinas.values()
                           if not o.comunal and o.aberta and usados.get(o.id, 0) < self.c.reparo_capacidade_por_oficina_dia
                           and any(m in presentes and m != j.id for m in o.membros)]
-            oficina = max(candidatas, key=lambda o: (o.reputacao, -usados.get(o.id, 0), -o.id)) if candidatas else None
-            preco = custo if oficina else int(math.ceil(custo * dict(self.c.reparo_npc_fator_por_raridade)[p.arma.raridade]))
+            oficina = max(candidatas, key=lambda o: (self._grau_da_oficina(o, presentes, j.id), o.reputacao,
+                                                     -usados.get(o.id, 0), -o.id)) if candidatas else None
+            grau = self._grau_da_oficina(oficina, presentes, j.id) if oficina else -1
+            if oficina:   # o melhor ofício presente melhora o preço e o resultado, nunca bloqueia
+                preco = int(math.ceil(custo * (1.0 + self.c.reparo_premio_por_nivel_de_oficio * grau)))
+                restaura = dict(self.c.reparo_restaura_por_oficio)[RARIDADES[grau]]
+            else:
+                preco = int(math.ceil(custo * dict(self.c.reparo_npc_fator_por_raridade)[p.arma.raridade]))
+                restaura = self.c.reparo_restaura_npc
             if self.registro.saldo(j.id) < preco:
                 continue
             self.registro.carteiras[j.id] -= preco
@@ -744,7 +757,7 @@ class Ciclo:
             else:
                 self.moedas_de_reparo += preco    # sumidouro: o ferreiro do mundo
                 self.reparos_no_mundo += 1
-            p.arma = replace(p.arma, durabilidade=1.0)
+            p.arma = replace(p.arma, durabilidade=max(p.arma.durabilidade, restaura))
 
     def _cacada_livre(self, dia: int) -> None:
         """Quem sai para caçar por conta própria: campo aberto sozinho, dungeon em grupo."""

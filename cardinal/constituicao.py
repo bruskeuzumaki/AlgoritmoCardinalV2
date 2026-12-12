@@ -138,6 +138,12 @@ class Constituicao:
     # valiosa a arma; assim as oficinas de jogadores atraem justamente quem tem equipamento valioso.
     reparo_npc_fator_por_raridade: tuple = (("normal", 1.25), ("incomum", 1.25), ("rara", 1.5),
                                             ("epica", 1.75), ("lendaria", 2.0))
+    # Qualidade do conserto: quanto da durabilidade volta. O nível de ofício de quem conserta só MELHORA o
+    # resultado e o preço; nunca impede ninguém de consertar nenhuma arma.
+    reparo_restaura_npc: float = 0.85
+    reparo_restaura_por_oficio: tuple = (("normal", 0.90), ("incomum", 0.93), ("rara", 0.96),
+                                         ("epica", 0.98), ("lendaria", 1.0))
+    reparo_premio_por_nivel_de_oficio: float = 0.05   # +5% por degrau de raridade do ofício (sempre abaixo do NPC)
     reparo_custo_base: int = 40              # por unidade de desgaste, vezes o multiplicador de valor da raridade
 
     # Adaptação da masmorra: caçadores muito acima da faixa da zona fazem os monstros se adaptarem

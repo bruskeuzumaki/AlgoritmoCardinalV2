@@ -154,7 +154,7 @@ MODELOS_FERRARIA["modelo:encomenda_espadas_de_campeao"] = {
     "atende": "demanda_equipamento",
     "faccao": "ordem_do_martelo",
     "emissores": ["Capitã Verra"],
-    "texto": "{emissor} procura uma lâmina digna de um campeão da Ordem. Quem forjar, que mostre o nome.",
+    "texto": "{emissor} procura uma lâmina digna dos melhores da Ordem. Quem forjar, que mostre o nome.",
     "recompensa_base": 420,
     "expira_dias": 7,
     "rendimento": {"recurso": "arsenal", "quantidade": 30},

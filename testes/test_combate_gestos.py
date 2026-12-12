@@ -193,5 +193,18 @@ class TestNoCiclo(unittest.TestCase):
         self.assertTrue(c.expedicoes)
 
 
+class TestTracoSintetico(unittest.TestCase):
+    def test_o_jogador_sintetico_nunca_gera_traco_invalido(self):
+        import math
+        import random
+        from cardinal.combate_gestos import GESTOS, PASSO_MAXIMO_DO_TRACO, _traco_do_jogador
+        rng = random.Random(1)
+        for gesto in GESTOS:
+            for _ in range(3000):
+                tr = _traco_do_jogador(gesto, rng.random(), rng)
+                for a, b in zip(tr, tr[1:]):
+                    self.assertLessEqual(math.hypot(b[0] - a[0], b[1] - a[1]), PASSO_MAXIMO_DO_TRACO)
+
+
 if __name__ == "__main__":
     unittest.main()

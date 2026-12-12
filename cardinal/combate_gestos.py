@@ -319,6 +319,12 @@ def _traco_do_jogador(gesto: str, habil: float, rng: random.Random) -> list[list
         ny = 0.7 * ny + rng.gauss(0, sigma * 0.7)
         pts.append([max(-ALCANCE_DO_BRACO, min(ALCANCE_DO_BRACO, x + nx + ex)),
                     max(-ALCANCE_DO_BRACO, min(ALCANCE_DO_BRACO, y + ny + ey))])
+    for i in range(1, len(pts)):               # uma mão humana nunca salta mais que o passo máximo
+        dx, dy = pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]
+        d = math.hypot(dx, dy)
+        if d > 0.9 * PASSO_MAXIMO_DO_TRACO:
+            k = 0.9 * PASSO_MAXIMO_DO_TRACO / d
+            pts[i] = [pts[i - 1][0] + dx * k, pts[i - 1][1] + dy * k]
     return pts
 
 

@@ -104,5 +104,56 @@ class TestNoCiclo(unittest.TestCase):
         self.assertFalse({"mortes", "mutacao", "condicoes"} & set(Evento.__dataclass_fields__))
 
 
+def conquistar(g, m, dia, zona="dungeon", mortes=0):
+    """Um dia em que o chefe da zona cai; `mortes` aventureiros caem antes na zona."""
+    chefe = monstros_da_zona(zona, chefe=True)[0]
+    for _ in range(mortes):
+        g.registrar(Expedicao(zona, ["a", "b"], morreu=True))
+    m.abates_do_dia[chefe.id] = 1
+    ev = g.fechar_dia(dia, m, random.Random(1))
+    m.abates_do_dia.clear()
+    return ev
+
+
+class TestChefeAprende(unittest.TestCase):
+    def test_conquistas_faceis_em_serie_fazem_o_chefe_voltar_mais_forte(self):
+        m, g = MundoAberto(), GestaoDeMutacao(C)
+        ev = []
+        for i in range(C.mutacao_conquistas_faceis):
+            ev = conquistar(g, m, 10 + i * 6)
+        self.assertEqual(1, m.mutacao["dungeon"])
+        self.assertTrue(any(e.tipo == "mutou" for e in ev))
+
+    def test_com_baixas_a_sequencia_nao_conta_e_o_chefe_continua_normal(self):
+        m, g = MundoAberto(), GestaoDeMutacao(C)
+        for i in range(C.mutacao_conquistas_faceis + 3):
+            conquistar(g, m, 10 + i * 6, mortes=1)   # uma morte antes de cada conquista
+        self.assertEqual({}, m.mutacao)
+
+    def test_conquistas_espalhadas_demais_nao_acumulam(self):
+        m, g = MundoAberto(), GestaoDeMutacao(C)
+        for i in range(C.mutacao_conquistas_faceis + 3):
+            conquistar(g, m, 10 + i * 20)            # a cada 20 dias: fora da janela de 60
+        self.assertEqual({}, m.mutacao)
+
+    def test_o_chefe_aprende_ate_o_teto_e_nunca_alem(self):
+        m, g = MundoAberto(), GestaoDeMutacao(C)
+        dia = 10
+        for _ in range(6):
+            for _ in range(C.mutacao_conquistas_faceis):
+                conquistar(g, m, dia)
+                dia += 6
+            dia += C.mutacao_intervalo_min
+            self.assertLessEqual(m.mutacao.get("dungeon", 0), C.mutacao_nivel_max)
+        self.assertEqual(C.mutacao_nivel_max, m.mutacao["dungeon"])
+
+    def test_respeita_o_intervalo_minimo_entre_mutacoes(self):
+        m, g = MundoAberto(), GestaoDeMutacao(C)
+        g._sinais["dungeon"].ultima_mutacao = 40
+        for i in range(C.mutacao_conquistas_faceis):
+            conquistar(g, m, 42 + i)                 # todas dentro do intervalo de 45 dias
+        self.assertEqual({}, m.mutacao)
+
+
 if __name__ == "__main__":
     unittest.main()

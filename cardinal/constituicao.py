@@ -163,6 +163,8 @@ class Constituicao:
     mutacao_dias_sem_conquista: int = 60
     mutacao_dias_lotada: int = 40
     mutacao_condicoes_min: int = 2           # quantas das três precisam estar atendidas
+    mutacao_conquistas_faceis: int = 8          # conquistas seguidas, sem baixas, que fazem o chefe aprender e evoluir
+    mutacao_janela_facil: int = 60              # dentro de quantos dias
     mutacao_chance_diaria: float = 0.10
     mutacao_intervalo_min: int = 45          # dias entre duas mutações da mesma masmorra
     mutacao_fator_chefe: float = 0.20        # patamar do chefe por nível de mutação

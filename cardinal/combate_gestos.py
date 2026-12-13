@@ -170,6 +170,10 @@ class Resultado:
     calor_restante: list[float]
     vida_do_monstro: float
     dano: list[float] = field(default_factory=list)   # dano causado por cada combatente
+    hp: list[float] = field(default_factory=list)       # vida de cada combatente no fim do trecho reproduzido
+    folego: list[float] = field(default_factory=list)   # fôlego de cada um nesse instante
+    recarga: dict[str, float] = field(default_factory=dict)  # "quem:habilidade" -> instante em que volta a servir
+    encerrada: bool = False                             # vitória, todos caídos ou limite de tempo
 
 
 def validar_log(log: list[dict[str, Any]], n: int) -> None:
@@ -221,9 +225,12 @@ def _fator_golpe(vel: float, mira: float) -> float:
 
 
 def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: list[dict[str, Any]],
-               c: Constituicao = CONSTITUICAO, patamar: float = 1.0) -> Resultado:
+               c: Constituicao = CONSTITUICAO, patamar: float = 1.0, ate: float = LIMITE_DE_LUTA) -> Resultado:
+    """Reproduz a luta do zero. `ate` corta no instante dado: é o retrato ao vivo da luta
+    (o cliente pergunta; quem decide é sempre esta função)."""
     n = len(combatentes)
     validar_log(log, n)
+    ate = min(ate, LIMITE_DE_LUTA)
     M = poder_do_monstro(perigo, patamar)
     dano_causado = [0.0] * n
     vida_m = VIDA_DO_MONSTRO * M * (1.0 + ESCALA_DE_GRUPO * (n - 1))
@@ -246,8 +253,15 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
     eventos = [(e["t"], 1, i, e) for i, e in enumerate(log)] + [(a.t_impacto, 0, i, a) for i, a in enumerate(ataques)]
     eventos.sort(key=lambda x: (x[0], x[1], x[2]))  # impacto antes da ação no mesmo instante
     tempo = 0.0
+    def _retrato(venceu: bool, vida: float, fim: bool) -> Resultado:
+        f = [min(FOLEGO_MAXIMO, folego[i] + max(0.0, min(tempo if fim else ate, LIMITE_DE_LUTA) - t_folego[i]) * FOLEGO_POR_SEGUNDO)
+             for i in range(n)]
+        rec = {f"{q}:{h}": v for (q, h), v in recarga.items()}
+        return Resultado(venceu, tempo, sorted(caidos), usadas, falhas, calor, vida, dano_causado,
+                         list(hp), f, rec, fim)
+
     for t, tipo, _, e in eventos:
-        if t > LIMITE_DE_LUTA:
+        if t > ate:
             break
         tempo = t
         if tipo == 0:                                   # impacto do monstro
@@ -304,8 +318,10 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
             dano_causado[q] += golpe_cheio * mult
             usadas.append((q, h.id, prec))
         if vida_m <= 0:
-            return Resultado(True, t, sorted(caidos), usadas, falhas, calor, 0.0, dano_causado)
-    return Resultado(False, tempo, sorted(caidos), usadas, falhas, calor, max(0.0, vida_m), dano_causado)
+            return _retrato(True, 0.0, True)
+    encerrada = len(caidos) == n or ate >= LIMITE_DE_LUTA
+    tempo = ate if not encerrada else tempo
+    return _retrato(False, max(0.0, vida_m), encerrada)
 
 
 # --- jogador sintético --------------------------------------------------------

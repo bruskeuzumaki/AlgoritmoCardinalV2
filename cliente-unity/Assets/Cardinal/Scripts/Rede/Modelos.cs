@@ -75,4 +75,41 @@ namespace Cardinal
         public string preset; public string nome; public string texto; public float poder; public float calor; public float xp;
         public int vitorias; public int derrotas; public Drop[] inventario; public Obra[] obras;
     }
+
+    // --- zona viva (/api/zona/*) ---
+    [Serializable] public class ConjZona { public string id; public string alvo; public float inicio; public float fim; }
+
+    [Serializable]
+    public class JogadorZona
+    {
+        public float hp; public float hp_max; public float calor; public float[] pos; public bool caido; public float renasce_em;
+        public string alvo; public bool em_combate; public ConjZona conjurando; public float recarga_global;
+        public Recarga[] recargas_lista; public float defesa;
+    }
+
+    [Serializable]
+    public class CriaturaZona
+    {
+        public string id; public string monstro; public string nome; public float[] pos; public string estado; public float vida;
+        public bool contra_voce; public bool pacifica; public bool errante; public float golpe_pesado; public float atordoada;
+    }
+
+    [Serializable]
+    public class EventoZona
+    {
+        public int n; public float t; public string tipo; public string criatura; public string fonte; public float valor;
+        public string id; public string motivo; public float fim; public string nome; public string monstro; public float xp;
+        public string golpe; public Drop[] drops;
+    }
+
+    [Serializable] public class RetratoZona { public float t; public JogadorZona jogador; public CriaturaZona[] criaturas; public EventoZona[] eventos; }
+
+    [Serializable]
+    public class RegrasZona
+    {
+        public float recarga_global; public float alcance_corpo; public float velocidade_de_corrida; public float[] inicio_do_jogador;
+        public float[] ponto_de_renascer; public float coleira; public float renascimento; public float golpe_pesado; public string[] interrompem;
+    }
+
+    [Serializable] public class InicioZona { public string zona_viva; public string zona; public string nome; public ItemDaBarra[] barra; public RegrasZona regras; public RetratoZona retrato; }
 }

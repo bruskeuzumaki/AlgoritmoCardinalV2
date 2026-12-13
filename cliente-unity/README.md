@@ -1,8 +1,9 @@
 # Cliente Unity do Algoritmo Cardinal (modo clássico, estilo MMO)
 
-Primeira fatia do cliente 3D: Campo Aberto em formas simples, câmera em terceira pessoa, WASD, alvo selecionado
-(Tab ou clique), barra de habilidades (1 a 0), ataque automático, retratos, barra de conjuração, registro de
-combate e números flutuantes. Fala com o mesmo servidor do protótipo web (`servidor.py`): o servidor decide
+Primeira fatia do cliente 3D: o Campo Aberto como **zona viva**, com várias criaturas do território ao mesmo
+tempo (vagam, avançam quando você chega perto, perseguem, desistem se você as arrasta para longe, reaparecem),
+câmera em terceira pessoa, WASD, alvo selecionado (Tab ou clique), barra de habilidades (1 a 0), ataque
+automático, placas de nome e vida, retratos, barra de conjuração, registro de combate e números flutuantes. Fala com o mesmo servidor do protótipo web (`servidor.py`): o servidor decide
 tudo; o Unity só manda a posição e as habilidades e desenha o retrato que volta.
 
 Versão: **Unity 6.7 LTS** com o modelo **Universal 3D** (URP).
@@ -30,16 +31,24 @@ Unity Hub, para não depender de versões de pacote escritas à mão.
 | Andar | W A S D (relativo à câmera) |
 | Girar a câmera | segurar o botão direito do mouse |
 | Aproximar / afastar | rolar o mouse |
-| Selecionar o alvo | Tab ou clique no monstro (Esc tira) |
+| Selecionar o alvo | Tab (alterna entre os mais próximos, primeiro os que estão contra você) ou clique (Esc tira) |
 | Habilidades | 1 a 0 (a barra mostra as do personagem) |
-| Nova luta | Enter, depois do resultado |
+| Entrar de novo na zona | Enter (se a conexão cair) |
 | Menu vivo (estilo SAO): personagem, mochila, obras | M |
 
 O personagem padrão é o **guerreiro** (Investida, Golpe Firme, Lâmina Ressoante). Para testar outro, selecione o
 objeto **Cardinal** na cena e troque `Preset` em **Luta Classica** (`aprendiz`, `guerreiro`, `ferreiro`, `guardiao`).
 
-Dicas de luta: comece com **Investida** de longe (8 a 25 m); ela leva você ao alvo e o atordoa. Habilidades com
-conjuração são interrompidas se você andar. O ataque automático acontece sozinho quando o alvo está ao alcance.
+Dicas de luta:
+- **Coelhos** são pacíficos (placa clara); **lobos e javalis** avançam quando você chega perto (placa amarela, vermelha em combate).
+- Comece com **Investida** de longe (8 a 25 m): leva você ao alvo e o atordoa.
+- Quando o retrato do alvo mostrar **"Golpe pesado: interrompa!"**, use Investida ou Martelo de Batalha; se não der, ele bate dobrado.
+- Habilidades com conjuração são interrompidas se você andar. O ataque automático começa quando você usa uma habilidade no alvo ou ele avança contra você.
+- Puxar uma criatura para longe do canto dela (35 m) faz ela desistir e voltar curada.
+- Se cair, renasce na entrada da vila em 5 s; fora de combate a vida volta sozinha.
+- Cada abate tira um monstro do território do mundo; criaturas "errantes" (quando o mundo esvaziou o campo) não contam.
+
+A luta isolada antiga (`LutaClassica`) continua no projeto, mas a cena agora usa a zona viva (`ZonaVivaCliente`).
 
 ## O que o HUD mostra
 

@@ -18,6 +18,7 @@ namespace Cardinal
 
         class Slot { public string id; public RectTransform caixa; public Image sombra; public Text recarga; public float conjuracao; }
         class Flutuante { public Text texto; public Vector3 mundo; public float vida; }
+        class Placa { public RectTransform caixa; public Text nome; public RectTransform vida; public Transform alvo; public float altura; }
 
         Font fonte;
         RectTransform raiz;
@@ -31,6 +32,10 @@ namespace Cardinal
         RectTransform mapa, pontoJogador, pontoMonstro, menuVivo;
         Text mapaTitulo, mapaSelos, guilda, menuTexto;
         const float PixelsPorMetro = 3f;
+        readonly Dictionary<string, Placa> placas = new Dictionary<string, Placa>();
+        readonly List<RectTransform> pontosExtras = new List<RectTransform>();
+        RectTransform alvoConj;
+        Text alvoConjTxt;
 
         void Awake()
         {
@@ -56,6 +61,10 @@ namespace Cardinal
             Borda(painelAlvo, new Color32(0xc4, 0x55, 0x3a, 255));
             nomeA = Rotulo(painelAlvo, "", 17, new Color32(0xff, 0x8a, 0x7a, 255), TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(280, 24));
             vidaA = Barra(painelAlvo, new Vector2(12, -38), new Vector2(276, 18), new Color32(0xd2, 0x3b, 0x2e, 255), out vidaATxt);
+            painelAlvo.sizeDelta = new Vector2(300, 92);
+            alvoConj = Barra(painelAlvo, new Vector2(12, -64), new Vector2(276, 14), new Color32(0xf2, 0xc3, 0x5a, 255), out alvoConjTxt);
+            alvoConjTxt.color = Color.black;
+            alvoConj.parent.gameObject.SetActive(false);
             painelAlvo.gameObject.SetActive(false);
 
             // barra de conjuração (acima da barra de ações)
@@ -152,6 +161,64 @@ namespace Cardinal
                     sb.Append("<color=#eadfca>").Append(p.texto).Append("</color>\n");
                 }
             guilda.text = sb.ToString();
+        }
+
+        // conjuração do alvo (ex.: golpe pesado do monstro): hora de interromper
+        public void AlvoConjurando(string nome, float progresso, bool ativa)
+        {
+            alvoConj.parent.gameObject.SetActive(ativa);
+            if (!ativa) return;
+            Encher(alvoConj, progresso);
+            alvoConjTxt.text = nome;
+        }
+
+        // placa de nome e vida sobre cada criatura
+        public void AtualizarPlaca(string id, Transform alvo, string nome, float vida, Color cor, bool selecionada, float altura)
+        {
+            Placa p;
+            if (!placas.TryGetValue(id, out p))
+            {
+                p = new Placa();
+                p.caixa = Caixa(raiz, "Placa " + id, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120, 8), Fundo);
+                p.caixa.SetAsFirstSibling();
+                p.vida = Preenchimento(p.caixa, new Color32(0xd2, 0x3b, 0x2e, 255));
+                p.nome = Rotulo(p.caixa, "", 13, Color.white, TextAnchor.LowerCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 2), new Vector2(200, 18));
+                placas[id] = p;
+            }
+            p.alvo = alvo;
+            p.altura = altura;
+            p.nome.text = nome;
+            p.nome.color = cor;
+            p.nome.fontStyle = selecionada ? FontStyle.Bold : FontStyle.Normal;
+            Encher(p.vida, vida);
+            p.vida.GetComponent<Image>().color = cor;
+        }
+
+        public void LimparPlacas(HashSet<string> manter)
+        {
+            var sair = new List<string>();
+            foreach (var kv in placas) if (!manter.Contains(kv.Key)) sair.Add(kv.Key);
+            foreach (var id in sair) { Destroy(placas[id].caixa.gameObject); placas.Remove(id); }
+        }
+
+        // vários pontos no minimapa (criaturas): cor por estado
+        public void MinimapaVarios(Vector2 jogador, List<Vector2> posicoes, List<Color> cores)
+        {
+            if (mapa == null) return;
+            pontoMonstro.gameObject.SetActive(false);
+            while (pontosExtras.Count < posicoes.Count)
+                pontosExtras.Add(Caixa(mapa, "Criatura", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7, 7), Color.red));
+            for (int i = 0; i < pontosExtras.Count; i++)
+            {
+                bool usa = i < posicoes.Count;
+                pontosExtras[i].gameObject.SetActive(usa);
+                if (!usa) continue;
+                Vector2 rel = (posicoes[i] - jogador) * PixelsPorMetro;
+                pontosExtras[i].gameObject.SetActive(rel.magnitude <= 92f);
+                pontosExtras[i].anchoredPosition = rel;
+                pontosExtras[i].GetComponent<Image>().color = cores[i];
+            }
+            pontoJogador.SetAsLastSibling();
         }
 
         public bool MenuAberto { get { return menuVivo != null && menuVivo.gameObject.activeSelf; } }
@@ -333,6 +400,17 @@ namespace Cardinal
         {
             if (erro.text.Length > 0 && Time.time > erroAte) erro.text = "";
             var cam = Camera.main;
+            foreach (var p in placas.Values)
+            {
+                bool ver = cam != null && p.alvo != null && p.alvo.gameObject.activeInHierarchy;
+                Vector3 tela = ver ? cam.WorldToScreenPoint(p.alvo.position + Vector3.up * p.altura) : Vector3.back;
+                ver = ver && tela.z > 0f && tela.z < 60f;
+                p.caixa.gameObject.SetActive(ver);
+                if (!ver) continue;
+                Vector2 local;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(raiz, tela, null, out local);
+                p.caixa.anchoredPosition = local;
+            }
             for (int i = flutuantes.Count - 1; i >= 0; i--)
             {
                 var f = flutuantes[i];

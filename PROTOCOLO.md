@@ -106,3 +106,26 @@ Couraça de Ferro: −40% de dano por 6 s.
 | `POST /api/classico/iniciar` | `{token, zona, chefe?}` | luta, monstro, `barra` (recarga, conjuração, alcance de cada habilidade), regras e o primeiro retrato. |
 | `POST /api/classico/entradas` | `{token, luta, entradas}` | retrato: vida e calor do jogador, posições, conjuração, recargas (`recargas_lista`), vida do monstro, eventos dos últimos 2 s (`dano`, `ferido`, `falhou`, `interrompida`, `efeito`, `vitoria`, `derrota`). |
 | `POST /api/classico/concluir` | `{token, luta}` | igual ao da luta por gestos: XP, saque e um monstro a menos no mundo. |
+
+## Zona viva (várias criaturas; cliente Unity)
+Implementação: `cardinal/zona_viva.py`. O Campo Aberto como lugar: 9 pontos de origem espalhados ao norte da
+vila, cada um ocupado por uma criatura do território (sem passar do que o território tem; zona vazia = errantes,
+que não contam no território). As regras do jogador são as do combate clássico.
+
+- **Criaturas:** vagam até 5 m do ponto; entram em combate quando o jogador chega a `6 + 8 × perigo` m (perigo 0 é
+  pacífico) ou quando são feridas; perseguem; a cada terceiro ataque (perigo ≥ 0,2) preparam um **golpe pesado**
+  de 1,5 s (×2,2), que **Investida** ou **Martelo de Batalha** interrompem; a mais de 35 m do ponto desistem, voltam
+  e se curam; abatidas, o ponto ganha outra criatura em 30 s, escolhida de novo no território.
+- **Jogador:** cai com vida 0 e renasce em 5 s na entrada da vila (0, −6); fora de combate recupera 6 de vida por segundo.
+- **Mundo:** cada abate dá XP e saque e tira um monstro do território (exceto errantes).
+- O servidor avança a zona num passo fixo (não reproduz do zero); entrada até 1 s atrasada é aplicada no instante atual.
+
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/zona/entrar` | `{token, zona}` | `zona_viva`, nome, `barra`, regras (ponto de renascer, coleira, golpe pesado) e o primeiro retrato. |
+| `POST /api/zona/entradas` | `{token, zona_viva, entradas, desde}` | retrato: jogador (vida, caído, alvo, conjuração, recargas), `criaturas` (id, monstro, posição, estado, vida, contra você, pacífica, errante, golpe pesado em preparo) e os eventos com número maior que `desde`. |
+| `POST /api/zona/sair` | `{token, zona_viva}` | abates na sessão e o perfil. Sem contato por 5 min, a zona fecha sozinha. |
+
+Entradas: `posicao {t,x,z}`, `alvo {t,id|null}`, `habilidade {t,id,alvo}`, `cancelar {t}`.
+Eventos: `apareceu`, `aggro`, `dano`, `ferido` (com `golpe`), `monstro_conjurando`, `interrompeu`, `abateu` (com `xp` e `drops`),
+`desistiu`, `voltou`, `falhou`, `interrompida`, `conjurando`, `efeito`, `derrota`, `renasceu`.

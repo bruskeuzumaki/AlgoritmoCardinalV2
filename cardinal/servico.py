@@ -37,6 +37,7 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from . import combate_classico as classico
+from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
 from .ferraria.ao_vivo import ErroDeProtocoloDaForja
@@ -136,6 +137,9 @@ class Forja:
     concluida: bool = False
 
 
+ZONA_OCIOSA = 300.0          # s sem contato: a zona viva do visitante fecha
+TOLERANCIA_DA_ZONA = 1.0     # s: entrada atrasada até isto é aplicada no instante atual
+
 DISPOSITIVOS = ("mouse", "teclado", "toque", "vr", "camera")
 
 
@@ -169,6 +173,7 @@ class Servico:
         self.visitantes: dict[str, Visitante] = {}
         self.lutas: dict[str, Luta] = {}
         self.forjas: dict[str, Forja] = {}
+        self.zonas_vivas: dict[str, dict[str, Any]] = {}
         self.eventos: list[dict[str, Any]] = []
         self._cronica_vista = len(self.ciclo.cronica)
         self._parar = threading.Event()
@@ -327,6 +332,8 @@ class Servico:
             del self.lutas[k]
         for k in [k for k, f in self.forjas.items() if agora - f.inicio > forja_ao_vivo.LIMITE_DA_FORJA + 60]:
             del self.forjas[k]
+        for k in [k for k, z in self.zonas_vivas.items() if agora - z["contato"] > ZONA_OCIOSA]:
+            self._fechar_zona(k)
 
     # --- a forja ao vivo (bancada de prática: nada sai para o mundo) --------------------------
     @staticmethod
@@ -524,6 +531,111 @@ class Servico:
             del self.lutas[l.id]
             return out
 
+    # --- zona viva (várias criaturas do território; cliente Unity) ---------------------------------
+    def entrar_na_zona(self, token: str, zona: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            if zona not in ZONAS:
+                raise ErroDoServico("zona desconhecida")
+            for k in [k for k, z in self.zonas_vivas.items() if z["token"] == token]:
+                self._fechar_zona(k)
+            zid = secrets.token_hex(6)
+            ab = self.ciclo.aberto
+            sessao: dict[str, Any] = {"id": zid, "token": token, "zona": zona, "inicio": self.relogio(),
+                                      "contato": self.relogio(), "abates": 0}
+
+            def ocupados() -> dict[str, int]:
+                cont: dict[str, int] = {}
+                z = sessao.get("viva")
+                if z is not None:
+                    for c in z.criaturas:
+                        if c.viva and not c.errante and c.monstro is not None:
+                            cont[c.monstro.id] = cont.get(c.monstro.id, 0) + 1
+                return cont
+
+            def escolher():
+                usados = ocupados()
+                livres = [m for m in monstros_da_zona(zona, False) if ab.disponivel(m.id) - usados.get(m.id, 0) >= 1]
+                errante = not livres
+                m = self.rng.choice(livres or list(monstros_da_zona(zona, False)))
+                pat = m.patamar
+                nivel = ab.mutacao.get(zona, 0)
+                if nivel:
+                    pat *= 1.0 + nivel * CONSTITUICAO.mutacao_fator_comuns
+                return m, pat, errante
+
+            def ao_abater(c) -> dict[str, Any]:
+                rng = random.Random(self.rng.randrange(1, 2 ** 31))
+                drops = rolar_drops(c.monstro, 10.0, rng)
+                xp = xp_de_abate(c.monstro.perigo, c.patamar, v.combatente.poder, False)
+                v.xp += xp
+                v.vitorias += 1
+                v.inventario += drops
+                sessao["abates"] += 1
+                if not c.errante:
+                    try:
+                        ab.abater(c.monstro.id)        # o mundo sente: um monstro a menos
+                    except ValueError:
+                        pass
+                return {"xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops]}
+
+            def ao_cair() -> None:
+                v.derrotas += 1
+
+            viva = zv.ZonaViva(v.combatente, zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair,
+                               ritmo_do_aprendiz(v.vitorias + v.derrotas))
+            sessao["viva"] = viva
+            self.zonas_vivas[zid] = sessao
+            self._varrer()
+            return {"zona_viva": zid, "zona": zona, "nome": NOMES.get(zona, zona),
+                    "barra": classico.barra_de_habilidades(v.combatente),
+                    "regras": {**classico.regras_publicas(), "ponto_de_renascer": list(zv.PONTO_DE_RENASCER),
+                               "coleira": zv.COLEIRA, "renascimento": zv.RENASCIMENTO,
+                               "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM)},
+                    "retrato": viva.retrato(0)}
+
+    def _zona(self, zid: Any, token: Any) -> dict[str, Any]:
+        z = self.zonas_vivas.get(zid) if isinstance(zid, str) else None
+        if z is None or z["token"] != token:
+            raise ErroDoServico("zona viva desconhecida (entre de novo)", HTTPStatus.NOT_FOUND)
+        return z
+
+    def entradas_da_zona(self, zid: Any, token: Any, novas: Any, desde: Any = 0) -> dict[str, Any]:
+        with self.trava:
+            z = self._zona(zid, token)
+            viva: zv.ZonaViva = z["viva"]
+            agora = self.relogio() - z["inicio"]
+            z["contato"] = self.relogio()
+            try:
+                trad = zv.traduzir(novas, self.visitantes[token].combatente)
+                for e in trad:
+                    if e["t"] > agora + TOLERANCIA_FUTURO:
+                        raise zv.ErroDaZona("ação do futuro")
+                    if e["t"] < viva.t - TOLERANCIA_DA_ZONA:
+                        raise zv.ErroDaZona("ação antiga demais")
+            except zv.ErroDaZona as e:
+                raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
+            viva.avancar(max(viva.t, agora - zv.MAX_ATRASO))      # sem contato há muito: não reprocessa horas
+            for e in trad:
+                viva.avancar(max(viva.t, min(e["t"], agora)))
+                viva.aplicar(e)
+            viva.avancar(agora)
+            self.visitantes[token].combatente.calor = max(0.0, viva.j.calor)
+            d = desde if isinstance(desde, int) and not isinstance(desde, bool) else 0
+            return viva.retrato(d)
+
+    def sair_da_zona(self, zid: Any, token: Any) -> dict[str, Any]:
+        with self.trava:
+            z = self._zona(zid, token)
+            abates = z["abates"]
+            self._fechar_zona(z["id"])
+            return {"abates": abates, "jogador": self.perfil(token)}
+
+    def _fechar_zona(self, zid: str) -> None:
+        z = self.zonas_vivas.pop(zid, None)
+        if z is not None and z["token"] in self.visitantes:
+            self.visitantes[z["token"]].combatente.calor = max(0.0, z["viva"].j.calor)
+
     # --- combate clássico (alvo selecionado; cliente Unity) ------------------------------------
     def iniciar_classico(self, token: str, zona: str, chefe: bool = False) -> dict[str, Any]:
         """Mesma escolha de monstro e mesmo efeito no mundo da luta por gestos; muda só a forma de agir."""
@@ -690,6 +802,13 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.entradas(d.get("luta"), d.get("token"), d.get("entradas", [])))
                 if r == "/api/luta/concluir":
                     return self._json(servico.concluir(d.get("luta"), d.get("token")))
+                if r == "/api/zona/entrar":
+                    return self._json(servico.entrar_na_zona(d.get("token"), d.get("zona")))
+                if r == "/api/zona/entradas":
+                    return self._json(servico.entradas_da_zona(d.get("zona_viva"), d.get("token"), d.get("entradas", []),
+                                                               d.get("desde", 0)))
+                if r == "/api/zona/sair":
+                    return self._json(servico.sair_da_zona(d.get("zona_viva"), d.get("token")))
                 if r == "/api/classico/iniciar":
                     return self._json(servico.iniciar_classico(d.get("token"), d.get("zona"), bool(d.get("chefe"))))
                 if r == "/api/classico/entradas":

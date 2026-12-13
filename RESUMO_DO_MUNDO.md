@@ -200,3 +200,9 @@ Para rodar: `python3 servidor.py` e abrir http://127.0.0.1:8765 (Chrome ou Edge)
 - **HUD do cliente Unity (2ª versão):** minimapa, zona e dia do mundo com selos de maré, estouro e chefe mutante, quadro da Guilda (pedidos abertos reais, `GET /api/mundo` agora traz `pedidos`), registro que mistura combate e notícias do mundo, e o menu vivo estilo SAO na tecla M (classe, poder, vitórias, mochila e obras, via `POST /api/perfil`).
 - **Arte:** ficha de arte (`VisualDoMundo`) para trocar as formas simples por modelos de pacotes CC0 (KayKit, Quaternius) sem mexer em código; o menu de montar a cena ajusta o tamanho e cria o controlador de animação (parado, correndo, atacando) a partir dos clipes do modelo.
 - **Zona vazia:** quando os caçadores simulados esvaziam uma zona, aparece um monstro errante só para o jogador real; o abate dele não mexe no território.
+
+### Zona viva
+- **Decisão do usuário:** seguir a ordem recomendada: zona viva com vários monstros, depois a vila com a Guilda e a forja no Unity, depois persistência.
+- **Implementado** (`zona_viva.py`, rotas `/api/zona/*`, `ZonaVivaCliente` no Unity): 9 criaturas do território ao mesmo tempo no Campo Aberto (sem ultrapassar o que o território tem; zona vazia vira errantes que não contam), vagar perto do ponto, aggro por proximidade (perigo 0 é pacífico), perseguição, coleira de 35 m com volta e cura, golpe pesado com aviso de 1,5 s a cada terceiro ataque (Investida ou Martelo de Batalha interrompem), reaparecimento em 30 s escolhido de novo no território, queda do jogador com renascimento na vila e cura fora de combate. Cada abate dá XP e saque e tira um monstro do território.
+- No Unity: uma cópia do molde por criatura, placas de nome e vida (cor por estado), Tab entre os mais próximos, retrato do alvo com a barra do golpe pesado, minimapa com todas as criaturas.
+- Calibração provisória; o cliente Unity ainda precisa do teste na máquina do usuário.

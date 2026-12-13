@@ -161,8 +161,10 @@ namespace Cardinal.Ferramentas
             var cerebro = new GameObject("Cardinal");
             var rede = cerebro.AddComponent<ClienteCardinal>();
             var hud = cerebro.AddComponent<Hud>();
-            var luta = cerebro.AddComponent<LutaClassica>();
-            luta.rede = rede; luta.jogador = jc; luta.monstro = mon; luta.anelDeAlvo = aneis; luta.hud = hud;
+            // zona viva: o "Monstro" vira o molde de cada criatura (o servidor diz quantas e quais)
+            var zonaViva = cerebro.AddComponent<ZonaVivaCliente>();
+            zonaViva.rede = rede; zonaViva.jogador = jc; zonaViva.modeloDeMonstro = mon; zonaViva.hud = hud;
+            mon.name = "Molde de criatura";
 
             RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
             Selection.activeGameObject = cerebro;

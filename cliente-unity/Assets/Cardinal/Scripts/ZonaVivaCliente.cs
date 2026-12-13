@@ -54,13 +54,44 @@ namespace Cardinal
             yield return Entrar();
         }
 
+        // O servidor guarda o personagem; aqui fica só a chave dele (uma por tipo de personagem).
+        string ChaveSalva { get { return "cardinal.token." + preset; } }
+
+        [ContextMenu("Esquecer personagem salvo (começar do zero)")]
+        public void EsquecerPersonagem()
+        {
+            PlayerPrefs.DeleteKey(ChaveSalva);
+            PlayerPrefs.Save();
+            token = null;
+            Debug.Log("Cardinal: chave do personagem '" + preset + "' esquecida. O próximo Play cria um novo.");
+        }
+
         IEnumerator Entrar()
         {
             ocupado = true;
+            if (string.IsNullOrEmpty(token) && PlayerPrefs.HasKey(ChaveSalva))
+            {
+                string salvo = PlayerPrefs.GetString(ChaveSalva);
+                bool servidorFora = false;
+                yield return rede.Post("/api/perfil", "{\"token\":" + ClienteCardinal.Texto(salvo) + "}", txt =>
+                {
+                    token = salvo;
+                    perfil = JsonUtility.FromJson<PerfilCompleto>(txt);
+                    hud.Registro("Bem-vindo de volta: " + perfil.moedas + " moedas, " + perfil.vitorias + " vitórias.", "#f2c35a");
+                }, e =>
+                {
+                    if (e.Contains("desconhecido")) PlayerPrefs.DeleteKey(ChaveSalva);   // o servidor não conhece mais: cria outro
+                    else { servidorFora = true; hud.Mensagem("Sem servidor (" + e + "). Rode: python servidor.py  e aperte Enter."); }
+                });
+                if (servidorFora) { ocupado = false; yield break; }
+            }
             if (string.IsNullOrEmpty(token))
-                yield return rede.Post("/api/jogador", "{\"preset\":" + ClienteCardinal.Texto(preset) + "}",
-                    txt => token = JsonUtility.FromJson<Perfil>(txt).token,
-                    e => hud.Mensagem("Sem servidor (" + e + "). Rode: python servidor.py  e aperte Enter."));
+                yield return rede.Post("/api/jogador", "{\"preset\":" + ClienteCardinal.Texto(preset) + "}", txt =>
+                {
+                    token = JsonUtility.FromJson<Perfil>(txt).token;
+                    PlayerPrefs.SetString(ChaveSalva, token);
+                    PlayerPrefs.Save();
+                }, e => hud.Mensagem("Sem servidor (" + e + "). Rode: python servidor.py  e aperte Enter."));
             if (!string.IsNullOrEmpty(token))
             {
                 string corpo = "{\"token\":" + ClienteCardinal.Texto(token) + ",\"zona\":" + ClienteCardinal.Texto(zona) + "}";

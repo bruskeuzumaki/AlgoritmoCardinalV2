@@ -65,6 +65,13 @@ Chegue perto e aperte **E**.
   solte. F fogo, 1 2 3 fole, Z X C banho, N normalizar, R (segure) revenir, lixar com passadas do mouse ou ← →
   alternados, Enter termina, Esc sai. A obra serve para as encomendas da Guilda.
 
+## Personagem salvo
+
+O servidor guarda o personagem (moedas, mochila, obras, pedidos) e o Unity guarda só a chave dele. No próximo Play,
+o mesmo personagem volta ("Bem-vindo de volta" no registro). Cada tipo (`Preset`) tem o seu. Para começar do zero:
+selecione o objeto **Cardinal**, clique nos três pontinhos de **Zona Viva Cliente** e escolha
+**Esquecer personagem salvo**.
+
 ## O que o HUD mostra
 
 Retratos do jogador e do alvo, barra de conjuração, barra de ações com recarga, minimapa (você no centro, o

@@ -73,7 +73,7 @@ namespace Cardinal
     public class PerfilCompleto
     {
         public string preset; public string nome; public string texto; public float poder; public float calor; public float xp;
-        public int vitorias; public int derrotas; public Drop[] inventario; public Obra[] obras;
+        public int vitorias; public int derrotas; public int moedas; public Drop[] inventario; public Obra[] obras;
     }
 
     // --- zona viva (/api/zona/*) ---

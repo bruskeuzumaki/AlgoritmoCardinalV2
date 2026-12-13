@@ -240,6 +240,7 @@ namespace Cardinal
                 sb.Append("Classe: ").Append(p.nome).Append("\n");
                 sb.Append("Poder: ").Append(p.poder.ToString("0.00")).Append("   XP: ").Append(p.xp.ToString("0.0")).Append("\n");
                 sb.Append("Vitórias / derrotas: ").Append(p.vitorias).Append(" / ").Append(p.derrotas).Append("\n");
+                sb.Append("Moedas: ").Append(p.moedas).Append("\n");
                 sb.Append("<color=#3a4a5a><i>Estatísticas privadas: só você vê.</i></color>\n\n");
                 sb.Append("<b>Mochila</b>\n");
                 if (p.inventario == null || p.inventario.Length == 0) sb.Append("vazia\n");

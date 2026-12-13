@@ -37,6 +37,7 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from . import combate_classico as classico
+from .persistencia import Banco
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -166,20 +167,95 @@ class Luta:
 
 class Servico:
     def __init__(self, semente: int = 3, dias: int = 90, relogio: Callable[[], float] = time.monotonic,
-                 n_jogadores: int = 60) -> None:
+                 n_jogadores: int = 60, banco: Optional[Banco] = None) -> None:
         self.relogio = relogio
         self.trava = threading.RLock()
         self.mudou = threading.Condition(self.trava)
-        self.ciclo = Ciclo(seed=semente, n_jogadores=n_jogadores, ferraria=True).rodar(dias)
+        self.semente = semente
+        self.banco = banco
         self.rng = random.Random(semente * 7919 + 1)
         self.visitantes: dict[str, Visitante] = {}
         self.lutas: dict[str, Luta] = {}
         self.forjas: dict[str, Forja] = {}
         self.zonas_vivas: dict[str, dict[str, Any]] = {}
         self.eventos: list[dict[str, Any]] = []
-        self._cronica_vista = len(self.ciclo.cronica)
+        self._salvos: dict[str, str] = {}          # token -> último JSON gravado (só grava o que mudou)
         self._parar = threading.Event()
         self._fio: Optional[threading.Thread] = None
+        self._fio_do_banco: Optional[threading.Thread] = None
+        foto, self.situacao_do_mundo = (banco.carregar_mundo() if banco else (None, "sem banco: nada é salvo"))
+        if foto is not None and foto.get("semente") != semente:
+            foto, self.situacao_do_mundo = None, (f"a foto do mundo é da semente {foto.get('semente')}, não da {semente}: "
+                                                  "o mundo será simulado de novo")
+        if foto is not None:
+            self.ciclo = foto["ciclo"]
+            self.eventos = foto["eventos"]
+            self._cronica_vista = foto["cronica_vista"]
+            self.rng.setstate(foto["rng"])
+            self.mundo_id = foto["mundo_id"]
+        else:
+            self.ciclo = Ciclo(seed=semente, n_jogadores=n_jogadores, ferraria=True).rodar(dias)
+            self._cronica_vista = len(self.ciclo.cronica)
+            self.mundo_id = secrets.token_hex(6)
+
+    # --- persistência -----------------------------------------------------------------
+    @staticmethod
+    def _registro(v: Visitante, mundo_id: str) -> dict[str, Any]:
+        return {"versao": 1, "preset": v.preset, "xp": v.xp, "inventario": [list(d) for d in v.inventario],
+                "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
+                "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id}
+
+    def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
+        p = PRESETS[r["preset"]]
+        cb = Combatente(token, poder_base(p["classe"], p["arma"], p["nivel"]),
+                        tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], float(r.get("calor", p["calor"])))
+        aceitos = dict(r.get("aceitos", {}))
+        if r.get("mundo_id") != self.mundo_id:
+            # o mundo foi refeito: pedidos do mundo antigo não existem mais (contratos continuam)
+            aceitos = {k: a for k, a in aceitos.items() if not k.startswith("pedido:")}
+        return Visitante(token, r["preset"], cb, xp=float(r.get("xp", 0.0)),
+                         inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
+                         derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=list(r.get("obras", [])),
+                         moedas=int(r.get("moedas", 0)), aceitos=aceitos)
+
+    def salvar(self, com_mundo: bool = False) -> dict[str, Any]:
+        """Grava os personagens que mudaram e, se pedido, a foto do mundo. Seguro de chamar a qualquer hora."""
+        if self.banco is None:
+            return {"personagens": 0, "mundo": 0}
+        with self.trava:
+            mudaram = {}
+            for token, v in self.visitantes.items():
+                r = self._registro(v, self.mundo_id)
+                txt = json.dumps(r, sort_keys=True, ensure_ascii=False)
+                if self._salvos.get(token) != txt:
+                    mudaram[token] = (r, txt)
+            pacote = None
+            if com_mundo:
+                pacote = Banco.empacotar({"semente": self.semente, "ciclo": self.ciclo, "eventos": self.eventos,
+                                          "cronica_vista": self._cronica_vista, "rng": self.rng.getstate(),
+                                          "mundo_id": self.mundo_id})
+                dia = self.ciclo.dia
+        self.banco.salvar_personagens({t: r for t, (r, _) in mudaram.items()})
+        for t, (_, txt) in mudaram.items():
+            self._salvos[t] = txt
+        tamanho = self.banco.salvar_mundo(pacote, dia) if pacote is not None else 0
+        return {"personagens": len(mudaram), "mundo": tamanho}
+
+    def iniciar_salvamento(self, segundos: float = 5.0, mundo_a_cada: int = 12) -> None:
+        """Personagens a cada `segundos`; o mundo a cada `mundo_a_cada` rodadas (1 min no padrão)."""
+        if self.banco is None:
+            return
+
+        def laco() -> None:
+            n = 0
+            while not self._parar.wait(segundos):
+                n += 1
+                try:
+                    self.salvar(com_mundo=(n % mundo_a_cada == 0))
+                except Exception as e:                    # o jogo segue; o próximo salvamento tenta de novo
+                    print(f"[banco] falha ao salvar: {e}")
+        self._fio_do_banco = threading.Thread(target=laco, daemon=True)
+        self._fio_do_banco.start()
 
     # --- o mundo -------------------------------------------------------------------
     def avancar_dia(self) -> list[dict[str, Any]]:
@@ -247,6 +323,12 @@ class Servico:
 
     def _visitante(self, token: Any) -> Visitante:
         v = self.visitantes.get(token) if isinstance(token, str) else None
+        if v is None and isinstance(token, str) and self.banco is not None and len(token) <= 64:
+            r = self.banco.carregar_personagem(token)     # personagem de uma sessão anterior do servidor
+            if r is not None and r.get("preset") in PRESETS:
+                with self.trava:
+                    v = self.visitantes.setdefault(token, self._do_registro(token, r))
+                    self._salvos.setdefault(token, json.dumps(r, sort_keys=True, ensure_ascii=False))
         if v is None:
             raise ErroDoServico("jogador desconhecido", HTTPStatus.UNAUTHORIZED)
         return v

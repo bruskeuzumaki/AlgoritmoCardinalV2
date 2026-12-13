@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 saida/
+
+# banco local do servidor (personagens e foto do mundo)
+dados/

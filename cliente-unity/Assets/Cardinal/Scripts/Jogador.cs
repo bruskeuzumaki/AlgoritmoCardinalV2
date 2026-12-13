@@ -1,0 +1,42 @@
+// Movimento do personagem (WASD relativo à câmera). O servidor limita a velocidade e corrige se precisar.
+using UnityEngine;
+
+namespace Cardinal
+{
+    public class Jogador : MonoBehaviour
+    {
+        public CameraTerceiraPessoa cam;
+        public float velocidade = 7f;   // igual à VELOCIDADE_DE_CORRIDA do servidor
+        public bool podeAndar = true;
+
+        public Vector2 Chao { get { return new Vector2(transform.position.x, transform.position.z); } }
+
+        void Update()
+        {
+            if (!podeAndar || cam == null) return;
+            Vector3 dir = Vector3.zero;
+            if (Entrada.Segura(Tecla.W)) dir += cam.Frente;
+            if (Entrada.Segura(Tecla.S)) dir -= cam.Frente;
+            if (Entrada.Segura(Tecla.D)) dir += cam.Direita;
+            if (Entrada.Segura(Tecla.A)) dir -= cam.Direita;
+            if (dir.sqrMagnitude > 0.01f)
+            {
+                dir.Normalize();
+                transform.position += dir * velocidade * Time.deltaTime;
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 12f * Time.deltaTime);
+            }
+        }
+
+        public void Corrigir(Vector2 p)
+        {
+            transform.position = new Vector3(p.x, transform.position.y, p.y);
+        }
+
+        public void Olhar(Vector3 ponto)
+        {
+            Vector3 d = ponto - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(d);
+        }
+    }
+}

@@ -36,6 +36,7 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
+from . import combate_classico as classico
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
 from .ferraria.ao_vivo import ErroDeProtocoloDaForja
@@ -153,6 +154,7 @@ class Luta:
     licao: Optional[str] = None
     entradas: list[dict[str, Any]] = field(default_factory=list)
     concluida: bool = False
+    modo: str = "gestos"          # "gestos" (navegador, VR) ou "classico" (alvo selecionado, cliente Unity)
 
 
 class Servico:
@@ -419,6 +421,8 @@ class Servico:
     def entradas(self, luta_id: str, token: str, novas: list[dict[str, Any]]) -> dict[str, Any]:
         with self.trava:
             l = self._luta(luta_id, token)
+            if l.modo != "gestos":
+                raise ErroDoServico("esta luta é do modo clássico: use /api/classico/entradas")
             if l.concluida:
                 raise ErroDoServico("luta já concluída", HTTPStatus.CONFLICT)
             agora = min(LIMITE_DE_LUTA, self.relogio() - l.inicio)
@@ -466,6 +470,8 @@ class Servico:
             if l.concluida:
                 raise ErroDoServico("luta já concluída", HTTPStatus.CONFLICT)
             agora = min(LIMITE_DE_LUTA, self.relogio() - l.inicio)
+            if l.modo == "classico":
+                return self._concluir_classico(l, agora)
             res, log = self._retrato(l, agora)
             prog = self._progresso(l, res, log, agora) if l.licao else None
             if not (res.encerrada or res.venceu or (prog and prog["cumprida"])):
@@ -482,7 +488,10 @@ class Servico:
             out: dict[str, Any] = {"venceu": res.venceu, "tempo": round(res.tempo, 2), "dano": round(sum(res.dano), 1),
                                    "habilidades_usadas": [{"id": h, "precisao": round(p, 2)} for _, h, p in res.habilidades_usadas],
                                    "falhas_de_gesto": res.falhas_de_gesto, "acoes": len(log)}
-            if res.venceu:
+            return self._recompensar(l, v, res.venceu, out)
+
+    def _recompensar(self, l: Luta, v: Visitante, venceu: bool, out: dict[str, Any]) -> dict[str, Any]:
+            if venceu:
                 rng = random.Random(l.semente ^ 0x5EED)
                 drops = rolar_drops(l.monstro, 10.0, rng)
                 xp = xp_de_abate(l.perigo, l.patamar, v.combatente.poder, l.chefe)
@@ -497,9 +506,75 @@ class Servico:
             else:
                 v.derrotas += 1
                 out.update({"drops": [], "xp": 0.0})
-            out["jogador"] = self.perfil(token)
+            out["jogador"] = self.perfil(v.token)
             del self.lutas[l.id]
             return out
+
+    # --- combate clássico (alvo selecionado; cliente Unity) ------------------------------------
+    def iniciar_classico(self, token: str, zona: str, chefe: bool = False) -> dict[str, Any]:
+        """Mesma escolha de monstro e mesmo efeito no mundo da luta por gestos; muda só a forma de agir."""
+        ini = self.iniciar_luta(token, zona, chefe)
+        with self.trava:
+            l = self.lutas[ini["luta"]]
+            l.modo = "classico"
+            cb = self.visitantes[token].combatente
+            ini.pop("ponto_fraco", None)
+            ini["regras"] = classico.regras_publicas()
+            ini["barra"] = classico.barra_de_habilidades(cb)
+            ini["modo"] = "classico"
+            ini["retrato"] = self._retrato_classico(l, 0.0)
+            return ini
+
+    def _log_classico(self, l: Luta) -> list[dict[str, Any]]:
+        return classico.traduzir(l.entradas, self.visitantes[l.token].combatente)
+
+    def _retrato_classico(self, l: Luta, agora: float) -> dict[str, Any]:
+        cb = self.visitantes[l.token].combatente
+        r = classico.reproduzir(cb, l.perigo, l.semente, self._log_classico(l), agora, l.patamar, l.ritmo)
+        return {"t": r.t, "encerrada": r.encerrada, "venceu": r.venceu,
+                "jogador": {"hp": round(r.hp, 1), "hp_max": HP_DO_JOGADOR, "calor": round(r.calor, 1),
+                            "pos": [round(r.jogador[0], 3), round(r.jogador[1], 3)],
+                            "conjurando": r.conjurando or {"id": "", "inicio": 0.0, "fim": 0.0}, "recarga_global": round(max(0.0, r.gcd_ate - r.t), 2),
+                            "recargas": {k: round(v - r.t, 2) for k, v in r.recargas.items()},
+                            "recargas_lista": [{"id": k, "resta": round(v - r.t, 2)} for k, v in r.recargas.items()],
+                            "defesa": round(max(0.0, r.defesa_ate - r.t), 2)},
+                "monstro": {"vida": round(r.vida_do_monstro / r.vida_total, 4), "pos": [round(r.monstro[0], 3), round(r.monstro[1], 3)],
+                            "aggro": r.aggro, "atordoado": round(max(0.0, r.atordoado_ate - r.t), 2)},
+                "dano": round(r.dano, 1), "eventos": [e for e in r.eventos if e["t"] >= r.t - 2.0]}
+
+    def entradas_classico(self, luta_id: Any, token: Any, novas: Any) -> dict[str, Any]:
+        with self.trava:
+            l = self._luta(luta_id, token)
+            if l.modo != "classico":
+                raise ErroDoServico("esta luta não é do modo clássico")
+            if l.concluida:
+                raise ErroDoServico("luta já concluída", HTTPStatus.CONFLICT)
+            if not isinstance(novas, list) or len(l.entradas) + len(novas) > classico.MAX_ENTRADAS:
+                raise ErroDoServico("entradas malformadas")
+            agora = min(LIMITE_DE_LUTA, self.relogio() - l.inicio)
+            anteriores = len(l.entradas)
+            try:
+                for a in classico.traduzir(novas, self.visitantes[token].combatente):
+                    if a["t"] > agora + TOLERANCIA_FUTURO:
+                        raise classico.ErroDoClassico("ação do futuro")
+                    if a["t"] < agora - TOLERANCIA_ATRASO:
+                        raise classico.ErroDoClassico("ação antiga demais")
+                l.entradas += novas
+                return self._retrato_classico(l, agora)
+            except classico.ErroDoClassico as e:
+                del l.entradas[anteriores:]
+                raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
+
+    def _concluir_classico(self, l: Luta, agora: float) -> dict[str, Any]:
+        v = self.visitantes[l.token]
+        r = classico.reproduzir(v.combatente, l.perigo, l.semente, self._log_classico(l), agora, l.patamar, l.ritmo)
+        if not r.encerrada:
+            raise ErroDoServico("a luta ainda não terminou", HTTPStatus.CONFLICT)
+        l.concluida = True
+        v.combatente.calor = max(0.0, r.calor)
+        out: dict[str, Any] = {"venceu": r.venceu, "tempo": round(r.t, 2), "dano": round(r.dano, 1), "modo": "classico",
+                               "habilidades_usadas": [{"id": h} for h in r.habilidades_usadas]}
+        return self._recompensar(l, v, r.venceu, out)
 
 
 # --- HTTP ------------------------------------------------------------------------------
@@ -598,6 +673,12 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 if r == "/api/luta/entradas":
                     return self._json(servico.entradas(d.get("luta"), d.get("token"), d.get("entradas", [])))
                 if r == "/api/luta/concluir":
+                    return self._json(servico.concluir(d.get("luta"), d.get("token")))
+                if r == "/api/classico/iniciar":
+                    return self._json(servico.iniciar_classico(d.get("token"), d.get("zona"), bool(d.get("chefe"))))
+                if r == "/api/classico/entradas":
+                    return self._json(servico.entradas_classico(d.get("luta"), d.get("token"), d.get("entradas", [])))
+                if r == "/api/classico/concluir":
                     return self._json(servico.concluir(d.get("luta"), d.get("token")))
                 if r == "/api/forja/iniciar":
                     return self._json(servico.iniciar_forja(d.get("token"), d.get("receita"), d.get("material"),

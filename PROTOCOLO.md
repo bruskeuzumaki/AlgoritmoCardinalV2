@@ -82,3 +82,27 @@ Batidas a menos de 0,35 s uma da outra são descartadas. O cliente não manda fo
 | `POST /api/forja/iniciar` | `{token, receita, material, dispositivo}` | regras públicas e o primeiro retrato. `dispositivo` é só telemetria: não muda regra. |
 | `POST /api/forja/entradas` | `{token, forja, entradas}` | retrato reproduzido: fase, onde está a peça, fole, cor aparente, incandescência, perfil, golpes e a resposta de cada gesto (`o metal cedeu bem`, `frio: não cede, só tensiona`...). `entradas: []` é o batimento. |
 | `POST /api/forja/concluir` | `{token, forja}` | nota, qualidade e o diagnóstico do mestre ferreiro por etapa. |
+
+## Combate clássico: alvo selecionado (versão 1, cliente Unity)
+Implementação: `cardinal/combate_classico.py`. Mesmas regras de poder do combate por gestos (poder, vida do
+monstro, habilidades, teto); muda a forma de agir: ataque automático, barra de habilidades com recarga global
+(1,5 s), recarga própria, conjuração e alcance. Sem gesto não há precisão: toda habilidade vale como um gesto
+bom (0,8), nunca perfeito, então quem joga por gesto continua com o teto mais alto.
+
+Espaço: metros no chão (`x`, `z`); jogador começa em (0, 0) e o monstro em (0, 14). O monstro entra em combate
+quando o jogador chega a 10 m ou o fere, e persegue até o alcance.
+
+| tipo | campos | significado |
+|---|---|---|
+| `posicao` | `t, x, z` | onde o jogador quer estar. O servidor limita a 7 m/s (+30% de folga): teletransporte vira corrida e o retrato corrige o cliente. |
+| `habilidade` | `t, id` | usar uma habilidade da barra. Falhas (`fora de alcance`, `em recarga`, `ainda não está pronto`, `calor da forja insuficiente`...) voltam como evento `falhou`, sem recusar o lote. |
+| `cancelar` | `t` | interrompe a conjuração. |
+
+Conjuração é interrompida se o jogador se mexer mais de 0,3 m. Investida: 8 a 25 m, leva ao alvo e atordoa 1,5 s.
+Couraça de Ferro: −40% de dano por 6 s.
+
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/classico/iniciar` | `{token, zona, chefe?}` | luta, monstro, `barra` (recarga, conjuração, alcance de cada habilidade), regras e o primeiro retrato. |
+| `POST /api/classico/entradas` | `{token, luta, entradas}` | retrato: vida e calor do jogador, posições, conjuração, recargas (`recargas_lista`), vida do monstro, eventos dos últimos 2 s (`dano`, `ferido`, `falhou`, `interrompida`, `efeito`, `vitoria`, `derrota`). |
+| `POST /api/classico/concluir` | `{token, luta}` | igual ao da luta por gestos: XP, saque e um monstro a menos no mundo. |

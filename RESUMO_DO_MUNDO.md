@@ -158,3 +158,9 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 - 1.154 saídas ao Coração: 1.119 sozinhas (97%), 1 em dupla e 34 em trio. Só 7 saídas chegaram ao chefe e as 7 venceram (6 contra a forma normal e 1 contra a forma de nível 2). Mortalidade geral na zona: 7%.
 - Conclusão: o chefe não é forte demais; ele quase não é desafiado porque o jogador sintético de elite caça sozinho (o chefe só aparece para grupos de 2 ou mais) e os trios se formam por sorteio, quase nunca de três jogadores do mesmo nível. Não é um problema da regra do jogo e sim da simulação. Não suavizei o patamar do chefe.
 - Possível melhoria da simulação: formar os grupos por poder (vizinhos de nível) em vez de por sorteio.
+
+## Atualização: grupos por poder
+**Grupos por poder parecido na simulação** (melhoria da simulação, não da regra do jogo)
+- Os trios agora se formam com os três jogadores mais fortes entre os que saem para caçar, em vez de por sorteio. O chefe do Coração passa a ser desafiado: 900 a 970 saídas por ano ao Coração no fim (antes cerca de 800 e quase todas solo), mortalidade de 2% e 5 a 7 feitos registrados em 10 anos.
+- 10 anos (sementes 3 e 7): nível médio 4,9 e 4,4; classe épica de combate 34 e 30 de 60 (mais 6 e 9 de legado); **lendária 2 e 3 (3% e 5%)**, antes 1 e 5; híbridos 9 e 12. As mutações de chefe ficaram em 17 e 15 em 10 anos (com 13 e 10 derrotadas) e os estouros em 16 e 12.
+- Não apertei mais a lendária: com os grupos por poder ela fica em 3% a 5%, perto do prestígio desejado; o alerta ao Admin (5%) segue como proteção.

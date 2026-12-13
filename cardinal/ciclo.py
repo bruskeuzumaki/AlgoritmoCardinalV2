@@ -918,8 +918,8 @@ class Ciclo:
                 grupos.append((zona, time))
         ocupados = {j.id for _, g in grupos for j in g}
         saindo = [j for j in saindo if j.id not in ocupados]
-        aptos = [j for j in saindo if j.habilidade >= 0.4]
-        while len(aptos) >= 3 and self.rf.random() < 0.5:
+        aptos = sorted((j for j in saindo if j.habilidade >= 0.4), key=lambda j: self._poder_de(j.id))
+        while len(aptos) >= 3 and self.rf.random() < 0.5:   # grupos de poder parecido: os três mais fortes que sobram
             trio = [aptos.pop(), aptos.pop(), aptos.pop()]
             grupos.append((self._zona_para(min(self._poder_de(j.id) for j in trio), True), trio))
         em_grupo = {j.id for _, g in grupos for j in g}

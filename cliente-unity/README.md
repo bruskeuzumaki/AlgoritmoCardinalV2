@@ -51,25 +51,51 @@ abre o menu vivo, translúcido, com classe, poder, vitórias, mochila e obras da
 
 ## Trocar as formas por arte de verdade
 
-Pacotes estilizados de licença livre (CC0: uso livre, inclusive comercial, sem crédito obrigatório):
+Pacotes estilizados de licença CC0 (uso livre, inclusive comercial, sem crédito obrigatório). Todos vêm em
+`.fbx` (use esse) e `.gltf`.
 
-| Para | Pacote |
-|---|---|
-| Personagem | **KayKit – Character Pack: Adventurers** (itch.io, "pague quanto quiser", pode ser 0): FBX com esqueleto e animações |
-| Árvores | **KayKit – Forest Nature Pack** (itch.io) |
-| Casa | um prédio de **KayKit – Medieval Hexagon** ou **Medieval Builder Pack** (itch.io) |
-| Lobo, javali, coelho | **Quaternius – Animated Animals** (OpenGameArt ou quaternius.com) |
+| Para | Pacote | Observação |
+|---|---|---|
+| Personagem | **KayKit – Character Pack: Adventurers** (itch.io) | 5 personagens no plano grátis ("pague quanto quiser", pode pôr 0). Os movimentos completos vêm no pacote separado abaixo. |
+| Animações do personagem | **KayKit – Character Animations** (itch.io, grátis) | Parado, corrida, ataques. Feito para os Adventurers. |
+| Árvores | **KayKit – Forest Nature Pack** (itch.io) | |
+| Casa | **KayKit – Medieval Builder Pack** ou **Medieval Hexagon** (itch.io) | Escolha um prédio inteiro, não uma peça. |
+| Lobo, javali, coelho | **Quaternius – Animated Animals** (OpenGameArt ou quaternius.com) | As animações vêm dentro de cada `.fbx`. |
 
-1. Baixe e descompacte. Arraste as pastas com os `.fbx` para `Assets/Arte/` no Unity.
-2. Menu **Cardinal › Criar ficha de arte**. Ela abre selecionada (`Assets/Cardinal/VisualDoMundo.asset`).
-3. Arraste os modelos para os campos: **Jogador**, **Monstros** (já vêm as linhas `coelho_chifrudo`,
-   `lobo_cinzento` e `javali_de_ferro`), **Arvores** (quantas quiser) e **Casa**. Campo vazio = forma simples.
-4. Se as animações estiverem num pacote separado (ex.: KayKit Character Animations), ponha a pasta delas em
-   **Pasta De Animacoes** (ex.: `Assets/Arte/KayKit Animations`).
-5. **Cardinal › Montar cena de teste** de novo. O menu ajusta o tamanho de cada modelo, apoia no chão e cria um
-   controlador de animação com os clipes que achar (parado, correndo, atacando). Se não achar clipes, o Console avisa.
+### Passo a passo
 
-A troca de arte nunca mexe na regra: o servidor continua decidindo tudo.
+1. **Baixar e descompactar.** Dentro de cada zip, procure a pasta `fbx` (às vezes `FBX` ou `Characters/fbx`).
+2. **Importar.** Com o Unity aberto, arraste essas pastas `fbx` para a janela **Project**, dentro de `Assets/Arte/`
+   (crie a pasta). Ex.: `Assets/Arte/Adventurers`, `Assets/Arte/Animacoes`, `Assets/Arte/Floresta`, `Assets/Arte/Animais`.
+3. **Criar a ficha.** Menu **Cardinal › Criar ficha de arte**. O Inspector mostra a ficha.
+4. **Preencher a ficha** arrastando da janela Project:
+   - **Jogador:** um personagem, ex.: `Knight.fbx` (o arquivo, não a textura `.png`).
+   - **Monstros:** nas linhas `lobo_cinzento`, `javali_de_ferro` e `coelho_chifrudo`, arraste o `.fbx` do animal
+     (ex.: `Wolf.fbx`; se não houver javali, use outro animal ou deixe vazio).
+   - **Arvores:** aumente o tamanho da lista e arraste 2 ou 3 árvores. **Casa:** um prédio.
+   - **Pasta De Animacoes:** o caminho da pasta do pacote de animações, como aparece no Project, ex.:
+     `Assets/Arte/Animacoes`.
+5. **Personagem com animações de outro pacote** (caso dos Adventurers): menu
+   **Cardinal › Converter personagem para Humanoid**. Ele põe o personagem e os arquivos da pasta de animações no
+   mesmo tipo de esqueleto; sem isso, as animações de outro arquivo não tocam.
+6. **Montar.** **Cardinal › Montar cena de teste** de novo e **Play**.
+
+O menu de montar ajusta a altura de cada modelo, apoia no chão, troca materiais rosa por materiais do URP, liga o
+"repetir" (Loop Time) do parado e da corrida e cria o controlador de animação.
+
+### Deu errado?
+
+Use **Cardinal › Diagnosticar arte** e mande o texto do Console. Ele lista, para cada modelo, o tipo de esqueleto,
+os clipes de animação encontrados, quais foram escolhidos (parado, correndo, atacando) e os shaders.
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| Modelo **rosa** | material feito para o pipeline antigo | Montar a cena de novo (o menu troca). Se continuar: Edit › Rendering › Materials › Convert Selected Built-in Materials to URP. |
+| Modelo **gigante, minúsculo ou deitado** | escala ou eixo do FBX | Altura: campos de altura na ficha. Deitado: no Import Settings do FBX, aba Model, marque **Bake Axis Conversion** e Apply. |
+| Personagem **parado em pose de T** | animações em outro arquivo com esqueleto diferente | Passo 5 (Converter para Humanoid). |
+| Anda mas **congela** a animação | clipe sem repetição | Montar a cena de novo (o menu liga o Loop Time). |
+| Console: "nenhum clipe de animação encontrado" | pasta de animações vazia ou caminho errado | Conferir **Pasta De Animacoes** (começa com `Assets/`). |
+| Monstro continua a **forma simples** | o id da linha não bate com o monstro da luta | Os ids são `coelho_chifrudo`, `lobo_cinzento`, `javali_de_ferro` (o Diagnóstico mostra o que a ficha tem). |
 
 ## Se algo não funcionar
 

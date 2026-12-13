@@ -221,8 +221,70 @@ namespace Cardinal.Ferramentas
                 limites = Limites(go);
                 go.transform.position += new Vector3(0, pai.position.y - limites.min.y, 0);
             }
+            ConsertarMateriais(go);
             if (pastaDeAnimacoes != null) LigarAnimacoes(origem, go, pastaDeAnimacoes);
             return go;
+        }
+
+        // Material rosa = shader que não é do URP (pacote feito para o pipeline antigo). Troca por um URP/Lit
+        // com a mesma textura e cor, salvo em Assets/Cardinal/Materiais.
+        static void ConsertarMateriais(GameObject go)
+        {
+            var urp = Shader.Find("Universal Render Pipeline/Lit");
+            if (urp == null) return;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                bool mudou = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null || m.shader == null || m.shader.name.StartsWith("Universal Render Pipeline")) continue;
+                    string caminho = Pasta + "/Materiais/" + Seguro(m.name) + "_urp.mat";
+                    var novo = AssetDatabase.LoadAssetAtPath<Material>(caminho);
+                    if (novo == null)
+                    {
+                        novo = new Material(urp);
+                        Texture tex = m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
+                        if (tex == null && m.HasProperty("_BaseMap")) tex = m.GetTexture("_BaseMap");
+                        if (tex != null) novo.SetTexture("_BaseMap", tex);
+                        novo.color = m.HasProperty("_Color") ? m.color : Color.white;
+                        AssetDatabase.CreateAsset(novo, caminho);
+                    }
+                    mats[i] = novo;
+                    mudou = true;
+                }
+                if (mudou) r.sharedMaterials = mats;
+            }
+        }
+
+        // Parado e correndo precisam repetir ("Loop Time"); muitos pacotes vêm com isso desligado e a animação
+        // toca uma vez e congela.
+        static AnimationClip ComLoop(AnimationClip c)
+        {
+            if (c == null) return null;
+            string caminho = AssetDatabase.GetAssetPath(c);
+            var imp = AssetImporter.GetAtPath(caminho) as ModelImporter;
+            if (imp == null)
+            {
+                var conf = AnimationUtility.GetAnimationClipSettings(c);
+                if (!conf.loopTime) { conf.loopTime = true; AnimationUtility.SetAnimationClipSettings(c, conf); EditorUtility.SetDirty(c); }
+                return c;
+            }
+            var clips = imp.clipAnimations;
+            if (clips == null || clips.Length == 0) clips = imp.defaultClipAnimations;
+            bool mudou = false;
+            foreach (var ca in clips)
+                if (ca.name == c.name && !ca.loopTime) { ca.loopTime = true; mudou = true; }
+            if (!mudou) return c;
+            imp.clipAnimations = clips;
+            imp.SaveAndReimport();
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(caminho))
+            {
+                var r = o as AnimationClip;
+                if (r != null && r.name == c.name) return r;
+            }
+            return c;
         }
 
         static Bounds Limites(GameObject go)
@@ -241,6 +303,9 @@ namespace Cardinal.Ferramentas
             var parado = Achar(clipes, "idle", "parado");
             var correndo = Achar(clipes, "running_a", "run", "walk", "trot");
             var atacando = Achar(clipes, "1h_melee_attack", "attack", "slice", "bite");
+            parado = ComLoop(parado);
+            correndo = ComLoop(correndo);
+            AvisarRigDiferente(origem, parado ?? correndo);
             if (parado == null && correndo == null)
             {
                 Debug.LogWarning("Cardinal: nenhum clipe de animação encontrado para " + origem.name +
@@ -311,6 +376,94 @@ namespace Cardinal.Ferramentas
                         if (c != null && !c.name.StartsWith("__preview__") && !lista.Contains(c)) lista.Add(c);
                     }
             return lista;
+        }
+
+        static ModelImporter Importador(Object o)
+        {
+            return o == null ? null : AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(o)) as ModelImporter;
+        }
+
+        // Animação de outro arquivo só toca se os dois usarem o mesmo tipo de esqueleto (Generic ou Humanoid).
+        static void AvisarRigDiferente(GameObject origem, AnimationClip clipe)
+        {
+            var a = Importador(origem);
+            var b = Importador(clipe);
+            if (a == null || b == null || a == b) return;
+            if (a.animationType != b.animationType)
+                Debug.LogWarning("Cardinal: o modelo " + origem.name + " é " + a.animationType + " e as animações são " + b.animationType +
+                                 ". Elas não vão tocar. Use 'Cardinal > Converter personagem para Humanoid'.");
+        }
+
+        [MenuItem("Cardinal/Diagnosticar arte")]
+        public static void Diagnosticar()
+        {
+            var arte = AssetDatabase.LoadAssetAtPath<VisualDoMundo>(Ficha);
+            if (arte == null) { EditorUtility.DisplayDialog("Cardinal", "Não há ficha de arte. Use 'Cardinal > Criar ficha de arte'.", "OK"); return; }
+            var sb = new System.Text.StringBuilder("=== Diagnóstico da ficha de arte ===\n");
+            DiagnosticarModelo(sb, "Jogador", arte.jogador, arte.pastaDeAnimacoes);
+            if (arte.monstros != null)
+                foreach (var m in arte.monstros) if (m != null) DiagnosticarModelo(sb, "Monstro " + m.id, m.modelo, arte.pastaDeAnimacoes);
+            sb.Append("Árvores: ").Append(arte.arvores == null ? 0 : System.Array.FindAll(arte.arvores, a => a != null).Length).Append(" modelo(s)\n");
+            sb.Append("Casa: ").Append(arte.casa != null ? AssetDatabase.GetAssetPath(arte.casa) : "(forma simples)").Append("\n");
+            sb.Append("Pasta de animações: ").Append(string.IsNullOrEmpty(arte.pastaDeAnimacoes) ? "(vazia)" :
+                      arte.pastaDeAnimacoes + (AssetDatabase.IsValidFolder(arte.pastaDeAnimacoes) ? "" : "  <- PASTA NÃO EXISTE")).Append("\n");
+            Debug.Log(sb.ToString());
+            EditorUtility.DisplayDialog("Cardinal", "Diagnóstico escrito no Console. Copie o texto e mande no chat.", "OK");
+        }
+
+        static void DiagnosticarModelo(System.Text.StringBuilder sb, string rotulo, GameObject modelo, string pastaExtra)
+        {
+            sb.Append("\n[").Append(rotulo).Append("] ");
+            if (modelo == null) { sb.Append("(forma simples)\n"); return; }
+            sb.Append(AssetDatabase.GetAssetPath(modelo)).Append("\n");
+            var imp = Importador(modelo);
+            sb.Append("  esqueleto: ").Append(imp != null ? imp.animationType.ToString() : "(não é FBX)").Append("\n");
+            var anim = modelo.GetComponentInChildren<Animator>();
+            sb.Append("  Animator no modelo: ").Append(anim != null ? (anim.avatar != null ? "sim, avatar " + (anim.avatar.isHuman ? "Humanoid" : "Generic") : "sim, sem avatar") : "não").Append("\n");
+            var clipes = Clipes(modelo, pastaExtra);
+            sb.Append("  clipes encontrados (").Append(clipes.Count).Append("): ");
+            for (int i = 0; i < Mathf.Min(20, clipes.Count); i++) sb.Append(clipes[i].name).Append(i < clipes.Count - 1 ? ", " : "");
+            sb.Append("\n  escolhidos: parado=").Append(Nome(Achar(clipes, "idle", "parado")))
+              .Append(", correndo=").Append(Nome(Achar(clipes, "running_a", "run", "walk", "trot")))
+              .Append(", atacando=").Append(Nome(Achar(clipes, "1h_melee_attack", "attack", "slice", "bite"))).Append("\n");
+            var shaders = new HashSet<string>();
+            foreach (var r in modelo.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials) if (m != null && m.shader != null) shaders.Add(m.shader.name);
+            sb.Append("  shaders: ").Append(string.Join(", ", shaders)).Append("\n");
+        }
+
+        static string Nome(AnimationClip c) { return c == null ? "(nenhum)" : c.name; }
+
+        [MenuItem("Cardinal/Converter personagem para Humanoid")]
+        public static void ConverterParaHumanoid()
+        {
+            var arte = AssetDatabase.LoadAssetAtPath<VisualDoMundo>(Ficha);
+            var imp = arte != null ? Importador(arte.jogador) : null;
+            if (imp == null) { EditorUtility.DisplayDialog("Cardinal", "Ponha um modelo FBX em 'Jogador' na ficha de arte primeiro.", "OK"); return; }
+            imp.animationType = ModelImporterAnimationType.Human;
+            imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            imp.SaveAndReimport();
+            Avatar avatar = null;
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(imp.assetPath)) if (o is Avatar) avatar = (Avatar)o;
+            if (avatar == null || !avatar.isHuman)
+            {
+                EditorUtility.DisplayDialog("Cardinal", "O Unity não conseguiu mapear o esqueleto como Humanoid. Abra o FBX, aba Rig, 'Configure...' e confira os ossos.", "OK");
+                return;
+            }
+            int n = 0;
+            if (!string.IsNullOrEmpty(arte.pastaDeAnimacoes) && AssetDatabase.IsValidFolder(arte.pastaDeAnimacoes))
+                foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { arte.pastaDeAnimacoes }))
+                {
+                    var ai = AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) as ModelImporter;
+                    if (ai == null || ai == imp) continue;
+                    ai.animationType = ModelImporterAnimationType.Human;
+                    ai.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                    ai.sourceAvatar = avatar;
+                    ai.SaveAndReimport();
+                    n++;
+                }
+            EditorUtility.DisplayDialog("Cardinal", "Personagem convertido para Humanoid" + (n > 0 ? " e " + n + " arquivo(s) de animação também" : "") +
+                                        ". Agora rode 'Cardinal > Montar cena de teste' de novo.", "OK");
         }
 
         static AnimationClip Achar(List<AnimationClip> clipes, params string[] chaves)

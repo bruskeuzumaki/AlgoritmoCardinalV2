@@ -1,21 +1,28 @@
-"""Zona viva: o Campo Aberto como lugar, não como duelo.
+"""Zona viva: o Campo Aberto como lugar compartilhado, não como duelo.
 
-Várias criaturas do território ao mesmo tempo, cada uma com seu ponto de origem:
-  - vagam perto do ponto enquanto estão ociosas;
-  - entram em combate quando o jogador chega perto (raio cresce com o perigo; criatura de perigo 0, como o
-    Coelho Chifrudo, é pacífica e só reage se for atacada) ou quando são feridas;
-  - perseguem, atacam e, a cada terceiro ataque (perigo 0,2 ou mais), preparam um GOLPE PESADO com aviso
-    (TEMPO_DO_GOLPE_PESADO s), que Investida (atordoa) ou Martelo de Batalha interrompem;
-  - desistem se forem puxadas para longe do ponto (COLEIRA m): voltam correndo e se curam;
-  - ao morrer, reaparecem depois de RENASCIMENTO s, escolhidas de novo no território (o mundo decide quem volta).
+Várias criaturas do território e vários jogadores ao mesmo tempo, na mesma simulação:
+  - as criaturas vagam perto do ponto de origem; entram em combate quando um jogador chega perto (raio cresce com o
+    perigo; perigo 0, como o Coelho Chifrudo, é pacífico) ou quando são feridas;
+  - cada criatura guarda a AMEAÇA de cada jogador (dano causado; chegar perto conta um pouco) e persegue quem tem
+    mais ameaça entre os que estão de pé; a cada terceiro ataque (perigo 0,2 ou mais) prepara um GOLPE PESADO com aviso,
+    que Investida (atordoa) ou Martelo de Batalha interrompem; puxada para longe do ponto (COLEIRA), desiste, volta
+    e se cura;
+  - ao morrer, reaparece depois de RENASCIMENTO s, escolhida de novo no território (o mundo decide quem volta);
+  - RECOMPENSA SÓ PARA QUEM PARTICIPOU: cada jogador que causou dano à criatura ganha o seu XP (que cai contra
+    monstros fracos para ele) e o seu próprio saque. Estar perto ou no mesmo grupo não basta: sem atalho de nível.
 
-O jogador usa as regras do combate clássico (`combate_classico.py`): alvo selecionado, ataque automático,
-recarga global, conjuração, alcance. Ao cair, renasce na entrada da vila; fora de combate recupera vida.
+Jogadores usam as regras do combate clássico (`combate_classico.py`). Quem cai fica CAÍDO: sozinho, renasce na
+vila em RENASCER_SOZINHO s; com um aliado de grupo de pé na zona, espera até CAIDO_MAX s para ser REANIMADO (canalização
+de TEMPO_DE_REANIMAR s a até ALCANCE_DE_REANIMAR m, interrompida se quem reanima anda ou apanha) e pode pedir para
+renascer na vila a qualquer momento.
 
-Diferente da luta isolada, a zona não é reproduzida do zero (pode durar horas): o servidor a avança num passo
-fixo e aplica cada entrada no seu instante (ou no instante atual, se ela chegou um pouco atrasada).
-O mundo entra por duas funções que o serviço passa: `escolher()` (que monstro ocupa um ponto agora) e
-`ao_abater()` (recompensa e um monstro a menos no território).
+Cada jogador tem um id público (`pid`) curto; o token nunca aparece para os outros. Eventos são públicos (o que todos
+veem: dano, abates, criaturas) ou privados (`para`: o abate com a sua recompensa, falhas, o dano que você recebe).
+
+A zona não é reproduzida do zero (pode durar horas): o servidor a avança num passo fixo e aplica cada entrada no seu
+instante (ou no instante atual, se chegou um pouco atrasada). O mundo entra por funções que o serviço passa:
+`escolher()` (que monstro ocupa um ponto agora), `ao_abater(criatura, pids)` (recompensa de cada participante e um
+monstro a menos no território), `grupo_de(pid)` (id do grupo, ou None).
 """
 
 from __future__ import annotations
@@ -45,14 +52,20 @@ TEMPO_DO_GOLPE_PESADO = 1.5
 FATOR_DO_GOLPE_PESADO = 2.2
 INTERROMPEM = ("investida", "martelo_de_batalha")
 CURA_FORA_DE_COMBATE = 6.0      # vida por segundo, depois de 3 s sem apanhar
-RENASCER_EM = 5.0
+RENASCER_SOZINHO = 5.0          # s caído sem aliado de grupo de pé na zona
+CAIDO_MAX = 30.0                # s caído esperando reanimação (com aliado)
+TEMPO_DE_REANIMAR = 3.0
+ALCANCE_DE_REANIMAR = 4.0
+VIDA_AO_REANIMAR = 0.4
+AMEACA_DE_PROXIMIDADE = 1.0     # quem provoca chegando perto começa com um pouco de ameaça
 PONTO_DE_RENASCER = (0.0, -6.0)
 INICIO_DO_JOGADOR = (0.0, 0.0)
 AREA = (-38.0, 38.0, 16.0, 78.0)   # x0, x1, z0, z1 das criaturas (o campo ao norte da vila)
 PONTOS = 9
 LIMITE_DO_MAPA = 200.0
-MAX_EVENTOS = 400
-MAX_ATRASO = 120.0              # s: depois de muito tempo sem contato, a zona pula para perto do agora
+MAX_EVENTOS = 600
+MAX_ATRASO = 120.0              # s: depois de muito tempo sem ninguém, a zona pula para perto do agora
+MAX_JOGADORES = 40
 
 
 def raio_de_aggro(m: Monstro) -> float:
@@ -91,6 +104,9 @@ class Criatura:
     ataques: int = 0
     pesado_ate: float = -1.0         # > t: preparando o golpe pesado
     atordoada_ate: float = -1.0
+    ameaca: dict[str, float] = field(default_factory=dict)   # pid -> ameaça
+    participantes: set[str] = field(default_factory=set)     # pids que causaram dano nesta vida
+    alvo: Optional[str] = None       # pid perseguido
 
     @property
     def viva(self) -> bool:
@@ -98,7 +114,11 @@ class Criatura:
 
 
 @dataclass
-class EstadoDoJogador:
+class Jogador:
+    pid: str
+    apelido: str
+    cb: Combatente
+    ritmo: Ritmo = NORMAL
     pos: tuple[float, float] = INICIO_DO_JOGADOR
     desejado: tuple[float, float] = INICIO_DO_JOGADOR
     hp: float = HP_DO_JOGADOR
@@ -106,12 +126,16 @@ class EstadoDoJogador:
     gcd: float = 0.0
     recargas: dict[str, float] = field(default_factory=dict)
     conj: Optional[dict[str, Any]] = None
-    alvo: Optional[str] = None       # selecionado (Tab/clique)
-    engajado: Optional[str] = None   # alvo do ataque automático
+    alvo: Optional[str] = None       # criatura selecionada (Tab/clique)
+    engajado: Optional[str] = None   # criatura do ataque automático
     prox_auto: float = 0.0
     defesa_ate: float = -1.0
-    caido_ate: float = -1.0
+    caido_ate: float = -1.0          # > t: caído
     ultimo_dano: float = -99.0
+    passivo: float = 0.0
+
+    def caido(self, t: float) -> bool:
+        return t < self.caido_ate
 
 
 def _dist(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -126,28 +150,55 @@ def _rumo(de, para, passo, parar_a=0.0):
     return (de[0] + (para[0] - de[0]) * anda / d, de[1] + (para[1] - de[1]) * anda / d)
 
 
-Escolher = Callable[[], Optional[tuple[Monstro, float, bool]]]      # -> (monstro, patamar, errante) ou None
-AoAbater = Callable[[Criatura], dict[str, Any]]                      # -> {"xp":..., "drops": [...]}
+Escolher = Callable[[], Optional[tuple[Monstro, float, bool]]]           # -> (monstro, patamar, errante) ou None
+AoAbater = Callable[[Criatura, list[str]], dict[str, dict[str, Any]]]     # -> {pid: {"xp":..., "drops": [...], ...}}
 
 
 class ZonaViva:
-    def __init__(self, cb: Combatente, zona: str, semente: int, escolher: Escolher, ao_abater: AoAbater,
-                 ao_cair: Optional[Callable[[], None]] = None, ritmo: Ritmo = NORMAL):
-        self.cb, self.zona, self.ritmo = cb, zona, ritmo
+    def __init__(self, zona: str, semente: int, escolher: Escolher, ao_abater: AoAbater,
+                 ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None):
+        self.zona = zona
         self.escolher, self.ao_abater, self.ao_cair = escolher, ao_abater, ao_cair
+        self.grupo_de = grupo_de or (lambda pid: None)
         self.rng = random.Random(semente)
         self.t = 0.0
-        self.j = EstadoDoJogador(calor=cb.calor)
+        self.jogadores: dict[str, Jogador] = {}
         self.criaturas = [Criatura(f"c{i + 1}", p) for i, p in enumerate(pontos_de_origem(semente))]
         self.eventos: list[dict[str, Any]] = []
         self._prox_evento = 1
-        self.passivo = sum(h.potencia for h in cb.habilidades if h.gesto is None and _aplicavel(h, cb.arma, cb.calor))
         for c in self.criaturas:
             self._povoar(c)
 
+    # --- jogadores entram e saem -------------------------------------------------------------
+    def entrar(self, pid: str, cb: Combatente, apelido: str = "", ritmo: Ritmo = NORMAL) -> Jogador:
+        if len(self.jogadores) >= MAX_JOGADORES and pid not in self.jogadores:
+            raise ValueError("a zona está cheia")
+        j = Jogador(pid, apelido or pid, cb, ritmo, calor=cb.calor)
+        j.passivo = sum(h.potencia for h in cb.habilidades if h.gesto is None and _aplicavel(h, cb.arma, cb.calor))
+        self.jogadores[pid] = j
+        self._ev("chegou", jogador=pid, apelido=j.apelido)
+        return j
+
+    def sair(self, pid: str) -> Optional[Jogador]:
+        j = self.jogadores.pop(pid, None)
+        if j is None:
+            return None
+        for c in self.criaturas:
+            c.ameaca.pop(pid, None)
+            if c.alvo == pid:
+                c.alvo = None
+        self._ev("saiu", jogador=pid)
+        return j
+
     # --- utilidades -------------------------------------------------------------------------
-    def _ev(self, tipo: str, **k: Any) -> None:
-        self.eventos.append({"n": self._prox_evento, "t": round(self.t, 3), "tipo": tipo, **k})
+    def _ev(self, tipo: str, para: Optional[str] = None, fora: Optional[list[str]] = None, **k: Any) -> None:
+        """`para`: só esse jogador vê; `fora`: todos menos esses (a versão pública de um evento privado)."""
+        e = {"n": self._prox_evento, "t": round(self.t, 3), "tipo": tipo, **k}
+        if para is not None:
+            e["para"] = para
+        if fora:
+            e["fora"] = list(fora)
+        self.eventos.append(e)
         self._prox_evento += 1
         if len(self.eventos) > MAX_EVENTOS:
             del self.eventos[: len(self.eventos) - MAX_EVENTOS]
@@ -158,9 +209,9 @@ class ZonaViva:
     def _M(self, c: Criatura) -> float:
         return poder_do_monstro(c.monstro.perigo, c.patamar)
 
-    def _golpe(self, c: Criatura) -> float:
+    def _golpe(self, j: Jogador, c: Criatura) -> float:
         M = self._M(c)
-        return DANO_DO_JOGADOR * self.cb.poder * min(1.0, 1.2 * (self.cb.poder / M) ** 0.7)
+        return DANO_DO_JOGADOR * j.cb.poder * min(1.0, 1.2 * (j.cb.poder / M) ** 0.7)
 
     def _povoar(self, c: Criatura) -> None:
         esc = self.escolher()
@@ -168,24 +219,33 @@ class ZonaViva:
             c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
             return
         c.monstro, c.patamar, c.errante = esc
-        c.vida_total = VIDA_DO_MONSTRO * self._M(c) * self.ritmo.vida
+        c.vida_total = VIDA_DO_MONSTRO * self._M(c)
         c.vida = c.vida_total
         c.pos = c.destino = c.ponto
         c.estado = "ociosa"
         c.ataques, c.pesado_ate, c.atordoada_ate = 0, -1.0, -1.0
+        c.ameaca, c.participantes, c.alvo = {}, set(), None
         c.proxima_vagada = self.t + self.rng.uniform(1.0, 4.0)
         self._ev("apareceu", criatura=c.id, monstro=c.monstro.id)
 
-    @property
-    def caido(self) -> bool:
-        return self.t < self.j.caido_ate
+    def _de_pe(self, pid: Optional[str]) -> Optional[Jogador]:
+        j = self.jogadores.get(pid) if pid else None
+        return j if j is not None and not j.caido(self.t) else None
 
-    def em_combate(self) -> bool:
-        return any(c.estado == "combate" for c in self.criaturas)
+    def em_combate(self, pid: str) -> bool:
+        return any(c.estado == "combate" and c.alvo == pid for c in self.criaturas)
 
-    # --- entradas -----------------------------------------------------------------------------
-    def aplicar(self, e: dict[str, Any]) -> None:
-        j = self.j
+    def _aliados(self, pid: str) -> list[Jogador]:
+        g = self.grupo_de(pid)
+        if g is None:
+            return []
+        return [o for o in self.jogadores.values() if o.pid != pid and self.grupo_de(o.pid) == g]
+
+    # --- entradas (de um jogador) ---------------------------------------------------------------
+    def aplicar(self, pid: str, e: dict[str, Any]) -> None:
+        j = self.jogadores.get(pid)
+        if j is None:
+            return
         if e["tipo"] == "posicao":
             j.desejado = (e["x"], e["z"])
         elif e["tipo"] == "alvo":
@@ -193,17 +253,22 @@ class ZonaViva:
             j.alvo = c.id if c is not None and c.viva else None
         elif e["tipo"] == "cancelar":
             if j.conj is not None:
-                self._ev("interrompida", id=j.conj["id"], motivo="cancelada")
+                self._ev("interrompida", para=pid, id=j.conj["id"], motivo="cancelada")
                 j.conj = None
         elif e["tipo"] == "habilidade":
-            self._tentar(HABILIDADES[e["id"]], e.get("alvo") or j.alvo)
+            self._tentar(j, HABILIDADES[e["id"]], e.get("alvo") or j.alvo)
+        elif e["tipo"] == "reanimar":
+            self._tentar_reanimar(j, e.get("alvo"))
+        elif e["tipo"] == "renascer":
+            if j.caido(self.t):
+                self._renascer(j)
 
-    def _tentar(self, h: Habilidade, alvo_id: Optional[str]) -> None:
-        j, tc = self.j, tecnica(h)
+    def _tentar(self, j: Jogador, h: Habilidade, alvo_id: Optional[str]) -> None:
+        tc = tecnica(h)
         c = self.criatura(alvo_id)
         motivo = None
         precisa_alvo = tc.efeito != "defesa"
-        if self.caido:
+        if j.caido(self.t):
             motivo = "você caiu"
         elif precisa_alvo and (c is None or not c.viva or c.estado == "voltando"):
             motivo = "nenhum alvo"
@@ -213,41 +278,71 @@ class ZonaViva:
             motivo = "ainda não está pronto"
         elif self.t + 1e-9 < j.recargas.get(h.id, 0.0):
             motivo = "em recarga"
-        elif not _aplicavel(h, self.cb.arma, j.calor):
+        elif not _aplicavel(h, j.cb.arma, j.calor):
             motivo = "calor da forja insuficiente" if j.calor + 1e-9 < h.custo_calor else "a arma não serve para isto"
         elif precisa_alvo and _dist(j.pos, c.pos) > tc.alcance_max:
             motivo = "fora de alcance"
         elif precisa_alvo and _dist(j.pos, c.pos) < tc.alcance_min:
             motivo = "perto demais"
         if motivo:
-            self._ev("falhou", id=h.id, motivo=motivo)
+            self._ev("falhou", para=j.pid, id=h.id, motivo=motivo)
             return
         j.gcd = self.t + RECARGA_GLOBAL
         j.calor -= h.custo_calor
         j.recargas[h.id] = self.t + tc.recarga
         if precisa_alvo:
             j.engajado = c.id
-            self._provocar(c)
+            self._provocar(c, j.pid, 0.0)
         if tc.conjuracao > 0:
             j.conj = {"id": h.id, "alvo": c.id if c else None, "inicio": round(self.t, 3),
                       "fim": round(self.t + tc.conjuracao, 3), "de": j.pos}
-            self._ev("conjurando", id=h.id, fim=j.conj["fim"])
+            self._ev("conjurando", jogador=j.pid, id=h.id, fim=j.conj["fim"])
         else:
-            self._efeito(h, c)
+            self._efeito(j, h, c)
 
-    def _provocar(self, c: Criatura) -> None:
+    def _tentar_reanimar(self, j: Jogador, alvo_pid: Optional[str]) -> None:
+        o = self.jogadores.get(alvo_pid) if alvo_pid else None
+        motivo = None
+        if j.caido(self.t):
+            motivo = "você caiu"
+        elif o is None or not o.caido(self.t):
+            motivo = "não há ninguém caído para reanimar"
+        elif o not in self._aliados(j.pid):
+            motivo = "só dá para reanimar alguém do seu grupo"
+        elif _dist(j.pos, o.pos) > ALCANCE_DE_REANIMAR:
+            motivo = "chegue mais perto para reanimar"
+        elif j.conj is not None:
+            motivo = "já está conjurando"
+        if motivo:
+            self._ev("falhou", para=j.pid, id="reanimar", motivo=motivo)
+            return
+        j.conj = {"id": "reanimar", "alvo": o.pid, "inicio": round(self.t, 3), "fim": round(self.t + TEMPO_DE_REANIMAR, 3),
+                  "de": j.pos}
+        self._ev("reanimando", jogador=j.pid, alvo=o.pid, fim=j.conj["fim"])
+
+    def _provocar(self, c: Criatura, pid: str, ameaca: float) -> None:
+        c.ameaca[pid] = c.ameaca.get(pid, 0.0) + ameaca
         if c.estado == "ociosa":
             c.estado = "combate"
             c.proximo_ataque = self.t + 1.0
-            self._ev("aggro", criatura=c.id)
+            self._ev("aggro", para=pid, criatura=c.id, jogador=pid)
+        self._escolher_alvo(c)
 
-    def _efeito(self, h: Habilidade, c: Optional[Criatura]) -> None:
-        j, tc = self.j, tecnica(h)
+    def _escolher_alvo(self, c: Criatura) -> None:
+        candidatos = [(a, pid) for pid, a in c.ameaca.items() if self._de_pe(pid) is not None]
+        novo = max(candidatos)[1] if candidatos else None
+        if novo != c.alvo:
+            c.alvo = novo
+            if novo is not None:
+                self._ev("alvo_da_criatura", criatura=c.id, jogador=novo)
+
+    def _efeito(self, j: Jogador, h: Habilidade, c: Optional[Criatura]) -> None:
+        tc = tecnica(h)
         teto = 1.0 + 3.0 * (CONSTITUICAO.habilidade_potencia_max - 1.0)
-        mult = min(teto, 1.0 + 3.0 * bonus_da_habilidade(h, self.cb.arma, PRECISAO_CLASSICA))
+        mult = min(teto, 1.0 + 3.0 * bonus_da_habilidade(h, j.cb.arma, PRECISAO_CLASSICA))
         if tc.efeito == "defesa":
             j.defesa_ate = self.t + tc.duracao
-            self._ev("efeito", id=h.id, ate=round(j.defesa_ate, 3))
+            self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
             return
         if c is None or not c.viva:
             return
@@ -256,21 +351,28 @@ class ZonaViva:
             c.atordoada_ate = self.t + tc.duracao
         if c.pesado_ate > self.t and (tc.efeito == "investida" or h.id in INTERROMPEM):
             c.pesado_ate = -1.0
-            self._ev("interrompeu", criatura=c.id, id=h.id)
-        self._ferir(c, self._golpe(c) * mult, h.id)
+            self._ev("interrompeu", criatura=c.id, id=h.id, jogador=j.pid)
+        self._ferir(j, c, self._golpe(j, c) * mult, h.id)
 
-    def _ferir(self, c: Criatura, valor: float, fonte: str) -> None:
+    def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str) -> None:
         c.vida -= valor
-        self._provocar(c)
-        self._ev("dano", criatura=c.id, fonte=fonte, valor=round(valor, 1))
+        c.participantes.add(j.pid)
+        self._provocar(c, j.pid, valor)
+        self._ev("dano", criatura=c.id, fonte=fonte, valor=round(valor, 1), de=j.pid)
         if c.vida <= 0:
             c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
-            recompensa = self.ao_abater(c)
-            self._ev("abateu", criatura=c.id, monstro=c.monstro.id, nome=c.monstro.nome, **recompensa)
-            if self.j.engajado == c.id:
-                self.j.engajado = None
-            if self.j.alvo == c.id:
-                self.j.alvo = None
+            pids = sorted(p for p in c.participantes if p in self.jogadores)
+            recompensas = self.ao_abater(c, pids)
+            base = {"criatura": c.id, "monstro": c.monstro.id, "nome": c.monstro.nome, "participantes": pids,
+                    "errante": c.errante}
+            for pid in pids:      # quem participou: o abate com a SUA recompensa
+                self._ev("abateu", para=pid, **base, **recompensas.get(pid, {}))
+            self._ev("abatida", fora=pids, **base)       # quem só viu
+            for o in self.jogadores.values():
+                if o.engajado == c.id:
+                    o.engajado = None
+                if o.alvo == c.id:
+                    o.alvo = None
 
     # --- o tempo --------------------------------------------------------------------------------
     def avancar(self, ate: float) -> None:
@@ -280,44 +382,62 @@ class ZonaViva:
             self.t = round(self.t + PASSO, 6)
             self._passo()
 
+    def _renascer(self, j: Jogador) -> None:
+        j.caido_ate = -1.0
+        j.hp = HP_DO_JOGADOR
+        j.pos = j.desejado = PONTO_DE_RENASCER
+        self._ev("renasceu", para=j.pid, jogador=j.pid)
+        self._ev("jogador_renasceu", fora=[j.pid], jogador=j.pid)
+
     def _passo(self) -> None:
-        j, t = self.j, self.t
-        if j.caido_ate > 0 and t >= j.caido_ate:
-            j.caido_ate = -1.0
-            j.hp = HP_DO_JOGADOR
-            j.pos = j.desejado = PONTO_DE_RENASCER
-            self._ev("renasceu")
-        vivo = not self.caido
-        if vivo:
+        t = self.t
+        for j in self.jogadores.values():
+            if j.caido_ate > 0 and t >= j.caido_ate:
+                self._renascer(j)
+            if j.caido(t):
+                continue
             j.pos = _rumo(j.pos, j.desejado, VELOCIDADE_DE_CORRIDA * FOLGA_DE_MOVIMENTO * PASSO)
-            if t - j.ultimo_dano > 3.0 and not self.em_combate() and j.hp < HP_DO_JOGADOR:
+            if t - j.ultimo_dano > 3.0 and not self.em_combate(j.pid) and j.hp < HP_DO_JOGADOR:
                 j.hp = min(HP_DO_JOGADOR, j.hp + CURA_FORA_DE_COMBATE * PASSO)
         for c in self.criaturas:
-            self._passo_da_criatura(c, vivo)
-        if not vivo:
-            return
+            self._passo_da_criatura(c)
+        for j in list(self.jogadores.values()):
+            if j.caido(t):
+                continue
+            self._passo_do_jogador(j)
+
+    def _passo_do_jogador(self, j: Jogador) -> None:
+        t = self.t
         if j.conj is not None:
-            alvo = self.criatura(j.conj["alvo"])
-            h = HABILIDADES[j.conj["id"]]
             if _dist(j.pos, j.conj["de"]) > TOLERANCIA_NA_CONJURACAO:
-                self._ev("interrompida", id=h.id, motivo="você se moveu")
+                self._ev("interrompida", para=j.pid, id=j.conj["id"], motivo="você se moveu")
                 j.conj = None
             elif t + 1e-9 >= j.conj["fim"]:
-                j.conj = None
-                if tecnica(h).efeito != "defesa" and (alvo is None or not alvo.viva):
-                    self._ev("falhou", id=h.id, motivo="nenhum alvo")
-                elif alvo is not None and _dist(j.pos, alvo.pos) > tecnica(h).alcance_max:
-                    self._ev("falhou", id=h.id, motivo="fora de alcance")
+                conj, j.conj = j.conj, None
+                if conj["id"] == "reanimar":
+                    o = self.jogadores.get(conj["alvo"])
+                    if o is not None and o.caido(t) and _dist(j.pos, o.pos) <= ALCANCE_DE_REANIMAR + 0.5:
+                        o.caido_ate, o.hp, o.ultimo_dano = -1.0, HP_DO_JOGADOR * VIDA_AO_REANIMAR, t
+                        self._ev("reanimado", jogador=o.pid, por=j.pid)
+                    else:
+                        self._ev("falhou", para=j.pid, id="reanimar", motivo="não deu para reanimar")
                 else:
-                    self._efeito(h, alvo)
+                    h = HABILIDADES[conj["id"]]
+                    alvo = self.criatura(conj["alvo"])
+                    if tecnica(h).efeito != "defesa" and (alvo is None or not alvo.viva):
+                        self._ev("falhou", para=j.pid, id=h.id, motivo="nenhum alvo")
+                    elif alvo is not None and _dist(j.pos, alvo.pos) > tecnica(h).alcance_max:
+                        self._ev("falhou", para=j.pid, id=h.id, motivo="fora de alcance")
+                    else:
+                        self._efeito(j, h, alvo)
         alvo = self.criatura(j.engajado)
         if (j.conj is None and alvo is not None and alvo.estado == "combate" and t >= j.prox_auto
                 and _dist(j.pos, alvo.pos) <= ALCANCE_CORPO):
-            self._ferir(alvo, self._golpe(alvo) * FATOR_AUTOMATICO * (1.0 + self.passivo), "automatico")
+            self._ferir(j, alvo, self._golpe(j, alvo) * FATOR_AUTOMATICO * (1.0 + j.passivo), "automatico")
             j.prox_auto = t + VELOCIDADE_DA_ARMA
 
-    def _passo_da_criatura(self, c: Criatura, jogador_vivo: bool) -> None:
-        j, t = self.j, self.t
+    def _passo_da_criatura(self, c: Criatura) -> None:
+        t = self.t
         if c.estado == "morta":
             if t >= c.renasce_em:
                 self._povoar(c)
@@ -327,92 +447,115 @@ class ZonaViva:
             c.pos = _rumo(c.pos, c.ponto, VOLTA * PASSO)
             if _dist(c.pos, c.ponto) < 0.2:
                 c.estado, c.vida, c.pesado_ate = "ociosa", c.vida_total, -1.0
+                c.ameaca, c.participantes, c.alvo = {}, set(), None
                 self._ev("voltou", criatura=c.id)
             return
-        d = _dist(c.pos, j.pos)
         if c.estado == "ociosa":
             if t >= c.proxima_vagada:
                 ang, r = self.rng.uniform(0, 2 * math.pi), self.rng.uniform(0, RAIO_DE_VAGAR)
                 c.destino = (c.ponto[0] + r * math.cos(ang), c.ponto[1] + r * math.sin(ang))
                 c.proxima_vagada = t + self.rng.uniform(3.0, 7.0)
             c.pos = _rumo(c.pos, c.destino, VAGAR * PASSO)
-            if jogador_vivo and d <= raio_de_aggro(m):
-                self._provocar(c)
+            raio = raio_de_aggro(m)
+            if raio > 0:
+                perto = [(_dist(c.pos, j.pos), j.pid) for j in self.jogadores.values() if not j.caido(t)]
+                perto = [x for x in perto if x[0] <= raio]
+                if perto:
+                    self._provocar(c, min(perto)[1], AMEACA_DE_PROXIMIDADE)
             return
-        # combate
-        if not jogador_vivo or _dist(c.pos, c.ponto) > COLEIRA:
+        # combate: persegue quem tem mais ameaça entre os que estão de pé
+        self._escolher_alvo(c)
+        j = self._de_pe(c.alvo)
+        if j is None or _dist(c.pos, c.ponto) > COLEIRA:
             c.estado = "voltando"
-            if self.j.engajado == c.id:
-                self.j.engajado = None
+            for o in self.jogadores.values():
+                if o.engajado == c.id:
+                    o.engajado = None
             self._ev("desistiu", criatura=c.id)
             return
         if t < c.atordoada_ate:
             return
+        d = _dist(c.pos, j.pos)
         if c.pesado_ate > 0:
             if t + 1e-9 >= c.pesado_ate:
                 c.pesado_ate = -1.0
                 if d <= ALCANCE_DO_MONSTRO + 1.0:
-                    self._acertar(c, FATOR_DO_GOLPE_PESADO, "golpe_pesado")
-                c.proximo_ataque = t + self._intervalo(m)
+                    self._acertar(c, j, FATOR_DO_GOLPE_PESADO, "golpe_pesado")
+                c.proximo_ataque = t + self._intervalo(m, j)
             return
         if d > ALCANCE_DO_MONSTRO - 0.5:
             c.pos = _rumo(c.pos, j.pos, VELOCIDADE_DO_MONSTRO * PASSO, ALCANCE_DO_MONSTRO - 0.7)
             d = _dist(c.pos, j.pos)
-        if self.ritmo.atacar and t >= c.proximo_ataque and d <= ALCANCE_DO_MONSTRO + 0.5:
+        if j.ritmo.atacar and t >= c.proximo_ataque and d <= ALCANCE_DO_MONSTRO + 0.5:
             c.ataques += 1
             if m.perigo >= 0.2 and c.ataques % 3 == 0:
                 c.pesado_ate = t + TEMPO_DO_GOLPE_PESADO
-                self._ev("monstro_conjurando", criatura=c.id, nome="Golpe pesado", fim=round(c.pesado_ate, 3))
+                self._ev("monstro_conjurando", criatura=c.id, nome="Golpe pesado", fim=round(c.pesado_ate, 3), jogador=j.pid)
                 return
-            self._acertar(c, 1.0, "ataque")
-            c.proximo_ataque = t + self._intervalo(m)
+            self._acertar(c, j, 1.0, "ataque")
+            c.proximo_ataque = t + self._intervalo(m, j)
 
-    def _intervalo(self, m: Monstro) -> float:
-        return max(1.2, 2.8 - 1.0 * m.perigo + self.rng.uniform(-0.3, 0.3)) + self.ritmo.espaco_extra
+    def _intervalo(self, m: Monstro, j: Jogador) -> float:
+        return max(1.2, 2.8 - 1.0 * m.perigo + self.rng.uniform(-0.3, 0.3)) + j.ritmo.espaco_extra
 
-    def _acertar(self, c: Criatura, fator: float, tipo: str) -> None:
-        j = self.j
-        dano = (DANO_DO_MONSTRO * self._M(c) / math.sqrt(max(0.5, self.cb.poder)) * self.ritmo.dano
+    def _acertar(self, c: Criatura, j: Jogador, fator: float, tipo: str) -> None:
+        dano = (DANO_DO_MONSTRO * self._M(c) / math.sqrt(max(0.5, j.cb.poder)) * j.ritmo.dano
                 * FATOR_DE_DANO_DO_MONSTRO * fator)
         if self.t < j.defesa_ate:
             dano *= 1.0 - REDUCAO_DA_COURACA
         j.hp -= dano
         j.ultimo_dano = self.t
-        if self.ritmo.piso_hp:
+        if j.ritmo.piso_hp:
             j.hp = max(j.hp, 1.0)
-        self._ev("ferido", criatura=c.id, golpe=tipo, valor=round(dano, 1))
+        self._ev("ferido", para=j.pid, criatura=c.id, golpe=tipo, valor=round(dano, 1))
+        self._ev("acertou", criatura=c.id, jogador=j.pid, golpe=tipo)       # o que os outros veem
+        if j.conj is not None and j.conj["id"] == "reanimar":
+            self._ev("interrompida", para=j.pid, id="reanimar", motivo="você foi atingido")
+            j.conj = None
         if j.hp <= 0:
             j.hp = 0.0
-            j.caido_ate = self.t + RENASCER_EM
+            tem_aliado = any(not o.caido(self.t) for o in self._aliados(j.pid))
+            j.caido_ate = self.t + (CAIDO_MAX if tem_aliado else RENASCER_SOZINHO)
             j.conj, j.engajado, j.alvo = None, None, None
-            self._ev("derrota", criatura=c.id)
+            espera = round(j.caido_ate - self.t, 1)
+            self._ev("derrota", para=j.pid, jogador=j.pid, criatura=c.id, espera=espera)
+            self._ev("jogador_caiu", fora=[j.pid], jogador=j.pid, criatura=c.id, espera=espera)
             if self.ao_cair:
-                self.ao_cair()
+                self.ao_cair(j.pid)
 
-    # --- o que o cliente vê ---------------------------------------------------------------------
-    def retrato(self, desde: int = 0) -> dict[str, Any]:
-        j, t = self.j, self.t
+    # --- o que cada jogador vê -------------------------------------------------------------------
+    def retrato(self, pid: str, desde: int = 0) -> dict[str, Any]:
+        t = self.t
+        j = self.jogadores[pid]
         conj = j.conj or {}
+        caido = j.caido(t)
+        g = self.grupo_de(pid)
         return {
             "t": round(t, 3),
-            "jogador": {"hp": round(j.hp, 1), "hp_max": HP_DO_JOGADOR, "calor": round(j.calor, 1),
-                        "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "caido": self.caido,
-                        "renasce_em": round(max(0.0, j.caido_ate - t), 2) if self.caido else 0.0,
-                        "alvo": j.alvo or "", "em_combate": self.em_combate(),
+            "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": HP_DO_JOGADOR,
+                        "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "caido": caido,
+                        "renasce_em": round(max(0.0, j.caido_ate - t), 2) if caido else 0.0,
+                        "alvo": j.alvo or "", "em_combate": self.em_combate(pid),
                         "conjurando": {"id": conj.get("id", ""), "alvo": conj.get("alvo") or "",
                                        "inicio": conj.get("inicio", 0.0), "fim": conj.get("fim", 0.0)},
                         "recarga_global": round(max(0.0, j.gcd - t), 2),
                         "recargas_lista": [{"id": k, "resta": round(v - t, 2)} for k, v in j.recargas.items() if v > t],
-                        "defesa": round(max(0.0, j.defesa_ate - t), 2)},
+                        "defesa": round(max(0.0, j.defesa_ate - t), 2), "grupo": g or ""},
+            "outros": [{"id": o.pid, "apelido": o.apelido, "pos": [round(o.pos[0], 3), round(o.pos[1], 3)],
+                        "vida": round(o.hp / HP_DO_JOGADOR, 3), "caido": o.caido(t),
+                        "grupo": g is not None and self.grupo_de(o.pid) == g,
+                        "conjurando": (o.conj or {}).get("id", "")}
+                       for o in self.jogadores.values() if o.pid != pid],
             "criaturas": [{"id": c.id, "monstro": c.monstro.id if c.monstro else "", "nome": c.monstro.nome if c.monstro else "",
                            "pos": [round(c.pos[0], 3), round(c.pos[1], 3)], "estado": c.estado,
                            "vida": round(max(0.0, c.vida) / c.vida_total, 4) if c.viva else 0.0,
-                           "contra_voce": c.estado == "combate", "pacifica": bool(c.monstro and c.monstro.perigo <= 0),
-                           "errante": c.errante,
+                           "contra_voce": c.estado == "combate" and c.alvo == pid, "alvo_de": c.alvo or "",
+                           "pacifica": bool(c.monstro and c.monstro.perigo <= 0), "errante": c.errante,
                            "golpe_pesado": round(max(0.0, c.pesado_ate - t), 2) if c.pesado_ate > t else 0.0,
                            "atordoada": round(max(0.0, c.atordoada_ate - t), 2)}
                           for c in self.criaturas],
-            "eventos": [e for e in self.eventos if e["n"] > desde],
+            "eventos": [e for e in self.eventos if e["n"] > desde and e.get("para", pid) == pid
+                        and pid not in e.get("fora", ())],
         }
 
 
@@ -431,7 +574,8 @@ def _num(v: Any, nome: str) -> float:
 
 
 def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
-    """posicao {t,x,z} · alvo {t,id|null} · habilidade {t,id,alvo?} · cancelar {t}. Ordenadas no tempo."""
+    """posicao {t,x,z} · alvo {t,id|null} · habilidade {t,id,alvo?} · cancelar {t} · reanimar {t,alvo} · renascer {t}.
+    Ordenadas no tempo."""
     if not isinstance(entradas, list) or len(entradas) > MAX_ENTRADAS_POR_LOTE:
         raise ErroDaZona("entradas malformadas")
     ids = {h.id for h in cb.habilidades if h.gesto is not None}
@@ -457,8 +601,12 @@ def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
             if e.get("id") not in ids:
                 raise ErroDaZona("habilidade que este personagem não tem")
             out.append({"t": t, "tipo": "habilidade", "id": e["id"], "alvo": alvo})
-        elif tipo == "cancelar":
-            out.append({"t": t, "tipo": "cancelar"})
+        elif tipo == "reanimar":
+            if alvo is None:
+                raise ErroDaZona("reanimar quem?")
+            out.append({"t": t, "tipo": "reanimar", "alvo": alvo})
+        elif tipo in ("cancelar", "renascer"):
+            out.append({"t": t, "tipo": tipo})
         else:
             raise ErroDaZona("tipo de entrada desconhecido")
     out.sort(key=lambda a: a["t"])

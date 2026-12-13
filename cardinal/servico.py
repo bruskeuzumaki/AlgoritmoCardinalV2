@@ -18,6 +18,7 @@ import json
 import math
 import mimetypes
 import random
+import re
 import secrets
 import threading
 import time
@@ -126,6 +127,22 @@ class Visitante:
     obras: list[dict[str, Any]] = field(default_factory=list)
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
+    pid: str = ""                 # id público (o que os outros jogadores veem; o token nunca sai)
+    apelido: str = ""
+
+
+_APELIDO = re.compile(r"^[0-9A-Za-zÀ-ÖØ-öø-ÿ][0-9A-Za-zÀ-ÖØ-öø-ÿ _'-]{1,14}[0-9A-Za-zÀ-ÖØ-öø-ÿ]$")
+_NOMES_PADRAO = ("Andarilho", "Forasteira", "Viajante", "Recruta", "Errante", "Aprendiz")
+TAMANHO_DO_GRUPO = 5
+VALIDADE_DO_CONVITE = 120.0   # s
+
+
+def _novo_pid() -> str:
+    return "j" + secrets.token_hex(4)
+
+
+def _apelido_padrao(pid: str) -> str:
+    return f"{_NOMES_PADRAO[int(pid[1:3], 16) % len(_NOMES_PADRAO)]} {int(pid[3:7], 16) % 1000:03d}"
 
 
 @dataclass
@@ -140,7 +157,7 @@ class Forja:
     concluida: bool = False
 
 
-ZONA_OCIOSA = 300.0          # s sem contato: a zona viva do visitante fecha
+ZONA_OCIOSA = 60.0           # s sem contato: o visitante sai da zona (numa zona compartilhada, não fica parado lá)
 TOLERANCIA_DA_ZONA = 1.0     # s: entrada atrasada até isto é aplicada no instante atual
 
 DISPOSITIVOS = ("mouse", "teclado", "toque", "vr", "camera")
@@ -177,7 +194,12 @@ class Servico:
         self.visitantes: dict[str, Visitante] = {}
         self.lutas: dict[str, Luta] = {}
         self.forjas: dict[str, Forja] = {}
-        self.zonas_vivas: dict[str, dict[str, Any]] = {}
+        self.zonas_vivas: dict[str, dict[str, Any]] = {}            # sessões: zid -> visitante numa zona
+        self.zonas_compartilhadas: dict[str, dict[str, Any]] = {}   # zona -> {"viva": ZonaViva, "inicio": relógio}
+        self.pids: dict[str, str] = {}                              # pid -> token
+        self.grupos: dict[str, dict[str, Any]] = {}                 # gid -> {"lider": token, "membros": [tokens]}
+        self.grupo_de_token: dict[str, str] = {}
+        self.convites: dict[str, dict[str, dict[str, Any]]] = {}    # token convidado -> gid -> {"de", "expira"}
         self.eventos: list[dict[str, Any]] = []
         self._salvos: dict[str, str] = {}          # token -> último JSON gravado (só grava o que mudou)
         self._parar = threading.Event()
@@ -203,7 +225,8 @@ class Servico:
     def _registro(v: Visitante, mundo_id: str) -> dict[str, Any]:
         return {"versao": 1, "preset": v.preset, "xp": v.xp, "inventario": [list(d) for d in v.inventario],
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
-                "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id}
+                "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
+                "pid": v.pid, "apelido": v.apelido}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -213,10 +236,13 @@ class Servico:
         if r.get("mundo_id") != self.mundo_id:
             # o mundo foi refeito: pedidos do mundo antigo não existem mais (contratos continuam)
             aceitos = {k: a for k, a in aceitos.items() if not k.startswith("pedido:")}
-        return Visitante(token, r["preset"], cb, xp=float(r.get("xp", 0.0)),
-                         inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
-                         derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=list(r.get("obras", [])),
-                         moedas=int(r.get("moedas", 0)), aceitos=aceitos)
+        pid = r.get("pid") or _novo_pid()        # personagens de antes do multijogador ganham um id público agora
+        v = Visitante(token, r["preset"], cb, xp=float(r.get("xp", 0.0)),
+                      inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
+                      derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=list(r.get("obras", [])),
+                      moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid))
+        self.pids[pid] = token
+        return v
 
     def salvar(self, com_mundo: bool = False) -> dict[str, Any]:
         """Grava os personagens que mudaram e, se pedido, a foto do mundo. Seguro de chamar a qualquer hora."""
@@ -318,7 +344,9 @@ class Servico:
         cb = Combatente(token, poder_base(p["classe"], p["arma"], p["nivel"]),
                         tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], p["calor"])
         with self.trava:
-            self.visitantes[token] = Visitante(token, preset, cb)
+            pid = _novo_pid()
+            self.visitantes[token] = Visitante(token, preset, cb, pid=pid, apelido=_apelido_padrao(pid))
+            self.pids[pid] = token
         return {"token": token, **self.perfil(token)}
 
     def _visitante(self, token: Any) -> Visitante:
@@ -337,6 +365,7 @@ class Servico:
         v = self._visitante(token)
         p = PRESETS[v.preset]
         return {"preset": v.preset, "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2),
+                "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
                 "obras": v.obras[-8:], "moedas": v.moedas,
@@ -620,7 +649,76 @@ class Servico:
             del self.lutas[l.id]
             return out
 
-    # --- zona viva (várias criaturas do território; cliente Unity) ---------------------------------
+    # --- zona viva compartilhada (várias criaturas, vários jogadores; cliente Unity) ------------------
+    # Uma simulação por zona, com o relógio próprio; cada visitante entra com uma sessão (zid) que guarda o
+    # deslocamento entre o relógio dele (t das entradas, a partir da entrada) e o da zona.
+    def _zona_compartilhada(self, zona: str) -> dict[str, Any]:
+        zc = self.zonas_compartilhadas.get(zona)
+        if zc is not None:
+            return zc
+        ab = self.ciclo.aberto
+        zc = {"inicio": self.relogio()}
+
+        def ocupados() -> dict[str, int]:
+            cont: dict[str, int] = {}
+            z = zc.get("viva")
+            if z is not None:
+                for c in z.criaturas:
+                    if c.viva and not c.errante and c.monstro is not None:
+                        cont[c.monstro.id] = cont.get(c.monstro.id, 0) + 1
+            return cont
+
+        def escolher():
+            usados = ocupados()
+            livres = [m for m in monstros_da_zona(zona, False) if ab.disponivel(m.id) - usados.get(m.id, 0) >= 1]
+            errante = not livres
+            m = self.rng.choice(livres or list(monstros_da_zona(zona, False)))
+            pat = m.patamar
+            nivel = ab.mutacao.get(zona, 0)
+            if nivel:
+                pat *= 1.0 + nivel * CONSTITUICAO.mutacao_fator_comuns
+            return m, pat, errante
+
+        def ao_abater(c, pids: list[str]) -> dict[str, dict[str, Any]]:
+            out: dict[str, dict[str, Any]] = {}
+            for pid in pids:                  # cada participante: o seu XP e o seu saque
+                token = self.pids.get(pid)
+                v = self.visitantes.get(token) if token else None
+                if v is None:
+                    continue
+                rng = random.Random(self.rng.randrange(1, 2 ** 31))
+                drops = rolar_drops(c.monstro, 10.0, rng)
+                xp = xp_de_abate(c.monstro.perigo, c.patamar, v.combatente.poder, False)
+                v.xp += xp
+                v.vitorias += 1
+                v.inventario += drops
+                for ses in self.zonas_vivas.values():
+                    if ses["token"] == token:
+                        ses["abates"] += 1
+                out[pid] = {"xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops],
+                            "contratos": self._progresso_de_caca(v, zona, c.monstro.id)}
+            if not c.errante:
+                try:
+                    ab.abater(c.monstro.id)        # o mundo sente: um monstro a menos (uma vez, não por participante)
+                except ValueError:
+                    pass
+            return out
+
+        def ao_cair(pid: str) -> None:
+            v = self.visitantes.get(self.pids.get(pid, ""))
+            if v is not None:
+                v.derrotas += 1
+
+        def grupo_de(pid: str) -> Optional[str]:
+            return self.grupo_de_token.get(self.pids.get(pid, ""))
+
+        zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de)
+        self.zonas_compartilhadas[zona] = zc
+        return zc
+
+    def _agora_da_zona(self, zc: dict[str, Any]) -> float:
+        return self.relogio() - zc["inicio"]
+
     def entrar_na_zona(self, token: str, zona: Any) -> dict[str, Any]:
         with self.trava:
             v = self._visitante(token)
@@ -628,62 +726,52 @@ class Servico:
                 raise ErroDoServico("zona desconhecida")
             for k in [k for k, z in self.zonas_vivas.items() if z["token"] == token]:
                 self._fechar_zona(k)
+            zc = self._zona_compartilhada(zona)
+            viva: zv.ZonaViva = zc["viva"]
+            viva.avancar(self._agora_da_zona(zc))
+            desde_min = viva._prox_evento - 1         # o histórico de antes da chegada não é reenviado
+            try:
+                viva.entrar(v.pid, v.combatente, v.apelido, ritmo_do_aprendiz(v.vitorias + v.derrotas))
+            except ValueError as e:
+                raise ErroDoServico(str(e), HTTPStatus.SERVICE_UNAVAILABLE)
             zid = secrets.token_hex(6)
-            ab = self.ciclo.aberto
-            sessao: dict[str, Any] = {"id": zid, "token": token, "zona": zona, "inicio": self.relogio(),
-                                      "contato": self.relogio(), "abates": 0}
-
-            def ocupados() -> dict[str, int]:
-                cont: dict[str, int] = {}
-                z = sessao.get("viva")
-                if z is not None:
-                    for c in z.criaturas:
-                        if c.viva and not c.errante and c.monstro is not None:
-                            cont[c.monstro.id] = cont.get(c.monstro.id, 0) + 1
-                return cont
-
-            def escolher():
-                usados = ocupados()
-                livres = [m for m in monstros_da_zona(zona, False) if ab.disponivel(m.id) - usados.get(m.id, 0) >= 1]
-                errante = not livres
-                m = self.rng.choice(livres or list(monstros_da_zona(zona, False)))
-                pat = m.patamar
-                nivel = ab.mutacao.get(zona, 0)
-                if nivel:
-                    pat *= 1.0 + nivel * CONSTITUICAO.mutacao_fator_comuns
-                return m, pat, errante
-
-            def ao_abater(c) -> dict[str, Any]:
-                rng = random.Random(self.rng.randrange(1, 2 ** 31))
-                drops = rolar_drops(c.monstro, 10.0, rng)
-                xp = xp_de_abate(c.monstro.perigo, c.patamar, v.combatente.poder, False)
-                v.xp += xp
-                v.vitorias += 1
-                v.inventario += drops
-                sessao["abates"] += 1
-                progresso = self._progresso_de_caca(v, zona, c.monstro.id)
-                if not c.errante:
-                    try:
-                        ab.abater(c.monstro.id)        # o mundo sente: um monstro a menos
-                    except ValueError:
-                        pass
-                return {"xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops],
-                        "contratos": progresso}
-
-            def ao_cair() -> None:
-                v.derrotas += 1
-
-            viva = zv.ZonaViva(v.combatente, zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair,
-                               ritmo_do_aprendiz(v.vitorias + v.derrotas))
-            sessao["viva"] = viva
+            agora = self.relogio()
+            sessao = {"id": zid, "token": token, "zona": zona, "pid": v.pid, "inicio": agora,
+                      "offset": agora - zc["inicio"], "contato": agora, "abates": 0,
+                      "desde_min": desde_min}
             self.zonas_vivas[zid] = sessao
             self._varrer()
-            return {"zona_viva": zid, "zona": zona, "nome": NOMES.get(zona, zona),
+            return {"zona_viva": zid, "zona": zona, "nome": NOMES.get(zona, zona), "id": v.pid, "apelido": v.apelido,
                     "barra": classico.barra_de_habilidades(v.combatente),
                     "regras": {**classico.regras_publicas(), "ponto_de_renascer": list(zv.PONTO_DE_RENASCER),
                                "coleira": zv.COLEIRA, "renascimento": zv.RENASCIMENTO,
-                               "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM)},
-                    "retrato": viva.retrato(0)}
+                               "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),
+                               "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX,
+                               "tempo_de_reanimar": zv.TEMPO_DE_REANIMAR, "alcance_de_reanimar": zv.ALCANCE_DE_REANIMAR},
+                    "retrato": self._retrato_da_sessao(sessao, 0)}
+
+    def _retrato_da_sessao(self, ses: dict[str, Any], desde: int) -> dict[str, Any]:
+        """O retrato da zona no relógio do cliente (t a partir da entrada dele)."""
+        viva: zv.ZonaViva = self.zonas_compartilhadas[ses["zona"]]["viva"]
+        off = ses["offset"]
+        r = viva.retrato(ses["pid"], max(desde, ses["desde_min"]))
+
+        def rel(x: float) -> float:
+            return round(x - off, 3)
+
+        r["t"] = rel(r["t"])
+        cj = r["jogador"]["conjurando"]
+        if cj["id"]:
+            cj["inicio"], cj["fim"] = rel(cj["inicio"]), rel(cj["fim"])
+        eventos = []
+        for e in r["eventos"]:
+            e = {k: x for k, x in e.items() if k not in ("para", "fora")}
+            for k in ("t", "fim", "ate"):
+                if k in e:
+                    e[k] = rel(e[k])
+            eventos.append(e)
+        r["eventos"] = eventos
+        return r
 
     # --- a Guilda de Aventureiros para o jogador real ------------------------------------------
     # Contratos de caça (sempre há, repetíveis, sem efeito no mundo além dos abates) e os pedidos do mundo que o
@@ -860,26 +948,31 @@ class Servico:
     def entradas_da_zona(self, zid: Any, token: Any, novas: Any, desde: Any = 0) -> dict[str, Any]:
         with self.trava:
             z = self._zona(zid, token)
-            viva: zv.ZonaViva = z["viva"]
-            agora = self.relogio() - z["inicio"]
+            zc = self.zonas_compartilhadas[z["zona"]]
+            viva: zv.ZonaViva = zc["viva"]
+            off = z["offset"]
+            agora = self.relogio() - z["inicio"]          # no relógio do cliente
             z["contato"] = self.relogio()
             try:
                 trad = zv.traduzir(novas, self.visitantes[token].combatente)
                 for e in trad:
                     if e["t"] > agora + TOLERANCIA_FUTURO:
                         raise zv.ErroDaZona("ação do futuro")
-                    if e["t"] < viva.t - TOLERANCIA_DA_ZONA:
+                    if e["t"] + off < viva.t - TOLERANCIA_DA_ZONA:
                         raise zv.ErroDaZona("ação antiga demais")
             except zv.ErroDaZona as e:
                 raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
-            viva.avancar(max(viva.t, agora - zv.MAX_ATRASO))      # sem contato há muito: não reprocessa horas
+            self._varrer()                                # quem sumiu sem sair não fica de alvo na zona
+            agora_z = agora + off
             for e in trad:
-                viva.avancar(max(viva.t, min(e["t"], agora)))
-                viva.aplicar(e)
-            viva.avancar(agora)
-            self.visitantes[token].combatente.calor = max(0.0, viva.j.calor)
+                viva.avancar(max(viva.t, min(e["t"] + off, agora_z)))
+                viva.aplicar(z["pid"], e)
+            viva.avancar(max(viva.t, agora_z))
+            j = viva.jogadores.get(z["pid"])
+            if j is not None:
+                self.visitantes[token].combatente.calor = max(0.0, j.calor)
             d = desde if isinstance(desde, int) and not isinstance(desde, bool) else 0
-            return viva.retrato(d)
+            return self._retrato_da_sessao(z, d)
 
     def sair_da_zona(self, zid: Any, token: Any) -> dict[str, Any]:
         with self.trava:
@@ -890,8 +983,113 @@ class Servico:
 
     def _fechar_zona(self, zid: str) -> None:
         z = self.zonas_vivas.pop(zid, None)
-        if z is not None and z["token"] in self.visitantes:
-            self.visitantes[z["token"]].combatente.calor = max(0.0, z["viva"].j.calor)
+        if z is None:
+            return
+        zc = self.zonas_compartilhadas.get(z["zona"])
+        if zc is None:
+            return
+        viva: zv.ZonaViva = zc["viva"]
+        viva.avancar(max(viva.t, self._agora_da_zona(zc)))
+        j = viva.sair(z["pid"])
+        if j is not None and z["token"] in self.visitantes:
+            self.visitantes[z["token"]].combatente.calor = max(0.0, j.calor)
+        if not viva.jogadores:
+            del self.zonas_compartilhadas[z["zona"]]      # ninguém mais: a zona dorme (as criaturas voltam ao território)
+
+    # --- apelido e grupos ------------------------------------------------------------------------
+    def mudar_apelido(self, token: Any, apelido: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            if not isinstance(apelido, str) or not _APELIDO.match(apelido.strip()):
+                raise ErroDoServico("apelido inválido: 3 a 16 letras, números, espaço, hífen ou apóstrofo")
+            apelido = " ".join(apelido.split())
+            if any(o.apelido.casefold() == apelido.casefold() and o is not v for o in self.visitantes.values()):
+                raise ErroDoServico("esse apelido já está em uso", HTTPStatus.CONFLICT)
+            v.apelido = apelido
+            for zc in self.zonas_compartilhadas.values():
+                j = zc["viva"].jogadores.get(v.pid)
+                if j is not None:
+                    j.apelido = apelido
+            return self.perfil(token)
+
+    def _por_apelido(self, apelido: Any) -> Visitante:
+        if isinstance(apelido, str):
+            alvo = " ".join(apelido.split()).casefold()
+            for o in self.visitantes.values():
+                if o.apelido.casefold() == alvo:
+                    return o
+        raise ErroDoServico("ninguém com esse apelido está no mundo agora", HTTPStatus.NOT_FOUND)
+
+    def _membro_publico(self, token: str, lider: str) -> dict[str, Any]:
+        o = self.visitantes[token]
+        zona = next((z["zona"] for z in self.zonas_vivas.values() if z["token"] == token), "")
+        return {"id": o.pid, "apelido": o.apelido, "lider": token == lider, "zona": zona}
+
+    def grupo(self, token: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            agora = self.relogio()
+            meus = self.convites.get(token, {})
+            for gid in [g for g, c in meus.items() if c["expira"] < agora or g not in self.grupos]:
+                del meus[gid]
+            convites = [{"grupo": gid, "de": self.visitantes[c["de"]].apelido, "expira_em": round(c["expira"] - agora, 1)}
+                        for gid, c in meus.items() if c["de"] in self.visitantes]
+            gid = self.grupo_de_token.get(token)
+            if gid is None:
+                return {"grupo": None, "convites": convites}
+            g = self.grupos[gid]
+            return {"grupo": {"id": gid, "membros": [self._membro_publico(t, g["lider"]) for t in g["membros"]],
+                              "voce_lidera": g["lider"] == token, "maximo": TAMANHO_DO_GRUPO},
+                    "convites": convites}
+
+    def convidar(self, token: Any, apelido: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            o = self._por_apelido(apelido)
+            if o is v:
+                raise ErroDoServico("você não pode convidar a si mesmo")
+            if o.token in self.grupo_de_token:
+                raise ErroDoServico(f"{o.apelido} já está num grupo")
+            gid = self.grupo_de_token.get(token)
+            if gid is None:
+                gid = "g" + secrets.token_hex(4)
+                self.grupos[gid] = {"lider": token, "membros": [token]}
+                self.grupo_de_token[token] = gid
+            g = self.grupos[gid]
+            if len(g["membros"]) >= TAMANHO_DO_GRUPO:
+                raise ErroDoServico("o grupo está cheio")
+            self.convites.setdefault(o.token, {})[gid] = {"de": token, "expira": self.relogio() + VALIDADE_DO_CONVITE}
+            return self.grupo(token)
+
+    def aceitar_convite(self, token: Any, gid: Any) -> dict[str, Any]:
+        with self.trava:
+            self._visitante(token)
+            c = self.convites.get(token, {}).pop(gid, None) if isinstance(gid, str) else None
+            if c is None or c["expira"] < self.relogio() or gid not in self.grupos:
+                raise ErroDoServico("convite inexistente ou vencido", HTTPStatus.NOT_FOUND)
+            if token in self.grupo_de_token:
+                raise ErroDoServico("saia do seu grupo antes de entrar em outro")
+            g = self.grupos[gid]
+            if len(g["membros"]) >= TAMANHO_DO_GRUPO:
+                raise ErroDoServico("o grupo está cheio")
+            g["membros"].append(token)
+            self.grupo_de_token[token] = gid
+            return self.grupo(token)
+
+    def sair_do_grupo(self, token: Any) -> dict[str, Any]:
+        with self.trava:
+            self._visitante(token)
+            gid = self.grupo_de_token.pop(token, None)
+            if gid is not None:
+                g = self.grupos[gid]
+                g["membros"].remove(token)
+                if len(g["membros"]) <= 1:            # grupo de um não é grupo
+                    for t in g["membros"]:
+                        self.grupo_de_token.pop(t, None)
+                    del self.grupos[gid]
+                elif g["lider"] == token:
+                    g["lider"] = g["membros"][0]
+            return self.grupo(token)
 
     # --- combate clássico (alvo selecionado; cliente Unity) ------------------------------------
     def iniciar_classico(self, token: str, zona: str, chefe: bool = False) -> dict[str, Any]:
@@ -1088,6 +1286,16 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                                                                d.get("desde", 0)))
                 if r == "/api/zona/sair":
                     return self._json(servico.sair_da_zona(d.get("zona_viva"), d.get("token")))
+                if r == "/api/apelido":
+                    return self._json(servico.mudar_apelido(d.get("token"), d.get("apelido")))
+                if r == "/api/grupo":
+                    return self._json(servico.grupo(d.get("token")))
+                if r == "/api/grupo/convidar":
+                    return self._json(servico.convidar(d.get("token"), d.get("apelido")))
+                if r == "/api/grupo/aceitar":
+                    return self._json(servico.aceitar_convite(d.get("token"), d.get("grupo")))
+                if r == "/api/grupo/sair":
+                    return self._json(servico.sair_do_grupo(d.get("token")))
                 if r == "/api/classico/iniciar":
                     return self._json(servico.iniciar_classico(d.get("token"), d.get("zona"), bool(d.get("chefe"))))
                 if r == "/api/classico/entradas":

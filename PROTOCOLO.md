@@ -107,28 +107,58 @@ Couraça de Ferro: −40% de dano por 6 s.
 | `POST /api/classico/entradas` | `{token, luta, entradas}` | retrato: vida e calor do jogador, posições, conjuração, recargas (`recargas_lista`), vida do monstro, eventos dos últimos 2 s (`dano`, `ferido`, `falhou`, `interrompida`, `efeito`, `vitoria`, `derrota`). |
 | `POST /api/classico/concluir` | `{token, luta}` | igual ao da luta por gestos: XP, saque e um monstro a menos no mundo. |
 
-## Zona viva (várias criaturas; cliente Unity)
+## Zona viva compartilhada (várias criaturas, vários jogadores; cliente Unity)
 Implementação: `cardinal/zona_viva.py`. O Campo Aberto como lugar: 9 pontos de origem espalhados ao norte da
 vila, cada um ocupado por uma criatura do território (sem passar do que o território tem; zona vazia = errantes,
-que não contam no território). As regras do jogador são as do combate clássico.
+que não contam no território). **Uma simulação por zona para todos os jogadores** (até 40); as regras do jogador
+são as do combate clássico. Sem ninguém dentro, a zona dorme e as criaturas voltam ao território.
 
-- **Criaturas:** vagam até 5 m do ponto; entram em combate quando o jogador chega a `6 + 8 × perigo` m (perigo 0 é
-  pacífico) ou quando são feridas; perseguem; a cada terceiro ataque (perigo ≥ 0,2) preparam um **golpe pesado**
-  de 1,5 s (×2,2), que **Investida** ou **Martelo de Batalha** interrompem; a mais de 35 m do ponto desistem, voltam
-  e se curam; abatidas, o ponto ganha outra criatura em 30 s, escolhida de novo no território.
-- **Jogador:** cai com vida 0 e renasce em 5 s na entrada da vila (0, −6); fora de combate recupera 6 de vida por segundo.
-- **Mundo:** cada abate dá XP e saque e tira um monstro do território (exceto errantes).
-- O servidor avança a zona num passo fixo (não reproduz do zero); entrada até 1 s atrasada é aplicada no instante atual.
+- **Criaturas:** vagam até 5 m do ponto; entram em combate quando um jogador chega a `6 + 8 × perigo` m (perigo 0
+  é pacífico) ou quando são feridas; guardam a **ameaça** de cada jogador (dano causado; chegar perto vale 1) e
+  perseguem quem tem mais ameaça entre os que estão de pé; a cada terceiro ataque (perigo ≥ 0,2) preparam um
+  **golpe pesado** de 1,5 s (×2,2), que **Investida** ou **Martelo de Batalha** interrompem; a mais de 35 m do ponto
+  desistem, voltam, se curam e esquecem a ameaça; abatidas, o ponto ganha outra criatura em 30 s.
+- **Recompensa só para quem participou:** cada jogador que feriu a criatura ganha o próprio XP (calculado pelo poder
+  dele) e o próprio saque, e os contratos dele contam. Estar perto ou no mesmo grupo não basta (sem atalho de nível).
+  O território perde **um** monstro por abate, não um por participante.
+- **Queda:** com vida 0 o jogador fica caído. Sozinho (sem aliado de grupo de pé na zona), renasce em 5 s na entrada
+  da vila (0, −6). Com aliado, espera até 30 s para ser **reanimado** e pode pedir `renascer` a qualquer momento.
+  Reanimar: só alguém do mesmo grupo, a até 4 m, canalização de 3 s, interrompida se quem reanima anda ou apanha;
+  volta com 40% da vida. Fora de combate recupera 6 de vida por segundo.
+- **Ids públicos:** cada personagem tem um `id` público (`j` + 8 hexadecimais) e um apelido. O token nunca aparece
+  para os outros.
+- **Relógio:** cada sessão conta o tempo a partir da própria entrada (`t` das entradas, `t` do retrato e dos eventos);
+  o servidor converte para o relógio da zona. Entrada até 1 s atrasada é aplicada no instante atual. Sem contato por
+  60 s, o jogador sai da zona (não fica parado lá como alvo).
 
 | rota | corpo | resposta |
 |---|---|---|
-| `POST /api/zona/entrar` | `{token, zona}` | `zona_viva`, nome, `barra`, regras (ponto de renascer, coleira, golpe pesado) e o primeiro retrato. |
-| `POST /api/zona/entradas` | `{token, zona_viva, entradas, desde}` | retrato: jogador (vida, caído, alvo, conjuração, recargas), `criaturas` (id, monstro, posição, estado, vida, contra você, pacífica, errante, golpe pesado em preparo) e os eventos com número maior que `desde`. |
-| `POST /api/zona/sair` | `{token, zona_viva}` | abates na sessão e o perfil. Sem contato por 5 min, a zona fecha sozinha. |
+| `POST /api/zona/entrar` | `{token, zona}` | `zona_viva`, `id`, `apelido`, nome, `barra`, regras (ponto de renascer, coleira, golpe pesado, tempos de queda e de reanimar) e o primeiro retrato. |
+| `POST /api/zona/entradas` | `{token, zona_viva, entradas, desde}` | retrato: `jogador` (id, apelido, vida, caído e `renasce_em`, alvo, conjuração, recargas, `grupo`), `outros` (id, apelido, posição, fração de vida, caído, `grupo` = do seu grupo, conjurando), `criaturas` (id, monstro, posição, estado, vida, `contra_voce`, `alvo_de`, pacífica, errante, golpe pesado em preparo, atordoada) e os eventos que você pode ver com número maior que `desde`. |
+| `POST /api/zona/sair` | `{token, zona_viva}` | abates na sessão e o perfil. |
 
-Entradas: `posicao {t,x,z}`, `alvo {t,id|null}`, `habilidade {t,id,alvo}`, `cancelar {t}`.
-Eventos: `apareceu`, `aggro`, `dano`, `ferido` (com `golpe`), `monstro_conjurando`, `interrompeu`, `abateu` (com `xp` e `drops`),
-`desistiu`, `voltou`, `falhou`, `interrompida`, `conjurando`, `efeito`, `derrota`, `renasceu`.
+Entradas: `posicao {t,x,z}`, `alvo {t,id|null}`, `habilidade {t,id,alvo}`, `cancelar {t}`, `reanimar {t,alvo}` (id
+público de um aliado caído), `renascer {t}` (caído: volta já para a vila).
+
+Eventos públicos: `chegou`, `saiu`, `apareceu`, `alvo_da_criatura`, `dano` (com `de`), `acertou` (criatura acertou
+`jogador`), `monstro_conjurando`, `interrompeu`, `abatida` (para quem não participou, com `participantes`), `desistiu`,
+`voltou`, `conjurando`, `reanimando`, `reanimado`, `jogador_caiu`, `jogador_renasceu`.
+Eventos só seus: `aggro`, `ferido` (com `golpe`), `abateu` (com o seu `xp`, `drops` e `contratos`), `falhou`,
+`interrompida`, `efeito`, `derrota` (com `espera`), `renasceu`.
+
+Compatibilidade: o cliente Unity de um jogador continua funcionando sem mudanças. Com dois ou mais jogadores, ele
+ainda mostra o `dano` dos outros como se fosse seu e não desenha os outros jogadores (próximo passo no cliente).
+
+### Apelido e grupos
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/apelido` | `{token, apelido}` | perfil. 3 a 16 letras, números, espaço, hífen ou apóstrofo; único (sem diferença de maiúsculas). |
+| `POST /api/grupo` | `{token}` | `grupo` (id, `membros` com id, apelido, líder e zona, `voce_lidera`, máximo) ou `null`, e os `convites` recebidos. |
+| `POST /api/grupo/convidar` | `{token, apelido}` | o grupo (criado na hora, se você não tinha). Convite vale 2 min. |
+| `POST /api/grupo/aceitar` | `{token, grupo}` | o grupo. Até 5 membros. |
+| `POST /api/grupo/sair` | `{token}` | sobrou um: o grupo se desfaz; saiu o líder: o próximo lidera. |
+
+Grupos não são salvos (duram enquanto o servidor está de pé); apelido e id público são salvos com o personagem.
 
 ## Guilda do jogador real (vila)
 Moedas do visitante, contratos de caça permanentes (Campo Aberto: 5 lobos = 30, 3 javalis = 40, 6 coelhos = 12) e os

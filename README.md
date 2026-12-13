@@ -471,3 +471,8 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 - Mudança (`mutacao.py`): quarto sinal secreto. Se o chefe cai 8 vezes em 60 dias sem baixas na zona, ele aprende e volta um degrau acima (até o teto de 2). Se o chefe evoluído fizer vítimas, ele esquece um degrau e a sequência recomeça: o ciclo se equilibra sozinho. Respeita o intervalo mínimo de 45 dias.
 - Resultado (4 anos, semente 7): a masmorra comum voltou a mutar de ~55 em ~55 dias e o chefe é derrotado em 1 a 2 semanas (11 mutações e 11 derrotas só nela); as Ruínas voltaram a mutar uma vez no ano 4; o Abismo não voltou a mutar depois do ano 1; o Coração segue mutante e sem ser derrotado. Em 10 anos (antes): 8 mutações no ano 1 e nenhuma depois.
 - Pendente: medir quantos grupos chegam ao chefe do Coração e com que taxa vencem.
+
+**Medição do chefe do Coração da Forja (semente 7, 7 anos)**
+- 1.154 saídas ao Coração: 1.119 sozinhas (97%), 1 em dupla e 34 em trio. Só 7 saídas chegaram ao chefe e as 7 venceram (6 contra a forma normal e 1 contra a forma de nível 2). Mortalidade geral na zona: 7%.
+- Conclusão: o chefe não é forte demais; ele quase não é desafiado porque o jogador sintético de elite caça sozinho (o chefe só aparece para grupos de 2 ou mais) e os trios se formam por sorteio, quase nunca de três jogadores do mesmo nível. Não é um problema da regra do jogo e sim da simulação. Não suavizei o patamar do chefe.
+- Possível melhoria da simulação: formar os grupos por poder (vizinhos de nível) em vez de por sorteio.

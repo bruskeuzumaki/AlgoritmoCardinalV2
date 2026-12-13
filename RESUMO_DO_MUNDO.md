@@ -164,3 +164,14 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 - Os trios agora se formam com os três jogadores mais fortes entre os que saem para caçar, em vez de por sorteio. O chefe do Coração passa a ser desafiado: 900 a 970 saídas por ano ao Coração no fim (antes cerca de 800 e quase todas solo), mortalidade de 2% e 5 a 7 feitos registrados em 10 anos.
 - 10 anos (sementes 3 e 7): nível médio 4,9 e 4,4; classe épica de combate 34 e 30 de 60 (mais 6 e 9 de legado); **lendária 2 e 3 (3% e 5%)**, antes 1 e 5; híbridos 9 e 12. As mutações de chefe ficaram em 17 e 15 em 10 anos (com 13 e 10 derrotadas) e os estouros em 16 e 12.
 - Não apertei mais a lendária: com os grupos por poder ela fica em 3% a 5%, perto do prestígio desejado; o alerta ao Admin (5%) segue como proteção.
+
+## Protótipo jogável (cliente + servidor)
+
+Para rodar: `python3 servidor.py` e abrir http://127.0.0.1:8765 (Chrome ou Edge). Só biblioteca padrão.
+
+- **Servidor** (`cardinal/servico.py`): o mundo simulado atrás de uma API JSON, eventos ao vivo (SSE) e o cliente web. O mundo avança sozinho (um dia a cada 8 s por padrão) e o abate de um visitante tira um monstro do território.
+- **Protocolo** (`cardinal/protocolo.py`, `PROTOCOLO.md`): o cliente manda o que a mão fez; o servidor traduz, valida e reproduz a luta do zero a cada retrato. O ponto fraco do monstro e a mira são calculados no servidor.
+- **Cliente** (`cliente/index.html`, um arquivo só): mapa vivo com marés, estouros e mutações; arena de combate em canvas com o aviso do ataque por faixa, ponto fraco, gestos de habilidade, vida/fôlego/calor.
+- **Entradas**: mouse/toque (arrastar golpeia, arrastar do chão esquiva, tocar apara), teclado (A S D esquiva; Q W E apara; 1 a 4 habilidades), voz em português ("esquiva esquerda") e **câmera (experimental)**, em que o movimento do braço no ar vira o traço.
+- **Som posicional**: o aviso do ataque soa do lado de onde ele vem (fone estéreo ou 7.1).
+- **Limites**: um jogador por luta; a câmera foi testada só com câmera falsa e a voz depende do reconhecimento do navegador; o headset de áudio não rastreia movimento. Não há VR de verdade ainda.

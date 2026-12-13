@@ -145,3 +145,10 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 - Estouros: 21 e 16 em 10 anos. Híbridos: 10 e 10.
 - **Ponto de atenção: as mutações de chefe pararam.** Em cada mundo houve 8 no primeiro ano e nenhuma depois, apesar de 4 chefes mutantes derrotados (antes eram 17 e 15 mutações em 10 anos). Hipótese: com menos mortes e masmorras limpas por jogadores fortes, as condições secretas (2 de 3: mortes, dias sem conquista, dias lotada) quase não se cumprem mais. A investigar.
 - Saque guardado na mochila: 896 e 1.064 itens adiados no total. Conserto em oficinas: 59 mil e 77 mil moedas acumuladas em 10 anos; ferreiro do mundo: 704 e 50.
+
+## Atualização: o chefe aprende
+**Mutação: o chefe aprende com conquistas fáceis** (teste pedido pelo usuário)
+- Diagnóstico (semente 7, 4 anos): cada masmorra chegava ao nível 2 de mutação nos primeiros 150 dias e, depois que o chefe era derrotado, nunca mais mutava, porque ele caía a cada 1 a 7 dias e nunca passavam os 60 dias sem conquista. O chefe do Coração da Forja ficou 4 anos mutante e sem ser derrotado.
+- Mudança (`mutacao.py`): quarto sinal secreto. Se o chefe cai 8 vezes em 60 dias sem baixas na zona, ele aprende e volta um degrau acima (até o teto de 2). Se o chefe evoluído fizer vítimas, ele esquece um degrau e a sequência recomeça: o ciclo se equilibra sozinho. Respeita o intervalo mínimo de 45 dias.
+- Resultado (4 anos, semente 7): a masmorra comum voltou a mutar de ~55 em ~55 dias e o chefe é derrotado em 1 a 2 semanas (11 mutações e 11 derrotas só nela); as Ruínas voltaram a mutar uma vez no ano 4; o Abismo não voltou a mutar depois do ano 1; o Coração segue mutante e sem ser derrotado. Em 10 anos (antes): 8 mutações no ano 1 e nenhuma depois.
+- Pendente: medir quantos grupos chegam ao chefe do Coração e com que taxa vencem.

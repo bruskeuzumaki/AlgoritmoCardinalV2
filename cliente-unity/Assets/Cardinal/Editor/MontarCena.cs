@@ -198,7 +198,24 @@ namespace Cardinal.Ferramentas
             var vila = cerebro.AddComponent<Vila>();
             vila.jogador = jc; vila.hud = hud; vila.guilda = painelGuilda; vila.forja = forja; vila.mestraDaGuilda = mestra; vila.bigorna = bigorna;
 
-            RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
+            // ambientação: sol quente de fim de tarde, céu e chão coloridos na luz ambiente, neblina leve ao longe
+            foreach (var luz in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (luz.type == LightType.Directional)
+                {
+                    luz.color = new Color(1f, 0.93f, 0.8f);
+                    luz.intensity = 1.25f;
+                    luz.shadows = LightShadows.Soft;
+                    luz.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+                }
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.72f, 0.88f);
+            RenderSettings.ambientEquatorColor = new Color(0.55f, 0.6f, 0.55f);
+            RenderSettings.ambientGroundColor = new Color(0.32f, 0.3f, 0.24f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.74f, 0.84f, 0.92f);
+            RenderSettings.fogStartDistance = 45f;
+            RenderSettings.fogEndDistance = 170f;
             Selection.activeGameObject = cerebro;
             string caminho = Pasta + "/Cenas/CampoAberto.unity";
             EditorSceneManager.SaveScene(cena, caminho);

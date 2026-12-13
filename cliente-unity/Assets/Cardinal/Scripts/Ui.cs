@@ -65,13 +65,18 @@ namespace Cardinal
         public static Button Botao(Transform pai, string txt, Vector2 ancora, Vector2 pivo, Vector2 pos, Vector2 tam, Action aoClicar, Color? cor = null)
         {
             var rt = Caixa(pai, "Botao " + txt, ancora, pivo, pos, tam, cor ?? CorDoBotao);
+            var img = rt.GetComponent<Image>();
+            img.sprite = Visual.Painel;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 2.5f;
             var o = rt.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color32(0x8a, 0x6a, 0x3a, 255);
+            o.effectColor = new Color32(0x8a, 0x6a, 0x3a, 180);
             var b = rt.gameObject.AddComponent<Button>();
             var cores = b.colors;
             cores.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
             cores.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             b.colors = cores;
+            b.onClick.AddListener(Sons.Click);
             if (aoClicar != null) b.onClick.AddListener(() => aoClicar());
             Rotulo(rt, txt, 14, Texto, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, tam);
             return b;

@@ -4,6 +4,7 @@
 // quando o visual estiver decidido, dá para trocar por arte de verdade sem mexer na lógica.
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Cardinal
@@ -16,7 +17,7 @@ namespace Cardinal
         static readonly Color Suave = new Color32(0xc9, 0xb8, 0x9c, 255);
         static readonly Color Fundo = new Color32(0x12, 0x0d, 0x0a, 255);
 
-        class Slot { public string id; public RectTransform caixa; public Image sombra; public Text recarga; public float conjuracao; }
+        class Slot { public string id; public RectTransform caixa; public Image sombra; public Text recarga; public float conjuracao; public float duracao; }
         class Flutuante { public Text texto; public Vector3 mundo; public float vida; }
         class Placa { public RectTransform caixa; public Text nome; public RectTransform vida; public Transform alvo; public float altura; }
 
@@ -40,7 +41,7 @@ namespace Cardinal
         void Awake()
         {
             fonte = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var go = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            var go = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var escala = go.GetComponent<CanvasScaler>();
@@ -91,8 +92,14 @@ namespace Cardinal
             // minimapa (alto, direita): você no centro, o norte para cima
             mapa = Caixa(raiz, "Minimapa", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -24), new Vector2(190, 190), new Color32(0x4f, 0x8f, 0x3e, 235));
             Borda(mapa, Ouro);
-            var mascara = mapa.gameObject.AddComponent<RectMask2D>();
-            mascara.enabled = true;
+            var imgMapa = mapa.GetComponent<Image>();
+            imgMapa.sprite = Visual.Circulo;               // minimapa redondo
+            imgMapa.type = Image.Type.Simple;
+            mapa.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var aro = Caixa(raiz, "Aro do minimapa", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -20), new Vector2(198, 198), Ouro);
+            aro.GetComponent<Image>().sprite = Visual.Circulo;
+            aro.GetComponent<Image>().type = Image.Type.Simple;
+            aro.SetSiblingIndex(mapa.GetSiblingIndex());
             pontoMonstro = Caixa(mapa, "Monstro", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10), new Color32(0xff, 0x5a, 0x4a, 255));
             pontoJogador = Caixa(mapa, "Voce", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10), new Color32(0xff, 0xd3, 0x4a, 255));
             Borda(pontoJogador, Color.black);
@@ -270,7 +277,12 @@ namespace Cardinal
             rt.pivot = pivo;
             rt.anchoredPosition = pos;
             rt.sizeDelta = tam;
-            go.GetComponent<Image>().color = cor;
+            var img = go.GetComponent<Image>();
+            img.color = cor;
+            img.sprite = Visual.Painel;                    // cantos arredondados, fatiados (não esticam)
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 2.2f;
+            img.raycastTarget = false;
             return rt;
         }
 
@@ -323,19 +335,100 @@ namespace Cardinal
             foreach (var s in slots) Destroy(s.caixa.gameObject);
             slots.Clear();
             int n = Mathf.Min(10, barra.Length);
-            float largura = 64f, espaco = 6f, total = n * largura + (n - 1) * espaco;
+            float largura = 64f, espaco = 8f, total = n * largura + (n - 1) * espaco;
             for (int i = 0; i < n; i++)
             {
                 var b = barra[i];
                 var cx = Caixa(raiz, "Slot " + b.id, new Vector2(0.5f, 0), new Vector2(0, 0),
-                               new Vector2(-total / 2 + i * (largura + espaco), 40), new Vector2(largura, largura), Moldura);
-                Rotulo(cx, ((i + 1) % 10).ToString(), 13, Ouro, TextAnchor.UpperRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-4, -2), new Vector2(20, 16));
-                Rotulo(cx, b.nome, 11, TextoClaro, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -4), new Vector2(60, 40));
-                var sombra = Preenchimento(cx, new Color(0, 0, 0, 0.65f)).GetComponent<Image>();
-                var rec = Rotulo(cx, "", 18, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60, 30));
-                slots.Add(new Slot { id = b.id, caixa = cx, sombra = sombra, recarga = rec, conjuracao = b.conjuracao });
+                               new Vector2(-total / 2 + i * (largura + espaco), 40), new Vector2(largura, largura), Ouro);
+                // ícone desenhado por código, dentro de uma borda dourada
+                var icone = new GameObject("Icone", typeof(RectTransform), typeof(Image));
+                var irt = (RectTransform)icone.transform;
+                irt.SetParent(cx, false);
+                irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one;
+                irt.offsetMin = new Vector2(3, 3); irt.offsetMax = new Vector2(-3, -3);
+                var iimg = icone.GetComponent<Image>();
+                iimg.sprite = Visual.Icone(b.id, b.tipo);
+                iimg.raycastTarget = false;
+                Rotulo(cx, ((i + 1) % 10).ToString(), 14, Color.white, TextAnchor.UpperRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-5, -3), new Vector2(20, 16));
+                // recarga: sombra que gira (radial) e os segundos que faltam
+                var sombraGo = new GameObject("Recarga", typeof(RectTransform), typeof(Image));
+                var srt = (RectTransform)sombraGo.transform;
+                srt.SetParent(cx, false);
+                srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one;
+                srt.offsetMin = new Vector2(3, 3); srt.offsetMax = new Vector2(-3, -3);
+                var sombra = sombraGo.GetComponent<Image>();
+                sombra.sprite = Visual.Branco;
+                sombra.color = new Color(0, 0, 0, 0.68f);
+                sombra.type = Image.Type.Filled;
+                sombra.fillMethod = Image.FillMethod.Radial360;
+                sombra.fillOrigin = (int)Image.Origin360.Top;
+                sombra.fillClockwise = false;
+                sombra.raycastTarget = false;
+                var rec = Rotulo(cx, "", 20, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60, 30));
+                rec.fontStyle = FontStyle.Bold;
+                slots.Add(new Slot { id = b.id, caixa = cx, sombra = sombra, recarga = rec, conjuracao = b.conjuracao, duracao = Mathf.Max(0.1f, b.recarga) });
+                // dica ao passar o mouse
+                var gatilho = cx.gameObject.AddComponent<EventTrigger>();
+                cx.GetComponent<Image>().raycastTarget = true;
+                string texto = "<b>" + b.nome + "</b>\n" + (b.conjuracao > 0 ? "Conjuração " + b.conjuracao.ToString("0.0") + " s" : "Instantânea")
+                               + " · recarga " + b.recarga.ToString("0") + " s"
+                               + (b.alcance_max > 0 && b.alcance_max < 900 ? "\nAlcance " + (b.alcance_min > 0 ? b.alcance_min.ToString("0") + " a " : "até ") + b.alcance_max.ToString("0") + " m" : "")
+                               + (b.custo_calor > 0 ? "\nCusta " + b.custo_calor.ToString("0") + " de calor da forja" : "")
+                               + (b.efeito == "investida" ? "\nCorre até o alvo e o atordoa. Interrompe golpe pesado." : "")
+                               + (b.id == "martelo_de_batalha" ? "\nInterrompe golpe pesado." : "")
+                               + (b.efeito == "defesa" ? "\nReduz o dano recebido por alguns segundos." : "");
+                var entrar = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                entrar.callback.AddListener(_ => MostrarDica(texto, cx));
+                var sair = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                sair.callback.AddListener(_ => EsconderDica());
+                gatilho.triggers.Add(entrar);
+                gatilho.triggers.Add(sair);
             }
         }
+
+        RectTransform dicaCaixa;
+        Text dicaTexto;
+
+        void MostrarDica(string texto, RectTransform sobre)
+        {
+            if (dicaCaixa == null)
+            {
+                dicaCaixa = Caixa(raiz, "Dica", new Vector2(0.5f, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(300, 96), Moldura);
+                Borda(dicaCaixa, Ouro);
+                dicaTexto = Rotulo(dicaCaixa, "", 14, TextoClaro, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(276, 84));
+            }
+            dicaCaixa.gameObject.SetActive(true);
+            dicaCaixa.SetAsLastSibling();
+            dicaTexto.text = texto;
+            dicaCaixa.anchoredPosition = new Vector2(sobre.anchoredPosition.x + 32f, 120f);
+        }
+
+        void EsconderDica() { if (dicaCaixa != null) dicaCaixa.gameObject.SetActive(false); }
+
+        // tela de abertura: o título do mundo enquanto conecta
+        RectTransform abertura;
+        float aberturaSaindo = -1f;
+
+        public void Abertura(string subtitulo)
+        {
+            if (abertura == null)
+            {
+                abertura = Caixa(raiz, "Abertura", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000, 3000), new Color32(0x0c, 0x09, 0x08, 255));
+                abertura.GetComponent<Image>().sprite = null;
+                abertura.gameObject.AddComponent<CanvasGroup>();
+                var t = Rotulo(abertura, "ALGORITMO CARDINAL", 64, Ouro, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(1400, 90));
+                t.fontStyle = FontStyle.Bold;
+                Rotulo(abertura, "", 20, TextoClaro, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(1400, 30)).name = "Sub";
+            }
+            abertura.SetAsLastSibling();
+            abertura.gameObject.SetActive(true);
+            aberturaSaindo = -1f;
+            abertura.GetComponent<CanvasGroup>().alpha = 1f;
+            abertura.Find("Sub").GetComponent<Text>().text = subtitulo;
+        }
+
+        public void FecharAbertura() { if (abertura != null && abertura.gameObject.activeSelf && aberturaSaindo < 0f) aberturaSaindo = Time.time; }
 
         public void AtualizarJogador(float hp, float hpMax, float calor)
         {
@@ -368,8 +461,9 @@ namespace Cardinal
             {
                 float r = 0f;
                 restante.TryGetValue(s.id, out r);
-                float mostrar = Mathf.Max(r, global);
-                s.sombra.enabled = mostrar > 0.05f;
+                float fracao = r > 0.05f ? r / s.duracao : (global > 0.05f ? global / 1.5f : 0f);
+                s.sombra.enabled = fracao > 0.001f;
+                s.sombra.fillAmount = Mathf.Clamp01(fracao);
                 s.recarga.text = r > 0.05f ? (r >= 10f ? Mathf.CeilToInt(r).ToString() : r.ToString("0.0")) : "";
             }
         }
@@ -399,12 +493,19 @@ namespace Cardinal
         {
             var t = Rotulo(raiz, texto, tamanho, cor, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240, 40));
             t.fontStyle = FontStyle.Bold;
+            t.GetComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
             flutuantes.Add(new Flutuante { texto = t, mundo = mundo + new Vector3(Random.Range(-0.4f, 0.4f), 0, 0), vida = 1.2f });
         }
 
         void Update()
         {
             if (erro.text.Length > 0 && Time.time > erroAte) erro.text = "";
+            if (aberturaSaindo > 0f && abertura != null)
+            {
+                float a = 1f - (Time.time - aberturaSaindo) / 0.8f;
+                abertura.GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(a);
+                if (a <= 0f) { abertura.gameObject.SetActive(false); aberturaSaindo = -1f; }
+            }
             var cam = Camera.main;
             foreach (var p in placas.Values)
             {
@@ -430,6 +531,8 @@ namespace Cardinal
                 var c = f.texto.color;
                 c.a = Mathf.Clamp01(f.vida / 0.6f);
                 f.texto.color = c;
+                float idade = 1.2f - f.vida;                    // estala grande e assenta
+                f.texto.transform.localScale = Vector3.one * (idade < 0.12f ? Mathf.Lerp(1.6f, 1f, idade / 0.12f) : 1f);
             }
         }
     }

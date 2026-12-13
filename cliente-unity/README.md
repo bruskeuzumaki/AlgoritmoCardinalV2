@@ -29,6 +29,7 @@ Unity Hub, para não depender de versões de pacote escritas à mão.
 | Ação | Tecla |
 |---|---|
 | Andar | W A S D (relativo à câmera) |
+| Pular | Espaço |
 | Girar a câmera | segurar o botão direito do mouse |
 | Aproximar / afastar | rolar o mouse |
 | Selecionar o alvo | Tab (alterna entre os mais próximos, primeiro os que estão contra você) ou clique (Esc tira) |
@@ -64,6 +65,16 @@ Chegue perto e aperte **E**.
   levante o martelo e desça (o golpe acontece quando ele encosta). Teclado: ← → escolhem o ponto, segure Espaço e
   solte. F fogo, 1 2 3 fole, Z X C banho, N normalizar, R (segure) revenir, lixar com passadas do mouse ou ← →
   alternados, Enter termina, Esc sai. A obra serve para as encomendas da Guilda.
+
+## Acabamento (gerado por código)
+
+Sem arquivos de arte: ícones das habilidades, molduras arredondadas e sons são desenhados e sintetizados pelo
+próprio cliente (`Visual.cs`, `Sons.cs`). Barra de ações com ícone, recarga girando e dica ao passar o mouse;
+minimapa redondo; tela de abertura; números de dano que estalam; clarão e faíscas no acerto; criatura que tomba ao
+morrer; anel do alvo pulsando; sons de golpe, crítico, dano recebido, aviso de golpe pesado (posicionais: num fone
+surround vêm do lado certo), abate, erro, clique, martelo na bigorna e chiado da têmpera; câmera com zoom e
+seguimento suaves; pulo; sol de fim de tarde, luz ambiente colorida e neblina ao longe. Para a ambientação nova,
+use **Cardinal › Montar cena de teste** de novo.
 
 ## Personagem salvo
 

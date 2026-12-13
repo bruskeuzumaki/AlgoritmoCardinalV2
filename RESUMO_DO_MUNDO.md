@@ -214,3 +214,7 @@ Para rodar: `python3 servidor.py` e abrir http://127.0.0.1:8765 (Chrome ou Edge)
 ### Persistência
 - **Implementado:** SQLite (`dados/cardinal.db`, biblioteca padrão). Personagens em JSON a cada 5 s (só o que mudou): progresso, moedas, mochila, obras, pedidos aceitos e calor. Foto do mundo inteiro (~300 KB no dia 90) a cada minuto e ao fechar; o servidor retoma do mesmo dia. Se o código mudou desde a foto, o mundo é simulado de novo e os personagens continuam (pedidos do mundo antigo saem; contratos ficam). Navegador e Unity guardam só a chave do personagem e retomam sozinhos.
 - Testado de ponta a ponta: servidor fechado com Ctrl+C e reaberto, personagem e contrato aceito de volta, mundo no mesmo dia.
+
+### Acabamento visual do cliente Unity
+- **Decisão do usuário:** melhorar a experiência antes do multijogador.
+- **Feito por código, sem arquivos de arte:** ícones de habilidade desenhados (formas com anti-serrilhado, fundo pela cor do tipo), molduras arredondadas fatiadas, minimapa redondo com aro dourado, recarga radial e dica ao passar o mouse na barra de ações, tela de abertura, números de dano que estalam; clarão e faíscas no acerto, criatura que tomba ao morrer, anel do alvo pulsando; sons sintetizados (golpe, crítico, dano recebido, aviso de golpe pesado, abate, erro, clique, martelo na bigorna, chiado da têmpera), os de combate posicionais; câmera com zoom e seguimento suaves; pulo visual; sol quente, luz ambiente em três cores e neblina.

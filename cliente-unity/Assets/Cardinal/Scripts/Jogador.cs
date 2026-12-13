@@ -8,11 +8,22 @@ namespace Cardinal
         public CameraTerceiraPessoa cam;
         public float velocidade = 7f;   // igual à VELOCIDADE_DE_CORRIDA do servidor
         public bool podeAndar = true;
+        float altura, subida;   // pulo: só visual (o servidor cuida do chão, x e z)
 
         public Vector2 Chao { get { return new Vector2(transform.position.x, transform.position.z); } }
 
         void Update()
         {
+            // pulo (Espaço): sobe e cai, sem mexer na posição no chão
+            if (podeAndar && !Interface.Ocupada && altura <= 0.001f && Entrada.Apertou(Tecla.Espaco)) subida = 6.5f;
+            if (altura > 0f || subida > 0f)
+            {
+                subida -= 20f * Time.deltaTime;
+                altura = Mathf.Max(0f, altura + subida * Time.deltaTime);
+                if (altura <= 0f) subida = 0f;
+                var p = transform.position;
+                transform.position = new Vector3(p.x, altura, p.z);
+            }
             if (!podeAndar || cam == null || Interface.Ocupada) return;
             Vector3 dir = Vector3.zero;
             if (Entrada.Segura(Tecla.W)) dir += cam.Frente;
@@ -29,7 +40,7 @@ namespace Cardinal
 
         public void Corrigir(Vector2 p)
         {
-            transform.position = new Vector3(p.x, transform.position.y, p.y);
+            transform.position = new Vector3(p.x, altura, p.y);
         }
 
         public void Olhar(Vector3 ponto)

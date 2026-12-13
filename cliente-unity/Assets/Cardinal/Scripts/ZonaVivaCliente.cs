@@ -19,7 +19,7 @@ namespace Cardinal
         public string preset = "guerreiro";
         public string zona = "campo_aberto";
 
-        class Instancia { public Transform t; public GameObject anel; public Vector3 destino; public string monstro = ""; public CriaturaZona dados; }
+        class Instancia { public Transform t; public GameObject anel; public Vector3 destino; public string monstro = ""; public CriaturaZona dados; public bool morrendo; }
 
         string token;
         InicioZona ini;
@@ -50,7 +50,7 @@ namespace Cardinal
         IEnumerator Start()
         {
             if (modeloDeMonstro != null) modeloDeMonstro.gameObject.SetActive(false);
-            hud.Mensagem("Conectando ao servidor...");
+            hud.Abertura("Conectando ao servidor...");
             yield return Entrar();
         }
 
@@ -81,7 +81,7 @@ namespace Cardinal
                 }, e =>
                 {
                     if (e.Contains("desconhecido")) PlayerPrefs.DeleteKey(ChaveSalva);   // o servidor não conhece mais: cria outro
-                    else { servidorFora = true; hud.Mensagem("Sem servidor (" + e + "). Rode: python servidor.py  e aperte Enter."); }
+                    else { servidorFora = true; hud.Abertura("Sem servidor (" + e + "). Rode: py servidor.py  e aperte Enter."); }
                 });
                 if (servidorFora) { ocupado = false; yield break; }
             }
@@ -91,7 +91,7 @@ namespace Cardinal
                     token = JsonUtility.FromJson<Perfil>(txt).token;
                     PlayerPrefs.SetString(ChaveSalva, token);
                     PlayerPrefs.Save();
-                }, e => hud.Mensagem("Sem servidor (" + e + "). Rode: python servidor.py  e aperte Enter."));
+                }, e => hud.Abertura("Sem servidor (" + e + "). Rode: py servidor.py  e aperte Enter."));
             if (!string.IsNullOrEmpty(token))
             {
                 string corpo = "{\"token\":" + ClienteCardinal.Texto(token) + ",\"zona\":" + ClienteCardinal.Texto(zona) + "}";
@@ -115,6 +115,7 @@ namespace Cardinal
             jogador.Corrigir(new Vector2(pj[0], pj[1]));
             ultimaPosEnviada = jogador.Chao;
             hud.MontarBarra(i.barra);
+            hud.FecharAbertura();
             hud.Mensagem(i.nome + ": criaturas por todo o campo. Tab escolhe o alvo; 1 a " + Mathf.Min(10, i.barra.Length) + " usam as habilidades.");
             hud.Registro("Você entrou em " + i.nome + ".", "#f2c35a");
             Receber(i.retrato);
@@ -131,7 +132,7 @@ namespace Cardinal
             }
             if (!ativo)
             {
-                if (Entrada.Apertou(Tecla.Enter) && !ocupado) StartCoroutine(Entrar());
+                if (Entrada.Apertou(Tecla.Enter) && !ocupado) { hud.Abertura("Conectando ao servidor..."); StartCoroutine(Entrar()); }
                 return;
             }
             if (!Interface.Ocupada)
@@ -163,7 +164,12 @@ namespace Cardinal
                 Vector3 olhar = c.dados != null && c.dados.contra_voce ? jogador.transform.position - c.t.position : c.t.position - antes;
                 olhar.y = 0f;
                 if (olhar.sqrMagnitude > 0.0001f) c.t.rotation = Quaternion.Slerp(c.t.rotation, Quaternion.LookRotation(olhar), 8f * Time.deltaTime);
-                if (c.anel != null) c.anel.SetActive(kv.Key == alvo);
+                if (c.anel != null)
+                {
+                    c.anel.SetActive(kv.Key == alvo);
+                    float pulso = 1f + 0.07f * Mathf.Sin(Time.time * 6f);
+                    c.anel.transform.localScale = new Vector3(2.6f * pulso, 0.01f, 2.6f * pulso);
+                }
                 posMapa.Add(new Vector2(c.t.position.x, c.t.position.z));
                 corMapa.Add(c.dados != null && c.dados.contra_voce ? new Color32(0xff, 0x5a, 0x4a, 255)
                             : c.dados != null && c.dados.pacifica ? new Color32(0xe8, 0xe0, 0xc8, 255) : new Color32(0xff, 0xb0, 0x4a, 255));
@@ -286,10 +292,16 @@ namespace Cardinal
                     var inst = Garantir(c);
                     inst.dados = c;
                     bool viva = c.estado != "morta";
-                    if (inst.t.gameObject.activeSelf != viva)
+                    if (!viva && inst.t.gameObject.activeSelf && !inst.morrendo)
                     {
-                        inst.t.gameObject.SetActive(viva);
-                        if (viva) inst.t.position = new Vector3(c.pos[0], 0f, c.pos[1]);
+                        inst.morrendo = true;                    // tomba e some (o efeito desliga o objeto)
+                        Efeitos.Morte(inst.t);
+                    }
+                    else if (viva && (!inst.t.gameObject.activeSelf || inst.morrendo))
+                    {
+                        inst.morrendo = false;
+                        inst.t.gameObject.SetActive(true);
+                        inst.t.position = new Vector3(c.pos[0], 0f, c.pos[1]);
                     }
                     inst.destino = new Vector3(c.pos[0], 0f, c.pos[1]);
                     if (inst.monstro != c.monstro)
@@ -348,7 +360,12 @@ namespace Cardinal
                 {
                     bool auto = e.fonte == "automatico";
                     Animar(jogador.transform);
-                    hud.Flutuar(Mathf.RoundToInt(e.valor).ToString(), PosDe(e.criatura), auto ? Color.white : new Color32(0xff, 0xd3, 0x4a, 255), auto ? 24 : 32);
+                    Vector3 onde = PosDe(e.criatura);
+                    hud.Flutuar(Mathf.RoundToInt(e.valor).ToString(), onde, auto ? Color.white : new Color32(0xff, 0xd3, 0x4a, 255), auto ? 24 : 34);
+                    if (auto) Sons.AcertoNormal(onde); else Sons.AcertoForte(onde);
+                    Instancia alvoAtingido;
+                    if (e.criatura != null && criaturas.TryGetValue(e.criatura, out alvoAtingido)) Efeitos.Clarao(alvoAtingido.t, Color.white);
+                    Efeitos.Faiscas(onde + Vector3.up * 1f, auto ? new Color(1f, 0.85f, 0.5f) : new Color(1f, 0.6f, 0.2f), auto ? 8 : 22);
                     break;
                 }
                 case "ferido":
@@ -356,12 +373,15 @@ namespace Cardinal
                     Instancia c;
                     if (e.criatura != null && criaturas.TryGetValue(e.criatura, out c)) Animar(c.t);
                     bool pesado = e.golpe == "golpe_pesado";
+                    Sons.Apanhou(jogador.transform.position);
+                    Efeitos.Clarao(jogador.transform, new Color(1f, 0.45f, 0.4f));
                     hud.Flutuar("-" + Mathf.RoundToInt(e.valor), jogador.transform.position, new Color32(0xff, 0x5a, 0x4a, 255), pesado ? 34 : 26);
                     if (pesado) hud.Registro(NomeDaCriatura(e.criatura) + " acertou um golpe pesado: " + Mathf.RoundToInt(e.valor) + ".", "#ff8a7a");
                     break;
                 }
                 case "aggro": hud.Registro(NomeDaCriatura(e.criatura) + " avança contra você.", "#ffb04a"); break;
                 case "monstro_conjurando":
+                    Sons.AvisoDeGolpePesado(PosDe(e.criatura));
                     hud.Flutuar("Golpe pesado!", PosDe(e.criatura), new Color32(0xff, 0xb0, 0x4a, 255), 22);
                     break;
                 case "interrompeu":
@@ -370,6 +390,7 @@ namespace Cardinal
                     break;
                 case "abateu":
                 {
+                    Sons.AbateFeito();
                     var sb = new StringBuilder(e.nome + " caiu. +" + e.xp.ToString("0.0") + " XP");
                     if (e.drops != null) foreach (var d in e.drops) sb.Append(" · ").Append(d.material.Replace("_", " ")).Append(" (").Append(d.raridade).Append(")");
                     hud.Registro(sb.ToString(), "#5fcf8a");
@@ -377,7 +398,7 @@ namespace Cardinal
                     break;
                 }
                 case "desistiu": hud.Registro(NomeDaCriatura(e.criatura) + " desistiu e voltou para o seu canto.", "#c9b89c"); break;
-                case "falhou": hud.MostrarErro(Capitalizar(e.motivo)); break;
+                case "falhou": hud.MostrarErro(Capitalizar(e.motivo)); Sons.Falha(); break;
                 case "interrompida": hud.MostrarErro("Interrompida: " + e.motivo); break;
                 case "efeito": hud.Registro(NomeDe(e.id) + " fez efeito.", "#8fd0ff"); break;
                 case "derrota": hud.Registro("Você caiu.", "#e5484d"); alvo = ""; break;

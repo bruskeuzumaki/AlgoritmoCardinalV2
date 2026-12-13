@@ -330,6 +330,8 @@ namespace Cardinal
             if (r.respostas != null)
                 foreach (var s in r.respostas)
                 {
+                    if (s.tipo == "martelar") Sons.Martelada(s.forca);
+                    if (s.tipo == "temperar") Sons.Tempera();
                     if (s.tipo == "martelar")
                         Flutuar(Mathf.RoundToInt(s.forca * 100) + "% · " + s.resposta, s.posicao, 0.35f,
                                 s.resposta.StartsWith("o metal") ? Ui.Ouro : s.resposta.StartsWith("frio") ? new Color32(0xe5, 0x48, 0x4d, 255) : Ui.Texto);

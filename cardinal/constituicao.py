@@ -117,6 +117,7 @@ class Constituicao:
     # Imóveis: (nome, preço de compra, manutenção por dia, depósito extra na mochila de saque)
     imoveis: tuple = (("casebre", 300, 0.3, 20), ("casa", 1500, 1.2, 50), ("mansao", 6000, 4.5, 100),
                      ("solar", 25000, 25, 200))
+    imovel_folga_solar: float = 1.4            # o solar é prestígio de quem acumulou: basta uma folga menor
     imovel_custo_por_trofeu: float = 1.0       # manutenção diária de cada título exposto no salão do solar
     mecenato_taxa: float = 0.10                # fatia da recompensa que a Guilda retém (sai do mundo)
     mecenato_valor: int = 1000

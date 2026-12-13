@@ -766,7 +766,8 @@ class Ciclo:
                 if self.imoveis.eh_solar(j.id):
                     self._mecenato(j)
             prox = self.imoveis.proximo(j.id)
-            if (prox and self.registro.saldo(j.id) >= prox[1] * self.c.imovel_folga
+            folga = self.c.imovel_folga_solar if prox and prox[0] == "solar" else self.c.imovel_folga
+            if (prox and self.registro.saldo(j.id) >= prox[1] * folga
                     and self.rf.random() < self.c.imovel_chance_diaria):
                 self.registro.carteiras[j.id] -= self.imoveis.comprar(j.id, self.registro.saldo(j.id))
 

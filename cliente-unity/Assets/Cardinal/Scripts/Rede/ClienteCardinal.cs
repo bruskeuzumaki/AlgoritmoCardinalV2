@@ -42,6 +42,17 @@ namespace Cardinal
             }
         }
 
+        public IEnumerator Get(string rota, Action<string> ok, Action<string> falha)
+        {
+            using (var req = UnityWebRequest.Get(servidor + rota))
+            {
+                req.timeout = 5;
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success) ok?.Invoke(req.downloadHandler.text);
+                else falha?.Invoke(req.error);
+            }
+        }
+
         public static string Num(float v) { return v.ToString("0.####", CultureInfo.InvariantCulture); }
 
         public static string Texto(string s) { return "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }

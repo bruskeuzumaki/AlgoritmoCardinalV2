@@ -62,4 +62,17 @@ namespace Cardinal
     [Serializable] public class FimDaLuta { public bool venceu; public float tempo; public float dano; public float xp; public Drop[] drops; }
 
     [Serializable] public class Erro { public string erro; }
+
+    // --- mundo público (GET /api/mundo) e perfil (POST /api/perfil) ---
+    [Serializable] public class ZonaPublica { public string id; public string nome; public float poder_minimo; public bool mare; public bool estouro; public int mutacao; }
+    [Serializable] public class EventoDoMundo { public int id; public int dia; public string tipo; public string texto; }
+    [Serializable] public class PedidoDaGuilda { public int id; public string texto; public string emissor; public int recompensa; public int expira_em; public string tipo; public string zona; }
+    [Serializable] public class MundoPublico { public int dia; public ZonaPublica[] zonas; public EventoDoMundo[] eventos; public PedidoDaGuilda[] pedidos; }
+    [Serializable] public class Obra { public string titulo; public string qualidade; public float nota; public bool trincou; }
+    [Serializable]
+    public class PerfilCompleto
+    {
+        public string preset; public string nome; public string texto; public float poder; public float calor; public float xp;
+        public int vitorias; public int derrotas; public Drop[] inventario; public Obra[] obras;
+    }
 }

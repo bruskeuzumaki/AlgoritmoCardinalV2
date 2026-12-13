@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 namespace Cardinal
 {
-    public enum Tecla { W, A, S, D, Tab, Enter, Esc, Espaco, N1, N2, N3, N4, N5, N6, N7, N8, N9, N0 }
+    public enum Tecla { W, A, S, D, M, Tab, Enter, Esc, Espaco, N1, N2, N3, N4, N5, N6, N7, N8, N9, N0 }
 
     public static class Entrada
     {
@@ -20,6 +20,7 @@ namespace Cardinal
                 case Tecla.A: return Key.A;
                 case Tecla.S: return Key.S;
                 case Tecla.D: return Key.D;
+                case Tecla.M: return Key.M;
                 case Tecla.Tab: return Key.Tab;
                 case Tecla.Enter: return Key.Enter;
                 case Tecla.Esc: return Key.Escape;
@@ -61,6 +62,7 @@ namespace Cardinal
                 case Tecla.A: return KeyCode.A;
                 case Tecla.S: return KeyCode.S;
                 case Tecla.D: return KeyCode.D;
+                case Tecla.M: return KeyCode.M;
                 case Tecla.Tab: return KeyCode.Tab;
                 case Tecla.Enter: return KeyCode.Return;
                 case Tecla.Esc: return KeyCode.Escape;

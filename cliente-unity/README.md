@@ -33,12 +33,43 @@ Unity Hub, para não depender de versões de pacote escritas à mão.
 | Selecionar o alvo | Tab ou clique no monstro (Esc tira) |
 | Habilidades | 1 a 0 (a barra mostra as do personagem) |
 | Nova luta | Enter, depois do resultado |
+| Menu vivo (estilo SAO): personagem, mochila, obras | M |
 
 O personagem padrão é o **guerreiro** (Investida, Golpe Firme, Lâmina Ressoante). Para testar outro, selecione o
 objeto **Cardinal** na cena e troque `Preset` em **Luta Classica** (`aprendiz`, `guerreiro`, `ferreiro`, `guardiao`).
 
 Dicas de luta: comece com **Investida** de longe (8 a 25 m); ela leva você ao alvo e o atordoa. Habilidades com
 conjuração são interrompidas se você andar. O ataque automático acontece sozinho quando o alvo está ao alcance.
+
+## O que o HUD mostra
+
+Retratos do jogador e do alvo, barra de conjuração, barra de ações com recarga, minimapa (você no centro, o
+monstro em vermelho; fora do alcance ele fica na borda, apontando a direção), nome da zona, dia do mundo e selos
+de maré, estouro e chefe mutante, o quadro da **Guilda de Aventureiros** (pedidos abertos de verdade, do mundo
+simulado) e o registro, que mistura o combate com as notícias do mundo (rumores, marés, estouros). A tecla **M**
+abre o menu vivo, translúcido, com classe, poder, vitórias, mochila e obras da forja: estatísticas privadas.
+
+## Trocar as formas por arte de verdade
+
+Pacotes estilizados de licença livre (CC0: uso livre, inclusive comercial, sem crédito obrigatório):
+
+| Para | Pacote |
+|---|---|
+| Personagem | **KayKit – Character Pack: Adventurers** (itch.io, "pague quanto quiser", pode ser 0): FBX com esqueleto e animações |
+| Árvores | **KayKit – Forest Nature Pack** (itch.io) |
+| Casa | um prédio de **KayKit – Medieval Hexagon** ou **Medieval Builder Pack** (itch.io) |
+| Lobo, javali, coelho | **Quaternius – Animated Animals** (OpenGameArt ou quaternius.com) |
+
+1. Baixe e descompacte. Arraste as pastas com os `.fbx` para `Assets/Arte/` no Unity.
+2. Menu **Cardinal › Criar ficha de arte**. Ela abre selecionada (`Assets/Cardinal/VisualDoMundo.asset`).
+3. Arraste os modelos para os campos: **Jogador**, **Monstros** (já vêm as linhas `coelho_chifrudo`,
+   `lobo_cinzento` e `javali_de_ferro`), **Arvores** (quantas quiser) e **Casa**. Campo vazio = forma simples.
+4. Se as animações estiverem num pacote separado (ex.: KayKit Character Animations), ponha a pasta delas em
+   **Pasta De Animacoes** (ex.: `Assets/Arte/KayKit Animations`).
+5. **Cardinal › Montar cena de teste** de novo. O menu ajusta o tamanho de cada modelo, apoia no chão e cria um
+   controlador de animação com os clipes que achar (parado, correndo, atacando). Se não achar clipes, o Console avisa.
+
+A troca de arte nunca mexe na regra: o servidor continua decidindo tudo.
 
 ## Se algo não funcionar
 
@@ -50,6 +81,5 @@ conjuração são interrompidas se você andar. O ataque automático acontece so
 
 ## Próximos passos
 
-- Arte estilizada de licença livre (vila, campo, lobo) e animações no lugar das formas simples.
-- HUD com a arte do design "Algoritmo Cardinal: HUD estilo WoW", minimapa e o menu vivo estilo SAO.
+- Ícones nas habilidades e molduras desenhadas no lugar das caixas lisas do HUD.
 - Multijogador ao vivo (WebSocket) e, depois, o VR (o protocolo de gestos já existe no servidor).

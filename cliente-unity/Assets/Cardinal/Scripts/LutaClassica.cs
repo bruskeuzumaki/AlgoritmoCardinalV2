@@ -31,6 +31,10 @@ namespace Cardinal
         string conjId = "";
         Vector2 ultimaPosEnviada = new Vector2(999, 999);
         Vector3 monstroDestino;
+        float proximoMundo;
+        int ultimoEventoDoMundo = -1;
+        bool buscandoMundo;
+        PerfilCompleto perfil;
 
         float Agora { get { return Time.realtimeSinceStartup - t0; } }
 
@@ -73,6 +77,8 @@ namespace Cardinal
             jogador.Corrigir(new Vector2(pj[0], pj[1]));
             ultimaPosEnviada = new Vector2(pj[0], pj[1]);
             monstro.gameObject.SetActive(true);
+            var modelos = monstro.GetComponent<ModelosDeMonstro>();
+            if (modelos != null) modelos.Mostrar(i.monstro.id);
             monstro.position = new Vector3(pm[0], 0f, pm[1]);
             monstroDestino = monstro.position;
             hud.MontarBarra(i.barra);
@@ -84,6 +90,14 @@ namespace Cardinal
 
         void Update()
         {
+            AtualizarMundo();
+            if (Entrada.Apertou(Tecla.M) && !string.IsNullOrEmpty(token))
+            {
+                bool abrir = !hud.MenuAberto;
+                hud.MenuVivo(abrir, perfil);
+                if (abrir) StartCoroutine(BuscarPerfil());
+            }
+            hud.Minimapa(jogador.Chao, new Vector2(monstro.position.x, monstro.position.z), monstro.gameObject.activeSelf);
             if (!ativo)
             {
                 if (Entrada.Apertou(Tecla.Enter) && !ocupado) StartCoroutine(Entrar());
@@ -123,6 +137,42 @@ namespace Cardinal
             hud.Recargas(restante, Mathf.Max(0f, gcdAte - Agora));
             bool conj = conjId.Length > 0 && Agora < conjFim + 0.2f;
             hud.MostrarConjuracao(conj ? NomeDe(conjId) : "", conj ? Mathf.InverseLerp(conjInicio, conjFim, Agora) : 0f, conj);
+        }
+
+        // o mundo continua vivo enquanto você luta: dia, marés, estouros, rumores e o quadro da Guilda
+        void AtualizarMundo()
+        {
+            if (buscandoMundo || Time.time < proximoMundo) return;
+            proximoMundo = Time.time + 4f;
+            StartCoroutine(BuscarMundo());
+        }
+
+        IEnumerator BuscarMundo()
+        {
+            buscandoMundo = true;
+            yield return rede.Get("/api/mundo", txt =>
+            {
+                var m = JsonUtility.FromJson<MundoPublico>(txt);
+                hud.Mundo(m, zona);
+                if (m.eventos != null)
+                    foreach (var e in m.eventos)
+                    {
+                        if (e.id <= ultimoEventoDoMundo) continue;
+                        ultimoEventoDoMundo = e.id;
+                        string cor = e.tipo == "estouro" ? "#ff8a7a" : e.tipo == "mare" ? "#8fd0ff" : e.tipo == "mutacao" ? "#c98aff" : "#e7c77a";
+                        hud.Registro("[Dia " + e.dia + "] " + e.texto, cor);
+                    }
+            }, e => { });
+            buscandoMundo = false;
+        }
+
+        IEnumerator BuscarPerfil()
+        {
+            yield return rede.Post("/api/perfil", "{\"token\":" + ClienteCardinal.Texto(token) + "}", txt =>
+            {
+                perfil = JsonUtility.FromJson<PerfilCompleto>(txt);
+                if (hud.MenuAberto) hud.MenuVivo(true, perfil);
+            }, e => { });
         }
 
         void Selecionar(bool sim)
@@ -186,10 +236,12 @@ namespace Cardinal
             {
                 case "dano":
                     bool auto = e.fonte == "automatico";
+                    Animar(jogador.transform);
                     hud.Flutuar(Mathf.RoundToInt(e.valor).ToString(), monstro.position, auto ? Color.white : new Color32(0xff, 0xd3, 0x4a, 255), auto ? 24 : 32);
                     hud.Registro((auto ? "Seu ataque" : NomeDe(e.fonte)) + " causou " + Mathf.RoundToInt(e.valor) + " de dano.");
                     break;
                 case "ferido":
+                    Animar(monstro);
                     hud.Flutuar("-" + Mathf.RoundToInt(e.valor), jogador.transform.position, new Color32(0xff, 0x5a, 0x4a, 255), 26);
                     hud.Registro(ini.monstro.nome + " acertou você: " + Mathf.RoundToInt(e.valor) + ".", "#ff8a7a");
                     break;
@@ -199,6 +251,12 @@ namespace Cardinal
                 case "vitoria": hud.Registro(ini.monstro.nome + " caiu.", "#5fcf8a"); break;
                 case "derrota": hud.Registro("Você caiu.", "#e5484d"); break;
             }
+        }
+
+        static void Animar(Transform t)
+        {
+            var a = t.GetComponent<Animacao>();
+            if (a != null) a.Atacar();
         }
 
         static string Capitalizar(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1); }

@@ -28,6 +28,9 @@ namespace Cardinal
         readonly List<Flutuante> flutuantes = new List<Flutuante>();
         readonly List<string> linhas = new List<string>();
         float erroAte;
+        RectTransform mapa, pontoJogador, pontoMonstro, menuVivo;
+        Text mapaTitulo, mapaSelos, guilda, menuTexto;
+        const float PixelsPorMetro = 3f;
 
         void Awake()
         {
@@ -43,12 +46,14 @@ namespace Cardinal
 
             // retrato do jogador (alto, esquerda)
             var pj = Caixa(raiz, "Jogador", new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -24), new Vector2(330, 96), Moldura);
+            Borda(pj, Ouro);
             Rotulo(pj, "Você", 17, Ouro, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(300, 24));
             vidaJ = Barra(pj, new Vector2(12, -38), new Vector2(306, 18), new Color32(0x3f, 0xbf, 0x5a, 255), out vidaJTxt);
             calorJ = Barra(pj, new Vector2(12, -62), new Vector2(306, 14), new Color32(0xf0, 0x7a, 0x1e, 255), out calorJTxt);
 
             // retrato do alvo
             painelAlvo = Caixa(raiz, "Alvo", new Vector2(0, 1), new Vector2(0, 1), new Vector2(372, -24), new Vector2(300, 72), Moldura);
+            Borda(painelAlvo, new Color32(0xc4, 0x55, 0x3a, 255));
             nomeA = Rotulo(painelAlvo, "", 17, new Color32(0xff, 0x8a, 0x7a, 255), TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(280, 24));
             vidaA = Barra(painelAlvo, new Vector2(12, -38), new Vector2(276, 18), new Color32(0xd2, 0x3b, 0x2e, 255), out vidaATxt);
             painelAlvo.gameObject.SetActive(false);
@@ -69,9 +74,117 @@ namespace Cardinal
 
             // painel de fim de luta
             painelFim = Caixa(raiz, "Fim", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460, 200), Moldura);
+            Borda(painelFim, Ouro);
             fimTitulo = Rotulo(painelFim, "", 34, Ouro, TextAnchor.UpperCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(440, 44));
             fimTexto = Rotulo(painelFim, "", 16, TextoClaro, TextAnchor.UpperCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -76), new Vector2(420, 110));
             painelFim.gameObject.SetActive(false);
+
+            // minimapa (alto, direita): você no centro, o norte para cima
+            mapa = Caixa(raiz, "Minimapa", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -24), new Vector2(190, 190), new Color32(0x4f, 0x8f, 0x3e, 235));
+            Borda(mapa, Ouro);
+            var mascara = mapa.gameObject.AddComponent<RectMask2D>();
+            mascara.enabled = true;
+            pontoMonstro = Caixa(mapa, "Monstro", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10), new Color32(0xff, 0x5a, 0x4a, 255));
+            pontoJogador = Caixa(mapa, "Voce", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10, 10), new Color32(0xff, 0xd3, 0x4a, 255));
+            Borda(pontoJogador, Color.black);
+            mapaTitulo = Rotulo(raiz, "Campo Aberto", 15, TextoClaro, TextAnchor.UpperCenter, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -220), new Vector2(190, 22));
+            mapaSelos = Rotulo(raiz, "", 13, new Color32(0x8f, 0xd0, 0xff, 255), TextAnchor.UpperCenter, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -242), new Vector2(190, 20));
+
+            // rastreador da Guilda (direita)
+            guilda = Rotulo(raiz, "", 14, TextoClaro, TextAnchor.UpperLeft, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -272), new Vector2(320, 260));
+
+            // menu vivo estilo SAO (tecla M): flutua no ar, translúcido
+            menuVivo = Caixa(raiz, "MenuVivo", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-370, 20), new Vector2(330, 380), new Color(0.92f, 0.97f, 1f, 0.86f));
+            Borda(menuVivo, new Color(0.55f, 0.85f, 1f, 1f));
+            string[] itens = { "Personagem", "Mochila", "Classes", "Forja", "Guilda", "Ajustes" };
+            for (int i = 0; i < itens.Length; i++)
+            {
+                var b = Caixa(menuVivo, itens[i], new Vector2(0, 1), new Vector2(1, 1), new Vector2(-12, -14 - i * 58), new Vector2(50, 50),
+                              i == 0 ? new Color(0.35f, 0.67f, 0.9f, 0.95f) : new Color(0.12f, 0.24f, 0.36f, 0.85f));
+                Borda(b, new Color(0.8f, 0.95f, 1f, 1f));
+                Rotulo(b, itens[i].Substring(0, 1), 22, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(50, 50));
+            }
+            menuTexto = Rotulo(menuVivo, "", 15, new Color32(0x1a, 0x2a, 0x3a, 255), TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(300, 352));
+            menuTexto.GetComponent<Shadow>().enabled = false;
+            menuVivo.gameObject.SetActive(false);
+        }
+
+        void Borda(RectTransform rt, Color cor)
+        {
+            var o = rt.gameObject.AddComponent<Outline>();
+            o.effectColor = cor;
+            o.effectDistance = new Vector2(2f, -2f);
+        }
+
+        public void Minimapa(Vector2 jogador, Vector2 monstro, bool monstroVisivel)
+        {
+            if (mapa == null) return;
+            pontoJogador.anchoredPosition = Vector2.zero;
+            Vector2 rel = (monstro - jogador) * PixelsPorMetro;
+            float lim = 90f;
+            if (rel.magnitude > lim) rel = rel.normalized * lim;   // fora do mapa: fica na borda, apontando a direção
+            pontoMonstro.anchoredPosition = rel;
+            pontoMonstro.gameObject.SetActive(monstroVisivel);
+        }
+
+        public void Mundo(MundoPublico m, string zona)
+        {
+            if (m == null) return;
+            string nome = zona; string selos = "";
+            if (m.zonas != null)
+                foreach (var z in m.zonas)
+                    if (z.id == zona)
+                    {
+                        nome = z.nome;
+                        if (z.mare) selos += "Maré ativa  ";
+                        if (z.estouro) selos += "Estouro!  ";
+                        if (z.mutacao > 0) selos += "Chefe mutante";
+                    }
+            mapaTitulo.text = nome + " · Dia " + m.dia;
+            mapaSelos.text = selos;
+            var sb = new System.Text.StringBuilder("<color=#f2c35a><b>Guilda de Aventureiros</b></color>\n");
+            if (m.pedidos == null || m.pedidos.Length == 0) sb.Append("<color=#c9b89c>O quadro está vazio por enquanto.</color>");
+            else
+                for (int i = 0; i < Mathf.Min(3, m.pedidos.Length); i++)
+                {
+                    var p = m.pedidos[i];
+                    sb.Append("<b>").Append(p.emissor).Append("</b>  <color=#f2c35a>").Append(p.recompensa).Append(" moedas</color>\n");
+                    sb.Append("<color=#eadfca>").Append(p.texto).Append("</color>\n");
+                }
+            guilda.text = sb.ToString();
+        }
+
+        public bool MenuAberto { get { return menuVivo != null && menuVivo.gameObject.activeSelf; } }
+
+        public void MenuVivo(bool aberto, PerfilCompleto p)
+        {
+            menuVivo.gameObject.SetActive(aberto);
+            if (!aberto) return;
+            var sb = new System.Text.StringBuilder();
+            sb.Append("<b>Personagem</b>\n");
+            if (p == null) sb.Append("carregando...\n");
+            else
+            {
+                sb.Append("Classe: ").Append(p.nome).Append("\n");
+                sb.Append("Poder: ").Append(p.poder.ToString("0.00")).Append("   XP: ").Append(p.xp.ToString("0.0")).Append("\n");
+                sb.Append("Vitórias / derrotas: ").Append(p.vitorias).Append(" / ").Append(p.derrotas).Append("\n");
+                sb.Append("<color=#3a4a5a><i>Estatísticas privadas: só você vê.</i></color>\n\n");
+                sb.Append("<b>Mochila</b>\n");
+                if (p.inventario == null || p.inventario.Length == 0) sb.Append("vazia\n");
+                else
+                {
+                    int ini = Mathf.Max(0, p.inventario.Length - 8);
+                    for (int i = ini; i < p.inventario.Length; i++)
+                        sb.Append("• ").Append(p.inventario[i].material.Replace("_", " ")).Append(" (").Append(p.inventario[i].raridade).Append(")\n");
+                }
+                if (p.obras != null && p.obras.Length > 0)
+                {
+                    sb.Append("\n<b>Obras da forja</b>\n");
+                    foreach (var o in p.obras) sb.Append("• ").Append(o.titulo).Append(o.trincou ? " (trincou)" : " · " + o.qualidade + " " + o.nota.ToString("0")).Append("\n");
+                }
+            }
+            sb.Append("\n<color=#3a4a5a>M fecha o menu</color>");
+            menuTexto.text = sb.ToString();
         }
 
         // ---------------- construção ----------------

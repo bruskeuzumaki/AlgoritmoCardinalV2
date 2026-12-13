@@ -210,8 +210,11 @@ class Servico:
                 zonas.append({"id": z, "nome": NOMES[z], "poder_minimo": PODER_MINIMO_DA_ZONA[z],
                               "mare": z in ab.mare, "estouro": z in ab.transbordando,
                               "mutacao": ab.mutacao.get(z, 0), "monstros": monstros})
+            pedidos = [{"id": p.id, "texto": p.texto, "emissor": p.emissor, "recompensa": p.recompensa,
+                        "expira_em": p.expira_em, "tipo": p.tipo, "zona": (p.coleta or {}).get("zona", "")}
+                       for p in c.guilda.abertos()[:6]]
             return {"dia": c.dia, "zonas": zonas, "marcos": c.imoveis.marcos_no_mapa(),
-                    "eventos": self.eventos[-12:]}
+                    "eventos": self.eventos[-12:], "pedidos": pedidos}
 
     def eventos_apos(self, ultimo: int, espera: float) -> list[dict[str, Any]]:
         with self.mudou:
@@ -677,6 +680,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     raise ErroDoServico("JSON inválido")
                 if r == "/api/jogador":
                     return self._json(servico.novo_visitante(d.get("preset", "aprendiz")))
+                if r == "/api/perfil":
+                    return self._json(servico.perfil(d.get("token")))
                 if r == "/api/treino/iniciar":
                     return self._json(servico.iniciar_treino(d.get("token"), d.get("licao")))
                 if r == "/api/luta/iniciar":

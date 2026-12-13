@@ -92,6 +92,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 #tut button{pointer-events:auto;position:absolute;right:8px;top:8px}
 .licao{background:var(--painel);border:1px solid var(--linha);border-radius:var(--raio);padding:12px 14px;text-align:left}
 .licao.feita{border-color:var(--bom)} .licao h3{font-size:16px;color:var(--ouro)} .licao p{margin:4px 0 0;color:var(--suave);font-size:13px}
+
+/* forja */
+#oficina .receitas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#oficina .receita.sel{border-color:var(--brasa);box-shadow:0 0 18px #ff7a2f55}
+#forja{display:none;background:#070605} #forja.ativa{display:block}
+#bigorna{position:absolute;left:50%;transform:translateX(-50%);top:64px;touch-action:none;border:1px solid var(--linha);border-radius:14px;background:#0c0908;cursor:none}
+#fHud{position:absolute;left:0;right:0;top:8px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--suave);pointer-events:none}
+#fHud b{color:var(--texto)}
+#fGuia{position:absolute;left:0;right:0;top:34px;text-align:center;color:var(--ouro);font-size:13px;pointer-events:none}
+#fBarra{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 8px}
+#fBarra .ferr{background:var(--painel);border:1px solid var(--linha);border-radius:10px;padding:6px 10px;font-size:13px;min-width:84px;text-align:center;user-select:none}
+#fBarra .ferr kbd{display:block;color:var(--ouro);font-size:11px}
+#fBarra .ferr.on{border-color:var(--brasa);color:var(--brasa)} #fBarra .ferr:disabled{opacity:.35;cursor:not-allowed}
+#fFim{position:absolute;inset:0;background:#000b;display:none;place-items:center;z-index:5} #fFim.ativa{display:grid}
+#fFim .caixa{background:var(--painel);border:1px solid var(--linha);border-radius:16px;padding:24px 28px;width:min(560px,94vw)}
+#fFim h2{color:var(--ouro);font-size:30px;text-align:center}
+.defeito{border-left:3px solid var(--perigo);padding:4px 10px;margin:6px 0;color:var(--texto);font-size:14px} .defeito small{color:var(--suave);display:block}
+.defeito.g0{border-color:var(--linha)} .defeito.g1{border-color:var(--ouro)}
 @media (max-width:820px){#mapa.ativa{grid-template-columns:1fr}#lateral{border-left:0;border-top:1px solid var(--linha);height:auto}.zona{width:100px}}
 </style>
 </head>
@@ -131,7 +149,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="perfil"></div>
     <h3>Zona</h3>
     <div id="painelzona"><span style="color:var(--suave)">Escolha um lugar no mapa.</span></div>
-    <div style="margin:10px 0"><button class="btn sec" id="bTreino" style="width:100%">🎓 Treino</button></div>
+    <div style="margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sec" id="bTreino">🎓 Treino</button><button class="btn sec" id="bForja">⚒ Forja</button></div>
     <h3>Sentidos</h3>
     <div class="opcoes">
       <label><input type="checkbox" id="optAudio" checked> Som posicional (fone)</label>
@@ -162,6 +180,35 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="fim"><div class="caixa"><h2 id="fimt"></h2><p id="fimp" style="color:var(--suave)"></p><div id="fimd"></div>
     <button class="btn" id="fimn" style="margin-top:14px;display:none">Próxima lição</button> <button class="btn sec" id="fimb" style="margin-top:14px">Voltar ao mapa</button></div></div>
 </section>
+
+<section id="oficina" class="tela">
+  <div class="caixa" style="padding:28px 16px;margin:0 auto">
+    <div class="titulo"><h1 style="font-size:38px">Bancada da forja</h1><p>Forje com a mão. O servidor esquenta, esfria e julga: você só bate, sopra o fole e escolhe a hora.</p></div>
+    <h3 style="color:var(--ouro);margin:6px 0">Peça</h3><div class="receitas" id="fReceitas"></div>
+    <h3 style="color:var(--ouro);margin:16px 0 6px">Material</h3><div style="display:flex;gap:8px;flex-wrap:wrap" id="fMateriais"></div>
+    <h3 style="color:var(--ouro);margin:16px 0 6px">Como você vai martelar?</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn sec" data-fdev="mouse">🖱 Mouse: balance o martelo</button><button class="btn sec" data-fdev="teclado">⌨ Teclado: segure para carregar</button></div>
+    <p id="fComo" style="color:var(--suave);font-size:14px;margin:10px 0 0"></p>
+    <div style="text-align:center;margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="fComecar">Acender a forja</button><button class="btn sec" id="fVoltar">Voltar ao mapa</button></div>
+    <p class="nota">Bancada de prática: a peça vai para a sua lista de obras, mas não entra na economia nem dá XP (por enquanto).</p>
+  </div>
+</section>
+
+<section id="forja" class="tela">
+  <div id="fHud"><span>Peça <b id="fPeca">-</b></span><span>Cor <b id="fCor">-</b></span><span>Fole <b id="fFole">-</b></span><span>Golpes <b id="fGolpes">0</b></span><span>Tempo <b id="fTempo">0</b></span><span class="mini" id="fRede">rede</span></div>
+  <div id="fGuia"></div>
+  <canvas id="bigorna"></canvas>
+  <div id="fBarra">
+    <button class="ferr" id="bFogo"><kbd>F</kbd>Pôr no fogo</button>
+    <button class="ferr" data-fole="0.3"><kbd>1</kbd>Fole fraco</button><button class="ferr" data-fole="0.6"><kbd>2</kbd>Fole médio</button><button class="ferr" data-fole="0.9"><kbd>3</kbd>Fole forte</button>
+    <button class="ferr" data-meio="ar"><kbd>Z</kbd>Esfriar ao ar</button><button class="ferr" data-meio="oleo"><kbd>X</kbd>Banho de óleo</button><button class="ferr" data-meio="agua"><kbd>C</kbd>Banho de água</button>
+    <button class="ferr" id="bNorm"><kbd>N</kbd>Normalizar</button><button class="ferr" id="bRev"><kbd>R (segure)</kbd>Revenir</button>
+    <button class="ferr" id="bFim"><kbd>Enter</kbd>Terminar peça</button><button class="ferr" id="bSair"><kbd>Esc</kbd>Sair</button>
+  </div>
+  <div id="fFim"><div class="caixa"><h2 id="fFimT"></h2><p id="fFimP" style="text-align:center;color:var(--suave)"></p><div id="fFimD"></div>
+    <div style="text-align:center;margin-top:14px"><button class="btn" id="fDeNovo">Forjar outra</button> <button class="btn sec" id="fMapa">Voltar ao mapa</button></div></div></div>
+</section>
 <div id="toast"></div>
 
 <script>
@@ -185,7 +232,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"
 
 /* ---------- início ---------- */
 async function montarInicio(){
-  const d = await api("/api/regras"); estado.regras = d.regras;
+  const d = await api("/api/regras"); estado.regras = d.regras; estado.forjaCat = d.forja;
   $("#cartas").innerHTML = Object.entries(d.presets).map(([id,p])=>
     `<button class="card" data-id="${id}"><h3>${esc(p.nome)}</h3><p>${esc(p.texto)}</p><span class="chip">Entrar</span></button>`).join("");
   document.querySelectorAll(".card").forEach(b=>b.onclick=async()=>{
@@ -240,7 +287,8 @@ function desenharPerfil(){
   $("#perfil").innerHTML = `<div class="linha"><span>Classe</span><b>${esc(p.nome)}</b></div>
     <div class="linha"><span>Poder</span><b>${p.poder}</b></div><div class="linha"><span>XP</span><b>${p.xp}</b></div>
     <div class="linha"><span>Vitórias / derrotas</span><b>${p.vitorias} / ${p.derrotas}</b></div>
-    <div style="margin-top:6px">${inv||'<span style="color:var(--suave)">Mochila vazia.</span>'}</div>`;
+    <div style="margin-top:6px">${inv||'<span style="color:var(--suave)">Mochila vazia.</span>'}</div>
+    ${(p.obras||[]).length?`<div style="margin-top:6px">${p.obras.slice(-5).map(o=>`<span class="chip">⚒ ${esc(o.titulo)} · ${o.trincou?"trincou":esc(o.qualidade)+" "+o.nota}</span>`).join("")}</div>`:""}`;
 }
 function desenharZona(){
   const z = estado.mundo && estado.mundo.zonas.find(z=>z.id===estado.zona); const box=$("#painelzona");
@@ -642,6 +690,278 @@ async function fim(s){
     : '<span style="color:var(--suave)">O monstro sobreviveu. Treine os gestos e volte.</span>';
 }
 $("#optAudio").onchange = e=>{ if(e.target.checked) iniciarAudio(); };
+
+/* ---------- forja ao vivo: mouse (balanço do martelo) ou teclado (carga); o VR vai mandar a mesma trajetória ---------- */
+const FJ = { ativo:false, ini:null, t0:0, snap:null, fila:[], voando:false, canvas:$("#bigorna"), g:null, W:0, H:0, dpr:1,
+             receita:"ferradura", material:"ferro_refinado", mouse:null, traco:null, lixa:null, xTecla:0.5, carga:null,
+             revenir:null, toques:[], ultToque:0, flut:[], faiscas:[], ultimaRede:0, encerrando:false, oxido:null, sopro:0 };
+window.__forja = FJ;
+const agoraDaForja = ()=> (performance.now()-FJ.t0)/1000;
+// o instante em que a mão se mexeu (não o instante em que o código rodou): é o que mede a velocidade do balanço
+const tempoDoEvento = ev=> (ev.timeStamp > 0 && Math.abs(ev.timeStamp - performance.now()) < 1000) ? Math.max(0,(ev.timeStamp-FJ.t0)/1000) : agoraDaForja();
+const CORES_FERRO = {"fria":"#4b4a4f","vermelho escuro":"#6b1a10","vermelho cereja":"#a8201a","vermelho claro":"#d8432a",
+  "laranja":"#f07a1e","amarelo":"#f7c234","amarelo claro":"#fbe58a","branco":"#fff8e8"};
+const CORES_OXIDO = {palha_clara:"#e8d9a0", palha:"#d9b86a", marrom:"#a86b3c", purpura:"#7a3c7a", azul:"#3a5aa8", azul_claro:"#6a9ad8"};
+const QUENTES = new Set(["vermelho claro","laranja","amarelo","amarelo claro","branco"]);
+
+function abrirOficina(){
+  const cat = estado.forjaCat; if(!cat){ toast("Catálogo da forja indisponível."); return; }
+  tela("oficina");
+  $("#fReceitas").innerHTML = cat.receitas.map(r=>`<button class="card receita ${r.id===FJ.receita?"sel":""}" data-r="${r.id}"><h3>${esc(r.titulo)}</h3>
+    <p>${esc(r.nivel)} · ${r.requer_tempera?"pede têmpera e revenimento":"só forma e normalização"}</p></button>`).join("");
+  $("#fMateriais").innerHTML = cat.materiais.map(m=>`<button class="btn sec" data-m="${m.id}" style="${m.id===FJ.material?"border-color:var(--brasa)":""}">${esc(m.id.replaceAll("_"," "))}</button>`).join("");
+  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ FJ.receita=b.dataset.r; abrirOficina(); });
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ FJ.material=b.dataset.m; abrirOficina(); });
+  document.querySelectorAll("[data-fdev]").forEach(b=>{ b.style.borderColor = b.dataset.fdev===dispositivo?"var(--brasa)":""; b.onclick=()=>{ dispositivo=b.dataset.fdev; try{ localStorage.setItem("dev",dispositivo); }catch(e){} abrirOficina(); }; });
+  $("#fComo").textContent = dispositivo==="teclado"
+    ? "← → escolhem onde bater; segure Espaço para carregar a força e solte para bater. F fogo, 1 2 3 fole, Z X C banho, N normalizar, R (segure) revenir; para lixar, alterne ← e → no ritmo."
+    : "Segure o botão, levante o martelo e desça rápido: o golpe acontece quando o martelo encosta na peça. Quanto mais alto e mais rápido, mais forte; um peteleco curto não vale golpe cheio. Para lixar, segure e passe para os lados.";
+  $("#fComecar").onclick = comecarForja; $("#fVoltar").onclick = ()=>abrirMapa();
+}
+$("#bForja").onclick = abrirOficina;
+
+async function comecarForja(){
+  try{
+    iniciarAudio();
+    const ini = await api("/api/forja/iniciar",{token:estado.token, receita:FJ.receita, material:FJ.material, dispositivo});
+    Object.assign(FJ, {ini, snap:ini.retrato, fila:[], voando:false, traco:null, lixa:null, carga:null, revenir:null, toques:[], flut:[], faiscas:[],
+                       encerrando:false, oxido:null, xTecla:0.5, t0:performance.now(), ativo:true});
+    tela("forja"); $("#fFim").className=""; ajustarForja(); atualizarFerramentas(); lacoForja();
+  }catch(e){ toast(e.message); }
+}
+function ajustarForja(){
+  const W = Math.min(1100, innerWidth-16), maxH = innerHeight-64-96;
+  let w = W, h = w/1.7; if(h>maxH){ h=maxH; w=h*1.7; }
+  FJ.dpr = devicePixelRatio||1; FJ.W=Math.max(320,Math.floor(w)); FJ.H=Math.max(200,Math.floor(h));
+  const c=FJ.canvas; c.style.width=FJ.W+"px"; c.style.height=FJ.H+"px"; c.width=FJ.W*FJ.dpr; c.height=FJ.H*FJ.dpr;
+  FJ.g=c.getContext("2d"); FJ.g.setTransform(FJ.dpr,0,0,FJ.dpr,0,0);
+}
+window.addEventListener("resize", ()=>{ if(FJ.ativo) ajustarForja(); });
+
+/* geometria: x 0..1 ao longo da peça; y em metros acima da face da peça (0 = contato) */
+const geo = ()=>({x0:FJ.W*.25, x1:FJ.W*.75, yA:FJ.H*.66, esc:FJ.H*.55, hP:FJ.H*.12});
+const bx = x=>{ const G=geo(); return G.x0+x*(G.x1-G.x0); }, by = y=>{ const G=geo(); return G.yA-y*G.esc; };
+function posForja(ev){ const r=FJ.canvas.getBoundingClientRect(), G=geo(), X=ev.clientX-r.left, Y=ev.clientY-r.top;
+  return [Math.max(-.5,Math.min(1.5,(X-G.x0)/(G.x1-G.x0))), Math.max(-.3,Math.min(1.5,(G.yA-Y)/G.esc)), X, Y]; }
+const fase = ()=> FJ.snap ? FJ.snap.fase : "forja";
+const naBigorna = ()=> FJ.snap && FJ.snap.fase==="forja" && FJ.snap.onde==="bigorna";
+const r4 = v=>+v.toFixed(4);
+
+FJ.canvas.addEventListener("pointerdown", ev=>{
+  if(!FJ.ativo) return; iniciarAudio(); FJ.canvas.setPointerCapture(ev.pointerId);
+  const [x,y] = posForja(ev), t = tempoDoEvento(ev);
+  if(naBigorna()) FJ.traco = [[r4(x),r4(y),r4(t)]];
+  else if(fase()!=="forja") FJ.lixa = [[r4(x),r4(y),r4(t)]];
+});
+FJ.canvas.addEventListener("pointermove", ev=>{
+  if(!FJ.ativo) return;
+  // eventos agrupados: o navegador junta movimentos rápidos; o balanço precisa de todos para medir a velocidade
+  const lista = (FJ.traco && ev.getCoalescedEvents) ? ev.getCoalescedEvents() : [];
+  for(const e of (lista.length ? lista : [ev])) moverForja(e);
+});
+function moverForja(ev){
+  const [x,y,X,Y] = posForja(ev), t = tempoDoEvento(ev); FJ.mouse = [x,y,X,Y];
+  if(FJ.traco){
+    const u = FJ.traco.at(-1);
+    if(Math.hypot(x-u[0], y-u[1]) < .004 && t-u[2] < .02) return;
+    FJ.traco.push([r4(x),r4(y),r4(t)]);
+    if(FJ.traco.length > 400) FJ.traco = FJ.traco.slice(-300);
+    if(y <= 0 && u[1] > 0){                       // o martelo encostou na peça: o golpe é este balanço
+      enviarForja({tipo:"batida", pontos:FJ.traco});
+      FJ.traco = [[r4(x),0,r4(t)]];               // segue segurando: o próximo balanço começa daqui
+    }
+  } else if(FJ.lixa){
+    FJ.lixa.push([r4(x),r4(y),r4(t)]);
+    if(FJ.lixa.length >= 560){ enviarForja({tipo:"lixa", pontos:FJ.lixa}); FJ.lixa = [[r4(x),r4(y),r4(t)]]; }
+  }
+}
+function soltarForja(){
+  FJ.traco = null;                                // um balanço que não encostou é só uma finta: nada a mandar
+  if(FJ.lixa){ const p=FJ.lixa; FJ.lixa=null; if(p.length>=2 && p.at(-1)[2]-p[0][2]>.2) enviarForja({tipo:"lixa", pontos:p}); }
+}
+FJ.canvas.addEventListener("pointerup", soltarForja);
+FJ.canvas.addEventListener("pointercancel", ()=>{ FJ.traco=null; FJ.lixa=null; });
+FJ.canvas.addEventListener("pointerleave", ()=>{ if(!FJ.traco && !FJ.lixa) FJ.mouse=null; });
+
+/* ações da bancada (botões e teclado fazem o mesmo) */
+function alternarFogo(){ if(fase()!=="forja") return; enviarForja({tipo:"peca", t:agoraDaForja(), onde: FJ.snap.onde==="fogo"?"bigorna":"fogo"}); }
+function fole(n){ if(fase()!=="forja") return; enviarForja({tipo:"fole", t:agoraDaForja(), nivel:n}); FJ.sopro = 1; som(110+80*n,.35,-.7,.08,"triangle",0,.6); }
+function temperar(meio){ if(fase()!=="forja") return; enviarForja({tipo:"temperar", t:agoraDaForja(), meio}); }
+function normalizar(){ if(fase()!=="forja") return; enviarForja({tipo:"normalizar", t:agoraDaForja()}); }
+function comecarRevenir(){ const s=FJ.snap; if(!s || !s.temperada || s.revenida || s.trincou || FJ.revenir!==null) return; FJ.revenir = agoraDaForja(); }
+function soltarRevenir(){ if(FJ.revenir===null) return; const t0=FJ.revenir; FJ.revenir=null;
+  enviarForja({tipo:"revenir", t0:r4(t0), t:r4(Math.min(agoraDaForja(), t0+FJ.ini.regras.revenir.max))}); }
+$("#bFogo").onclick = alternarFogo; $("#bNorm").onclick = normalizar; $("#bFim").onclick = ()=>concluirForja();
+$("#bSair").onclick = ()=>{ FJ.ativo=false; abrirMapa(); };
+document.querySelectorAll("[data-fole]").forEach(b=>b.onclick=()=>fole(+b.dataset.fole));
+document.querySelectorAll("[data-meio]").forEach(b=>b.onclick=()=>temperar(b.dataset.meio));
+$("#bRev").addEventListener("pointerdown", comecarRevenir); $("#bRev").addEventListener("pointerup", soltarRevenir); $("#bRev").addEventListener("pointerleave", soltarRevenir);
+
+const TECLAS_FORJA = {f:alternarFogo, "1":()=>fole(.3), "2":()=>fole(.6), "3":()=>fole(.9), z:()=>temperar("ar"), x:()=>temperar("oleo"), c:()=>temperar("agua"), n:normalizar};
+window.addEventListener("keydown", ev=>{
+  if(!FJ.ativo || $("#fFim").classList.contains("ativa")) return;
+  const k = ev.key.toLowerCase();
+  if(["arrowleft","arrowright"," ","enter","escape"].includes(k)) ev.preventDefault();
+  if(ev.repeat) return;
+  if(TECLAS_FORJA[k]) return TECLAS_FORJA[k]();
+  if(k==="r") return comecarRevenir();
+  if(k==="enter") return concluirForja();
+  if(k==="escape"){ FJ.ativo=false; return abrirMapa(); }
+  if(k==="arrowleft"||k==="arrowright"){
+    const lado = k==="arrowleft"?-1:1;
+    if(fase()==="forja") FJ.xTecla = Math.max(1/32, Math.min(31/32, FJ.xTecla + lado/16));
+    else { FJ.toques.push([r4(agoraDaForja()), lado]); FJ.ultToque = performance.now(); som(lado<0?520:560,.05,lado*.4,.05,"triangle");
+           if(FJ.toques.length>=40){ enviarForja({tipo:"lixa_tecla", toques:FJ.toques}); FJ.toques=[]; } }
+  }
+  if(k===" " && naBigorna() && FJ.carga===null) FJ.carga = agoraDaForja();
+});
+window.addEventListener("keyup", ev=>{
+  if(!FJ.ativo) return; const k = ev.key.toLowerCase();
+  if(k==="r") soltarRevenir();
+  if(k===" " && FJ.carga!==null){
+    const t0 = FJ.carga, t = agoraDaForja(); FJ.carga = null;
+    if(t-t0 >= .05 && naBigorna()) enviarForja({tipo:"batida_carregada", t0:r4(Math.max(t0, t-FJ.ini.regras.carga_maxima)), t:r4(t), x:r4(FJ.xTecla)});
+  }
+});
+
+/* rede: um lote de cada vez; o servidor devolve o retrato reproduzido */
+function enviarForja(e){ if(!FJ.ativo) return; FJ.fila.push(e); bombearForja(); }
+async function bombearForja(){
+  if(FJ.voando || !FJ.ativo || (FJ.encerrando && !FJ.fila.length)) return; FJ.voando = true;
+  const lote = FJ.fila.splice(0, FJ.fila.length);
+  try{
+    const t = performance.now();
+    const s = await api("/api/forja/entradas",{token:estado.token, forja:FJ.ini.forja, entradas:lote});
+    $("#fRede").textContent = "rede "+Math.round(performance.now()-t)+" ms";
+    receberForja(s);
+  }catch(e){ if(e.status===422||e.status===409) toast(e.message); else if(e.status===404 && !FJ.encerrando){ toast("A sessão de forja expirou."); FJ.ativo=false; abrirMapa(); } }
+  finally{ FJ.voando = false; if(FJ.fila.length) bombearForja(); }
+}
+function flutuarForja(texto, x, y, cor){ FJ.flut.push({t:texto, x, y, cor, vida:1}); }
+function receberForja(s){
+  FJ.snap = s;
+  for(const r of s.respostas||[]){
+    if(r.tipo==="martelar"){
+      const f = r.forca, pan = r.posicao*2-1;
+      flutuarForja(`${Math.round(f*100)}% · ${r.resposta}`, r.posicao, .35, r.resposta.startsWith("o metal")?"#f0b94d":r.resposta.startsWith("frio")?"#e5484d":"#efe6dc");
+      som(140+260*f, .22, pan, .08+.22*f, "square", 0, .35); som(1800+900*f, .12, pan, .03+.05*f, "triangle");
+      const brilho = s.incandescencia||0; for(let i=0;i<Math.round(4+26*f*brilho);i++) FJ.faiscas.push({x:bx(r.posicao), y:geo().yA, vx:(Math.random()-.5)*7, vy:-Math.random()*7-1, v:1});
+    } else if(r.tipo==="temperar"){ flutuarForja(r.resposta, .5, .45, r.trincou?"#e5484d":"#8fb3c9"); som(900,.9,0,.12,"sawtooth",0,.15); }
+    else if(r.tipo==="revenir"){ FJ.oxido = r.cor; flutuarForja(r.resposta, .5, .45, CORES_OXIDO[r.cor]||"#efe6dc"); }
+    else if(r.resposta){ flutuarForja(r.resposta, r.tipo==="bigorna"?Math.max(0,Math.min(1,.5)):.5, .45, "#a8978a"); if(r.tipo==="bigorna") som(320,.15,0,.12,"square"); }
+  }
+  atualizarFerramentas();
+}
+function atualizarFerramentas(){
+  const s = FJ.snap, F = s.fase==="forja", temp = s.temperada && !s.revenida && !s.trincou;
+  $("#bFogo").disabled = !F; $("#bFogo").innerHTML = `<kbd>F</kbd>${s.onde==="fogo"?"Tirar do fogo":"Pôr no fogo"}`; $("#bFogo").classList.toggle("on", s.onde==="fogo");
+  document.querySelectorAll("[data-fole]").forEach(b=>{ b.disabled=!F; b.classList.toggle("on", Math.abs(+b.dataset.fole - s.fole)<.05); });
+  document.querySelectorAll("[data-meio]").forEach(b=>b.disabled=!F); $("#bNorm").disabled = !F; $("#bRev").disabled = !temp;
+  $("#fPeca").textContent = FJ.ini.receita.titulo+" · "+FJ.ini.material.replaceAll("_"," ");
+  $("#fCor").textContent = s.cor || (s.trincou?"trincada":s.revenida?"revenida":s.temperada?"temperada":"fria");
+  $("#fFole").textContent = Math.round(s.fole*100)+"%"; $("#fGolpes").textContent = s.golpes;
+  $("#fGuia").textContent = guiaDaForja(s);
+}
+function guiaDaForja(s){
+  const tec = dispositivo==="teclado", alvo = FJ.ini.receita.perfil_alvo, folga = Math.max(...s.perfil.map((e,i)=>e-alvo[i]));
+  if(s.fase==="forja"){
+    if(s.onde==="fogo") return QUENTES.has(s.cor) ? `Está ${s.cor}: tire do fogo (F) e martele. Branco queima o ferro.` : "No fogo. Espere o laranja; o fole forte esquenta mais rápido, mas pode queimar.";
+    if(folga < .03) return FJ.ini.receita.requer_tempera ? "Forma pronta! Aqueça até vermelho claro e mergulhe: óleo (X) é mais seguro que água (C)." : "Forma pronta! Normalize (N): a peça esfria devagar, macia e sem tensões.";
+    if(!QUENTES.has(s.cor)) return `A peça está ${s.cor}: martelar agora tensiona e trinca. Volte ao fogo (F).`;
+    return tec ? "← → escolhem o ponto; segure Espaço para carregar e solte para bater. Bata onde a peça passa da linha tracejada; leve perto da medida."
+               : "Segure o botão, levante o martelo e desça rápido onde a peça passa da linha tracejada. Leve perto da medida: metal não volta.";
+  }
+  if(s.temperada && !s.revenida && !s.trincou) return "Temperada. Segure R (ou o botão Revenir) e solte quando a película chegar à cor: palha a marrom para lâminas.";
+  return (tec ? "Lixe alternando ← e → num ritmo regular." : "Lixe: segure o botão e passe para os lados ao longo da peça, firme e no ritmo.") + " Enter termina a peça.";
+}
+
+function corDoRevenir(seg){
+  const R = FJ.ini.regras.revenir, temp = R.inicio + R.taxa*seg;
+  const ok = Object.entries(R.cores).sort((a,b)=>a[1]-b[1]).filter(([c,tc])=>temp>=tc-5);
+  return ok.length ? ok.at(-1)[0] : null;
+}
+
+function lacoForja(){
+  if(!FJ.ativo) return; desenharForja(); requestAnimationFrame(lacoForja);
+  if(performance.now()-FJ.ultimaRede > 200){ FJ.ultimaRede = performance.now(); if(!FJ.voando && !FJ.fila.length) bombearForja(); }
+  if(FJ.toques.length && performance.now()-FJ.ultToque > 700){ if(FJ.toques.length>=2) enviarForja({tipo:"lixa_tecla", toques:FJ.toques}); FJ.toques=[]; }
+  $("#fTempo").textContent = Math.floor(agoraDaForja())+" s";
+}
+function desenharForja(){
+  const g=FJ.g, W=FJ.W, H=FJ.H, G=geo(), s=FJ.snap, t=agoraDaForja(), alvo=FJ.ini.receita.perfil_alvo;
+  g.clearRect(0,0,W,H);
+  const fundo=g.createLinearGradient(0,0,0,H); fundo.addColorStop(0,"#1c120c"); fundo.addColorStop(1,"#0a0706"); g.fillStyle=fundo; g.fillRect(0,0,W,H);
+  // fogo (esquerda): brilha conforme o fole
+  const fx0=W*.02, fx1=W*.19, fy0=H*.5, fy1=H*.9; FJ.sopro = Math.max(0, FJ.sopro-.02);
+  g.fillStyle="#2a1d16"; g.fillRect(fx0-6,fy0-6,fx1-fx0+12,fy1-fy0+12);
+  const intens = .35+.65*s.fole+.15*Math.sin(t*9)+.3*FJ.sopro, cg = g.createRadialGradient((fx0+fx1)/2,fy1,4,(fx0+fx1)/2,fy1-10,(fx1-fx0)*.9);
+  cg.addColorStop(0,`rgba(255,230,140,${Math.min(1,intens)})`); cg.addColorStop(.4,`rgba(255,110,30,${Math.min(1,intens*.8)})`); cg.addColorStop(1,"rgba(60,10,0,.2)");
+  g.fillStyle=cg; g.fillRect(fx0,fy0,fx1-fx0,fy1-fy0); g.fillStyle="#a8978a"; g.font="12px Segoe UI"; g.textAlign="center"; g.fillText("fogo", (fx0+fx1)/2, fy1+20);
+  // baldes (direita)
+  [["ar","#3a3a40"],["óleo","#3d2f12"],["água","#16324a"]].forEach(([n,c],i)=>{ const x=W*.83+i*W*.055, y=H*.78;
+    g.fillStyle=c; g.fillRect(x,y,W*.045,H*.12); g.strokeStyle="#5a4332"; g.strokeRect(x,y,W*.045,H*.12); g.fillStyle="#a8978a"; g.fillText(n, x+W*.0225, y+H*.12+16); });
+  // bigorna
+  g.fillStyle="#2e2f33"; g.beginPath(); g.moveTo(G.x0-W*.08, G.yA+G.hP); g.lineTo(G.x1+W*.02, G.yA+G.hP); g.lineTo(G.x1-W*.03, G.yA+G.hP+H*.08);
+  g.lineTo(G.x0+W*.08, G.yA+G.hP+H*.08); g.closePath(); g.fill(); g.fillRect(G.x0+W*.12, G.yA+G.hP+H*.08, (G.x1-G.x0)-W*.24, H*.14);
+  // a peça
+  const noFogo = s.onde==="fogo", cor = s.fase==="forja" ? (CORES_FERRO[s.cor]||"#4b4a4f") : s.trincou ? "#5a5650" : (FJ.oxido ? CORES_OXIDO[FJ.oxido] : "#8a8f96");
+  const desenharPeca = (x0,x1,base,hP)=>{
+    const n=s.perfil.length, w=(x1-x0)/n;
+    g.save(); if(s.fase==="forja" && s.incandescencia>0){ g.shadowColor=cor; g.shadowBlur=30*s.incandescencia; }
+    g.fillStyle=cor; g.beginPath(); g.moveTo(x0,base); s.perfil.forEach((e,i)=>{ g.lineTo(x0+i*w, base-e*hP); g.lineTo(x0+(i+1)*w, base-e*hP); }); g.lineTo(x1,base); g.closePath(); g.fill(); g.restore();
+    if(s.trincou){ g.strokeStyle="#111"; g.lineWidth=2; g.beginPath(); g.moveTo(x0+(x1-x0)*.45,base-hP*.5); g.lineTo(x0+(x1-x0)*.5,base-hP*.2); g.lineTo(x0+(x1-x0)*.47,base); g.stroke(); g.lineWidth=1; }
+  };
+  if(noFogo) desenharPeca(fx0+10, fx1-10, fy1-14, G.hP*.4);
+  else {
+    desenharPeca(G.x0, G.x1, G.yA+G.hP, G.hP);
+    // molde: a linha tracejada é a medida final
+    const n=alvo.length, w=(G.x1-G.x0)/n; g.strokeStyle="#f0b94dcc"; g.setLineDash([5,5]); g.beginPath();
+    alvo.forEach((a,i)=>{ const y=G.yA+G.hP-a*G.hP; i?g.lineTo(G.x0+i*w,y):g.moveTo(G.x0,y); g.lineTo(G.x0+(i+1)*w,y); }); g.stroke(); g.setLineDash([]);
+  }
+  // revenimento ao vivo: a película muda de cor enquanto o jogador segura
+  if(FJ.revenir!==null){ const c = corDoRevenir(t-FJ.revenir); g.fillStyle="#efe6dc"; g.font="bold 16px Georgia"; g.textAlign="center";
+    g.fillText(c ? "película: "+c.replace("_"," ") : "esquentando...", W/2, H*.2);
+    if(c){ g.fillStyle=CORES_OXIDO[c]; g.globalAlpha=.75; g.fillRect(G.x0, G.yA+G.hP*.3, G.x1-G.x0, G.hP*.7); g.globalAlpha=1; } }
+  // teclado: marcador e carga
+  if((dispositivo==="teclado" || FJ.carga!==null) && naBigorna()){
+    const X=bx(FJ.xTecla); g.fillStyle="#f0b94d"; g.beginPath(); g.moveTo(X,G.yA-G.hP*.2); g.lineTo(X-9,G.yA-G.hP*.2-14); g.lineTo(X+9,G.yA-G.hP*.2-14); g.closePath(); g.fill();
+    if(FJ.carga!==null){ const k=Math.min(1,(t-FJ.carga)/FJ.ini.regras.carga_plena); g.fillStyle="#241a15"; g.fillRect(X-40,G.yA-G.hP-60,80,10);
+      g.fillStyle=k>=1?"#e5484d":"#ff7a2f"; g.fillRect(X-40,G.yA-G.hP-60,80*k,10); g.fillStyle="#efe6dc"; g.font="12px Segoe UI"; g.textAlign="center"; g.fillText("força "+Math.round(k*100)+"%", X, G.yA-G.hP-66); }
+  }
+  // martelo ou lixa seguem o mouse
+  if(FJ.mouse && dispositivo!=="teclado" || FJ.mouse && (FJ.traco||FJ.lixa)){
+    const [x,y,X,Y] = FJ.mouse;
+    if(s.fase==="forja"){
+      const hy = Math.min(Y, G.yA), cabo = 70;
+      g.strokeStyle="#6b4a2a"; g.lineWidth=6; g.beginPath(); g.moveTo(X+8,hy-6); g.lineTo(X+cabo,hy-cabo*.7); g.stroke(); g.lineWidth=1;
+      g.fillStyle = naBigorna() ? "#9aa0a8" : "#5a5f66"; g.fillRect(X-22,hy-18,44,22); g.fillStyle="#c9cfd6"; g.fillRect(X-22,hy,44,3);
+      if(naBigorna() && y>0){ g.strokeStyle="#ffffff22"; g.setLineDash([2,6]); g.beginPath(); g.moveTo(X,hy+4); g.lineTo(X,G.yA); g.stroke(); g.setLineDash([]);
+        g.fillStyle="#a8978a"; g.font="11px Segoe UI"; g.textAlign="left"; g.fillText(Math.round(y*100)+" cm", X+26, hy+2); }
+      if(FJ.traco && FJ.traco.length>1){ g.strokeStyle="#ffffff30"; g.lineWidth=2; g.beginPath(); FJ.traco.forEach(([px_,py_],i)=>{ const A=bx(px_),B=by(py_); i?g.lineTo(A,B):g.moveTo(A,B); }); g.stroke(); g.lineWidth=1; }
+    } else { g.fillStyle="#7a6a52"; g.fillRect(X-30,Y-8,60,14); g.fillStyle="#b9a98a"; g.fillRect(X-30,Y+3,60,3); }
+  }
+  // faíscas e textos
+  for(const f of FJ.faiscas){ f.x+=f.vx; f.y+=f.vy; f.vy+=.35; f.v-=.03; g.fillStyle=`rgba(255,${180+Math.random()*60|0},80,${Math.max(0,f.v)})`; g.fillRect(f.x,f.y,2,2); }
+  FJ.faiscas = FJ.faiscas.filter(f=>f.v>0);
+  g.textAlign="center"; g.font="bold 16px Georgia";
+  for(const f of FJ.flut){ f.vida-=.012; g.globalAlpha=Math.max(0,f.vida); g.lineWidth=4; g.strokeStyle="#000"; const X=bx(f.x), Y=by(f.y+(1-f.vida)*.2);
+    g.strokeText(f.t,X,Y); g.fillStyle=f.cor; g.fillText(f.t,X,Y); g.lineWidth=1; } g.globalAlpha=1; FJ.flut = FJ.flut.filter(f=>f.vida>0);
+}
+
+async function concluirForja(){
+  if(!FJ.ativo || FJ.encerrando) return; FJ.encerrando = true;
+  if(FJ.toques.length>=2) enviarForja({tipo:"lixa_tecla", toques:FJ.toques}); FJ.toques=[];
+  while(FJ.voando || FJ.fila.length){ await new Promise(r=>setTimeout(r,50)); }
+  let r; try{ r = await api("/api/forja/concluir",{token:estado.token, forja:FJ.ini.forja}); }
+  catch(e){ FJ.encerrando=false; return toast(e.message); }
+  FJ.ativo = false; estado.perfil = r.jogador; const it = r.item;
+  $("#fFimT").textContent = it.trincou ? "A peça trincou" : `${it.qualidade} · nota ${it.nota}`;
+  $("#fFimP").textContent = `${FJ.ini.receita.titulo} · ${it.golpes} golpes · ${Math.round(it.tempo)} s · forma ${Math.round(it.forma*100)}% · acabamento ${Math.round(it.acabamento*100)}%`;
+  $("#fFimD").innerHTML = r.defeitos.length ? "<p style='color:var(--suave);margin:10px 0 4px'>O que o mestre ferreiro diria:</p>"+r.defeitos.map(d=>`<div class="defeito g${d.gravidade}"><small>${esc(d.etapa)}</small>${esc(d.mensagem)}</div>`).join("")
+    : "<p style='color:var(--bom);text-align:center'>Peça limpa, sem defeitos.</p>";
+  $("#fFim").className = "ativa"; $("#fDeNovo").onclick = ()=>abrirOficina(); $("#fMapa").onclick = ()=>{ $("#fFim").className=""; abrirMapa(); };
+}
+
 
 montarInicio().catch(e=>toast(e.message));
 </script>

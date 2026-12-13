@@ -23,6 +23,7 @@ from __future__ import annotations
 import math
 from typing import Any, Optional
 
+from .balanco import limite_pelo_curso
 from .combate_gestos import (ALCANCE_DO_BRACO, GESTOS, INTERVALO_MINIMO, LIMITE_DE_LUTA, VELOCIDADE_MAXIMA,
                              Combatente, _reamostrar, precisao_do_gesto)
 
@@ -112,7 +113,9 @@ def _traco(e: dict[str, Any], quem: int, semente: int, comb: Combatente) -> dict
               for x, y in _reamostrar(list(zip(xs, ys)), 24)]
         return {"t": fim, "quem": quem, "acao": "habilidade", "id": h.id, "tracado": tr,
                 "precisao": round(precisao_do_gesto([tuple(p) for p in tr], h.gesto), 3)}
-    vel = min(VELOCIDADE_MAXIMA, comprimento / dur)                 # golpe: a mão rápida de um mouse é limitada
+    # golpe: a velocidade é medida no traço e limitada como a de um braço (teto e curso; ver balanco.py),
+    # então um peteleco curto de mouse não vale um golpe cheio de VR
+    vel = min(VELOCIDADE_MAXIMA, comprimento / dur, limite_pelo_curso(comprimento))
     t_meio = (ts[0] + ts[-1]) / 2
     x_meio = sum(xs) / len(xs)
     mira = max(-1.0, min(1.0, (x_meio - ponto_fraco(t_meio, semente)) / DENOMINADOR_DA_MIRA))

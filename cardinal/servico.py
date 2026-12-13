@@ -36,6 +36,9 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
+from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
+from .ferraria import ao_vivo as forja_ao_vivo
+from .ferraria.ao_vivo import ErroDeProtocoloDaForja
 from .progressao import xp_de_abate
 from .protocolo import (ErroDeProtocolo, parametros_do_ponto_fraco, ponto_fraco, regras_publicas, traduzir,
                         MAX_ENTRADAS)
@@ -117,6 +120,22 @@ class Visitante:
     vitorias: int = 0
     derrotas: int = 0
     licoes: set[str] = field(default_factory=set)
+    obras: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class Forja:
+    id: str
+    token: str
+    receita: str
+    material: str
+    dispositivo: str
+    inicio: float
+    entradas: list[dict[str, Any]] = field(default_factory=list)
+    concluida: bool = False
+
+
+DISPOSITIVOS = ("mouse", "teclado", "toque", "vr", "camera")
 
 
 @dataclass
@@ -146,6 +165,7 @@ class Servico:
         self.rng = random.Random(semente * 7919 + 1)
         self.visitantes: dict[str, Visitante] = {}
         self.lutas: dict[str, Luta] = {}
+        self.forjas: dict[str, Forja] = {}
         self.eventos: list[dict[str, Any]] = []
         self._cronica_vista = len(self.ciclo.cronica)
         self._parar = threading.Event()
@@ -220,6 +240,7 @@ class Servico:
         return {"preset": v.preset, "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2),
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
+                "obras": v.obras[-8:],
                 "inventario": [{"material": m, "raridade": r} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
@@ -289,6 +310,99 @@ class Servico:
         agora = self.relogio()
         for k in [k for k, l in self.lutas.items() if agora - l.inicio > VALIDADE_DA_LUTA]:
             del self.lutas[k]
+        for k in [k for k, f in self.forjas.items() if agora - f.inicio > forja_ao_vivo.LIMITE_DA_FORJA + 60]:
+            del self.forjas[k]
+
+    # --- a forja ao vivo (bancada de prática: nada sai para o mundo) --------------------------
+    @staticmethod
+    def catalogo_da_forja() -> dict[str, Any]:
+        return {"receitas": [{"id": r["id"], "titulo": r["titulo"], "nivel": r["nivel"], "perfil_alvo": r["perfil_alvo"],
+                              "requer_tempera": r["requer_tempera"]} for r in RECEITAS.values()],
+                "materiais": [{"id": m.nome, "qualidade": m.qualidade} for m in MATERIAIS.values()],
+                "regras": forja_ao_vivo.regras_publicas()}
+
+    def iniciar_forja(self, token: str, receita: Any, material: Any, dispositivo: Any = "mouse") -> dict[str, Any]:
+        with self.trava:
+            self._visitante(token)
+            if receita not in RECEITAS:
+                raise ErroDoServico("receita desconhecida")
+            if material not in MATERIAIS:
+                raise ErroDoServico("material desconhecido")
+            disp = dispositivo if dispositivo in DISPOSITIVOS else "mouse"     # só para telemetria; não muda regra
+            f = Forja(secrets.token_hex(6), token, receita, material, disp, self.relogio())
+            self.forjas[f.id] = f
+            self._varrer()
+            r = RECEITAS[receita]
+            return {"forja": f.id, "receita": {"id": r["id"], "titulo": r["titulo"], "perfil_alvo": r["perfil_alvo"],
+                                               "requer_tempera": r["requer_tempera"]},
+                    "material": material, "regras": forja_ao_vivo.regras_publicas(),
+                    "retrato": self._retrato_da_forja(f, 0.0, [])}
+
+    def _forja(self, forja_id: Any, token: Any) -> Forja:
+        f = self.forjas.get(forja_id) if isinstance(forja_id, str) else None
+        if f is None or f.token != token:
+            raise ErroDoServico("forja desconhecida", HTTPStatus.NOT_FOUND)
+        return f
+
+    def _reproduzir_forja(self, f: Forja, ate: float):
+        ev = forja_ao_vivo.traduzir(f.entradas)
+        return forja_ao_vivo.reproduzir(RECEITAS[f.receita], f.material, ev, ate)
+
+    def _retrato_da_forja(self, f: Forja, agora: float, novas: list[dict[str, Any]]) -> dict[str, Any]:
+        s, bancada, respostas = self._reproduzir_forja(f, agora)
+        return {"t": round(agora, 3), "fase": s.fase, "onde": bancada["onde"], "fole": bancada["fole"],
+                "cor": s.cor() if s.fase == "forja" else None,
+                "incandescencia": forja_ao_vivo.incandescencia(s.T) if s.fase == "forja" else 0.0,
+                "perfil": [round(e, 4) for e in s.espessura], "golpes": s.golpes,
+                "temperada": s.temperada, "trincou": s.trincou, "revenida": s.revenida,
+                "acabamento": round(s.acabamento, 3), "respostas": respostas[-len(novas):] if novas else [],
+                "limite": forja_ao_vivo.LIMITE_DA_FORJA}
+
+    def entradas_da_forja(self, forja_id: Any, token: Any, novas: Any) -> dict[str, Any]:
+        with self.trava:
+            f = self._forja(forja_id, token)
+            if f.concluida:
+                raise ErroDoServico("forja já concluída", HTTPStatus.CONFLICT)
+            if not isinstance(novas, list):
+                raise ErroDoServico("entradas malformadas")
+            if len(f.entradas) + len(novas) > forja_ao_vivo.MAX_ENTRADAS:
+                raise ErroDoServico("entradas demais")
+            agora = min(forja_ao_vivo.LIMITE_DA_FORJA, self.relogio() - f.inicio)
+            anteriores = len(f.entradas)
+            try:
+                traduzidas = forja_ao_vivo.traduzir(novas)
+                for a in traduzidas:
+                    if a["t"] > agora + TOLERANCIA_FUTURO:
+                        raise ErroDeProtocoloDaForja("ação do futuro")
+                    if a["t"] < agora - TOLERANCIA_ATRASO:
+                        raise ErroDeProtocoloDaForja("ação antiga demais")
+                f.entradas += novas
+                retrato = self._retrato_da_forja(f, agora, traduzidas)
+            except (ErroDeProtocoloDaForja, ErroDeForja) as e:
+                del f.entradas[anteriores:]                            # nada do lote recusado fica
+                raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
+            return retrato
+
+    def concluir_forja(self, forja_id: Any, token: Any) -> dict[str, Any]:
+        with self.trava:
+            f = self._forja(forja_id, token)
+            if f.concluida:
+                raise ErroDoServico("forja já concluída", HTTPStatus.CONFLICT)
+            agora = min(forja_ao_vivo.LIMITE_DA_FORJA, self.relogio() - f.inicio)
+            s, _, _ = self._reproduzir_forja(f, agora)
+            item = s.finalizar()
+            f.concluida = True
+            v = self.visitantes[token]
+            obra = {"receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
+                    "nota": item.score, "qualidade": item.tier, "trincou": item.trincou}
+            v.obras.append(obra)
+            del self.forjas[f.id]
+            return {"item": {"nota": item.score, "qualidade": item.tier, "forma": item.forma, "dureza": item.dureza,
+                             "tenacidade": item.tenacidade, "acabamento": item.acabamento, "trincou": item.trincou,
+                             "golpes": item.golpes, "tempo": item.tempo_total, "valor": item.valor},
+                    "defeitos": [{"etapa": d["etapa"], "gravidade": d["gravidade"], "mensagem": d["mensagem"]}
+                                 for d in item.defeitos],
+                    "dispositivo": f.dispositivo, "jogador": self.perfil(token)}
 
     def _luta(self, luta_id: Any, token: Any) -> Luta:
         l = self.lutas.get(luta_id) if isinstance(luta_id, str) else None
@@ -453,7 +567,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 if r == "/api/regras":
                     return self._json({"regras": regras_publicas(),
                                        "presets": {k: {"nome": p["nome"], "texto": p["texto"]} for k, p in PRESETS.items()},
-                                       "licoes": [Servico._info_licao(l["id"]) for l in LICOES]})
+                                       "licoes": [Servico._info_licao(l["id"]) for l in LICOES],
+                                       "forja": Servico.catalogo_da_forja()})
                 if r == "/api/eventos":
                     return self._eventos()
                 if r.startswith("/api/"):
@@ -484,6 +599,13 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.entradas(d.get("luta"), d.get("token"), d.get("entradas", [])))
                 if r == "/api/luta/concluir":
                     return self._json(servico.concluir(d.get("luta"), d.get("token")))
+                if r == "/api/forja/iniciar":
+                    return self._json(servico.iniciar_forja(d.get("token"), d.get("receita"), d.get("material"),
+                                                            d.get("dispositivo", "mouse")))
+                if r == "/api/forja/entradas":
+                    return self._json(servico.entradas_da_forja(d.get("forja"), d.get("token"), d.get("entradas", [])))
+                if r == "/api/forja/concluir":
+                    return self._json(servico.concluir_forja(d.get("forja"), d.get("token")))
                 return self._json({"erro": "não encontrado"}, 404)
             except ErroDoServico as e:
                 return self._json({"erro": str(e)}, int(e.status))

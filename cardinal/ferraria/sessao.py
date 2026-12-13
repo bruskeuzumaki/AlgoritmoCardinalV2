@@ -134,12 +134,18 @@ class SessaoDeForja:
         self._registrar("esperar", segundos=s)
         self._avancar(s, False)
 
-    def martelar(self, posicao: float, forca: float) -> dict[str, Any]:
-        """Um golpe. `posicao` 0..1 ao longo da peça; `forca` 0..1."""
+    def martelar(self, posicao: float, forca: float, pausa: float = 1.0) -> dict[str, Any]:
+        """Um golpe. `posicao` 0..1 ao longo da peça; `forca` 0..1.
+        `pausa`: segundos que o golpe consome (1 s para os artesãos simulados; 0 na forja ao vivo,
+        em que o relógio real do jogador já conta o tempo entre os golpes)."""
         self._exigir_forja("martelar")
         p = _numero("posicao", posicao, 0.0, 1.0)
         f = _numero("forca", forca, 0.0, 1.0, lo_aberto=True)
-        self._registrar("martelar", posicao=p, forca=f)
+        pz = _numero("pausa", pausa, 0.0, 5.0)
+        if pz == 1.0:
+            self._registrar("martelar", posicao=p, forca=f)
+        else:
+            self._registrar("martelar", posicao=p, forca=f, pausa=pz)
         w = F.trabalhabilidade(self.T)
         cor = self.cor()
         for i in range(self.n):
@@ -154,7 +160,8 @@ class SessaoDeForja:
                 self.fissuras += 0.12 * f
         if self.queima > 0.3 and f > 0.6:
             self.fissuras += 0.05  # ferro queimado esfarela
-        self._avancar(1.0, False)
+        if pz > 0:
+            self._avancar(pz, False)
         return {"trabalhabilidade": round(w, 3), "cor": cor}
 
     # ------------------------------------------------------------------

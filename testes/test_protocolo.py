@@ -35,6 +35,11 @@ class TestGolpe(unittest.TestCase):
         self.assertAlmostEqual(lento["vel"], 1.0, places=1)
         self.assertEqual(rapido["vel"], 12.0)          # a mão do mouse não passa do limite humano
 
+    def test_peteleco_curto_nao_vira_golpe_cheio(self):
+        # mesmo rapidíssimo na tela, um traço curto é limitado pelo curso do braço (balanco.py)
+        (curto,) = traduzir([traco([(0, -0.1), (0, 0.03)], dur=0.001)], [CB], SEM)
+        self.assertLess(curto["vel"], 4.0)
+
     def test_o_cliente_nao_escolhe_a_mira(self):
         (a,) = traduzir([{**traco([(0.9, -0.5), (0.9, 0.2)]), "mira": 0.0, "vel": 9}], [CB], SEM)
         self.assertNotEqual(a["mira"], 0.0)

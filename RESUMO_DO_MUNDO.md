@@ -180,3 +180,13 @@ Para rodar: `python3 servidor.py` e abrir http://127.0.0.1:8765 (Chrome ou Edge)
 - Cinco lições (golpear, esquivar, aparar, desenhar uma habilidade, primeira luta guiada) num ritmo lento (`Ritmo` em `combate_gestos.py`), sem XP, drops ou efeito no mundo. O servidor só dá a lição por cumprida quando viu, na reprodução da luta, o que ela pede.
 - As instruções mudam entre mouse/toque e teclado; dicas visuais (faixas seguras, "toque aqui") somem depois de dois acertos.
 - As primeiras 5 lutas reais têm aviso mais longo (aprendiz); depois o ritmo é o normal. Voz e câmera ainda não têm lições.
+
+### Forja ao vivo com mouse e teclado
+- **Bancada da forja** no cliente (botão ⚒ Forja no mapa): ferradura, faca ou espada curta, em ferro bruto, ferro refinado ou aço. A peça esquenta no fogo conforme o fole e esfria de verdade na bigorna (relógio real); o jogador vê a cor, não a temperatura.
+- **Mouse:** segurar o botão, levantar o martelo e descer; o golpe acontece quando o martelo encosta na peça. A força vem da velocidade de descida medida pelo servidor e limitada pelo curso do braço (`balanco.py`): um peteleco curto não vale golpe cheio. É a mesma conta que o VR vai usar com a posição do controle.
+- **Teclado:** ← → escolhem o ponto, segurar Espaço carrega a força (cheia em 1 s), soltar bate. Fogo F, fole 1 2 3, banho Z X C, normalizar N, revenir segurando R, lixar alternando ← →.
+- Revenimento pela cor da película (segurar e soltar na cor) e lixa por passadas (cobertura, firmeza, ritmo).
+- Ferreiro roteirizado (testes): ferradura nota 83 no mouse e 78 no teclado; faca 80 / 77; espada curta 72 / 71. Os dois dispositivos chegam à mesma força máxima e a notas parecidas.
+- A mesma regra de curso passou a valer para o golpe de espada (traço de mouse curto demais não vira golpe cheio). A simulação do mundo não usa o protocolo, então os números das revisões não mudam.
+- Bancada de prática: a peça vai para as obras do jogador, sem XP, economia nem efeito no mundo.
+- Limites: a nota é generosa com peça quase sem trabalho (15 golpes deram "Comum 48"), e a escala de pixels para metros do mouse é um palpite a calibrar com jogadores reais.

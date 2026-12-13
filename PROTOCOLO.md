@@ -45,3 +45,40 @@ O reconhecimento é do navegador (pt-BR); o dicionário (`esquiva esquerda`, `ap
 ## Ajuda de aprendizado
 As primeiras 5 lutas reais têm aviso mais longo (+0,5 s na primeira, menos a cada luta; some na sexta) e o primeiro ataque demora mais.
 A resposta de `/api/luta/iniciar` traz `ajuda_de_aprendiz` (s extras de aviso). Só o tempo muda: as regras de defesa são as mesmas.
+
+## Mouse hoje, VR amanhã: a mesma lei do braço
+Todo dispositivo manda a **trajetória** da mão (ou o tempo em que segurou a tecla); o servidor mede a velocidade
+e a limita como a de um braço (`cardinal/balanco.py`): um teto absoluto e o **curso** (para chegar a `v` a mão
+precisa percorrer `v² / (2·60 m/s²)`). Um peteleco curto de mouse não vale um golpe cheio: é preciso armar o
+golpe, como no VR. Vale para o golpe de espada (`traco`) e para o martelo da forja.
+
+O cliente de mouse converte pixels em metros com uma escala fixa (na forja, a altura da tela de jogo ≈ 1,8 m) e
+marca cada ponto com o instante do evento do navegador (não o instante em que o código rodou). Um cliente de
+VR manda as posições do controle em metros, no mesmo formato: nada muda no servidor.
+
+## Forja ao vivo (versão 1)
+Implementação: `cardinal/ferraria/ao_vivo.py`. Bancada de prática: a peça vai para as obras do jogador, sem XP,
+economia nem efeito no mundo (por enquanto).
+
+**Espaço da bigorna:** `x` de 0 a 1 ao longo da peça (fora disso o martelo bate na bigorna); `y` = altura da
+cabeça do martelo acima da peça, em metros (0 = contato); `t` em segundos desde o início da sessão.
+
+| tipo | campos | significado |
+|---|---|---|
+| `batida` | `pontos: [[x,y,t],...]` | balanço do martelo (mouse ou VR). O golpe acontece quando a cabeça cruza `y = 0`; força = velocidade de descida medida (máx. 9 m/s, cheia a 6 m/s), limitada pelo curso. Sem levantar 6 cm é só encostar. Sem cruzar é finta. |
+| `batida_carregada` | `t0, t, x` | teclado: segurar carrega a força (cheia em 1 s), soltar bate em `x`. |
+| `peca` | `t, onde: fogo\|bigorna` | pôr a peça no fogo ou tirá-la. No fogo esquenta, na bigorna esfria (relógio real). |
+| `fole` | `t, nivel` 0..1 | quão quente o fogo fica. |
+| `temperar` | `t, meio: ar\|oleo\|agua` | banho de têmpera. |
+| `normalizar` | `t` | esfriar devagar, sem têmpera. |
+| `revenir` | `t0, t` | segurar sobre o fogo e soltar na cor da película (150 °C + 8 °C/s; palha ≈ 9 s, azul ≈ 19 s). |
+| `lixa` | `pontos` | passadas ao longo da peça: cobrir a peça, firme e no ritmo. |
+| `lixa_tecla` | `toques: [[t, -1\|1],...]` | lixar no teclado alternando ← e → num ritmo regular. |
+
+Batidas a menos de 0,35 s uma da outra são descartadas. O cliente não manda força, cor, temperatura nem nota.
+
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/forja/iniciar` | `{token, receita, material, dispositivo}` | regras públicas e o primeiro retrato. `dispositivo` é só telemetria: não muda regra. |
+| `POST /api/forja/entradas` | `{token, forja, entradas}` | retrato reproduzido: fase, onde está a peça, fole, cor aparente, incandescência, perfil, golpes e a resposta de cada gesto (`o metal cedeu bem`, `frio: não cede, só tensiona`...). `entradas: []` é o batimento. |
+| `POST /api/forja/concluir` | `{token, forja}` | nota, qualidade e o diagnóstico do mestre ferreiro por etapa. |

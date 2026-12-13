@@ -175,3 +175,8 @@ Para rodar: `python3 servidor.py` e abrir http://127.0.0.1:8765 (Chrome ou Edge)
 - **Entradas**: mouse/toque (arrastar golpeia, arrastar do chão esquiva, tocar apara), teclado (A S D esquiva; Q W E apara; 1 a 4 habilidades), voz em português ("esquiva esquerda") e **câmera (experimental)**, em que o movimento do braço no ar vira o traço.
 - **Som posicional**: o aviso do ataque soa do lado de onde ele vem (fone estéreo ou 7.1).
 - **Limites**: um jogador por luta; a câmera foi testada só com câmera falsa e a voz depende do reconhecimento do navegador; o headset de áudio não rastreia movimento. Não há VR de verdade ainda.
+
+### Treino guiado
+- Cinco lições (golpear, esquivar, aparar, desenhar uma habilidade, primeira luta guiada) num ritmo lento (`Ritmo` em `combate_gestos.py`), sem XP, drops ou efeito no mundo. O servidor só dá a lição por cumprida quando viu, na reprodução da luta, o que ela pede.
+- As instruções mudam entre mouse/toque e teclado; dicas visuais (faixas seguras, "toque aqui") somem depois de dois acertos.
+- As primeiras 5 lutas reais têm aviso mais longo (aprendiz); depois o ritmo é o normal. Voz e câmera ainda não têm lições.

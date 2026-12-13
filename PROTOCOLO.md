@@ -25,6 +25,7 @@ O servidor **ignora** qualquer campo extra (`mira`, `dano`, `venceu`...): o clie
 | `GET /api/regras` | | gestos desenhados e presets |
 | `GET /api/eventos` | | SSE: rumores, marés, estouros, mutações, feitos |
 | `POST /api/jogador` | `{preset}` | `{token, perfil}` |
+| `POST /api/treino/iniciar` | `{token, licao}` | uma lição do treino (`golpe`, `esquiva`, `aparo`, `habilidade`, `final`): mesmo combate, ritmo lento, sem XP, drops nem efeito no mundo. O retrato traz `licao: {progresso, meta, cumprida}` e `desfechos` dos ataques (`esquivou`, `aparou`, `levou`); quem decide que a lição foi cumprida é o servidor. |
 | `POST /api/luta/iniciar` | `{token, zona, chefe?}` | semente, monstro, parâmetros do ponto fraco, regras |
 | `POST /api/luta/entradas` | `{token, luta, entradas:[...]}` | **retrato** reproduzido pelo servidor: vida, fôlego, calor, recargas, ataques que vêm aí, dano, entradas traduzidas |
 | `POST /api/luta/concluir` | `{token, luta}` | veredito final, drops, XP; o abate tira um monstro do território |
@@ -40,3 +41,7 @@ personagem não tem, traço longo demais para um gesto. Ações com intervalo me
 ## Voz
 O reconhecimento é do navegador (pt-BR); o dicionário (`esquiva esquerda`, `apara no centro`...) está em
 `comando_de_voz` e no cliente.
+
+## Ajuda de aprendizado
+As primeiras 5 lutas reais têm aviso mais longo (+0,5 s na primeira, menos a cada luta; some na sexta) e o primeiro ataque demora mais.
+A resposta de `/api/luta/iniciar` traz `ajuda_de_aprendiz` (s extras de aviso). Só o tempo muda: as regras de defesa são as mesmas.

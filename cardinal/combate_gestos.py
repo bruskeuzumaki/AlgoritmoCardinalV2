@@ -140,13 +140,32 @@ class Ataque:
     alvo: int       # índice do combatente visado (se estiver de pé)
 
 
-def agenda(perigo: float, semente: int, n_alvos: int, duracao: float = LIMITE_DE_LUTA) -> list[Ataque]:
+@dataclass(frozen=True)
+class Ritmo:
+    """Ritmo da luta. O NORMAL é o jogo; os outros são ajudas de aprendizado (treino e primeiras lutas).
+    Mudam só o tempo e a força do monstro: as regras de defesa são as mesmas."""
+    aviso_extra: float = 0.0     # s a mais de aviso antes de cada ataque
+    atraso_inicial: float = 0.0  # s a mais até o primeiro ataque
+    espaco_extra: float = 0.0    # s a mais entre ataques
+    dano: float = 1.0            # multiplicador do dano do monstro
+    vida: float = 1.0            # multiplicador da vida do monstro
+    atacar: bool = True          # False: o monstro só fica parado (lição de golpe)
+    piso_hp: bool = False        # True: ninguém cai (treino)
+
+
+NORMAL = Ritmo()
+
+
+def agenda(perigo: float, semente: int, n_alvos: int, duracao: float = LIMITE_DE_LUTA,
+           ritmo: Ritmo = NORMAL) -> list[Ataque]:
+    if not ritmo.atacar:
+        return []
     rng = random.Random(semente * 2654435761 % (2 ** 32))
-    t, saida = 1.8, []
+    t, saida = 1.8 + ritmo.atraso_inicial, []
     while t < duracao:
-        saida.append(Ataque(round(t, 3), round(0.95 - 0.4 * perigo, 3), rng.choice((-1, 0, 1)),
+        saida.append(Ataque(round(t, 3), round(0.95 - 0.4 * perigo + ritmo.aviso_extra, 3), rng.choice((-1, 0, 1)),
                             rng.randrange(n_alvos)))
-        t += max(1.1, 2.6 - 1.0 * perigo + rng.uniform(-0.4, 0.4))
+        t += max(1.1, 2.6 - 1.0 * perigo + rng.uniform(-0.4, 0.4)) + ritmo.espaco_extra
     return saida
 
 
@@ -174,6 +193,7 @@ class Resultado:
     folego: list[float] = field(default_factory=list)   # fôlego de cada um nesse instante
     recarga: dict[str, float] = field(default_factory=dict)  # "quem:habilidade" -> instante em que volta a servir
     encerrada: bool = False                             # vitória, todos caídos ou limite de tempo
+    desfechos: list[tuple[float, str]] = field(default_factory=list)  # (t do impacto, "esquivou"|"aparou"|"levou")
 
 
 def validar_log(log: list[dict[str, Any]], n: int) -> None:
@@ -225,7 +245,8 @@ def _fator_golpe(vel: float, mira: float) -> float:
 
 
 def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: list[dict[str, Any]],
-               c: Constituicao = CONSTITUICAO, patamar: float = 1.0, ate: float = LIMITE_DE_LUTA) -> Resultado:
+               c: Constituicao = CONSTITUICAO, patamar: float = 1.0, ate: float = LIMITE_DE_LUTA,
+               ritmo: Ritmo = NORMAL) -> Resultado:
     """Reproduz a luta do zero. `ate` corta no instante dado: é o retrato ao vivo da luta
     (o cliente pergunta; quem decide é sempre esta função)."""
     n = len(combatentes)
@@ -233,7 +254,8 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
     ate = min(ate, LIMITE_DE_LUTA)
     M = poder_do_monstro(perigo, patamar)
     dano_causado = [0.0] * n
-    vida_m = VIDA_DO_MONSTRO * M * (1.0 + ESCALA_DE_GRUPO * (n - 1))
+    vida_m = VIDA_DO_MONSTRO * M * (1.0 + ESCALA_DE_GRUPO * (n - 1)) * ritmo.vida
+    desfechos: list[tuple[float, str]] = []
     hp = [HP_DO_JOGADOR] * n
     folego = [FOLEGO_MAXIMO] * n
     t_folego = [0.0] * n
@@ -249,7 +271,7 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
     for e in log:
         if e["acao"] in ("esquivar", "aparar"):
             defesas[e["quem"]].append(e)
-    ataques = agenda(perigo, semente, n)
+    ataques = agenda(perigo, semente, n, ritmo=ritmo)
     eventos = [(e["t"], 1, i, e) for i, e in enumerate(log)] + [(a.t_impacto, 0, i, a) for i, a in enumerate(ataques)]
     eventos.sort(key=lambda x: (x[0], x[1], x[2]))  # impacto antes da ação no mesmo instante
     tempo = 0.0
@@ -258,7 +280,7 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
              for i in range(n)]
         rec = {f"{q}:{h}": v for (q, h), v in recarga.items()}
         return Resultado(venceu, tempo, sorted(caidos), usadas, falhas, calor, vida, dano_causado,
-                         list(hp), f, rec, fim)
+                         list(hp), f, rec, fim, desfechos)
 
     for t, tipo, _, e in eventos:
         if t > ate:
@@ -274,12 +296,17 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
             apa = [d for d in defesas[alvo] if d["acao"] == "aparar" and d["lado"] == e.lado
                    and e.t_impacto - 0.5 <= d["t"] <= e.t_impacto + 0.05]
             if esq:
+                desfechos.append((e.t_impacto, "esquivou"))
                 continue
-            dano = DANO_DO_MONSTRO * M / math.sqrt(max(0.5, combatentes[alvo].poder)) * (1.0 + e.t_impacto / ENFURECE_EM)
+            dano = (DANO_DO_MONSTRO * M / math.sqrt(max(0.5, combatentes[alvo].poder))
+                    * (1.0 + e.t_impacto / ENFURECE_EM) * ritmo.dano)
             if apa:
                 d = max(apa, key=lambda x: x["t"])
                 dano *= 0.0 if d["t"] >= e.t_impacto - 0.3 else 0.5
+            desfechos.append((e.t_impacto, "aparou" if apa else "levou"))
             hp[alvo] -= dano
+            if ritmo.piso_hp:
+                hp[alvo] = max(hp[alvo], 1.0)
             if hp[alvo] <= 0:
                 caidos.add(alvo)
                 if len(caidos) == n:

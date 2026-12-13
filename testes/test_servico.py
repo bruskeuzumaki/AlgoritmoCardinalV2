@@ -78,7 +78,7 @@ class TestLutaPelaApi(unittest.TestCase):
     def test_o_retrato_mostra_o_perigo_e_o_estado_certo(self):
         s, r, v = novo()
         ini = s.iniciar_luta(v["token"], "campo_aberto")
-        r.t = 2.5
+        r.t = 3.5      # o aprendiz tem ajuda: o primeiro ataque só cai depois de 2,8 s
         snap = s.entradas(ini["luta"], v["token"], [])
         self.assertLess(snap["jogador"]["hp"], 100.0)           # o primeiro ataque já caiu e ninguém defendeu
         self.assertEqual(snap["monstro"]["vida"], 1.0)

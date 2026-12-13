@@ -16,6 +16,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spac
 button{font:inherit;color:inherit;cursor:pointer}
 .tela{position:absolute;inset:0;display:none;overflow:auto}
 .tela.ativa{display:block}
+#treino.ativa{display:block}
 .btn{background:var(--brasa);color:#1a0d05;border:0;border-radius:10px;padding:.65em 1.2em;font-weight:700}
 .btn:hover{filter:brightness(1.1)} .btn:disabled{opacity:.4;cursor:not-allowed}
 .btn.sec{background:transparent;color:var(--texto);border:1px solid var(--linha)} .btn.sec:hover{border-color:var(--brasa)}
@@ -86,6 +87,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .barra-topo{position:absolute;left:12px;bottom:12px;flex-direction:column;align-items:flex-start;display:flex;gap:8px;z-index:3}
 .mini{background:var(--painel);border:1px solid var(--linha);border-radius:8px;padding:4px 10px;font-size:13px}
 .mini.on{border-color:var(--bom);color:var(--bom)}
+#tut{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:#17120fe8;border:1px solid var(--brasa);border-radius:12px;padding:8px 14px;width:min(760px,94vw);z-index:4;text-align:center;display:none}
+#tut.ativa{display:block} #tut b{color:var(--ouro);font-family:Georgia,serif} #tut .pts{letter-spacing:.2em;color:var(--brasa);margin-left:8px} #tut .tx{display:block;color:var(--texto);font-size:14px;margin-top:2px} #tut .dc{display:block;color:var(--suave);font-size:12px}
+#tut button{pointer-events:auto;position:absolute;right:8px;top:8px}
+.licao{background:var(--painel);border:1px solid var(--linha);border-radius:var(--raio);padding:12px 14px;text-align:left}
+.licao.feita{border-color:var(--bom)} .licao h3{font-size:16px;color:var(--ouro)} .licao p{margin:4px 0 0;color:var(--suave);font-size:13px}
 @media (max-width:820px){#mapa.ativa{grid-template-columns:1fr}#lateral{border-left:0;border-top:1px solid var(--linha);height:auto}.zona{width:100px}}
 </style>
 </head>
@@ -97,6 +103,18 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="cards" id="cartas"></div>
     <p class="nota">Protótipo. O servidor decide tudo: você só mexe a mão.<br>
       Mouse/toque: arraste para golpear · arraste de baixo para esquivar · toque para aparar. Teclado e voz também valem.</p>
+  </div>
+</section>
+
+<section id="treino" class="tela">
+  <div class="caixa" style="padding:28px 16px;margin:0 auto">
+    <div class="titulo"><h1 style="font-size:38px">Treino</h1><p>Cinco lições curtas num ritmo lento. Nada daqui vale no mundo: é só para aprender.</p></div>
+    <p style="text-align:center;color:var(--suave);margin:0 0 8px">Como você vai defender?</p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:18px;flex-wrap:wrap">
+      <button class="btn sec" data-dev="mouse">🖱 Mouse / toque</button><button class="btn sec" data-dev="teclado">⌨ Teclado (A S D / Q W E)</button></div>
+    <div id="licoes" class="cards"></div>
+    <div style="text-align:center;margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="tComecar">Começar</button><button class="btn sec" id="tPular">Ir para o mapa</button></div>
+    <p class="nota">Voz e câmera entram no treino numa próxima versão. Golpear e desenhar habilidades é sempre com o mouse ou o dedo.</p>
   </div>
 </section>
 
@@ -113,6 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="perfil"></div>
     <h3>Zona</h3>
     <div id="painelzona"><span style="color:var(--suave)">Escolha um lugar no mapa.</span></div>
+    <div style="margin:10px 0"><button class="btn sec" id="bTreino" style="width:100%">🎓 Treino</button></div>
     <h3>Sentidos</h3>
     <div class="opcoes">
       <label><input type="checkbox" id="optAudio" checked> Som posicional (fone)</label>
@@ -136,11 +155,12 @@ button{font:inherit;color:inherit;cursor:pointer}
     </div>
   </div></div>
   <div id="dica"></div>
+  <div id="tut"><button class="mini" id="tutS">sair</button><b id="tutt"></b><span class="pts" id="tutp"></span><span class="tx" id="tutx"></span><span class="dc" id="tutd"></span></div>
   <div class="barra-topo"><span class="mini" id="mAudio">som</span><span class="mini" id="mVoz">voz</span><span class="mini" id="mRede">rede</span></div>
   <video id="camVideo" muted playsinline style="display:none;position:absolute;right:12px;bottom:12px;width:160px;border-radius:10px;border:1px solid var(--linha);opacity:.55;transform:scaleX(-1)"></video>
   <div id="hotbar"></div>
   <div id="fim"><div class="caixa"><h2 id="fimt"></h2><p id="fimp" style="color:var(--suave)"></p><div id="fimd"></div>
-    <button class="btn" id="fimb" style="margin-top:14px">Voltar ao mapa</button></div></div>
+    <button class="btn" id="fimn" style="margin-top:14px;display:none">Próxima lição</button> <button class="btn sec" id="fimb" style="margin-top:14px">Voltar ao mapa</button></div></div>
 </section>
 <div id="toast"></div>
 
@@ -150,6 +170,7 @@ const $ = s => document.querySelector(s);
 const NOMES_RAR = {normal:"",incomum:"in",rara:"ra",epica:"ep",lendaria:"le"};
 const ICONES = {campo_aberto:"🌾", dungeon:"🗿", ruinas_antigas:"🏛", abismo_da_forja:"🔥", coracao_da_forja:"💠"};
 const POS = {campo_aberto:[12,72], dungeon:[31,34], ruinas_antigas:[52,66], abismo_da_forja:[72,30], coracao_da_forja:[89,62]};
+let dispositivo = "mouse"; try{ dispositivo = localStorage.getItem("dev")||"mouse"; }catch(e){}
 const estado = {token:null, perfil:null, mundo:null, regras:null, zona:null, luta:null};
 
 async function api(rota, corpo){
@@ -168,10 +189,30 @@ async function montarInicio(){
   $("#cartas").innerHTML = Object.entries(d.presets).map(([id,p])=>
     `<button class="card" data-id="${id}"><h3>${esc(p.nome)}</h3><p>${esc(p.texto)}</p><span class="chip">Entrar</span></button>`).join("");
   document.querySelectorAll(".card").forEach(b=>b.onclick=async()=>{
-    try{ const j = await api("/api/jogador",{preset:b.dataset.id}); estado.token=j.token; estado.perfil=j; await abrirMapa(); }
+    try{ const j = await api("/api/jogador",{preset:b.dataset.id}); estado.token=j.token; estado.perfil=j; await abrirTreino(true); }
     catch(e){ toast(e.message); }
   });
 }
+
+/* ---------- treino ---------- */
+async function abrirTreino(primeira){
+  const d = await api("/api/regras"); estado.licoes = d.licoes; tela("treino"); desenharTreino();
+}
+function desenharTreino(){
+  const feitas = new Set(estado.perfil.licoes_feitas||[]);
+  document.querySelectorAll("[data-dev]").forEach(b=>{ b.style.borderColor = b.dataset.dev===dispositivo ? "var(--brasa)" : ""; b.onclick=()=>{ dispositivo=b.dataset.dev; try{ localStorage.setItem("dev",dispositivo); }catch(e){} desenharTreino(); }; });
+  $("#licoes").innerHTML = estado.licoes.map(l=>`<div class="licao ${feitas.has(l.id)?"feita":""}"><h3>${feitas.has(l.id)?"✔ ":""}${l.numero}. ${esc(l.titulo)}</h3><p>${esc(l.texto[dispositivo])}</p></div>`).join("");
+  const prox = estado.licoes.find(l=>!feitas.has(l.id));
+  $("#tComecar").textContent = prox ? (feitas.size ? "Continuar: "+prox.titulo : "Começar") : "Refazer a primeira lição";
+  $("#tComecar").onclick = ()=>comecarTreino((prox||estado.licoes[0]).id);
+  $("#tPular").onclick = ()=>abrirMapa();
+}
+async function comecarTreino(id){
+  try{ iniciarAudio(); const ini = await api("/api/treino/iniciar",{token:estado.token, licao:id}); iniciarCena(ini); }
+  catch(e){ toast(e.message); }
+}
+$("#bTreino").onclick = ()=>abrirTreino(false);
+$("#tutS").onclick = ()=>{ L.ativo=false; desligarVoz(); desligarCamera(); abrirTreino(false); };
 
 /* ---------- mapa ---------- */
 async function abrirMapa(){
@@ -286,29 +327,37 @@ window.__jogo = L;
 const agoraDaLuta = ()=> (performance.now()-L.t0)/1000;
 
 async function comecarLuta(zona, chefe){
-  try{
-    iniciarAudio();
-    const ini = await api("/api/luta/iniciar",{token:estado.token, zona, chefe});
+  try{ iniciarAudio(); iniciarCena(await api("/api/luta/iniciar",{token:estado.token, zona, chefe})); }
+  catch(e){ toast(e.message); }
+}
+function iniciarCena(ini){
     L.ini = ini; L.snap = null; L.fila = []; L.voando = false; L.traco = null; L.rastro = []; L.hab = null; L.flutuantes = [];
     L.lanes = new Set(); L.avatar = {lado:0, ate:0}; L.tremor = 0; L.flash = 0; L.hpAnt = 100; L.encerrando = false; L.erros = 0;
+    L.vistos = new Set(); L.ajuda = true;
     L.t0 = performance.now(); L.ativo = true;
     estado.perfil = ini.jogador;
-    tela("luta"); ajustar(); montarHotbar(ini.jogador);
+    tela("luta"); $("#fim").className=""; ajustar(); montarHotbar(ini.jogador);
     $("#mnome").textContent = (ini.monstro.chefe?"👑 ":"")+ini.monstro.nome+(ini.monstro.mutacao?` (mutação ${ini.monstro.mutacao})`:"");
-    $("#dica").textContent = "Golpeie o ponto brilhante · esquive para longe da faixa em chamas · apare tocando a faixa do ataque";
+    $("#dica").textContent = ini.treino ? "" : (ini.ajuda_de_aprendiz>0 ? "Modo aprendiz: os avisos duram mais nas suas primeiras lutas. Esquive saindo da faixa em chamas; apare tocando nela." : "Golpeie o ponto brilhante · esquive para longe da faixa em chamas · apare tocando a faixa do ataque");
+    const tut = $("#tut");
+    if(ini.treino){
+      tut.classList.add("ativa"); $("#tutt").textContent = `Lição ${ini.licao.numero}/${ini.licao.total} · ${ini.licao.titulo}`;
+      $("#tutx").textContent = ini.licao.texto[dispositivo]; $("#tutd").textContent = ini.licao.dica; pontos(0, ini.licao.meta);
+      if(ini.licao.id==="habilidade" && ini.jogador.habilidades.length) escolherHab(ini.jogador.habilidades[0].id);
+    } else tut.classList.remove("ativa");
     $("#mAudio").textContent = $("#optAudio").checked ? "som 🎧" : "som off";
     if($("#optVoz").checked) ligarVoz();
     if($("#optCam").checked) ligarCamera();
     laco();
-  }catch(e){ toast(e.message); }
 }
+function pontos(n, meta){ $("#tutp").textContent = "●".repeat(n)+"○".repeat(Math.max(0,meta-n)); }
 function ajustar(){
-  const area = $("#luta"), maxW = Math.min(1000, area.clientWidth-16), maxH = area.clientHeight-215;
+  const area = $("#luta"), maxW = Math.min(1000, area.clientWidth-16), extra = L.ini && L.ini.treino ? 56 : 0, maxH = area.clientHeight-215-extra;
   let w = Math.min(maxW, maxH*1.6), h = w/1.6; if(h>maxH){ h=maxH; w=h*1.6; }
   L.dpr = window.devicePixelRatio||1; L.W=Math.max(300,Math.floor(w)); L.H=Math.max(190,Math.floor(h));
   const c=L.canvas; c.style.width=L.W+"px"; c.style.height=L.H+"px"; c.width=L.W*L.dpr; c.height=L.H*L.dpr;
   L.g=c.getContext("2d"); L.g.setTransform(L.dpr,0,0,L.dpr,0,0);
-  c.style.top = (108+L.H/2)+"px";
+  c.style.top = (108+extra+L.H/2)+"px";
 }
 window.addEventListener("resize", ()=>{ if(L.ativo) ajustar(); });
 const px = x => (x+1)/2*L.W, py = y => (y+1)/2*L.H;
@@ -364,6 +413,12 @@ function receber(s, lote){
     if(a.acao==="habilidade"){ flutuar(`${Math.round(a.precisao*100)}% ${a.id.replaceAll("_"," ")}`, 0, -.45, a.precisao>=.35?"#b48cff":"#e5484d", s.dano_do_lote); som(240, .35, 0, .22, "sawtooth", 0, 2.2); }
   }
   if(antes && s.jogador.hp < antes.jogador.hp - .5){ L.tremor = .35; L.flash = .4; flutuar("-"+Math.round(antes.jogador.hp-s.jogador.hp), L.avatar.lado, .35, "#e5484d"); som(70, .3, 0, .35, "sawtooth", 0, .4); }
+  for(const d of s.desfechos||[]){
+    if(L.vistos.has(d.t)) continue; L.vistos.add(d.t);
+    if(d.r==="esquivou"){ flutuar("Esquivou!", L.avatar.lado*.66, .35, "#5fcf8a"); som(880,.1,0,.14,"sine"); som(1180,.12,0,.12,"sine",.08); }
+    else if(d.r==="aparou"){ flutuar("Aparou!", L.avatar.lado*.66, .35, "#8fb3c9"); som(700,.12,0,.18,"square",0,.5); }
+  }
+  if(s.licao){ pontos(s.licao.progresso, s.licao.meta); L.ajuda = s.licao.progresso < 2 && s.licao.id!=="final"; }
   if(s.encerrada && !L.encerrando){ L.encerrando = true; setTimeout(()=>fim(s), 700); }
   atualizarHud(s);
 }
@@ -486,6 +541,22 @@ function desenharMonstro(g, mon, mx, my, rr, cor, t, resp){
   g.lineWidth = 1;
   if(mon.chefe){ g.fillStyle="#f0b94d"; g.strokeStyle="#7a5410"; g.beginPath(); const cy0=my-rr*1.25; g.moveTo(mx-rr*.5,cy0+rr*.3); g.lineTo(mx-rr*.5,cy0-rr*.1); g.lineTo(mx-rr*.25,cy0+rr*.1); g.lineTo(mx,cy0-rr*.2); g.lineTo(mx+rr*.25,cy0+rr*.1); g.lineTo(mx+rr*.5,cy0-rr*.1); g.lineTo(mx+rr*.5,cy0+rr*.3); g.closePath(); g.fill(); g.stroke(); }
 }
+function desenharAjuda(g,t,yE){
+  const s=L.snap, id=L.ini.licao.id, tec=dispositivo==="teclado";
+  g.textAlign="center"; g.font="bold 14px Segoe UI";
+  if(id==="golpe"){ const ty=py(-.2), fx=fraco(t); g.strokeStyle="#fff"; g.lineWidth=2; g.setLineDash([4,4]); g.beginPath(); g.arc(px(fx),ty,34+4*Math.sin(t*6),0,7); g.stroke(); g.setLineDash([]); g.lineWidth=1;
+    g.fillStyle="#fff"; g.fillText("golpeie por aqui, de cima para baixo", px(fx), ty-48); }
+  if(!s) return;
+  for(const a of s.ataques){
+    if(t < a.t_impacto-a.aviso || t > a.t_impacto) continue;
+    for(const ln of [-1,0,1]){
+      const x0 = ln===-1?-1:ln===0?-1/3:1/3, x1 = ln===-1?-1/3:ln===0?1/3:1, cx = px((x0+x1)/2);
+      if(id==="esquiva" && ln!==a.lado){ g.fillStyle="rgba(95,207,138,.16)"; g.fillRect(px(x0),0,px(x1)-px(x0),yE); g.fillStyle="#5fcf8a";
+        g.fillText("ESQUIVE PARA CÁ", cx, yE*.55); g.fillText(tec ? "tecla "+["A","S","D"][ln+1] : ["← arraste do chão","↓ arraste para baixo","arraste do chão →"][ln+1], cx, yE*.55+20); }
+      if(id==="aparo" && ln===a.lado){ g.fillStyle="#cfe8f7"; g.fillText("TOQUE AQUI", cx, yE*.55); g.fillText(tec ? "tecla "+["Q","W","E"][ln+1] : "clique/toque", cx, yE*.55+20); }
+    }
+  }
+}
 function laco(){
   if(!L.ativo) return; desenhar(); requestAnimationFrame(laco);
   const t = agoraDaLuta();
@@ -512,6 +583,7 @@ function desenhar(){
     g.fillStyle = `rgba(255,${Math.round(122-70*k)},47,${alfa})`; g.fillRect(px(x0),0,px(x1)-px(x0),yE);
     const cx=px((x0+x1)/2), cy=py(-.1); g.strokeStyle=`rgba(255,200,120,${apos?0:.9})`; g.lineWidth=3; g.beginPath(); g.arc(cx,cy,(1-k)*60+14,0,7); g.stroke(); g.lineWidth=1;
   } }
+  if(L.ini.treino && L.ajuda) desenharAjuda(g,t,yE);
   // monstro
   const cor = corDe(mon.id), mx=px(0), my=py(mon.chefe?-.2:-.3), rr = Math.min(W,H)*(mon.chefe?.26:.2), resp=Math.sin(t*2)*3;
   const aura = g.createRadialGradient(mx,my,rr*.3,mx,my,rr*1.8); aura.addColorStop(0,`hsla(${cor},80%,50%,.25)`); aura.addColorStop(1,"transparent"); g.fillStyle=aura; g.fillRect(0,0,W,H);
@@ -545,10 +617,23 @@ function desenhar(){
 /* fim da luta */
 async function fim(s){
   if(!L.ativo) return; L.ativo = false; desligarVoz(); desligarCamera();
-  const caixa = $("#fim"); let r;
+  const caixa = $("#fim"); let r; $("#fimn").style.display="none"; $("#tut").classList.remove("ativa");
   try{ r = await api("/api/luta/concluir",{token:estado.token, luta:L.ini.luta}); }
   catch(e){ toast(e.message); tela("mapa"); return abrirMapa(); }
   estado.perfil = r.jogador;
+  if(r.treino){
+    caixa.className = "ativa "+(r.cumprida?"v":"d");
+    $("#fimt").textContent = r.cumprida ? "Lição cumprida!" : "Tente de novo";
+    $("#fimp").textContent = r.licao.titulo;
+    const prox = r.licao.proxima;
+    $("#fimd").innerHTML = r.cumprida ? (prox ? '<span style="color:var(--suave)">Pronto para a próxima.</span>' : '<span style="color:var(--bom)">Treino completo. Hora do mundo de verdade.</span>') : '<span style="color:var(--suave)">A lição não terminou.</span>';
+    const nb = $("#fimn"); nb.style.display = (prox||!r.cumprida) ? "inline-block" : "none"; nb.textContent = r.cumprida ? "Próxima lição" : "Repetir";
+    nb.onclick = ()=>comecarTreino(r.cumprida ? prox : r.licao.id);
+    $("#fimb").textContent = r.licao.proxima || !r.cumprida ? "Menu do treino" : "Ir para o mapa";
+    $("#fimb").onclick = ()=> (r.cumprida && !prox) ? abrirMapa() : abrirTreino(false);
+    return;
+  }
+  $("#fimb").textContent = "Voltar ao mapa"; $("#fimb").onclick = async ()=>{ $("#fim").className=""; await abrirMapa(); };
   caixa.className = "ativa "+(r.venceu?"v":"d");
   $("#fimt").textContent = r.venceu ? "Vitória" : "Derrota";
   $("#fimp").textContent = `${r.tempo}s · dano ${r.dano} · ${r.habilidades_usadas.length} habilidade(s)${r.falhas_de_gesto?` · ${r.falhas_de_gesto} gesto(s) falhou(aram)`:""}`;
@@ -556,7 +641,6 @@ async function fim(s){
     (r.drops.length ? r.drops.map(d=>`<span class="chip ${NOMES_RAR[d.raridade]||""}">${esc(d.material.replaceAll("_"," "))} · ${esc(d.raridade)}</span>`).join("") : '<span style="color:var(--suave)">Nada caiu desta vez.</span>')
     : '<span style="color:var(--suave)">O monstro sobreviveu. Treine os gestos e volte.</span>';
 }
-$("#fimb").onclick = async ()=>{ $("#fim").className=""; await abrirMapa(); };
 $("#optAudio").onchange = e=>{ if(e.target.checked) iniciarAudio(); };
 
 montarInicio().catch(e=>toast(e.message));

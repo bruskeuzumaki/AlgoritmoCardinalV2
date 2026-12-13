@@ -32,8 +32,8 @@ from .bestiario import BESTIARIO, ZONAS, Monstro, monstros_da_zona, rolar_drops
 from .cacada_livre import PODER_MINIMO_DA_ZONA
 from .ciclo import Ciclo
 from .combate import Arma, poder_base, poder_do_monstro
-from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, VIDA_DO_MONSTRO, Combatente, ErroDeLuta, agenda,
-                             reproduzir)
+from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONSTRO, Combatente, ErroDeLuta, Ritmo,
+                             agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from .progressao import xp_de_abate
@@ -64,6 +64,43 @@ PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
+# O treino: o mesmo combate, num ritmo lento e sem consequências. Cada lição só termina quando o SERVIDOR
+# viu, na reprodução da luta, o que ela pede. Os textos mudam conforme o dispositivo.
+_PARADO = Ritmo(atacar=False, vida=60.0, piso_hp=True)
+_LENTO = Ritmo(aviso_extra=1.5, atraso_inicial=1.2, espaco_extra=2.2, dano=0.15, vida=60.0, piso_hp=True)
+_FINAL = Ritmo(aviso_extra=0.7, atraso_inicial=1.2, espaco_extra=1.0, dano=0.4, vida=0.25, piso_hp=True)
+LICOES: tuple[dict[str, Any], ...] = (
+    {"id": "golpe", "titulo": "Golpear o ponto fraco", "meta": 3, "ritmo": _PARADO,
+     "texto": {"mouse": "Arraste o mouse (ou o dedo) de cima para baixo, rápido, cruzando o ponto brilhante.",
+               "teclado": "Arraste o mouse de cima para baixo, rápido, cruzando o ponto brilhante. (Golpear é sempre no mouse ou toque.)"},
+     "dica": "O ponto passeia pelo trilho: acompanhe-o e golpeie por cima dele."},
+    {"id": "esquiva", "titulo": "Esquivar", "meta": 3, "ritmo": _LENTO,
+     "texto": {"mouse": "Quando uma faixa acender, arraste a partir do CHÃO para o lado oposto, saindo dela.",
+               "teclado": "Quando uma faixa acender, aperte A (esquerda), S (centro) ou D (direita): vá para uma faixa que NÃO está acesa."},
+     "dica": "Esquive antes do anel fechar. Sair da faixa em chamas é o que conta."},
+    {"id": "aparo", "titulo": "Aparar", "meta": 2, "ritmo": _LENTO,
+     "texto": {"mouse": "Toque (clique) na faixa que está acendendo, bem perto do impacto. Quanto mais perto, menos dano.",
+               "teclado": "Aperte Q, W ou E, na mesma faixa que está acendendo (esquerda, centro, direita), perto do impacto."},
+     "dica": "Aparar é na MESMA faixa do ataque. Esquivar é fora dela."},
+    {"id": "habilidade", "titulo": "Desenhar uma habilidade", "meta": 1, "ritmo": _PARADO,
+     "texto": {"mouse": "Escolha a habilidade (tecla 1 ou clique nela) e desenhe o traço dourado no ar, de cima da arena.",
+               "teclado": "Aperte 1 para escolher a habilidade e desenhe o traço dourado com o mouse."},
+     "dica": "A forma e a direção contam; o tamanho e a posição, não."},
+    {"id": "final", "titulo": "Primeira luta guiada", "meta": 1, "ritmo": _FINAL,
+     "texto": {"mouse": "Junte tudo: golpeie o ponto, esquive ou apare os ataques e derrote o monstro.",
+               "teclado": "Junte tudo: golpeie com o mouse, defenda com o teclado e derrote o monstro."},
+     "dica": "Sem pressa: este monstro é lento e fraco."},
+)
+LICAO = {l["id"]: l for l in LICOES}
+LUTAS_DE_APRENDIZ = 5       # as primeiras lutas reais têm aviso mais longo, que encurta a cada luta
+
+
+def ritmo_do_aprendiz(lutas_feitas: int) -> Ritmo:
+    """Ajuda das primeiras lutas: só mais tempo para reagir. Some por inteiro depois de LUTAS_DE_APRENDIZ."""
+    f = max(0.0, (LUTAS_DE_APRENDIZ - lutas_feitas) / LUTAS_DE_APRENDIZ)
+    return NORMAL if f <= 0 else Ritmo(aviso_extra=0.5 * f, atraso_inicial=1.0 * f)
+
+
 class ErroDoServico(Exception):
     def __init__(self, mensagem: str, status: int = 400) -> None:
         super().__init__(mensagem)
@@ -79,6 +116,7 @@ class Visitante:
     inventario: list[tuple[str, str]] = field(default_factory=list)
     vitorias: int = 0
     derrotas: int = 0
+    licoes: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -92,6 +130,8 @@ class Luta:
     inicio: float
     zona: str
     chefe: bool
+    ritmo: Ritmo = NORMAL
+    licao: Optional[str] = None
     entradas: list[dict[str, Any]] = field(default_factory=list)
     concluida: bool = False
 
@@ -178,7 +218,8 @@ class Servico:
         v = self._visitante(token)
         p = PRESETS[v.preset]
         return {"preset": v.preset, "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2),
-                "calor": v.combatente.calor, "xp": round(v.xp, 1), "vitorias": v.vitorias, "derrotas": v.derrotas,
+                "calor": v.combatente.calor, "xp": round(v.xp, 1),
+                "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
                 "inventario": [{"material": m, "raridade": r} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
@@ -200,14 +241,49 @@ class Servico:
                 c = CONSTITUICAO
                 pat *= 1.0 + nivel_mut * (c.mutacao_fator_chefe if m.chefe else c.mutacao_fator_comuns)
             semente = self.rng.randrange(1, 2 ** 31)
-            luta = Luta(secrets.token_hex(6), token, m, m.perigo, pat, semente, self.relogio(), zona, m.chefe)
+            ritmo = ritmo_do_aprendiz(v.vitorias + v.derrotas)
+            luta = Luta(secrets.token_hex(6), token, m, m.perigo, pat, semente, self.relogio(), zona, m.chefe, ritmo)
             self.lutas[luta.id] = luta
             self._varrer()
-            return {"luta": luta.id, "semente": semente,
+            return {"ajuda_de_aprendiz": round(ritmo.aviso_extra, 2),"luta": luta.id, "semente": semente,
                     "monstro": {"id": m.id, "nome": m.nome, "chefe": m.chefe, "mutacao": nivel_mut if m.chefe else 0},
                     "ponto_fraco": parametros_do_ponto_fraco(semente),
                     "regras": regras_publicas(), "limite": LIMITE_DE_LUTA,
                     "jogador": self.perfil(token)}
+
+    def iniciar_treino(self, token: str, licao: str) -> dict[str, Any]:
+        """Uma lição do treino: monstro de brinquedo, ritmo lento, nada de XP, drops ou mudança no mundo."""
+        with self.trava:
+            v = self._visitante(token)
+            if licao not in LICAO:
+                raise ErroDoServico("lição desconhecida")
+            lc = LICAO[licao]
+            m = next(m for m in BESTIARIO if m.id == "coelho_chifrudo")
+            semente = self.rng.randrange(1, 2 ** 31)
+            luta = Luta(secrets.token_hex(6), token, m, 0.0, 1.0, semente, self.relogio(), "treino", False,
+                        lc["ritmo"], licao)
+            self.lutas[luta.id] = luta
+            self._varrer()
+            return {"luta": luta.id, "semente": semente, "treino": True,
+                    "monstro": {"id": m.id, "nome": "Boneco de treino" if licao != "final" else m.nome, "chefe": False, "mutacao": 0},
+                    "licao": self._info_licao(licao), "ponto_fraco": parametros_do_ponto_fraco(semente),
+                    "regras": regras_publicas(), "limite": LIMITE_DE_LUTA, "jogador": self.perfil(token)}
+
+    @staticmethod
+    def _info_licao(licao: str) -> dict[str, Any]:
+        lc = LICAO[licao]
+        i = [x["id"] for x in LICOES].index(licao)
+        return {"id": licao, "titulo": lc["titulo"], "meta": lc["meta"], "texto": lc["texto"], "dica": lc["dica"],
+                "numero": i + 1, "total": len(LICOES), "proxima": LICOES[i + 1]["id"] if i + 1 < len(LICOES) else None}
+
+    def _progresso(self, l: Luta, res: Any, log: list[dict[str, Any]], agora: float) -> dict[str, Any]:
+        lc = LICAO[l.licao]
+        feito = {"golpe": lambda: sum(1 for a in log if a["acao"] == "golpear" and a["t"] <= agora and abs(a["mira"]) < 0.5),
+                 "esquiva": lambda: sum(1 for _, d in res.desfechos if d == "esquivou"),
+                 "aparo": lambda: sum(1 for _, d in res.desfechos if d == "aparou"),
+                 "habilidade": lambda: sum(1 for _, _, p in res.habilidades_usadas),
+                 "final": lambda: 1 if res.venceu else 0}[l.licao]()
+        return {"id": l.licao, "progresso": min(feito, lc["meta"]), "meta": lc["meta"], "cumprida": feito >= lc["meta"]}
 
     def _varrer(self) -> None:
         agora = self.relogio()
@@ -223,7 +299,7 @@ class Servico:
     def _retrato(self, l: Luta, ate: float) -> tuple[Any, list[dict[str, Any]]]:
         cb = self.visitantes[l.token].combatente
         log = traduzir(l.entradas, [cb], l.semente)
-        res = reproduzir([cb], l.perigo, l.semente, log, patamar=l.patamar, ate=ate)
+        res = reproduzir([cb], l.perigo, l.semente, log, patamar=l.patamar, ate=ate, ritmo=l.ritmo)
         return res, log
 
     def entradas(self, luta_id: str, token: str, novas: list[dict[str, Any]]) -> dict[str, Any]:
@@ -251,15 +327,17 @@ class Servico:
             except (ErroDeProtocolo, ErroDeLuta) as e:
                 del l.entradas[anteriores:]                            # nada do lote recusado fica
                 raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
-            return self._snapshot(l, res, agora, traduzidas, sum(res.dano) - sum(antes.dano))
+            return self._snapshot(l, res, log, agora, traduzidas, sum(res.dano) - sum(antes.dano))
 
-    def _snapshot(self, l: Luta, res: Any, agora: float, traduzidas: list[dict[str, Any]], dano_do_lote: float) -> dict[str, Any]:
-        vida_total = VIDA_DO_MONSTRO * poder_do_monstro(l.perigo, l.patamar)
+    def _snapshot(self, l: Luta, res: Any, log: list[dict[str, Any]], agora: float, traduzidas: list[dict[str, Any]], dano_do_lote: float) -> dict[str, Any]:
+        vida_total = VIDA_DO_MONSTRO * poder_do_monstro(l.perigo, l.patamar) * l.ritmo.vida
         ataques = [{"t_impacto": a.t_impacto, "aviso": a.aviso, "lado": a.lado}
-                   for a in agenda(l.perigo, l.semente, 1) if agora - 0.6 <= a.t_impacto <= agora + 2.0]
+                   for a in agenda(l.perigo, l.semente, 1, ritmo=l.ritmo) if agora - 0.6 <= a.t_impacto <= agora + 2.0]
         recarga = {k.split(":", 1)[1]: round(max(0.0, v - agora), 2) for k, v in res.recarga.items() if v > agora}
         tr = [{k: v for k, v in a.items() if k != "tracado"} for a in traduzidas]
-        return {"t": round(agora, 3), "encerrada": bool(res.encerrada or res.venceu),
+        licao = self._progresso(l, res, log, agora) if l.licao else None
+        return {"t": round(agora, 3), "encerrada": bool(res.encerrada or res.venceu or (licao and licao["cumprida"])),
+                "licao": licao, "desfechos": [{"t": t, "r": d} for t, d in res.desfechos[-4:]],
                 "venceu": res.venceu, "monstro": {"vida": round(res.vida_do_monstro / vida_total, 4)},
                 "jogador": {"hp": round(res.hp[0], 1), "hp_max": HP_DO_JOGADOR, "folego": round(res.folego[0], 1),
                             "calor": round(res.calor_restante[0], 1), "recarga": recarga,
@@ -275,10 +353,17 @@ class Servico:
                 raise ErroDoServico("luta já concluída", HTTPStatus.CONFLICT)
             agora = min(LIMITE_DE_LUTA, self.relogio() - l.inicio)
             res, log = self._retrato(l, agora)
-            if not (res.encerrada or res.venceu):
+            prog = self._progresso(l, res, log, agora) if l.licao else None
+            if not (res.encerrada or res.venceu or (prog and prog["cumprida"])):
                 raise ErroDoServico("a luta ainda não terminou", HTTPStatus.CONFLICT)
             l.concluida = True
             v = self.visitantes[token]
+            if prog is not None:                       # treino: aprende-se, não se ganha nada
+                if prog["cumprida"]:
+                    v.licoes.add(l.licao)
+                del self.lutas[l.id]
+                return {"treino": True, "cumprida": prog["cumprida"], "licao": self._info_licao(l.licao),
+                        "tempo": round(res.tempo, 2), "jogador": self.perfil(token)}
             v.combatente.calor = max(0.0, res.calor_restante[0])
             out: dict[str, Any] = {"venceu": res.venceu, "tempo": round(res.tempo, 2), "dano": round(sum(res.dano), 1),
                                    "habilidades_usadas": [{"id": h, "precisao": round(p, 2)} for _, h, p in res.habilidades_usadas],
@@ -367,7 +452,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.mundo_publico())
                 if r == "/api/regras":
                     return self._json({"regras": regras_publicas(),
-                                       "presets": {k: {"nome": p["nome"], "texto": p["texto"]} for k, p in PRESETS.items()}})
+                                       "presets": {k: {"nome": p["nome"], "texto": p["texto"]} for k, p in PRESETS.items()},
+                                       "licoes": [Servico._info_licao(l["id"]) for l in LICOES]})
                 if r == "/api/eventos":
                     return self._eventos()
                 if r.startswith("/api/"):
@@ -390,6 +476,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     raise ErroDoServico("JSON inválido")
                 if r == "/api/jogador":
                     return self._json(servico.novo_visitante(d.get("preset", "aprendiz")))
+                if r == "/api/treino/iniciar":
+                    return self._json(servico.iniciar_treino(d.get("token"), d.get("licao")))
                 if r == "/api/luta/iniciar":
                     return self._json(servico.iniciar_luta(d.get("token"), d.get("zona"), bool(d.get("chefe"))))
                 if r == "/api/luta/entradas":

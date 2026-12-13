@@ -162,5 +162,53 @@ class TestTaxaDeTreino(unittest.TestCase):
         self.assertEqual(0, c.registro.saldo(jid))
 
 
+
+class TestSedeDoGrupo(unittest.TestCase):
+    def _solar(self):
+        r = RegistroDeImoveis(C)
+        for _ in range(4):
+            r.comprar("dono", 10 ** 6)
+        return r
+
+    def test_o_dono_do_solar_hospeda_companheiros_ate_o_limite(self):
+        r = self._solar()
+        for i in range(C.imovel_sede_max):
+            self.assertTrue(r.hospedar("dono", f"c{i}"))
+        self.assertFalse(r.hospedar("dono", "extra"))            # sede cheia
+        self.assertFalse(r.hospedar("dono", "c0"))               # já hospedado
+        self.assertFalse(r.hospedar("dono", "dono"))             # não hospeda a si mesmo
+
+    def test_so_solar_em_dia_tem_sede(self):
+        r = RegistroDeImoveis(C)
+        r.comprar("casa", 10 ** 6); r.comprar("casa", 10 ** 6)
+        self.assertFalse(r.hospedar("casa", "x"))
+        r = self._solar()
+        r.manutencao_do_dia("dono", 0)                           # atrasou
+        self.assertFalse(r.hospedar("dono", "x"))
+
+    def test_o_hospede_ganha_deposito_enquanto_a_sede_esta_em_dia_e_nao_perde_nada_se_ela_cai(self):
+        r = self._solar()
+        r.hospedar("dono", "g")
+        self.assertEqual(C.imovel_deposito_do_convidado, r.deposito_extra("g"))
+        r.manutencao_do_dia("dono", 0)                           # o solar atrasa
+        self.assertEqual(0, r.deposito_extra("g"))               # o conforto some, o hóspede não perde nada seu
+        r.sair_da_sede("dono", "g")
+        self.assertEqual(0, r.deposito_extra("g"))
+
+    def test_hospedagem_no_ciclo_cobra_do_dono_e_nao_da_poder(self):
+        c = Ciclo(seed=3, ferraria=True)
+        dono, g1, g2 = (j.id for j in c.jogadores[:3])
+        c.registro.carteiras[dono] = 10 ** 6
+        for _ in range(4):
+            c.imoveis.comprar(dono, 10 ** 6)
+        c.imoveis.hospedar(dono, g1); c.imoveis.hospedar(dono, g2)
+        antes = c.registro.saldo(dono)
+        c.rf.random = lambda: 0.99    # não compra nem financia nada hoje
+        c._imoveis_do_dia()
+        custo_base = int(C.imoveis[3][2])
+        esperado = int(2 * C.imovel_custo_por_convidado)
+        self.assertEqual(esperado, antes - c.registro.saldo(dono) - custo_base)
+
+
 if __name__ == "__main__":
     unittest.main()

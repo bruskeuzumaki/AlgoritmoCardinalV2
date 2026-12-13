@@ -33,7 +33,7 @@ def foto(c: Ciclo, anterior: dict) -> dict:
          "reparo_em_oficinas_acum": c.moedas_de_reparo_em_oficinas,
          "encomendas_acum": c.registro.pago_em_encomendas, "sucata_acum": c.mercado.sucata_paga, "vendas_da_guilda_acum": c.armazem.recebido_em_vendas,
          "treino_acum": c.moedas_de_treino, "imoveis_compra_acum": c.imoveis.moedas_de_compra, "imoveis_manut_acum": c.imoveis.moedas_de_manutencao,
-         "com_imovel": sum(1 for n in c.imoveis.nivel.values() if n), "mansoes": sum(1 for n in c.imoveis.nivel.values() if n == 3), "solares": sum(1 for n in c.imoveis.nivel.values() if n == 4), "mecenato_pago": c.recompensas_de_mecenato, "mecenato_taxa": c.moedas_de_mecenato_taxa,
+         "com_imovel": sum(1 for n in c.imoveis.nivel.values() if n), "mansoes": sum(1 for n in c.imoveis.nivel.values() if n == 3), "solares": sum(1 for n in c.imoveis.nivel.values() if n == 4), "hospedes": sum(len(v) for v in c.imoveis.hospedes.values()), "mecenato_pago": c.recompensas_de_mecenato, "mecenato_taxa": c.moedas_de_mecenato_taxa,
          "pedidos_acum": c.moedas_de_pedidos, "missoes_acum": c.moedas_de_missoes, "coleta_acum": c.moedas_de_coleta,
          "caca_acum": c.armazem.gasto_em_compras - c.moedas_de_coleta}
     f["fontes_ano"] = fontes - anterior.get("fontes_acum", 0)

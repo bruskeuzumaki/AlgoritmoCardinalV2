@@ -20,6 +20,7 @@ class RegistroDeImoveis:
     nivel: dict[str, int] = field(default_factory=dict)       # jogador -> 0 (sem imóvel) .. len(c.imoveis)
     atrasados: set[str] = field(default_factory=set)
     acumulo: dict[str, float] = field(default_factory=dict)
+    hospedes: dict[str, list[str]] = field(default_factory=dict)   # dono do solar -> companheiros hospedados
     nomes: dict[str, str] = field(default_factory=dict)       # nome que o dono dá ao solar (marco no mapa)
     moedas_de_compra: int = 0
     moedas_de_manutencao: int = 0
@@ -69,6 +70,23 @@ class RegistroDeImoveis:
         return sorted(self.nomes.get(j, f"Solar nº {i + 1}") for i, j in enumerate(sorted(self.nivel))
                       if self.eh_solar(j))
 
+    def hospedar(self, dono: str, convidado: str) -> bool:
+        """Sede do grupo: o dono de um solar em dia hospeda companheiros de grupo (até o limite). Só conforto."""
+        lista = self.hospedes.setdefault(dono, [])
+        if (dono == convidado or not self.eh_solar(dono) or convidado in lista
+                or len(lista) >= self.c.imovel_sede_max):
+            return False
+        lista.append(convidado)
+        return True
+
+    def sair_da_sede(self, dono: str, convidado: str) -> None:
+        if convidado in self.hospedes.get(dono, []):
+            self.hospedes[dono].remove(convidado)
+
+    def hospedado_em_dia(self, jogador: str) -> bool:
+        return any(jogador in lista and self.eh_solar(dono) for dono, lista in self.hospedes.items())
+
     def deposito_extra(self, jogador: str) -> int:
         n = self.nivel.get(jogador, 0)
-        return 0 if n == 0 or jogador in self.atrasados else self.c.imoveis[n - 1][3]
+        proprio = 0 if n == 0 or jogador in self.atrasados else self.c.imoveis[n - 1][3]
+        return proprio + (self.c.imovel_deposito_do_convidado if self.hospedado_em_dia(jogador) else 0)

@@ -763,6 +763,11 @@ class Ciclo:
                 if custo and self.registro.saldo(j.id) >= custo:
                     self.registro.carteiras[j.id] -= custo
                     self.imoveis.moedas_de_manutencao += custo
+                hospedes = len(self.imoveis.hospedes.get(j.id, []))
+                custo = int(hospedes * self.c.imovel_custo_por_convidado)
+                if custo and self.registro.saldo(j.id) >= custo:
+                    self.registro.carteiras[j.id] -= custo
+                    self.imoveis.moedas_de_manutencao += custo
                 if self.imoveis.eh_solar(j.id):
                     self._mecenato(j)
             prox = self.imoveis.proximo(j.id)
@@ -930,6 +935,10 @@ class Ciclo:
             self.expedicoes.append(exp)
             self.mutacao.registrar(exp)
             self.mare.registrar(zona, exp.morreu)
+            for dono in membros:   # sede do grupo: o dono de um solar hospeda quem caça com ele
+                if self.imoveis.eh_solar(dono.id):
+                    for outro in membros:
+                        self.imoveis.hospedar(dono.id, outro.id)
             self.reanimacoes += exp.reanimados
             self.adaptacao.registrar(zona, [self._faixa_de(j.id) for j in membros])
             if exp.morreu:   # a derrota custa durabilidade da arma de quem estava na saída

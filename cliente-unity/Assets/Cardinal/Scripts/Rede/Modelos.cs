@@ -6,7 +6,7 @@ namespace Cardinal
 {
     [Serializable] public class Perfil { public string token; public string preset; public string nome; public float poder; public float xp; public int vitorias; public int derrotas; }
 
-    [Serializable] public class MonstroInfo { public string id; public string nome; public bool chefe; public int mutacao; }
+    [Serializable] public class MonstroInfo { public string id; public string nome; public bool chefe; public int mutacao; public bool errante; }
 
     [Serializable]
     public class ItemDaBarra

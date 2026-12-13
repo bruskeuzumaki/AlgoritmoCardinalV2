@@ -76,7 +76,8 @@ namespace Cardinal
             monstro.position = new Vector3(pm[0], 0f, pm[1]);
             monstroDestino = monstro.position;
             hud.MontarBarra(i.barra);
-            hud.Mensagem(i.monstro.nome + " está à frente. Tab seleciona; 1 a " + Mathf.Min(10, i.barra.Length) + " usam as habilidades.");
+            hud.Mensagem((i.monstro.errante ? "A área estava vazia: um " + i.monstro.nome + " errante apareceu. " : i.monstro.nome + " está à frente. ")
+                         + "Tab seleciona; 1 a " + Mathf.Min(10, i.barra.Length) + " usam as habilidades.");
             hud.Registro("Uma luta começou contra " + i.monstro.nome + ".", "#f2c35a");
             Receber(i.retrato);
         }

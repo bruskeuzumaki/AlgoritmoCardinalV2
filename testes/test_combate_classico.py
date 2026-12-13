@@ -159,3 +159,17 @@ class TestNoServico(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestZonaVazia(unittest.TestCase):
+    def test_zona_limpa_pelos_simulados_ainda_tem_um_errante(self):
+        s = Servico(semente=3, dias=3, relogio=_Relogio(), n_jogadores=12)
+        ab = s.ciclo.aberto
+        from cardinal.bestiario import monstros_da_zona
+        for m in monstros_da_zona("campo_aberto", False):
+            while ab.disponivel(m.id) >= 1:
+                ab.abater(m.id)
+        tk = s.novo_visitante("guerreiro")["token"]
+        ini = s.iniciar_classico(tk, "campo_aberto")
+        self.assertTrue(ini["monstro"]["errante"])
+        self.assertTrue(s.lutas[ini["luta"]].errante)

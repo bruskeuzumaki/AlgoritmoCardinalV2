@@ -155,6 +155,7 @@ class Luta:
     entradas: list[dict[str, Any]] = field(default_factory=list)
     concluida: bool = False
     modo: str = "gestos"          # "gestos" (navegador, VR) ou "classico" (alvo selecionado, cliente Unity)
+    errante: bool = False         # zona vazia: monstro que não pertence ao território
 
 
 class Servico:
@@ -255,8 +256,15 @@ class Servico:
                 raise ErroDoServico("zona desconhecida")
             ab = self.ciclo.aberto
             alvos = [m for m in monstros_da_zona(zona, chefe) if ab.disponivel(m.id) >= 1]
+            errante = False
             if not alvos:
-                raise ErroDoServico("não há ninguém para enfrentar por aqui agora")
+                if chefe:
+                    raise ErroDoServico("o chefe não está aqui agora")
+                # os caçadores simulados limparam a zona: um monstro errante aparece para o jogador real,
+                # com as mesmas regras, mas o abate dele não mexe no território (ele não era de lá)
+                alvos, errante = list(monstros_da_zona(zona, False)), True
+                if not alvos:
+                    raise ErroDoServico("não há ninguém para enfrentar por aqui agora")
             m = self.rng.choice(alvos)
             pat = m.patamar
             nivel_mut = ab.mutacao.get(zona, 0)
@@ -266,10 +274,12 @@ class Servico:
             semente = self.rng.randrange(1, 2 ** 31)
             ritmo = ritmo_do_aprendiz(v.vitorias + v.derrotas)
             luta = Luta(secrets.token_hex(6), token, m, m.perigo, pat, semente, self.relogio(), zona, m.chefe, ritmo)
+            luta.errante = errante
             self.lutas[luta.id] = luta
             self._varrer()
             return {"ajuda_de_aprendiz": round(ritmo.aviso_extra, 2),"luta": luta.id, "semente": semente,
-                    "monstro": {"id": m.id, "nome": m.nome, "chefe": m.chefe, "mutacao": nivel_mut if m.chefe else 0},
+                    "monstro": {"id": m.id, "nome": m.nome, "chefe": m.chefe, "mutacao": nivel_mut if m.chefe else 0,
+                                "errante": errante},
                     "ponto_fraco": parametros_do_ponto_fraco(semente),
                     "regras": regras_publicas(), "limite": LIMITE_DE_LUTA,
                     "jogador": self.perfil(token)}
@@ -498,10 +508,11 @@ class Servico:
                 v.xp += xp
                 v.vitorias += 1
                 v.inventario += drops
-                try:
-                    self.ciclo.aberto.abater(l.monstro.id)      # o mundo sente: um monstro a menos
-                except ValueError:
-                    pass
+                if not l.errante:
+                    try:
+                        self.ciclo.aberto.abater(l.monstro.id)      # o mundo sente: um monstro a menos
+                    except ValueError:
+                        pass
                 out.update({"drops": [{"material": m, "raridade": r} for m, r in drops], "xp": round(xp, 1)})
             else:
                 v.derrotas += 1

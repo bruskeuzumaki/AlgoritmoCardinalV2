@@ -129,3 +129,22 @@ que não contam no território). As regras do jogador são as do combate clássi
 Entradas: `posicao {t,x,z}`, `alvo {t,id|null}`, `habilidade {t,id,alvo}`, `cancelar {t}`.
 Eventos: `apareceu`, `aggro`, `dano`, `ferido` (com `golpe`), `monstro_conjurando`, `interrompeu`, `abateu` (com `xp` e `drops`),
 `desistiu`, `voltou`, `falhou`, `interrompida`, `conjurando`, `efeito`, `derrota`, `renasceu`.
+
+## Guilda do jogador real (vila)
+Moedas do visitante, contratos de caça permanentes (Campo Aberto: 5 lobos = 30, 3 javalis = 40, 6 coelhos = 12) e os
+pedidos do mundo que o jogador consegue cumprir de verdade: **caçadas** no Campo Aberto (contam os abates da zona
+viva) e **encomendas de equipamento** (entregar uma obra da forja com a receita e a nota pedidas; a obra fica
+marcada como entregue). Aceitar um pedido do mundo o **reserva** (estado `com_visitante`): os aventureiros simulados
+deixam de vê-lo; abandonar devolve ao quadro; vencido, falha. Entregar cumpre o pedido no mundo (rendimento,
+necessidade atendida; encomenda escala pela nota, como na oficina) e paga a recompensa. Caçada de chefe e missões
+de escolta/entrega ainda ficam só para os simulados. A mochila de saque é vendida ao armazém da Guilda.
+
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/guilda` | `{token}` | quadro: dia, moedas, `contratos`, `pedidos` (com `disponivel` e `motivo`), `meus` (progresso e `pronto`), `saque` (itens e valor), `expirados`. |
+| `POST /api/guilda/aceitar` | `{token, pedido}` | o quadro (até 5 pedidos ao mesmo tempo). |
+| `POST /api/guilda/abandonar` | `{token, pedido}` | o quadro. |
+| `POST /api/guilda/entregar` | `{token, pedido}` | o quadro e `entregue` (recompensa, obra usada, se o mundo mudou). |
+| `POST /api/guilda/vender` | `{token}` | o quadro e `venda` (itens e moedas). |
+
+Os abates da zona viva devolvem, no evento `abateu`, o progresso dos contratos (`contratos`).

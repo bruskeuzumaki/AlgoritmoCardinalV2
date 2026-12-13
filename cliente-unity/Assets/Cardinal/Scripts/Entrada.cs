@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 namespace Cardinal
 {
-    public enum Tecla { W, A, S, D, M, Tab, Enter, Esc, Espaco, N1, N2, N3, N4, N5, N6, N7, N8, N9, N0 }
+    public enum Tecla { W, A, S, D, M, E, F, R, N, Z, X, C, Esquerda, Direita, Tab, Enter, Esc, Espaco, N1, N2, N3, N4, N5, N6, N7, N8, N9, N0 }
 
     public static class Entrada
     {
@@ -21,6 +21,15 @@ namespace Cardinal
                 case Tecla.S: return Key.S;
                 case Tecla.D: return Key.D;
                 case Tecla.M: return Key.M;
+                case Tecla.E: return Key.E;
+                case Tecla.F: return Key.F;
+                case Tecla.R: return Key.R;
+                case Tecla.N: return Key.N;
+                case Tecla.Z: return Key.Z;
+                case Tecla.X: return Key.X;
+                case Tecla.C: return Key.C;
+                case Tecla.Esquerda: return Key.LeftArrow;
+                case Tecla.Direita: return Key.RightArrow;
                 case Tecla.Tab: return Key.Tab;
                 case Tecla.Enter: return Key.Enter;
                 case Tecla.Esc: return Key.Escape;
@@ -40,6 +49,8 @@ namespace Cardinal
 
         public static bool Segura(Tecla t) { return Keyboard.current != null && Keyboard.current[Mapa(t)].isPressed; }
         public static bool Apertou(Tecla t) { return Keyboard.current != null && Keyboard.current[Mapa(t)].wasPressedThisFrame; }
+        public static bool Soltou(Tecla t) { return Keyboard.current != null && Keyboard.current[Mapa(t)].wasReleasedThisFrame; }
+        public static bool BotaoEsquerdo { get { return Mouse.current != null && Mouse.current.leftButton.isPressed; } }
         public static bool BotaoDireito { get { return Mouse.current != null && Mouse.current.rightButton.isPressed; } }
         public static bool CliqueEsquerdo { get { return Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame; } }
         public static Vector2 MovimentoDoMouse { get { return Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero; } }
@@ -63,6 +74,15 @@ namespace Cardinal
                 case Tecla.S: return KeyCode.S;
                 case Tecla.D: return KeyCode.D;
                 case Tecla.M: return KeyCode.M;
+                case Tecla.E: return KeyCode.E;
+                case Tecla.F: return KeyCode.F;
+                case Tecla.R: return KeyCode.R;
+                case Tecla.N: return KeyCode.N;
+                case Tecla.Z: return KeyCode.Z;
+                case Tecla.X: return KeyCode.X;
+                case Tecla.C: return KeyCode.C;
+                case Tecla.Esquerda: return KeyCode.LeftArrow;
+                case Tecla.Direita: return KeyCode.RightArrow;
                 case Tecla.Tab: return KeyCode.Tab;
                 case Tecla.Enter: return KeyCode.Return;
                 case Tecla.Esc: return KeyCode.Escape;
@@ -82,6 +102,8 @@ namespace Cardinal
 
         public static bool Segura(Tecla t) { return Input.GetKey(Mapa(t)); }
         public static bool Apertou(Tecla t) { return Input.GetKeyDown(Mapa(t)); }
+        public static bool Soltou(Tecla t) { return Input.GetKeyUp(Mapa(t)); }
+        public static bool BotaoEsquerdo { get { return Input.GetMouseButton(0); } }
         public static bool BotaoDireito { get { return Input.GetMouseButton(1); } }
         public static bool CliqueEsquerdo { get { return Input.GetMouseButtonDown(0); } }
         public static Vector2 MovimentoDoMouse { get { return new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 10f; } }

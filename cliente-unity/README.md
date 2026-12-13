@@ -35,6 +35,7 @@ Unity Hub, para não depender de versões de pacote escritas à mão.
 | Habilidades | 1 a 0 (a barra mostra as do personagem) |
 | Entrar de novo na zona | Enter (se a conexão cair) |
 | Menu vivo (estilo SAO): personagem, mochila, obras | M |
+| Falar com a Mestra da Guilda / usar a bigorna | E (perto deles, na vila) |
 
 O personagem padrão é o **guerreiro** (Investida, Golpe Firme, Lâmina Ressoante). Para testar outro, selecione o
 objeto **Cardinal** na cena e troque `Preset` em **Luta Classica** (`aprendiz`, `guerreiro`, `ferreiro`, `guardiao`).
@@ -49,6 +50,20 @@ Dicas de luta:
 - Cada abate tira um monstro do território do mundo; criaturas "errantes" (quando o mundo esvaziou o campo) não contam.
 
 A luta isolada antiga (`LutaClassica`) continua no projeto, mas a cena agora usa a zona viva (`ZonaVivaCliente`).
+
+## A vila
+
+Logo atrás de onde você começa ficam a **Mestra da Guilda** (manto dourado, ao lado do quadro) e a **bigorna**.
+Chegue perto e aperte **E**.
+
+- **Guilda:** suas moedas, os pedidos aceitos (progresso, Entregar, Abandonar), os **contratos de caça** (sempre há:
+  lobos, javalis, coelhos) e os **pedidos do mundo** que dá para cumprir (caçadas no Campo Aberto e encomendas de
+  equipamento). Aceitar um pedido do mundo tira ele do quadro dos outros aventureiros; entregar muda o mundo.
+  **Vender saque** troca a mochila por moedas. Os botões são clicáveis.
+- **Bigorna:** a bancada da forja, a mesma do navegador. Escolha a peça e o material e acenda. Mouse: segure o botão,
+  levante o martelo e desça (o golpe acontece quando ele encosta). Teclado: ← → escolhem o ponto, segure Espaço e
+  solte. F fogo, 1 2 3 fole, Z X C banho, N normalizar, R (segure) revenir, lixar com passadas do mouse ou ← →
+  alternados, Enter termina, Esc sai. A obra serve para as encomendas da Guilda.
 
 ## O que o HUD mostra
 

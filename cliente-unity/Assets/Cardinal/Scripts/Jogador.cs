@@ -13,7 +13,7 @@ namespace Cardinal
 
         void Update()
         {
-            if (!podeAndar || cam == null) return;
+            if (!podeAndar || cam == null || Interface.Ocupada) return;
             Vector3 dir = Vector3.zero;
             if (Entrada.Segura(Tecla.W)) dir += cam.Frente;
             if (Entrada.Segura(Tecla.S)) dir -= cam.Frente;

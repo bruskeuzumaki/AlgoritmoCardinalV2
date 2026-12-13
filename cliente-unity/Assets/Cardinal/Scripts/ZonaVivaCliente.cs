@@ -39,6 +39,13 @@ namespace Cardinal
         Vector2 ultimaPosEnviada = new Vector2(999, 999);
 
         float Agora { get { return Time.realtimeSinceStartup - t0; } }
+        public string Token { get { return token; } }
+        public bool PertoDeAlgumaCriatura(Vector3 p, float raio)
+        {
+            foreach (var kv in criaturas)
+                if (kv.Value.t.gameObject.activeSelf && kv.Value.dados != null && kv.Value.dados.contra_voce) return true;
+            return false;
+        }
 
         IEnumerator Start()
         {
@@ -85,7 +92,7 @@ namespace Cardinal
         void Update()
         {
             AtualizarMundo();
-            if (Entrada.Apertou(Tecla.M) && !string.IsNullOrEmpty(token))
+            if (Entrada.Apertou(Tecla.M) && !string.IsNullOrEmpty(token) && !Interface.Ocupada)
             {
                 bool abrir = !hud.MenuAberto;
                 hud.MenuVivo(abrir, perfil);
@@ -96,6 +103,8 @@ namespace Cardinal
                 if (Entrada.Apertou(Tecla.Enter) && !ocupado) StartCoroutine(Entrar());
                 return;
             }
+            if (!Interface.Ocupada)
+            {
             if (Entrada.Apertou(Tecla.Tab)) ProximoAlvo();
             if (Entrada.Apertou(Tecla.Esc)) Selecionar("");
             if (Entrada.CliqueEsquerdo && Camera.main != null)
@@ -107,18 +116,9 @@ namespace Cardinal
             }
             for (int k = 0; k < 10; k++)
                 if (Entrada.Apertou((Tecla)((int)Tecla.N1 + k))) Usar(k);
-
-            Vector2 p = jogador.Chao;
-            if (Time.time >= proximoEnvio && !enviando)
-            {
-                if ((p - ultimaPosEnviada).magnitude > 0.05f)
-                {
-                    fila.Add("{\"tipo\":\"posicao\",\"t\":" + ClienteCardinal.Num(Agora) + ",\"x\":" + ClienteCardinal.Num(p.x) + ",\"z\":" + ClienteCardinal.Num(p.y) + "}");
-                    ultimaPosEnviada = p;
-                }
-                proximoEnvio = Time.time + 0.1f;
-                StartCoroutine(Enviar());
             }
+
+            EnviarPosicaoSePreciso();
 
             // criaturas deslizam até a posição do servidor e olham para onde vão (ou para você, em combate)
             var posMapa = new List<Vector2>();
@@ -145,6 +145,19 @@ namespace Cardinal
             bool conj = conjId.Length > 0 && Agora < conjFim + 0.2f;
             hud.MostrarConjuracao(conj ? NomeDe(conjId) : "", conj ? Mathf.InverseLerp(conjInicio, conjFim, Agora) : 0f, conj);
             AtualizarRetratoDoAlvo();
+        }
+
+        void EnviarPosicaoSePreciso()
+        {
+            Vector2 p = jogador.Chao;
+            if (Time.time < proximoEnvio || enviando) return;
+            if ((p - ultimaPosEnviada).magnitude > 0.05f)
+            {
+                fila.Add("{\"tipo\":\"posicao\",\"t\":" + ClienteCardinal.Num(Agora) + ",\"x\":" + ClienteCardinal.Num(p.x) + ",\"z\":" + ClienteCardinal.Num(p.y) + "}");
+                ultimaPosEnviada = p;
+            }
+            proximoEnvio = Time.time + 0.1f;
+            StartCoroutine(Enviar());
         }
 
         // --- alvo ----------------------------------------------------------------------------------

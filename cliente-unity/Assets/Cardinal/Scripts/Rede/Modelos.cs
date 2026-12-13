@@ -112,4 +112,42 @@ namespace Cardinal
     }
 
     [Serializable] public class InicioZona { public string zona_viva; public string zona; public string nome; public ItemDaBarra[] barra; public RegrasZona regras; public RetratoZona retrato; }
+
+    // --- Guilda do jogador (/api/guilda*) ---
+    [Serializable]
+    public class PedidoDoQuadro
+    {
+        public string id; public string titulo; public string texto; public string emissor; public int recompensa; public int expira_em;
+        public string tipo; public bool do_mundo; public bool disponivel; public string motivo; public string requisito; public string receita; public int total;
+    }
+
+    [Serializable] public class MeuPedido { public string id; public string titulo; public string tipo; public int feitos; public int total; public string receita; public int recompensa; public bool pronto; }
+    [Serializable] public class SaqueDaMochila { public int itens; public int valor; }
+    [Serializable] public class Entregue { public string id; public int recompensa; public string mudanca; public string obra; }
+    [Serializable] public class Venda { public int itens; public int moedas; }
+
+    [Serializable]
+    public class QuadroDaGuilda
+    {
+        public int dia; public int moedas; public PedidoDoQuadro[] contratos; public PedidoDoQuadro[] pedidos; public MeuPedido[] meus;
+        public SaqueDaMochila saque; public Entregue entregue; public Venda venda; public string[] expirados;
+    }
+
+    // --- forja ao vivo (/api/forja/*) ---
+    [Serializable] public class ReceitaForja { public string id; public string titulo; public float[] perfil_alvo; public bool requer_tempera; }
+    [Serializable] public class RevenirRegras { public float inicio; public float taxa; public float max; }
+    [Serializable] public class RegrasForja { public float carga_plena; public float carga_maxima; public float intervalo_entre_batidas; public RevenirRegras revenir; }
+    [Serializable] public class RespostaForja { public float t; public string tipo; public float posicao; public float forca; public string cor; public string resposta; public bool trincou; public float vel; }
+
+    [Serializable]
+    public class RetratoForja
+    {
+        public float t; public string fase; public string onde; public float fole; public string cor; public float incandescencia; public float[] perfil;
+        public int golpes; public bool temperada; public bool trincou; public bool revenida; public float acabamento; public RespostaForja[] respostas;
+    }
+
+    [Serializable] public class InicioForja { public string forja; public ReceitaForja receita; public string material; public RegrasForja regras; public RetratoForja retrato; }
+    [Serializable] public class ItemForjado { public float nota; public string qualidade; public float forma; public float acabamento; public bool trincou; public int golpes; public float tempo; }
+    [Serializable] public class DefeitoForja { public string etapa; public int gravidade; public string mensagem; }
+    [Serializable] public class FimDaForja { public ItemForjado item; public DefeitoForja[] defeitos; }
 }

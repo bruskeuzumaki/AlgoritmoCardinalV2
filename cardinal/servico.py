@@ -123,6 +123,8 @@ class Visitante:
     derrotas: int = 0
     licoes: set[str] = field(default_factory=set)
     obras: list[dict[str, Any]] = field(default_factory=list)
+    moedas: int = 0
+    aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
 
 
 @dataclass
@@ -193,6 +195,10 @@ class Servico:
             self.mudou.notify_all()
             return novos
 
+    def _registrar_evento(self, tipo: str, texto: str) -> None:
+        self.eventos.append({"id": len(self.eventos), "dia": self.ciclo.dia, "tipo": tipo, "texto": texto})
+        self.mudou.notify_all()
+
     def iniciar_relogio(self, segundos_por_dia: float) -> None:
         def laco() -> None:
             while not self._parar.wait(segundos_por_dia):
@@ -251,7 +257,7 @@ class Servico:
         return {"preset": v.preset, "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2),
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
-                "obras": v.obras[-8:],
+                "obras": v.obras[-8:], "moedas": v.moedas,
                 "inventario": [{"material": m, "raridade": r} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
@@ -415,7 +421,8 @@ class Servico:
             item = s.finalizar()
             f.concluida = True
             v = self.visitantes[token]
-            obra = {"receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
+            obra = {"id": len(v.obras) + 1, "entregue": False,
+                    "receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
                     "nota": item.score, "qualidade": item.tier, "trincou": item.trincou}
             v.obras.append(obra)
             del self.forjas[f.id]
@@ -572,12 +579,14 @@ class Servico:
                 v.vitorias += 1
                 v.inventario += drops
                 sessao["abates"] += 1
+                progresso = self._progresso_de_caca(v, zona, c.monstro.id)
                 if not c.errante:
                     try:
                         ab.abater(c.monstro.id)        # o mundo sente: um monstro a menos
                     except ValueError:
                         pass
-                return {"xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops]}
+                return {"xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops],
+                        "contratos": progresso}
 
             def ao_cair() -> None:
                 v.derrotas += 1
@@ -593,6 +602,172 @@ class Servico:
                                "coleira": zv.COLEIRA, "renascimento": zv.RENASCIMENTO,
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM)},
                     "retrato": viva.retrato(0)}
+
+    # --- a Guilda de Aventureiros para o jogador real ------------------------------------------
+    # Contratos de caça (sempre há, repetíveis, sem efeito no mundo além dos abates) e os pedidos do mundo que o
+    # jogador consegue cumprir de verdade: caçadas (contam os abates na zona viva) e encomendas de equipamento
+    # (entrega uma obra da forja com a nota pedida). Aceitar reserva o pedido: os aventureiros simulados deixam
+    # de vê-lo. Entregar cumpre o pedido no mundo (o mundo muda como mudaria com qualquer aventureiro).
+    def _pedido_do_mundo(self, pid: str):
+        if not pid.startswith("pedido:"):
+            return None
+        try:
+            n = int(pid.split(":", 1)[1])
+        except ValueError:
+            return None
+        return next((p for p in self.ciclo.guilda.pedidos if p.id == n), None)
+
+    def _info_pedido(self, p, v: Visitante) -> dict[str, Any]:
+        info = {"id": f"pedido:{p.id}", "emissor": p.emissor, "texto": p.texto, "recompensa": p.recompensa,
+                "expira_em": p.expira_em, "tipo": p.tipo, "do_mundo": True, "disponivel": True, "motivo": "",
+                "requisito": "", "receita": "", "total": 0}
+        if p.exigencia is not None:
+            r = RECEITAS.get(p.exigencia.get("receita", ""))
+            info.update(receita=p.exigencia.get("receita", ""), total=int(p.exigencia.get("qualidade_minima", 0)),
+                        requisito=f"Forjar {r['titulo'] if r else '?'} com nota {p.exigencia.get('qualidade_minima', 0)} ou mais")
+        elif p.coleta is not None:
+            if p.coleta.get("chefe"):
+                info.update(disponivel=False, motivo="caçada de chefe: ainda não disponível no cliente")
+            elif p.coleta.get("zona") != "campo_aberto":
+                info.update(disponivel=False, motivo=f"caçada em {NOMES.get(p.coleta.get('zona'), p.coleta.get('zona'))}: só o Campo Aberto está aberto")
+            info.update(total=int(p.coleta.get("abates", 1)),
+                        requisito=f"Abater {p.coleta.get('abates', 1)} criaturas em {NOMES.get(p.coleta.get('zona'), p.coleta.get('zona'))}")
+        else:
+            info.update(disponivel=False, motivo="missão de escolta ou entrega: só os aventureiros do mundo, por enquanto")
+        return info
+
+    def _progresso_de_caca(self, v: Visitante, zona: str, monstro_id: str) -> list[dict[str, Any]]:
+        out = []
+        for pid, a in v.aceitos.items():
+            if a["tipo"] != "caca" or a["zona"] != zona or (a.get("monstro") and a["monstro"] != monstro_id):
+                continue
+            if a["feitos"] < a["total"]:
+                a["feitos"] += 1
+                out.append({"id": pid, "titulo": a["titulo"], "feitos": a["feitos"], "total": a["total"]})
+        return out
+
+    def _expirar_aceitos(self, v: Visitante) -> list[str]:
+        sairam = []
+        for pid in list(v.aceitos):
+            p = self._pedido_do_mundo(pid)
+            if p is not None and self.ciclo.dia >= p.expira_em:
+                p.estado, p.encerrado_em = "falhou", self.ciclo.dia
+                del v.aceitos[pid]
+                sairam.append(pid)
+        return sairam
+
+    def quadro_da_guilda(self, token: str) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            expirados = self._expirar_aceitos(v)
+            contratos = []
+            for c in CONTRATOS:
+                contratos.append({**c, "do_mundo": False, "disponivel": True, "motivo": "", "receita": "",
+                                  "requisito": f"Abater {c['abates']} {NOME_DO_MONSTRO.get(c['monstro'], c['monstro'])}",
+                                  "total": c["abates"], "emissor": "Mestra da Guilda", "expira_em": 0, "tipo": "contrato"})
+            pedidos = [self._info_pedido(p, v) for p in self.ciclo.guilda.abertos()]
+            meus = []
+            for pid, a in v.aceitos.items():
+                pronto = a["feitos"] >= a["total"] if a["tipo"] == "caca" else any(
+                    o["receita"] == a["receita"] and not o.get("entregue") and not o.get("trincou") and o["nota"] >= a["total"]
+                    for o in v.obras)
+                meus.append({"id": pid, "titulo": a["titulo"], "tipo": a["tipo"], "feitos": a["feitos"], "total": a["total"],
+                             "receita": a.get("receita", ""), "recompensa": a["recompensa"], "pronto": pronto})
+            saque = sum(self.ciclo.armazem.preco_de_compra(r) for _, r in v.inventario)
+            return {"dia": self.ciclo.dia, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
+                    "saque": {"itens": len(v.inventario), "valor": saque}, "expirados": expirados}
+
+    def aceitar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            if not isinstance(pid, str):
+                raise ErroDoServico("pedido inválido")
+            if pid in v.aceitos:
+                raise ErroDoServico("você já aceitou este pedido", HTTPStatus.CONFLICT)
+            if len(v.aceitos) >= 5:
+                raise ErroDoServico("no máximo 5 pedidos ao mesmo tempo")
+            c = next((c for c in CONTRATOS if c["id"] == pid), None)
+            if c is not None:
+                v.aceitos[pid] = {"tipo": "caca", "zona": c["zona"], "monstro": c["monstro"], "feitos": 0,
+                                  "total": c["abates"], "titulo": c["titulo"], "recompensa": c["recompensa"]}
+                return self.quadro_da_guilda(token)
+            p = self._pedido_do_mundo(pid)
+            if p is None or p.estado != "aberto":
+                raise ErroDoServico("esse pedido já não está no quadro", HTTPStatus.CONFLICT)
+            info = self._info_pedido(p, v)
+            if not info["disponivel"]:
+                raise ErroDoServico(info["motivo"])
+            p.estado = "com_visitante"                     # reservado: os simulados não o veem mais
+            self.ciclo.guilda.registrar_aceite(p)
+            if p.exigencia is not None:
+                v.aceitos[pid] = {"tipo": "encomenda", "receita": info["receita"], "feitos": 0, "total": info["total"],
+                                  "titulo": info["requisito"], "recompensa": p.recompensa}
+            else:
+                v.aceitos[pid] = {"tipo": "caca", "zona": p.coleta["zona"], "monstro": "", "feitos": 0,
+                                  "total": info["total"], "titulo": info["requisito"], "recompensa": p.recompensa}
+            return self.quadro_da_guilda(token)
+
+    def abandonar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            if pid not in v.aceitos:
+                raise ErroDoServico("pedido não aceito", HTTPStatus.NOT_FOUND)
+            del v.aceitos[pid]
+            p = self._pedido_do_mundo(pid)
+            if p is not None and p.estado == "com_visitante":
+                p.estado = "aberto"                        # volta ao quadro
+            return self.quadro_da_guilda(token)
+
+    def entregar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            self._expirar_aceitos(v)
+            a = v.aceitos.get(pid) if isinstance(pid, str) else None
+            if a is None:
+                raise ErroDoServico("pedido não aceito (ou venceu)", HTTPStatus.NOT_FOUND)
+            obra = None
+            if a["tipo"] == "caca":
+                if a["feitos"] < a["total"]:
+                    raise ErroDoServico(f"faltam {a['total'] - a['feitos']} abates")
+            else:
+                boas = [o for o in v.obras if o["receita"] == a["receita"] and not o.get("entregue")
+                        and not o.get("trincou") and o["nota"] >= a["total"]]
+                if not boas:
+                    raise ErroDoServico("nenhuma obra sua atende à encomenda (receita e nota)")
+                obra = max(boas, key=lambda o: o["nota"])
+                obra["entregue"] = True
+            del v.aceitos[pid]
+            v.moedas += a["recompensa"]
+            mudanca = ""
+            p = self._pedido_do_mundo(pid)
+            if p is not None:
+                c = self.ciclo
+                c.guilda.cumprir(p, c.dia)
+                rend = dict(p.rendimento)
+                if obra is not None and "quantidade" in rend:
+                    rend["quantidade"] = round(rend["quantidade"] * max(0.6, min(1.3, obra["nota"] / 70.0)), 1)
+                c.mundo.aplicar_rendimento(rend)
+                c.mundo.necessidade(p.necessidade_id).estado = "atendida"
+                c._log("cumprido", f"Pedido #{p.id} cumprido por um aventureiro visitante ({rend})")
+                mudanca = "O mundo sentiu: o pedido foi cumprido."
+                self._registrar_evento("pedido", f"{p.emissor} recebeu o que pediu: um aventureiro cumpriu o pedido da Guilda.")
+            out = self.quadro_da_guilda(token)
+            out["entregue"] = {"id": pid, "recompensa": a["recompensa"], "mudanca": mudanca,
+                               "obra": obra["titulo"] + f" (nota {obra['nota']})" if obra else ""}
+            return out
+
+    def vender_saque(self, token: str) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            if not v.inventario:
+                raise ErroDoServico("a mochila está vazia")
+            total = self.ciclo.armazem.comprar(list(v.inventario))
+            n = len(v.inventario)
+            v.inventario.clear()
+            v.moedas += total
+            out = self.quadro_da_guilda(token)
+            out["venda"] = {"itens": n, "moedas": total}
+            return out
 
     def _zona(self, zid: Any, token: Any) -> dict[str, Any]:
         z = self.zonas_vivas.get(zid) if isinstance(zid, str) else None
@@ -703,6 +878,18 @@ class Servico:
         return self._recompensar(l, v, r.venceu, out)
 
 
+# Contratos permanentes da Guilda: sempre há trabalho de caça no Campo Aberto, mesmo com o quadro do mundo vazio.
+CONTRATOS = [
+    {"id": "contrato:lobo_cinzento", "monstro": "lobo_cinzento", "zona": "campo_aberto", "abates": 5, "recompensa": 30,
+     "titulo": "Lobos na estrada do moinho", "texto": "Os lobos voltaram a rondar a estrada. A Guilda paga por cinco."},
+    {"id": "contrato:javali_de_ferro", "monstro": "javali_de_ferro", "zona": "campo_aberto", "abates": 3, "recompensa": 40,
+     "titulo": "Javalis nas plantações", "texto": "Javalis de couro duro reviram as plantações do vale. Três bastam."},
+    {"id": "contrato:coelho_chifrudo", "monstro": "coelho_chifrudo", "zona": "campo_aberto", "abates": 6, "recompensa": 12,
+     "titulo": "Chifres para o boticário", "texto": "O boticário quer chifres de coelho. Trabalho de aprendiz."},
+]
+NOME_DO_MONSTRO = {"lobo_cinzento": "Lobos Cinzentos", "javali_de_ferro": "Javalis de Ferro", "coelho_chifrudo": "Coelhos Chifrudos"}
+
+
 # --- HTTP ------------------------------------------------------------------------------
 RAIZ_DO_CLIENTE = Path(__file__).resolve().parent.parent / "cliente"
 
@@ -802,6 +989,16 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.entradas(d.get("luta"), d.get("token"), d.get("entradas", [])))
                 if r == "/api/luta/concluir":
                     return self._json(servico.concluir(d.get("luta"), d.get("token")))
+                if r == "/api/guilda":
+                    return self._json(servico.quadro_da_guilda(d.get("token")))
+                if r == "/api/guilda/aceitar":
+                    return self._json(servico.aceitar_pedido(d.get("token"), d.get("pedido")))
+                if r == "/api/guilda/abandonar":
+                    return self._json(servico.abandonar_pedido(d.get("token"), d.get("pedido")))
+                if r == "/api/guilda/entregar":
+                    return self._json(servico.entregar_pedido(d.get("token"), d.get("pedido")))
+                if r == "/api/guilda/vender":
+                    return self._json(servico.vender_saque(d.get("token")))
                 if r == "/api/zona/entrar":
                     return self._json(servico.entrar_na_zona(d.get("token"), d.get("zona")))
                 if r == "/api/zona/entradas":

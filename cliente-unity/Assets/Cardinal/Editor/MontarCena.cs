@@ -9,6 +9,7 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace Cardinal.Ferramentas
 {
@@ -165,6 +166,37 @@ namespace Cardinal.Ferramentas
             var zonaViva = cerebro.AddComponent<ZonaVivaCliente>();
             zonaViva.rede = rede; zonaViva.jogador = jc; zonaViva.modeloDeMonstro = mon; zonaViva.hud = hud;
             mon.name = "Molde de criatura";
+
+            // a vila: Mestra da Guilda e bigorna (tecla E)
+            var ouro = Mat("Guilda", new Color32(0xc9, 0x9a, 0x3a, 255));
+            var brasa = Mat("Brasa", new Color32(0xff, 0x7a, 0x2f, 255));
+            var mestra = new GameObject("Mestra da Guilda").transform;
+            mestra.position = new Vector3(-5, 0, -8);
+            Prim(PrimitiveType.Capsule, "Manto", mestra, new Vector3(0, 1f, 0), new Vector3(0.9f, 1f, 0.9f), ouro);
+            Prim(PrimitiveType.Sphere, "Cabeca", mestra, new Vector3(0, 2.15f, 0), new Vector3(0.6f, 0.6f, 0.6f), pele);
+            Prim(PrimitiveType.Cube, "Quadro", mestra, new Vector3(-1.6f, 1.6f, 0), new Vector3(1.6f, 1.2f, 0.1f), madeira);
+            Prim(PrimitiveType.Cube, "Poste", mestra, new Vector3(-1.6f, 0.6f, 0), new Vector3(0.12f, 1.2f, 0.12f), madeira);
+            mestra.rotation = Quaternion.Euler(0, 160, 0);
+            var bigorna = new GameObject("Bigorna").transform;
+            bigorna.position = new Vector3(5, 0, -8);
+            Prim(PrimitiveType.Cube, "Base", bigorna, new Vector3(0, 0.35f, 0), new Vector3(0.5f, 0.7f, 0.5f), madeira);
+            Prim(PrimitiveType.Cube, "Bigorna", bigorna, new Vector3(0, 0.85f, 0), new Vector3(1.1f, 0.3f, 0.45f), aco);
+            Prim(PrimitiveType.Cube, "Forno", bigorna, new Vector3(1.6f, 0.6f, 0.4f), new Vector3(1f, 1.2f, 1f), parede);
+            Prim(PrimitiveType.Cube, "Brasa", bigorna, new Vector3(1.6f, 1.0f, -0.05f), new Vector3(0.6f, 0.3f, 0.12f), brasa);
+
+            // cliques nos painéis (Guilda, forja)
+            var es = new GameObject("EventSystem", typeof(EventSystem));
+#if ENABLE_INPUT_SYSTEM
+            es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+#else
+            es.AddComponent<StandaloneInputModule>();
+#endif
+            var painelGuilda = cerebro.AddComponent<PainelGuilda>();
+            painelGuilda.rede = rede; painelGuilda.zona = zonaViva; painelGuilda.hud = hud;
+            var forja = cerebro.AddComponent<ForjaCliente>();
+            forja.rede = rede; forja.zona = zonaViva; forja.guilda = painelGuilda; forja.hud = hud;
+            var vila = cerebro.AddComponent<Vila>();
+            vila.jogador = jc; vila.hud = hud; vila.guilda = painelGuilda; vila.forja = forja; vila.mestraDaGuilda = mestra; vila.bigorna = bigorna;
 
             RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
             Selection.activeGameObject = cerebro;

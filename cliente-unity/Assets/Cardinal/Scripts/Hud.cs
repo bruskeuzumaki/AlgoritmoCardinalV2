@@ -30,7 +30,7 @@ namespace Cardinal
         readonly List<string> linhas = new List<string>();
         float erroAte;
         RectTransform mapa, pontoJogador, pontoMonstro, menuVivo;
-        Text mapaTitulo, mapaSelos, guilda, menuTexto;
+        Text mapaTitulo, mapaSelos, guilda, menuTexto, dica;
         const float PixelsPorMetro = 3f;
         readonly Dictionary<string, Placa> placas = new Dictionary<string, Placa>();
         readonly List<RectTransform> pontosExtras = new List<RectTransform>();
@@ -116,7 +116,12 @@ namespace Cardinal
             menuTexto = Rotulo(menuVivo, "", 15, new Color32(0x1a, 0x2a, 0x3a, 255), TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(300, 352));
             menuTexto.GetComponent<Shadow>().enabled = false;
             menuVivo.gameObject.SetActive(false);
+
+            // dica de interação (perto de um NPC ou da bigorna)
+            dica = Rotulo(raiz, "", 20, Ouro, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 175), new Vector2(700, 30));
         }
+
+        public void Dica(string texto) { if (dica != null && dica.text != texto) dica.text = texto; }
 
         void Borda(RectTransform rt, Color cor)
         {

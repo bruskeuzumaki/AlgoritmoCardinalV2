@@ -12,9 +12,10 @@ class TestImoveis(unittest.TestCase):
         self.assertEqual(300, r.comprar("a", 5000))
         self.assertEqual(1500, r.comprar("a", 5000))
         self.assertEqual(6000, r.comprar("a", 9000))
-        self.assertEqual(0, r.comprar("a", 99999))      # já é mansão: não há o que melhorar
-        self.assertEqual(3, r.nivel["a"])
-        self.assertEqual(7800, r.moedas_de_compra)
+        self.assertEqual(25000, r.comprar("a", 99999))  # o solar, quarto nível
+        self.assertEqual(0, r.comprar("a", 99999))      # já é solar: não há o que melhorar
+        self.assertEqual(4, r.nivel["a"])
+        self.assertEqual(32800, r.moedas_de_compra)
 
     def test_deposito_cresce_com_o_nivel_e_nao_da_poder(self):
         r = RegistroDeImoveis(C)
@@ -51,6 +52,80 @@ class TestImoveis(unittest.TestCase):
             c._guardar_na_mochila(b, ("ferro", "rara"))
         self.assertEqual(C.mochila_de_saque_max + 10, len(c.saque_pendente[a]))   # tudo coube
         self.assertEqual(C.mochila_de_saque_max, len(c.saque_pendente[b]))
+
+
+class TestSolar(unittest.TestCase):
+    def _solar(self):
+        r = RegistroDeImoveis(C)
+        for _ in range(4):
+            r.comprar("a", 10 ** 6)
+        return r
+
+    def test_o_solar_da_deposito_enorme_e_so_aparece_no_mapa_em_dia_e_com_o_nome_do_dono(self):
+        r = self._solar()
+        self.assertEqual(200, r.deposito_extra("a"))
+        self.assertEqual(["Solar nº 1"], r.marcos_no_mapa())    # nunca o id do jogador
+        r.nomear("a", "Solar do Corvo")
+        self.assertEqual(["Solar do Corvo"], r.marcos_no_mapa())
+        r.manutencao_do_dia("a", 0)                              # manutenção atrasada
+        self.assertEqual([], r.marcos_no_mapa())
+        self.assertEqual(4, r.nivel["a"])                        # mas o solar continua dele
+
+    def test_so_o_solar_vira_marco(self):
+        r = RegistroDeImoveis(C)
+        r.comprar("b", 400)
+        with self.assertRaises(ValueError):
+            r.nomear("b", "Casebre")
+
+    def test_salao_de_trofeus_so_mostra_titulos_de_quem_tem_nome_publico(self):
+        from cardinal.feitos import RegistroDeFeitos
+        f = RegistroDeFeitos()
+        f.registrar(1, "dungeon", 1, [("a", True), ("b", False)])
+        self.assertTrue(f.salao_de_trofeus("a"))
+        self.assertEqual([], f.salao_de_trofeus("b"))            # nunca consentiu
+        f.ocultar_nome("a")
+        self.assertEqual([], f.salao_de_trofeus("a"))            # ocultou depois
+
+
+class TestMecenato(unittest.TestCase):
+    def _ciclo(self):
+        c = Ciclo(seed=3, ferraria=True)
+        c.dia = 10
+        return c, [j.id for j in c.jogadores]
+
+    def test_a_guilda_retem_a_taxa_e_o_resto_vai_para_quem_conquista(self):
+        c, ids = self._ciclo()
+        c.mecenato["dungeon"] = {"patrono": ids[0], "valor": 900, "expira_em": 40}
+        antes = [c.registro.saldo(i) for i in ids[1:3]]
+        c._pagar_mecenato("dungeon", ids[1:3])
+        self.assertEqual(450, c.registro.saldo(ids[1]) - antes[0])
+        self.assertEqual(450, c.registro.saldo(ids[2]) - antes[1])
+        self.assertNotIn("dungeon", c.mecenato)
+        self.assertEqual(900, c.recompensas_de_mecenato)
+
+    def test_sem_conquista_o_saldo_volta_ao_patrono(self):
+        c, ids = self._ciclo()
+        antes = c.registro.saldo(ids[0])
+        c.mecenato["dungeon"] = {"patrono": ids[0], "valor": 900, "expira_em": 12}
+        c._expirar_mecenato(11)
+        self.assertIn("dungeon", c.mecenato)
+        c._expirar_mecenato(12)
+        self.assertNotIn("dungeon", c.mecenato)
+        self.assertEqual(antes + 900, c.registro.saldo(ids[0]))
+
+    def test_so_o_dono_de_solar_com_moedas_financia_e_a_taxa_sai_do_mundo(self):
+        c, ids = self._ciclo()
+        j = c.jogadores[0]
+        c.registro.carteiras[j.id] = 10 ** 6
+        for _ in range(4):
+            c.imoveis.comprar(j.id, 10 ** 6)
+        c.rf.random = lambda: 0.0                                 # sorteio sempre favorável
+        c._mecenato(j)
+        self.assertEqual(1, len(c.mecenato))
+        r = next(iter(c.mecenato.values()))
+        self.assertEqual(900, r["valor"])
+        self.assertEqual(100, c.moedas_de_mecenato_taxa)
+        self.assertEqual(10 ** 6 - 1000, c.registro.saldo(j.id))
 
 
 class TestTaxaDeTreino(unittest.TestCase):

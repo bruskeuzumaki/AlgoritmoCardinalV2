@@ -115,7 +115,13 @@ class Constituicao:
     taxa_de_treino: tuple = (("normal", 0), ("incomum", 40), ("rara", 150), ("epica", 500), ("lendaria", 1500))
     treino_fracao_max_do_saldo: float = 0.5
     # Imóveis: (nome, preço de compra, manutenção por dia, depósito extra na mochila de saque)
-    imoveis: tuple = (("casebre", 300, 0.3, 20), ("casa", 1500, 1.2, 50), ("mansao", 6000, 4.5, 100))
+    imoveis: tuple = (("casebre", 300, 0.3, 20), ("casa", 1500, 1.2, 50), ("mansao", 6000, 4.5, 100),
+                     ("solar", 25000, 25, 200))
+    imovel_custo_por_trofeu: float = 1.0       # manutenção diária de cada título exposto no salão do solar
+    mecenato_taxa: float = 0.10                # fatia da recompensa que a Guilda retém (sai do mundo)
+    mecenato_valor: int = 1000
+    mecenato_validade_dias: int = 30           # sem conquista, o saldo da recompensa volta ao mecenas
+    mecenato_chance_diaria: float = 0.05
     imovel_chance_diaria: float = 0.03         # jogador sintético: chance de olhar a próxima compra
     imovel_folga: float = 2.5                  # só compra se o saldo for pelo menos isto vezes o preço
     entrada_margem_de_poder: float = 0.6       # até este poder acima do mínimo da zona, a saída é de entrada

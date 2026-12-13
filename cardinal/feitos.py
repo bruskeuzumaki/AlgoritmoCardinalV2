@@ -84,6 +84,10 @@ class RegistroDeFeitos:
         """O que os outros veem ao lado do nome: o título equipado, se o nome é público."""
         return self._equipado.get(jid) if self._publico(jid) else None
 
+    def salao_de_trofeus(self, jid: str) -> list[str]:
+        """O que um visitante vê no salão de troféus do solar: os títulos do dono, só se o nome dele é público."""
+        return self.titulos_de(jid) if self._publico(jid) else []
+
     def reconhecido(self, jid: str) -> bool:
         """Reconhecimento no mundo (NPCs reagem): vale para quem tem título, público ou não.
         Não dá convite nem acesso a nada na Guilda: convites são iguais para todos."""

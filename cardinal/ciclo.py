@@ -23,7 +23,7 @@ from .constituicao import CONSTITUICAO, Constituicao
 from .consequencias import MotorDeConsequencias
 from .guilda import Guilda
 from .jogadores import JogadorSimulado
-from .bestiario import Armazem, monstros_da_zona, rolar_drops
+from .bestiario import ZONAS_DE_MASMORRA, Armazem, monstros_da_zona, rolar_drops
 import zlib
 from .desavencas import PlanejadorDeCaminhos, RegistroDeDesavencas
 from .missoes_secretas import MISSOES_INICIAIS, RegistroDeMissoes
@@ -129,6 +129,9 @@ class Ciclo:
         self.mare = GestaoDeMare(self.c)
         self.pago_na_mare = 0
         self.imoveis = RegistroDeImoveis(self.c)
+        self.mecenato: dict[str, dict] = {}   # zona -> {patrono, valor, expira_em}
+        self.moedas_de_mecenato_taxa = 0      # sumidouro: fatia da Guilda
+        self.recompensas_de_mecenato = 0      # pago aos jogadores que conquistaram
         self.moedas_de_treino = 0         # sumidouro: taxa de treino das classes novas
         self.moedas_de_manutencao = 0     # sumidouro: manutenção das oficinas
         self.moedas_de_pedidos = 0        # recompensas dos pedidos da Guilda
@@ -199,6 +202,7 @@ class Ciclo:
             self._compras(dia)
             self._manutencao_das_oficinas()
             self._imoveis_do_dia()
+            self._expirar_mecenato(dia)
             self._missoes_secretas(dia)
             self._alerta_de_lendarios(dia)
             self._ofertas_de_hibrido(dia)
@@ -753,10 +757,46 @@ class Ciclo:
             custo = self.imoveis.manutencao_do_dia(j.id, self.registro.saldo(j.id))
             if custo:
                 self.registro.carteiras[j.id] -= custo
+            if self.imoveis.nivel.get(j.id, 0) >= len(self.c.imoveis):   # solar: cada título exposto custa um pouco
+                trofeus = len(self.feitos.salao_de_trofeus(j.id))
+                custo = int(trofeus * self.c.imovel_custo_por_trofeu)
+                if custo and self.registro.saldo(j.id) >= custo:
+                    self.registro.carteiras[j.id] -= custo
+                    self.imoveis.moedas_de_manutencao += custo
+                if self.imoveis.eh_solar(j.id):
+                    self._mecenato(j)
             prox = self.imoveis.proximo(j.id)
             if (prox and self.registro.saldo(j.id) >= prox[1] * self.c.imovel_folga
                     and self.rf.random() < self.c.imovel_chance_diaria):
                 self.registro.carteiras[j.id] -= self.imoveis.comprar(j.id, self.registro.saldo(j.id))
+
+    def _mecenato(self, j) -> None:
+        """O dono de um solar financia, com as próprias moedas, a recompensa pela cabeça do chefe de uma masmorra."""
+        if self.rf.random() >= self.c.mecenato_chance_diaria or self.registro.saldo(j.id) < self.c.mecenato_valor * 3:
+            return
+        livres = [z for z in ZONAS_DE_MASMORRA if z not in self.mecenato]
+        if not livres:
+            return
+        zona = self.rf.choice(livres)
+        taxa = int(self.c.mecenato_valor * self.c.mecenato_taxa)
+        self.registro.carteiras[j.id] -= self.c.mecenato_valor
+        self.moedas_de_mecenato_taxa += taxa
+        self.mecenato[zona] = {"patrono": j.id, "valor": self.c.mecenato_valor - taxa,
+                               "expira_em": self.dia + self.c.mecenato_validade_dias}
+
+    def _pagar_mecenato(self, zona: str, participantes: list) -> None:
+        r = self.mecenato.pop(zona, None)
+        if r and participantes:
+            parte = r["valor"] // len(participantes)
+            for jid in participantes:
+                self.registro.creditar(jid, parte)
+                self.recompensas_de_mecenato += parte
+
+    def _expirar_mecenato(self, dia: int) -> None:
+        for zona, r in list(self.mecenato.items()):
+            if dia >= r["expira_em"]:
+                self.registro.creditar(r["patrono"], r["valor"])   # sem conquista, o saldo volta ao patrono
+                del self.mecenato[zona]
 
     def _manutencao_das_oficinas(self) -> None:
         """Forja parada gasta: carvão, aluguel do espaço, ferramentas. Uma fração pequena do cofre sai do mundo todo dia,
@@ -895,6 +935,8 @@ class Ciclo:
                 for p, _ in grupo:
                     p.arma = desgastar(p.arma, self.c)
                     self.desgastes += 1
+            if exp.chefe_abatido and zona in self.mecenato:
+                self._pagar_mecenato(zona, [j.id for j in membros if exp.xp.get(j.id, 0) > 0])
             if exp.chefe_abatido and exp.chefe_mutante:
                 lutaram = [(j.id, j.consente) for j in membros if exp.xp.get(j.id, 0) > 0]
                 feito = self.feitos.registrar(dia, zona, exp.chefe_mutante, lutaram)

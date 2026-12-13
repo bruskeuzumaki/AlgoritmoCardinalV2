@@ -20,6 +20,7 @@ class RegistroDeImoveis:
     nivel: dict[str, int] = field(default_factory=dict)       # jogador -> 0 (sem imóvel) .. len(c.imoveis)
     atrasados: set[str] = field(default_factory=set)
     acumulo: dict[str, float] = field(default_factory=dict)
+    nomes: dict[str, str] = field(default_factory=dict)       # nome que o dono dá ao solar (marco no mapa)
     moedas_de_compra: int = 0
     moedas_de_manutencao: int = 0
 
@@ -54,6 +55,19 @@ class RegistroDeImoveis:
         self.acumulo[jogador] -= custo   # não acumula dívida: o conforto só fica suspenso
         self.atrasados.add(jogador)
         return 0
+
+    def eh_solar(self, jogador: str) -> bool:
+        return self.nivel.get(jogador, 0) >= len(self.c.imoveis) and jogador not in self.atrasados
+
+    def nomear(self, jogador: str, nome: str) -> None:
+        if self.nivel.get(jogador, 0) < len(self.c.imoveis):
+            raise ValueError("só o solar vira marco no mapa")
+        self.nomes[jogador] = nome
+
+    def marcos_no_mapa(self) -> list[str]:
+        """Solares em dia aparecem no mapa pelo nome que o dono deu (nunca pelo id do jogador)."""
+        return sorted(self.nomes.get(j, f"Solar nº {i + 1}") for i, j in enumerate(sorted(self.nivel))
+                      if self.eh_solar(j))
 
     def deposito_extra(self, jogador: str) -> int:
         n = self.nivel.get(jogador, 0)

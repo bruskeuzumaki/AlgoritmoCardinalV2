@@ -11,6 +11,14 @@ namespace Cardinal
         static Sprite painel, circulo, brilho, branco;
         static readonly Dictionary<string, Sprite> icones = new Dictionary<string, Sprite>();
 
+        // O editor novo do Unity não recarrega os scripts a cada Play: o que é estático precisa ser limpo à mão.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reiniciar()
+        {
+            painel = circulo = brilho = branco = null;
+            icones.Clear();
+        }
+
         // retângulo arredondado branco (fatiado: os cantos não esticam)
         public static Sprite Painel
         {
@@ -173,7 +181,8 @@ namespace Cardinal
         {
             string chave = id + "|" + tipo;
             Sprite s;
-            if (icones.TryGetValue(chave, out s)) return s;
+            // 's != null': entre um Play e outro o Unity destrói as texturas, mas o dicionário estático pode sobreviver
+            if (icones.TryGetValue(chave, out s) && s != null) return s;
             const int n = 64;
             var tex = Nova(n);
             Color fundo = CorDoTipo(tipo), claro = new Color(1f, 0.95f, 0.85f, 1f);

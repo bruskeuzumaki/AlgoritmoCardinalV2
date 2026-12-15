@@ -135,6 +135,8 @@ os clipes de animação encontrados, quais foram escolhidos (parado, correndo, a
 | Modelo **rosa** | material feito para o pipeline antigo | Montar a cena de novo (o menu troca). Se continuar: Edit › Rendering › Materials › Convert Selected Built-in Materials to URP. |
 | Modelo **gigante, minúsculo ou deitado** | escala ou eixo do FBX | Altura: campos de altura na ficha. Deitado: no Import Settings do FBX, aba Model, marque **Bake Axis Conversion** e Apply. |
 | Personagem **parado em pose de T** | animações em outro arquivo com esqueleto diferente | Passo 5 (Converter para Humanoid). |
+| **Pernas dentro do chão** | altura da animação diferente da do modelo | Montar a cena de novo (o menu prende a altura aos pés e o `PesNoChao` corrige durante o jogo). |
+| Pacote de animações dá erro de esqueleto | arquivos Rig_Large misturados, ou o pacote antigo "KayKit Animations" | Deixar na pasta só os **Rig_Medium** do pacote **Character Animations**. |
 | Anda mas **congela** a animação | clipe sem repetição | Montar a cena de novo (o menu liga o Loop Time). |
 | Console: "nenhum clipe de animação encontrado" | pasta de animações vazia ou caminho errado | Conferir **Pasta De Animacoes** (começa com `Assets/`). |
 | Monstro continua a **forma simples** | o id da linha não bate com o monstro da luta | Os ids são `coelho_chifrudo`, `lobo_cinzento`, `javali_de_ferro` (o Diagnóstico mostra o que a ficha tem). |

@@ -18,7 +18,7 @@ namespace Cardinal
         static AudioClip Clipe(string nome, float dur, Gerador g)
         {
             AudioClip c;
-            if (clipes.TryGetValue(nome, out c)) return c;
+            if (clipes.TryGetValue(nome, out c) && c != null) return c;   // ver Visual.Icone: o clipe pode ter sido destruído entre Plays
             int n = Mathf.CeilToInt(dur * Taxa);
             var dados = new float[n];
             for (int i = 0; i < n; i++) dados[i] = Mathf.Clamp(g(i / (float)Taxa, dur), -1f, 1f);

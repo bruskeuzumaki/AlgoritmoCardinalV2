@@ -311,31 +311,47 @@ namespace Cardinal.Ferramentas
 
         // Parado e correndo precisam repetir ("Loop Time"); muitos pacotes vêm com isso desligado e a animação
         // toca uma vez e congela.
-        static AnimationClip ComLoop(AnimationClip c)
+        // Clipes de personagem (Humanoid) também ficam com a altura presa aos pés, para o corpo não afundar no chão.
+        static void Preparar(AnimationClip c, bool repetir)
         {
-            if (c == null) return null;
+            if (c == null) return;
             string caminho = AssetDatabase.GetAssetPath(c);
             var imp = AssetImporter.GetAtPath(caminho) as ModelImporter;
             if (imp == null)
             {
                 var conf = AnimationUtility.GetAnimationClipSettings(c);
-                if (!conf.loopTime) { conf.loopTime = true; AnimationUtility.SetAnimationClipSettings(c, conf); EditorUtility.SetDirty(c); }
-                return c;
+                if (repetir && !conf.loopTime) { conf.loopTime = true; AnimationUtility.SetAnimationClipSettings(c, conf); EditorUtility.SetDirty(c); }
+                return;
             }
             var clips = imp.clipAnimations;
             if (clips == null || clips.Length == 0) clips = imp.defaultClipAnimations;
             bool mudou = false;
             foreach (var ca in clips)
-                if (ca.name == c.name && !ca.loopTime) { ca.loopTime = true; mudou = true; }
-            if (!mudou) return c;
+            {
+                if (ca.name != c.name) continue;
+                if (repetir && !ca.loopTime) { ca.loopTime = true; mudou = true; }
+                if (imp.animationType == ModelImporterAnimationType.Human && !(ca.lockRootHeightY && ca.heightFromFeet && !ca.keepOriginalPositionY))
+                {
+                    ca.lockRootHeightY = true;          // Root Transform Position (Y): Bake Into Pose
+                    ca.keepOriginalPositionY = false;
+                    ca.heightFromFeet = true;           // Based Upon: Feet
+                    mudou = true;
+                }
+            }
+            if (!mudou) return;
             imp.clipAnimations = clips;
             imp.SaveAndReimport();
+        }
+
+        static AnimationClip Carregar(string caminho, string nome)
+        {
+            if (string.IsNullOrEmpty(caminho)) return null;
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath(caminho))
             {
                 var r = o as AnimationClip;
-                if (r != null && r.name == c.name) return r;
+                if (r != null && r.name == nome) return r;
             }
-            return c;
+            return null;
         }
 
         static Bounds Limites(GameObject go)
@@ -350,12 +366,23 @@ namespace Cardinal.Ferramentas
         // Cria um controlador com Parado <-> Correndo pelo parâmetro "Velocidade" e um gatilho "Atacar".
         static void LigarAnimacoes(GameObject origem, GameObject instancia, string pastaExtra)
         {
-            var clipes = Clipes(origem, pastaExtra);
-            var parado = Achar(clipes, "idle", "parado");
-            var correndo = Achar(clipes, "running_a", "run", "walk", "trot");
-            var atacando = Achar(clipes, "1h_melee_attack", "attack", "slice", "bite");
-            parado = ComLoop(parado);
-            correndo = ComLoop(correndo);
+            AnimationClip parado, correndo, atacando;
+            Escolher(Clipes(origem, pastaExtra), out parado, out correndo, out atacando);
+            // Preparar reimporta o FBX, o que pode invalidar os outros clipes do mesmo arquivo: guarda onde cada um
+            // está, prepara todos e só então carrega de novo.
+            var clipesEscolhidos = new[] { parado, correndo, atacando };
+            var caminhos = new string[3];
+            var nomesDosClipes = new string[3];
+            for (int i = 0; i < 3; i++)
+            {
+                if (clipesEscolhidos[i] == null) continue;
+                caminhos[i] = AssetDatabase.GetAssetPath(clipesEscolhidos[i]);
+                nomesDosClipes[i] = clipesEscolhidos[i].name;
+            }
+            for (int i = 0; i < 3; i++) Preparar(Carregar(caminhos[i], nomesDosClipes[i]), i < 2);
+            parado = Carregar(caminhos[0], nomesDosClipes[0]);
+            correndo = Carregar(caminhos[1], nomesDosClipes[1]);
+            atacando = Carregar(caminhos[2], nomesDosClipes[2]);
             AvisarRigDiferente(origem, parado ?? correndo);
             if (parado == null && correndo == null)
             {
@@ -369,7 +396,8 @@ namespace Cardinal.Ferramentas
             AssetDatabase.DeleteAsset(caminho);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(caminho);
             ctrl.AddParameter("Velocidade", AnimatorControllerParameterType.Float);
-            ctrl.AddParameter("Atacar", AnimatorControllerParameterType.Trigger);
+            // sem clipe de ataque, o parâmetro não existe e o Animacao.cs faz um bote no lugar
+            if (atacando != null) ctrl.AddParameter("Atacar", AnimatorControllerParameterType.Trigger);
             var sm = ctrl.layers[0].stateMachine;
             var sParado = sm.AddState("Parado");
             sParado.motion = parado != null ? parado : correndo;
@@ -378,6 +406,8 @@ namespace Cardinal.Ferramentas
             {
                 var sCorrendo = sm.AddState("Correndo");
                 sCorrendo.motion = correndo;
+                // só há clipe de andar (caso do lobo): toca mais rápido para acompanhar a corrida
+                if (!correndo.name.ToLowerInvariant().Contains("run")) sCorrendo.speed = 1.8f;
                 var ida = sParado.AddTransition(sCorrendo);
                 ida.AddCondition(AnimatorConditionMode.Greater, 0.5f, "Velocidade");
                 ida.hasExitTime = false;
@@ -402,6 +432,13 @@ namespace Cardinal.Ferramentas
             }
             animador.runtimeAnimatorController = ctrl;
             animador.applyRootMotion = false;
+            if (animador.avatar != null && animador.avatar.isHuman && animador.gameObject == instancia)
+            {
+                var pes = instancia.AddComponent<PesNoChao>();
+                var pe = animador.GetBoneTransform(HumanBodyBones.LeftFoot);
+                if (pe != null && instancia.transform.parent != null)
+                    pes.tornozelo = Mathf.Max(0f, pe.position.y - instancia.transform.parent.position.y);
+            }
         }
 
         static List<AnimationClip> Clipes(GameObject origem, string pastaExtra)
@@ -411,11 +448,14 @@ namespace Cardinal.Ferramentas
             string caminho = AssetDatabase.GetAssetPath(origem);
             if (!string.IsNullOrEmpty(caminho))
             {
+                // Só o próprio arquivo, se ele já traz animações: o esqueleto de um lobo não toca o clipe de outro
+                // bicho da mesma pasta nem os de um personagem.
                 foreach (var o in AssetDatabase.LoadAllAssetsAtPath(caminho))
                 {
                     var c = o as AnimationClip;
                     if (c != null && !c.name.StartsWith("__preview__")) lista.Add(c);
                 }
+                if (lista.Exists(c => !EhPose(c))) return lista;
                 pastas.Add(Path.GetDirectoryName(caminho).Replace('\\', '/'));
             }
             if (!string.IsNullOrEmpty(pastaExtra) && AssetDatabase.IsValidFolder(pastaExtra)) pastas.Add(pastaExtra);
@@ -474,9 +514,11 @@ namespace Cardinal.Ferramentas
             var clipes = Clipes(modelo, pastaExtra);
             sb.Append("  clipes encontrados (").Append(clipes.Count).Append("): ");
             for (int i = 0; i < Mathf.Min(20, clipes.Count); i++) sb.Append(clipes[i].name).Append(i < clipes.Count - 1 ? ", " : "");
-            sb.Append("\n  escolhidos: parado=").Append(Nome(Achar(clipes, "idle", "parado")))
-              .Append(", correndo=").Append(Nome(Achar(clipes, "running_a", "run", "walk", "trot")))
-              .Append(", atacando=").Append(Nome(Achar(clipes, "1h_melee_attack", "attack", "slice", "bite"))).Append("\n");
+            AnimationClip parado, correndo, atacando;
+            Escolher(clipes, out parado, out correndo, out atacando);
+            sb.Append("\n  escolhidos: parado=").Append(Nome(parado))
+              .Append(", correndo=").Append(Nome(correndo))
+              .Append(", atacando=").Append(atacando != null ? atacando.name : "(nenhum: usa o bote por código)").Append("\n");
             var shaders = new HashSet<string>();
             foreach (var r in modelo.GetComponentsInChildren<Renderer>(true))
                 foreach (var m in r.sharedMaterials) if (m != null && m.shader != null) shaders.Add(m.shader.name);
@@ -515,6 +557,18 @@ namespace Cardinal.Ferramentas
                 }
             EditorUtility.DisplayDialog("Cardinal", "Personagem convertido para Humanoid" + (n > 0 ? " e " + n + " arquivo(s) de animação também" : "") +
                                         ". Agora rode 'Cardinal > Montar cena de teste' de novo.", "OK");
+        }
+
+        static bool EhPose(AnimationClip c) { return c.name.ToLowerInvariant().Replace("-", "").Replace("_", "").Contains("tpose"); }
+
+        // Uma escolha só, usada ao montar a cena e no diagnóstico. A ordem das chaves é a preferência
+        // (nomes novos do KayKit, "Melee_1H_Attack_...", e os antigos, "1H_Melee_Attack_..."; soco só em último caso).
+        static void Escolher(List<AnimationClip> clipes, out AnimationClip parado, out AnimationClip correndo, out AnimationClip atacando)
+        {
+            parado = Achar(clipes, "idle_a", "idle", "parado");
+            correndo = Achar(clipes, "running_a", "run", "gallop", "trot", "walk");
+            atacando = Achar(clipes, "melee_1h_attack_slice", "melee_1h_attack", "1h_melee_attack", "melee_2h_attack", "2h_melee_attack",
+                             "attack", "bite");
         }
 
         static AnimationClip Achar(List<AnimationClip> clipes, params string[] chaves)

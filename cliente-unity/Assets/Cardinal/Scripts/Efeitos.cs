@@ -11,6 +11,9 @@ namespace Cardinal
         static readonly int CorBase = Shader.PropertyToID("_BaseColor");
         static readonly int Cor = Shader.PropertyToID("_Color");
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reiniciar() { eu = null; materialDeParticula = null; }
+
         static Efeitos Eu
         {
             get

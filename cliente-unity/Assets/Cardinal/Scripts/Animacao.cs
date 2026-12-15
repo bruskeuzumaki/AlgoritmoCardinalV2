@@ -30,6 +30,28 @@ namespace Cardinal
 
         void Start() { anterior = transform.position; }
 
+        // Modelo sem clipe de ataque (o lobo do pacote grátis, as formas simples): um bote curto para a frente.
+        Transform bote;
+        Vector3 boteOrigem;
+        float boteT = 1f;
+
+        Transform CorpoVisivel()
+        {
+            var m = GetComponent<ModelosDeMonstro>();
+            if (m == null) return null;
+            foreach (var p in m.modelos) if (p.modelo != null && p.modelo.activeSelf) return p.modelo.transform;
+            return m.padrao != null ? m.padrao.transform : null;
+        }
+
+        void TerminarBote()
+        {
+            if (bote != null) bote.localPosition = boteOrigem;
+            bote = null;
+            boteT = 1f;
+        }
+
+        void OnDisable() { TerminarBote(); }
+
         void Update()
         {
             Vector3 d = transform.position - anterior;
@@ -39,12 +61,23 @@ namespace Cardinal
             velocidade = Mathf.Lerp(velocidade, v, 12f * Time.deltaTime);
             var a = Animador;
             if (a != null && parametros.Contains("Velocidade")) a.SetFloat("Velocidade", velocidade);
+            if (bote != null)
+            {
+                boteT += Time.deltaTime / 0.3f;
+                if (boteT >= 1f) TerminarBote();
+                else bote.localPosition = boteOrigem + Vector3.forward * (0.7f * Mathf.Sin(boteT * Mathf.PI));
+            }
         }
 
         public void Atacar()
         {
             var a = Animador;
-            if (a != null && parametros.Contains("Atacar")) a.SetTrigger("Atacar");
+            if (a != null && parametros.Contains("Atacar")) { a.SetTrigger("Atacar"); return; }
+            TerminarBote();
+            bote = CorpoVisivel();
+            if (bote == null) return;
+            boteOrigem = bote.localPosition;
+            boteT = 0f;
         }
     }
 }

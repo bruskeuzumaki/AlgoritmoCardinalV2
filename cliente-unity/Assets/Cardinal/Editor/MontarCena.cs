@@ -141,7 +141,8 @@ namespace Cardinal.Ferramentas
                     if (m == null || m.modelo == null || string.IsNullOrEmpty(m.id)) continue;
                     var filho = new GameObject("Modelo " + m.id).transform;
                     filho.SetParent(mon, false);
-                    Modelo(m.modelo, filho, m.altura, arte.pastaDeAnimacoes ?? "", m.giro);
+                    var bicho = Modelo(m.modelo, filho, m.altura, arte.pastaDeAnimacoes ?? "", m.giro);
+                    Tingir(bicho, m.id, m.cor.a > 0f ? m.cor : CorPadrao(m.id));
                     filho.gameObject.SetActive(false);
                     pares.Add(new ModelosDeMonstro.Par { id = m.id, modelo = filho.gameObject });
                 }
@@ -290,6 +291,37 @@ namespace Cardinal.Ferramentas
                 if (pe != null) pes.tornozelo = Mathf.Max(0f, pe.position.y - pai.position.y);
             }
             return go;
+        }
+
+        static Color CorPadrao(string id)
+        {
+            return id == "lobo_cinzento" ? (Color)new Color32(0x7d, 0x87, 0x96, 255) : Color.white;
+        }
+
+        // Multiplica a cor de cada material por uma cópia só deste monstro (o material do pacote não muda).
+        static void Tingir(GameObject go, string id, Color cor)
+        {
+            cor.a = 1f;
+            if (cor == Color.white) return;
+            var copias = new Dictionary<Material, Material>();   // o mesmo material pode estar em várias partes
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    Material copia;
+                    if (copias.TryGetValue(mats[i], out copia)) { mats[i] = copia; continue; }
+                    string caminho = Pasta + "/Materiais/" + Seguro(id + "_" + mats[i].name) + ".mat";
+                    copia = new Material(mats[i]);
+                    copia.color = mats[i].color * cor;
+                    AssetDatabase.DeleteAsset(caminho);
+                    AssetDatabase.CreateAsset(copia, caminho);
+                    copias[mats[i]] = copia;
+                    mats[i] = copia;
+                }
+                r.sharedMaterials = mats;
+            }
         }
 
         // Todos os vértices do modelo na pose atual, em coordenadas do mundo. Os limites prontos do Unity não servem:

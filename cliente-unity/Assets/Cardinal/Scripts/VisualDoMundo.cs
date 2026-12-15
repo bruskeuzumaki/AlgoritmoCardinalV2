@@ -19,6 +19,8 @@ namespace Cardinal
             public float altura = 1.2f;
             [Tooltip("Graus a girar se o modelo ficar virado para o lado errado (90, 180 ou -90). Normalmente 0: a frente é achada sozinha.")]
             public float giro = 0f;
+            [Tooltip("Cor multiplicada sobre a do modelo. Transparente (alfa 0) = a cor padrão do monstro.")]
+            public Color cor;
         }
 
         [Header("Personagem")]

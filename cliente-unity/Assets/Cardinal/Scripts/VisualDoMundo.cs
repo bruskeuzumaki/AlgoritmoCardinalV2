@@ -17,11 +17,15 @@ namespace Cardinal
             public GameObject modelo;
             [Tooltip("Altura em metros na cena")]
             public float altura = 1.2f;
+            [Tooltip("Graus a girar se o modelo ficar virado para o lado errado (90, 180 ou -90). Normalmente 0: a frente é achada sozinha.")]
+            public float giro = 0f;
         }
 
         [Header("Personagem")]
         public GameObject jogador;
         public float alturaDoJogador = 1.9f;
+        [Tooltip("Espada na mão direita. Vazio = procura 'sword_1handed' no projeto.")]
+        public GameObject arma;
 
         [Header("Monstros (um por id do bestiário)")]
         public ModeloDeMonstro[] monstros = new ModeloDeMonstro[0];

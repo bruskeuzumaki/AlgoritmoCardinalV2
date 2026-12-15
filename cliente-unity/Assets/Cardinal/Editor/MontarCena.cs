@@ -110,7 +110,7 @@ namespace Cardinal.Ferramentas
             // jogador
             var jog = new GameObject("Jogador").transform;
             jog.position = Vector3.zero;
-            if (arte != null && arte.jogador != null) Modelo(arte.jogador, jog, arte.alturaDoJogador, arte.pastaDeAnimacoes ?? "");
+            if (arte != null && arte.jogador != null) ArmarMao(Modelo(arte.jogador, jog, arte.alturaDoJogador, arte.pastaDeAnimacoes ?? ""), arte.arma, aco, madeira);
             else
             {
                 Prim(PrimitiveType.Capsule, "Corpo", jog, new Vector3(0, 1f, 0), new Vector3(0.9f, 1f, 0.9f), roupa);
@@ -141,7 +141,7 @@ namespace Cardinal.Ferramentas
                     if (m == null || m.modelo == null || string.IsNullOrEmpty(m.id)) continue;
                     var filho = new GameObject("Modelo " + m.id).transform;
                     filho.SetParent(mon, false);
-                    Modelo(m.modelo, filho, m.altura, arte.pastaDeAnimacoes ?? "");
+                    Modelo(m.modelo, filho, m.altura, arte.pastaDeAnimacoes ?? "", m.giro);
                     filho.gameObject.SetActive(false);
                     pares.Add(new ModelosDeMonstro.Par { id = m.id, modelo = filho.gameObject });
                 }
@@ -256,25 +256,222 @@ namespace Cardinal.Ferramentas
             return go;
         }
 
-        // Instancia um modelo, ajusta a altura e apoia no chão. Com pastaDeAnimacoes != null, liga as animações.
-        static GameObject Modelo(GameObject origem, Transform pai, float altura, string pastaDeAnimacoes)
+        // Instancia um modelo dentro de um objeto "Ajuste", que cuida da altura, do chão e da direção.
+        // O ajuste fica fora do modelo porque há animações que escrevem escala e rotação na própria raiz dele
+        // (o lobo ficava gigante e de lado). Com pastaDeAnimacoes != null, liga as animações e mede na pose de parado.
+        static GameObject Modelo(GameObject origem, Transform pai, float altura, string pastaDeAnimacoes, float giro = 0f)
         {
+            // antes de instanciar: isto pode reimportar os arquivos
+            bool mesmoEsqueleto = pastaDeAnimacoes != null && UsarEsqueletoOriginal(ref origem, pastaDeAnimacoes);
+            var ajuste = new GameObject("Ajuste").transform;
+            ajuste.SetParent(pai, false);
             var go = PrefabUtility.InstantiatePrefab(origem) as GameObject;
             if (go == null) go = Object.Instantiate(origem);
-            go.transform.SetParent(pai, false);
-            go.transform.localPosition = Vector3.zero;
-            go.transform.localRotation = Quaternion.identity;
-            var limites = Limites(go);
+            go.transform.SetParent(ajuste, false);
+            ConsertarMateriais(go);
+            if (pastaDeAnimacoes != null)
+            {
+                var animador = LigarAnimacoes(origem, go, pastaDeAnimacoes, mesmoEsqueleto);
+                if (animador != null) VirarParaFrente(ajuste, go, pai);
+                ajuste.rotation = Quaternion.AngleAxis(giro, Vector3.up) * ajuste.rotation;
+            }
+            var limites = LimitesReais(go);
             if (limites.size.y > 0.001f)
             {
-                float k = altura / limites.size.y;
-                go.transform.localScale = go.transform.localScale * k;
-                limites = Limites(go);
-                go.transform.position += new Vector3(0, pai.position.y - limites.min.y, 0);
+                ajuste.localScale = ajuste.localScale * (altura / limites.size.y);
+                limites = LimitesReais(go);
+                ajuste.position += new Vector3(0, pai.position.y - limites.min.y, 0);
             }
-            ConsertarMateriais(go);
-            if (pastaDeAnimacoes != null) LigarAnimacoes(origem, go, pastaDeAnimacoes);
+            var an = go.GetComponentInChildren<Animator>();
+            if (pastaDeAnimacoes != null && an != null && an.avatar != null && an.avatar.isHuman)
+            {
+                var pe = an.GetBoneTransform(HumanBodyBones.LeftFoot);
+                var pes = ajuste.gameObject.AddComponent<PesNoChao>();
+                if (pe != null) pes.tornozelo = Mathf.Max(0f, pe.position.y - pai.position.y);
+            }
             return go;
+        }
+
+        // Todos os vértices do modelo na pose atual, em coordenadas do mundo. Os limites prontos do Unity não servem:
+        // em malhas com esqueleto eles são folgados e não seguem a pose.
+        static List<Vector3> Vertices(GameObject go)
+        {
+            var pontos = new List<Vector3>();
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var pele = r as SkinnedMeshRenderer;
+                if (pele != null && pele.sharedMesh != null)
+                {
+                    var malha = new Mesh();
+                    pele.BakeMesh(malha, true);
+                    foreach (var v in malha.vertices) pontos.Add(pele.transform.TransformPoint(v));
+                    Object.DestroyImmediate(malha);
+                    continue;
+                }
+                var filtro = r.GetComponent<MeshFilter>();
+                if (filtro == null || filtro.sharedMesh == null) continue;
+                var b = filtro.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                    pontos.Add(r.transform.TransformPoint(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z)));
+            }
+            return pontos;
+        }
+
+        static Bounds LimitesReais(GameObject go)
+        {
+            var pontos = Vertices(go);
+            if (pontos.Count == 0) return Limites(go);
+            var b = new Bounds(pontos[0], Vector3.zero);
+            foreach (var p in pontos) b.Encapsulate(p);
+            return b;
+        }
+
+        static string Simples(string nome) { return nome.ToLowerInvariant().Replace(".", "").Replace("_", "").Replace("-", "").Replace(" ", ""); }
+
+        static Transform Osso(GameObject go, params string[] chaves)
+        {
+            foreach (var chave in chaves)
+                foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                    if (t.GetComponent<Renderer>() == null && Simples(t.name).Contains(chave)) return t;
+            return null;
+        }
+
+        // O jogo anda para +Z. Bicho de quatro patas pode vir virado para o lado: acha a frente pela cabeça e pela
+        // cauda (ou quadril) e gira em passos de 90 graus. Em gente a cabeça fica em cima do quadril, e nada muda.
+        static void VirarParaFrente(Transform ajuste, GameObject go, Transform pai)
+        {
+            var limites = LimitesReais(go);
+            Vector3 frente = Vector3.zero;
+            var cabeca = Osso(go, "head", "neck");
+            var tras = Osso(go, "tail", "hips", "pelvis");
+            if (cabeca != null && tras != null)
+            {
+                frente = cabeca.position - tras.position;
+                frente.y = 0f;
+                if (frente.magnitude < 0.3f * limites.size.y) return;
+            }
+            else
+            {
+                // sem nomes conhecidos: o corpo é o lado comprido e a cabeça, a ponta com o vértice mais alto
+                float x = limites.size.x, z = limites.size.z;
+                if (Mathf.Max(x, z) < 1.3f * Mathf.Min(x, z)) return;
+                Vector3 alto = limites.center;
+                foreach (var p in Vertices(go)) if (p.y > alto.y) alto = p;
+                frente = x > z ? new Vector3(alto.x - limites.center.x, 0, 0) : new Vector3(0, 0, alto.z - limites.center.z);
+                if (frente.magnitude < 0.01f * Mathf.Max(x, z)) return;
+            }
+            float angulo = Mathf.Round(Vector3.SignedAngle(frente, pai.forward, Vector3.up) / 90f) * 90f;
+            ajuste.rotation = Quaternion.AngleAxis(angulo, Vector3.up) * ajuste.rotation;
+        }
+
+        // Personagem e animações em arquivos separados, mas com os mesmos ossos (KayKit): usa o esqueleto como ele é
+        // (Generic), sem converter para Humanoid. A conversão perdia o movimento das pernas.
+        static bool UsarEsqueletoOriginal(ref GameObject origem, string pastaExtra)
+        {
+            string meu = AssetDatabase.GetAssetPath(origem);
+            AnimationClip parado, correndo, atacando;
+            Escolher(Clipes(origem, pastaExtra), out parado, out correndo, out atacando);
+            var arquivos = new HashSet<string>();
+            foreach (var c in new[] { parado, correndo, atacando })
+                if (c != null && AssetDatabase.GetAssetPath(c) != meu) arquivos.Add(AssetDatabase.GetAssetPath(c));
+            if (arquivos.Count == 0) return false;
+            var meus = new HashSet<string>();
+            foreach (var t in origem.GetComponentsInChildren<Transform>(true)) meus.Add(t.name);
+            foreach (var a in arquivos)
+            {
+                var outro = AssetDatabase.LoadAssetAtPath<GameObject>(a);
+                int iguais = 0;
+                if (outro != null) foreach (var t in outro.GetComponentsInChildren<Transform>(true)) if (meus.Contains(t.name)) iguais++;
+                if (iguais < 12)
+                {
+                    Debug.Log("Cardinal: " + a + " tem só " + iguais + " ossos em comum com " + origem.name + "; mantendo o esqueleto Humanoid.");
+                    return false;
+                }
+            }
+            ParaGeneric(meu);
+            foreach (var a in arquivos) ParaGeneric(a);
+            origem = AssetDatabase.LoadAssetAtPath<GameObject>(meu);
+            return true;
+        }
+
+        static void ParaGeneric(string caminho)
+        {
+            var imp = AssetImporter.GetAtPath(caminho) as ModelImporter;
+            if (imp == null || imp.animationType == ModelImporterAnimationType.Generic) return;
+            imp.animationType = ModelImporterAnimationType.Generic;
+            imp.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+            imp.SaveAndReimport();
+        }
+
+        // Copia o clipe ligando cada curva ao osso de mesmo nome no personagem (o caminho até o osso pode mudar de
+        // um arquivo para outro, e o Unity só liga pelo caminho completo).
+        static AnimationClip Recaminhar(AnimationClip c, Transform raiz, string prefixo, bool repetir)
+        {
+            if (c == null) return null;
+            var ossos = new Dictionary<string, string>();
+            foreach (var t in raiz.GetComponentsInChildren<Transform>(true))
+                if (t != raiz && !ossos.ContainsKey(t.name)) ossos[t.name] = AnimationUtility.CalculateTransformPath(t, raiz);
+            var ligacoes = new List<EditorCurveBinding>();
+            var curvas = new List<AnimationCurve>();
+            var ligados = new HashSet<string>();
+            foreach (var b in AnimationUtility.GetCurveBindings(c))
+            {
+                if (b.type != typeof(Transform) || string.IsNullOrEmpty(b.path)) continue;
+                string osso = b.path.Substring(b.path.LastIndexOf('/') + 1);
+                string caminho;
+                if (!ossos.TryGetValue(osso, out caminho)) continue;
+                var nova = b;
+                nova.path = caminho;
+                ligacoes.Add(nova);
+                curvas.Add(AnimationUtility.GetEditorCurve(c, b));
+                ligados.Add(osso);
+            }
+            int pernas = 0;
+            foreach (var o in ligados) if (Simples(o).Contains("leg")) pernas++;
+            Debug.Log("Cardinal: clipe " + c.name + " ligado a " + ligados.Count + " ossos de " + prefixo + " (" + pernas + " das pernas).");
+            if (ligados.Count == 0) return c;
+            var copia = new AnimationClip { frameRate = c.frameRate };
+            AnimationUtility.SetEditorCurves(copia, ligacoes.ToArray(), curvas.ToArray());
+            copia.EnsureQuaternionContinuity();
+            var conf = AnimationUtility.GetAnimationClipSettings(copia);
+            conf.loopTime = repetir;
+            AnimationUtility.SetAnimationClipSettings(copia, conf);
+            string destino = Pasta + "/Animacoes/" + Seguro(prefixo + "_" + c.name.Replace('|', '_')) + ".anim";
+            AssetDatabase.DeleteAsset(destino);
+            AssetDatabase.CreateAsset(copia, destino);
+            return copia;
+        }
+
+        // Espada na mão direita: a da ficha, a "sword_1handed" do pacote ou, sem nenhuma, uma de formas simples.
+        static void ArmarMao(GameObject personagem, GameObject arma, Material aco, Material madeira)
+        {
+            var mao = Osso(personagem, "handslotr", "handr", "righthand");
+            if (mao == null) { Debug.LogWarning("Cardinal: não achei a mão direita de " + personagem.name + "; ele fica sem espada."); return; }
+            if (mao.GetComponentInChildren<Renderer>() != null) return;   // o modelo já traz a arma
+            if (arma == null)
+                foreach (var guid in AssetDatabase.FindAssets("sword_1handed t:Model"))
+                {
+                    string caminho = AssetDatabase.GUIDToAssetPath(guid);
+                    if (arma == null || Path.GetFileNameWithoutExtension(caminho).ToLowerInvariant() == "sword_1handed")
+                        arma = AssetDatabase.LoadAssetAtPath<GameObject>(caminho);
+                }
+            if (arma != null)
+            {
+                var go = PrefabUtility.InstantiatePrefab(arma) as GameObject;
+                if (go == null) go = Object.Instantiate(arma);
+                go.transform.SetParent(mao, false);
+                ConsertarMateriais(go);
+                Debug.Log("Cardinal: espada " + AssetDatabase.GetAssetPath(arma) + " na mão de " + personagem.name + ".");
+                return;
+            }
+            Debug.Log("Cardinal: não achei 'sword_1handed' no projeto; usando uma espada de formas simples. Para a do pacote, importe o arquivo e monte a cena de novo.");
+            var simples = new GameObject("Espada simples").transform;
+            simples.SetParent(mao, false);
+            foreach (var parte in new[] {
+                Prim(PrimitiveType.Cube, "Lamina", simples, new Vector3(0, 0.75f, 0), new Vector3(0.16f, 1.1f, 0.05f), aco),
+                Prim(PrimitiveType.Cube, "Guarda", simples, new Vector3(0, 0.18f, 0), new Vector3(0.45f, 0.08f, 0.12f), madeira),
+                Prim(PrimitiveType.Cube, "Cabo", simples, new Vector3(0, -0.08f, 0), new Vector3(0.08f, 0.45f, 0.08f), madeira) })
+                Object.DestroyImmediate(parte.GetComponent<Collider>());
         }
 
         // Material rosa = shader que não é do URP (pacote feito para o pipeline antigo). Troca por um URP/Lit
@@ -337,6 +534,13 @@ namespace Cardinal.Ferramentas
                     ca.heightFromFeet = true;           // Based Upon: Feet
                     mudou = true;
                 }
+                else if (imp.animationType != ModelImporterAnimationType.Human && ca.lockRootHeightY && ca.heightFromFeet)
+                {
+                    ca.lockRootHeightY = false;         // desfaz o ajuste de Humanoid de uma montagem anterior
+                    ca.heightFromFeet = false;
+                    ca.keepOriginalPositionY = true;
+                    mudou = true;
+                }
             }
             if (!mudou) return;
             imp.clipAnimations = clips;
@@ -364,7 +568,7 @@ namespace Cardinal.Ferramentas
         }
 
         // Cria um controlador com Parado <-> Correndo pelo parâmetro "Velocidade" e um gatilho "Atacar".
-        static void LigarAnimacoes(GameObject origem, GameObject instancia, string pastaExtra)
+        static Animator LigarAnimacoes(GameObject origem, GameObject instancia, string pastaExtra, bool mesmoEsqueleto)
         {
             AnimationClip parado, correndo, atacando;
             Escolher(Clipes(origem, pastaExtra), out parado, out correndo, out atacando);
@@ -383,15 +587,21 @@ namespace Cardinal.Ferramentas
             parado = Carregar(caminhos[0], nomesDosClipes[0]);
             correndo = Carregar(caminhos[1], nomesDosClipes[1]);
             atacando = Carregar(caminhos[2], nomesDosClipes[2]);
-            AvisarRigDiferente(origem, parado ?? correndo);
+            if (!mesmoEsqueleto) AvisarRigDiferente(origem, parado != null ? parado : correndo);
             if (parado == null && correndo == null)
             {
                 Debug.LogWarning("Cardinal: nenhum clipe de animação encontrado para " + origem.name +
                                  ". Se as animações estão em outro pacote, preencha 'Pasta De Animacoes' na ficha de arte.");
-                return;
+                return null;
             }
             var animador = instancia.GetComponentInChildren<Animator>();
             if (animador == null) animador = instancia.AddComponent<Animator>();
+            if (mesmoEsqueleto)
+            {
+                parado = Recaminhar(parado, animador.transform, origem.name, true);
+                correndo = Recaminhar(correndo, animador.transform, origem.name, true);
+                atacando = Recaminhar(atacando, animador.transform, origem.name, false);
+            }
             string caminho = Pasta + "/Animacoes/" + Seguro(origem.name) + ".controller";
             AssetDatabase.DeleteAsset(caminho);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(caminho);
@@ -432,13 +642,9 @@ namespace Cardinal.Ferramentas
             }
             animador.runtimeAnimatorController = ctrl;
             animador.applyRootMotion = false;
-            if (animador.avatar != null && animador.avatar.isHuman && animador.gameObject == instancia)
-            {
-                var pes = instancia.AddComponent<PesNoChao>();
-                var pe = animador.GetBoneTransform(HumanBodyBones.LeftFoot);
-                if (pe != null && instancia.transform.parent != null)
-                    pes.tornozelo = Mathf.Max(0f, pe.position.y - instancia.transform.parent.position.y);
-            }
+            // deixa o modelo na pose de parado: é nela que a altura e a direção são medidas
+            (parado != null ? parado : correndo).SampleAnimation(animador.gameObject, 0f);
+            return animador;
         }
 
         static List<AnimationClip> Clipes(GameObject origem, string pastaExtra)

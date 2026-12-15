@@ -117,9 +117,10 @@ Pacotes estilizados de licença CC0 (uso livre, inclusive comercial, sem crédit
    - **Arvores:** aumente o tamanho da lista e arraste 2 ou 3 árvores. **Casa:** um prédio.
    - **Pasta De Animacoes:** o caminho da pasta do pacote de animações, como aparece no Project, ex.:
      `Assets/Arte/Animacoes`.
-5. **Personagem com animações de outro pacote** (caso dos Adventurers): menu
-   **Cardinal › Converter personagem para Humanoid**. Ele põe o personagem e os arquivos da pasta de animações no
-   mesmo tipo de esqueleto; sem isso, as animações de outro arquivo não tocam.
+5. **Espada.** Importe também `sword_1handed.fbx` e a textura (no pacote Adventurers, pasta de armas/`Assets`). O menu de
+   montar acha o arquivo e põe na mão direita; para outra arma, arraste para **Arma** na ficha. Sem arquivo, entra uma
+   espada de formas simples. Não é preciso converter para Humanoid: personagem e animações do KayKit têm os mesmos ossos e
+   o menu liga um ao outro. A conversão só serve para pacotes com esqueletos diferentes.
 6. **Montar.** **Cardinal › Montar cena de teste** de novo e **Play**.
 
 O menu de montar ajusta a altura de cada modelo, apoia no chão, troca materiais rosa por materiais do URP, liga o
@@ -134,9 +135,10 @@ os clipes de animação encontrados, quais foram escolhidos (parado, correndo, a
 |---|---|---|
 | Modelo **rosa** | material feito para o pipeline antigo | Montar a cena de novo (o menu troca). Se continuar: Edit › Rendering › Materials › Convert Selected Built-in Materials to URP. |
 | Modelo **gigante, minúsculo ou deitado** | escala ou eixo do FBX | Altura: campos de altura na ficha. Deitado: no Import Settings do FBX, aba Model, marque **Bake Axis Conversion** e Apply. |
-| Personagem **parado em pose de T** | animações em outro arquivo com esqueleto diferente | Passo 5 (Converter para Humanoid). |
+| Personagem **parado em pose de T** | animações em outro arquivo com esqueleto diferente | Montar a cena de novo e conferir no Console quantos ossos foram ligados. Só se os esqueletos forem diferentes: **Cardinal › Converter personagem para Humanoid**. |
 | **Pernas dentro do chão** | altura da animação diferente da do modelo | Montar a cena de novo (o menu prende a altura aos pés e o `PesNoChao` corrige durante o jogo). |
 | Pacote de animações dá erro de esqueleto | arquivos Rig_Large misturados, ou o pacote antigo "KayKit Animations" | Deixar na pasta só os **Rig_Medium** do pacote **Character Animations**. |
+| Bicho **virado para o lado** | o menu não reconheceu a cabeça | Campo **Giro** do monstro na ficha (90, 180 ou -90) e montar de novo. |
 | Anda mas **congela** a animação | clipe sem repetição | Montar a cena de novo (o menu liga o Loop Time). |
 | Console: "nenhum clipe de animação encontrado" | pasta de animações vazia ou caminho errado | Conferir **Pasta De Animacoes** (começa com `Assets/`). |
 | Monstro continua a **forma simples** | o id da linha não bate com o monstro da luta | Os ids são `coelho_chifrudo`, `lobo_cinzento`, `javali_de_ferro` (o Diagnóstico mostra o que a ficha tem). |

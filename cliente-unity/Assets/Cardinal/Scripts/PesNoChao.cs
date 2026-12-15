@@ -15,7 +15,7 @@ namespace Cardinal
         void Start()
         {
             baseY = transform.localPosition.y;
-            animador = GetComponent<Animator>();
+            animador = GetComponentInChildren<Animator>();
             if (animador == null || !animador.isHuman) { enabled = false; return; }
             peE = animador.GetBoneTransform(HumanBodyBones.LeftFoot);
             peD = animador.GetBoneTransform(HumanBodyBones.RightFoot);

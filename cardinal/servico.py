@@ -37,6 +37,7 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
+from .historia import descrever
 from . import combate_classico as classico
 from .persistencia import Banco
 from . import zona_viva as zv
@@ -369,7 +370,7 @@ class Servico:
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
                 "obras": v.obras[-8:], "moedas": v.moedas,
-                "inventario": [{"material": m, "raridade": r} for m, r in v.inventario],
+                "inventario": [{"material": m, "raridade": r, **descrever(m)} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
 

@@ -13,18 +13,31 @@ from dataclasses import dataclass, field
 from .constituicao import CONSTITUICAO, Constituicao
 from .estouro import ALERTA, CALMA, ESTOURO, GestaoDeEstouro
 from .cacada_livre import MundoAberto
+from .historia import BATIDA, CAMADAS
 
 NOMES = {"dungeon": "a masmorra velha", "ruinas_antigas": "as Ruínas Antigas", "abismo_da_forja": "o Abismo da Forja",
          "coracao_da_forja": "o Coração da Forja"}
 
-ENCHENDO = ("Caçadores comentam que {lugar} anda mais barulhenta que o normal.",
+ENCHENDO = ("Caçadores comentam que há barulho demais vindo de {lugar}.",
             "Dizem que, perto de {lugar}, o chão tremeu à noite.",
             "Mercadores evitam a estrada de {lugar}: ouviram rugidos que não eram de lobo.")
-LOTADA = ("A Guilda murmura que {lugar} está prestes a transbordar.",
+LOTADA = ("A Guilda murmura que falta pouco para {lugar} transbordar.",
           "Ninguém quer voltar sozinho de {lugar}; as bestias parecem não caber mais lá dentro.")
 TRANSBORDOU = ("Monstros de {lugar} foram vistos nos campos, em fúria.",)
 ADAPTOU = ("Os monstros de {lugar} parecem aprender com quem os caça: estão mais ariscos.",)
 MUDOU = ("Quem esteve em {lugar} jura que o chefe de lá já não é o mesmo.",)
+
+
+
+def _contrair(texto: str) -> str:
+    """'de as Ruínas' -> 'das Ruínas', 'em o Abismo' -> 'no Abismo' (só antes dos nomes das masmorras)."""
+    for nome in NOMES.values():
+        artigo, resto = nome.split(" ", 1)
+        texto = texto.replace(f"de {artigo} {resto}", f"d{artigo} {resto}").replace(f"em {artigo} {resto}", f"n{artigo} {resto}")
+    return texto
+
+
+ANTECEDENCIA_DA_BATIDA = 0.9   # fração da pressão do estouro a partir da qual o chão treme
 
 
 @dataclass
@@ -35,11 +48,12 @@ class Rumores:
     _nivel_visto: dict[str, int] = field(default_factory=dict)
     _adapt_visto: dict[str, int] = field(default_factory=dict)
 
-    def _dizer(self, dia: int, zona: str, tipo: str, frases: tuple[str, ...], rng: random.Random, espera: int):
+    def _dizer(self, dia: int, zona: str, tipo: str, frases: tuple[str, ...], rng: random.Random, espera: int,
+              lugar: str = ""):
         if dia - self._ultimo.get((zona, tipo), -10 ** 6) < espera:
             return None
         self._ultimo[(zona, tipo)] = dia
-        texto = rng.choice(frases).format(lugar=NOMES.get(zona, zona))
+        texto = _contrair(rng.choice(frases).format(lugar=lugar or NOMES.get(zona, zona)))
         self.emitidos.append((dia, zona, texto))
         return texto
 
@@ -70,4 +84,29 @@ class Rumores:
                 if t:
                     textos.append(t)
             self._adapt_visto[zona] = adapt
+        return textos + self._da_historia(dia, estouro)
+
+    def _da_historia(self, dia: int, estouro: GestaoDeEstouro) -> list[str]:
+        """A Batida, pouco antes de um estouro, e os rumores em camadas (ver historia.py).
+
+        Usa um sorteio próprio, derivado do dia: contar histórias não muda o rumo da simulação."""
+        rng = random.Random(f"historia:{dia}")
+        textos: list[str] = []
+        escala = dict(self.c.estouro_escala_da_zona)
+        for zona, e in estouro.estados.items():
+            if e.fase == ALERTA and e.pressao >= ANTECEDENCIA_DA_BATIDA * self.c.estouro_dias_estouro * escala[zona]:
+                t = self._dizer(dia, f"historia:{zona}", f"batida:{zona}", BATIDA, rng, 20, NOMES.get(zona, zona))
+                if t:
+                    textos.append(t)
+        ultimo = max((d for d, z, _ in self.emitidos if z == "historia"), default=-10 ** 6)
+        if dia - ultimo < 5:
+            return textos
+        for camada, frases, a_cada in CAMADAS:
+            if rng.random() < 1.0 / a_cada:
+                recentes = {x for _, z, x in self.emitidos[-12:] if z == "historia"}
+                novas = tuple(f for f in frases if f not in recentes)
+                t = self._dizer(dia, "historia", camada, novas or frases, rng, 3)
+                if t:
+                    textos.append(t)
+                break                                  # no máximo um rumor de história por dia
         return textos

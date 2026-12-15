@@ -43,7 +43,8 @@ class TestPersistencia(unittest.TestCase):
         self.assertIn("retomado", s2.situacao_do_mundo)
         p = s2.perfil(tk)
         self.assertEqual((p["moedas"], p["xp"]), (77, 12.5))
-        self.assertEqual(p["inventario"], [{"material": "pele_de_lobo", "raridade": "rara"}])
+        self.assertEqual([(i["material"], i["raridade"]) for i in p["inventario"]], [("pele_de_lobo", "rara")])
+        self.assertTrue(p["inventario"][0]["nome"] and p["inventario"][0]["texto"])
         self.assertEqual(p["obras"][0]["nota"], 70.0)
         self.assertIn("contrato:lobo_cinzento", s2.visitantes[tk].aceitos)
         s2.avancar_dia()                                          # o mundo retomado continua andando

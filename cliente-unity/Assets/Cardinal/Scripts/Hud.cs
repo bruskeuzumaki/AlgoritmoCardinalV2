@@ -24,7 +24,7 @@ namespace Cardinal
         Font fonte;
         RectTransform raiz;
         RectTransform vidaJ, calorJ, vidaA, conjPreench;
-        Text vidaJTxt, calorJTxt, nomeA, vidaATxt, conjTxt, registro, erro, mensagem, fimTitulo, fimTexto;
+        Text nomeJ, vidaJTxt, calorJTxt, nomeA, vidaATxt, conjTxt, registro, erro, mensagem, fimTitulo, fimTexto;
         RectTransform painelAlvo, painelConj, painelFim;
         readonly List<Slot> slots = new List<Slot>();
         readonly List<Flutuante> flutuantes = new List<Flutuante>();
@@ -53,7 +53,7 @@ namespace Cardinal
             // retrato do jogador (alto, esquerda)
             var pj = Caixa(raiz, "Jogador", new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -24), new Vector2(330, 96), Moldura);
             Borda(pj, Ouro);
-            Rotulo(pj, "Você", 17, Ouro, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(300, 24));
+            nomeJ = Rotulo(pj, "Você", 17, Ouro, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(300, 24));
             vidaJ = Barra(pj, new Vector2(12, -38), new Vector2(306, 18), new Color32(0x3f, 0xbf, 0x5a, 255), out vidaJTxt);
             calorJ = Barra(pj, new Vector2(12, -62), new Vector2(306, 14), new Color32(0xf0, 0x7a, 0x1e, 255), out calorJTxt);
 
@@ -429,6 +429,8 @@ namespace Cardinal
         }
 
         public void FecharAbertura() { if (abertura != null && abertura.gameObject.activeSelf && aberturaSaindo < 0f) aberturaSaindo = Time.time; }
+
+        public void NomeDoJogador(string nome) { if (!string.IsNullOrEmpty(nome)) nomeJ.text = nome; }
 
         public void AtualizarJogador(float hp, float hpMax, float calor)
         {

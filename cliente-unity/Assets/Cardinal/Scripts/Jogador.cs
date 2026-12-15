@@ -9,6 +9,9 @@ namespace Cardinal
         public float velocidade = 7f;   // igual à VELOCIDADE_DE_CORRIDA do servidor
         public bool podeAndar = true;
         float altura, subida;   // pulo: só visual (o servidor cuida do chão, x e z)
+        Animacao animacao;
+
+        void Awake() { animacao = GetComponent<Animacao>(); }
 
         public Vector2 Chao { get { return new Vector2(transform.position.x, transform.position.z); } }
 
@@ -23,6 +26,7 @@ namespace Cardinal
                 if (altura <= 0f) subida = 0f;
                 var p = transform.position;
                 transform.position = new Vector3(p.x, altura, p.z);
+                if (animacao != null) animacao.NoAr(altura > 0f);
             }
             if (!podeAndar || cam == null || Interface.Ocupada) return;
             Vector3 dir = Vector3.zero;

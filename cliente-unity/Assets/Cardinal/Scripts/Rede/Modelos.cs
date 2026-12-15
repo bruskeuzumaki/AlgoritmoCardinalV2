@@ -82,14 +82,23 @@ namespace Cardinal
     [Serializable]
     public class JogadorZona
     {
+        public string id; public string apelido; public string grupo;
         public float hp; public float hp_max; public float calor; public float[] pos; public bool caido; public float renasce_em;
         public string alvo; public bool em_combate; public ConjZona conjurando; public float recarga_global;
         public Recarga[] recargas_lista; public float defesa;
     }
 
+    // outro jogador na mesma zona: só o que todos podem ver
+    [Serializable]
+    public class OutroJogador
+    {
+        public string id; public string apelido; public float[] pos; public float vida; public bool caido; public bool grupo; public string conjurando;
+    }
+
     [Serializable]
     public class CriaturaZona
     {
+        public string alvo_de;
         public string id; public string monstro; public string nome; public float[] pos; public string estado; public float vida;
         public bool contra_voce; public bool pacifica; public bool errante; public float golpe_pesado; public float atordoada;
     }
@@ -100,9 +109,10 @@ namespace Cardinal
         public int n; public float t; public string tipo; public string criatura; public string fonte; public float valor;
         public string id; public string motivo; public float fim; public string nome; public string monstro; public float xp;
         public string golpe; public Drop[] drops;
+        public string de; public string jogador; public string apelido; public string[] participantes;   // quem fez, nos eventos públicos
     }
 
-    [Serializable] public class RetratoZona { public float t; public JogadorZona jogador; public CriaturaZona[] criaturas; public EventoZona[] eventos; }
+    [Serializable] public class RetratoZona { public float t; public JogadorZona jogador; public OutroJogador[] outros; public CriaturaZona[] criaturas; public EventoZona[] eventos; }
 
     [Serializable]
     public class RegrasZona
@@ -111,7 +121,7 @@ namespace Cardinal
         public float[] ponto_de_renascer; public float coleira; public float renascimento; public float golpe_pesado; public string[] interrompem;
     }
 
-    [Serializable] public class InicioZona { public string zona_viva; public string zona; public string nome; public ItemDaBarra[] barra; public RegrasZona regras; public RetratoZona retrato; }
+    [Serializable] public class InicioZona { public string id; public string apelido; public string zona_viva; public string zona; public string nome; public ItemDaBarra[] barra; public RegrasZona regras; public RetratoZona retrato; }
 
     // --- Guilda do jogador (/api/guilda*) ---
     [Serializable]

@@ -1,5 +1,6 @@
-// Liga o movimento ao Animator do modelo (se houver): "Velocidade" (float) e "Atacar" (gatilho).
-// O controlador é criado pelo menu de montar a cena a partir dos clipes do modelo (parado, correndo, atacando).
+// Liga o que acontece no jogo ao Animator do modelo (se houver). O movimento vai pelo parâmetro "Velocidade"; as ações
+// (golpe de cada habilidade, conjurar, levar golpe, pular, cair) são estados chamados pelo nome. O controlador é criado
+// pelo menu de montar a cena; estado que o modelo não tem é ignorado.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,8 +8,10 @@ namespace Cardinal
 {
     public class Animacao : MonoBehaviour
     {
+        const string Camada = "Base Layer.";
         Vector3 anterior;
         float velocidade;
+        bool caido, conjurando, noAr;
         readonly HashSet<string> parametros = new HashSet<string>();
         Animator animador;
 
@@ -26,6 +29,65 @@ namespace Cardinal
                 }
                 return animador;
             }
+        }
+
+        // toca um estado desde o começo; devolve falso se o modelo não o tem
+        bool Tocar(string estado, float mistura)
+        {
+            var a = Animador;
+            int id = Animator.StringToHash(Camada + estado);
+            if (a == null || !a.HasState(0, id)) return false;
+            a.CrossFadeInFixedTime(id, mistura, 0, 0f);
+            return true;
+        }
+
+        bool Em(string estado)
+        {
+            var a = Animador;
+            if (a == null) return false;
+            // no meio de uma mistura, vale o estado para onde está indo
+            return (a.IsInTransition(0) ? a.GetNextAnimatorStateInfo(0) : a.GetCurrentAnimatorStateInfo(0)).IsName(Camada + estado);
+        }
+
+        // --- o que o jogo chama ---
+        public void Golpe(string habilidade)
+        {
+            if (caido) return;
+            conjurando = false;
+            if (!string.IsNullOrEmpty(habilidade) && Tocar("Golpe " + habilidade, 0.05f)) return;
+            if (!Tocar("Golpe", 0.05f)) Bote();
+        }
+
+        public void Atacar() { Golpe(null); }
+
+        // só reage se estiver parado: levar dano não corta o próprio golpe nem a corrida
+        public void Ferido() { if (!caido && !conjurando && !noAr && Em("Parado")) Tocar("Ferido", 0.05f); }
+
+        public void Conjurar(bool sim)
+        {
+            if (sim == conjurando || caido) return;
+            conjurando = sim;
+            if (sim) Tocar("Conjurando", 0.15f);
+            else if (Em("Conjurando")) Tocar("Parado", 0.15f);
+        }
+
+        public void NoAr(bool sim)
+        {
+            if (sim == noAr || caido) return;
+            noAr = sim;
+            if (sim) Tocar("No ar", 0.08f);
+            else if (!Em("No ar")) return;                        // já está em outra ação (golpeou no ar)
+            else if (velocidade > 0.5f) Tocar("Correndo", 0.1f);
+            else if (!Tocar("Pouso", 0.05f)) Tocar("Parado", 0.1f);
+        }
+
+        public void Caido(bool sim)
+        {
+            if (sim == caido) return;
+            caido = sim;
+            conjurando = noAr = false;
+            if (sim) Tocar("Caido", 0.1f);
+            else Tocar("Parado", 0.2f);
         }
 
         void Start() { anterior = transform.position; }
@@ -69,10 +131,8 @@ namespace Cardinal
             }
         }
 
-        public void Atacar()
+        void Bote()
         {
-            var a = Animador;
-            if (a != null && parametros.Contains("Atacar")) { a.SetTrigger("Atacar"); return; }
             TerminarBote();
             bote = CorpoVisivel();
             if (bote == null) return;

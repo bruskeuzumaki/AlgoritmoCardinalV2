@@ -52,6 +52,17 @@ Dicas de luta:
 
 A luta isolada antiga (`LutaClassica`) continua no projeto, mas a cena agora usa a zona viva (`ZonaVivaCliente`).
 
+## Outros jogadores
+
+O Campo Aberto é compartilhado: quem entra no mesmo servidor aparece no seu campo, com apelido, vida, corrida, golpes
+e quedas (azul; verde se for do seu grupo). O dano dos outros aparece em números pequenos e cinza; o seu continua grande.
+
+- **Testar sozinho:** com o servidor rodando, abra outro terminal na pasta do repositório e rode
+  `py companheiro.py --quantos 2`. Dois companheiros entram e caçam com você. Ctrl+C manda embora.
+- **Seu apelido:** objeto **Cardinal** › **Zona Viva Cliente** › **Apelido** (3 a 16 letras ou números).
+- **Outra pessoa na mesma rede:** rode `py servidor.py --host 0.0.0.0` e, no Unity da outra máquina, troque `Servidor` em
+  **Cliente Cardinal** por `http://IP-DA-SUA-MÁQUINA:8765`. Só em rede de confiança: não há senha nem criptografia.
+
 ## A vila
 
 Logo atrás de onde você começa ficam a **Mestra da Guilda** (manto dourado, ao lado do quadro) e a **bigorna**.

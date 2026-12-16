@@ -1,9 +1,15 @@
 """Estudo da economia: massa de moedas, fontes e sumidouros, e concentração, ano a ano.
 
-Uso: python3 estudo_economia.py <anos> <semente> [<semente> ...]
+Uso: python3 estudos/estudo_economia.py <anos> <semente> [<semente> ...]
 """
 
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 
 import json
 import statistics as st

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Demo: duas árvores, linhagens híbridas, habilidades de ofício e caça livre.
 
-Uso:  python3 demo_linhagens.py [--seed N] [--dias N]
+Uso:  python3 demos/demo_linhagens.py [--seed N] [--dias N]
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cardinal.ciclo import Ciclo  # noqa: E402
 from cardinal.classes import CLASSES_INICIAIS, RegistroDeClasses  # noqa: E402

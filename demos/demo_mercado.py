@@ -1,4 +1,10 @@
-"""Demo: 240 dias com mercado entre jogadores. Uso: python3 demo_mercado.py [seed]"""
+"""Demo: 240 dias com mercado entre jogadores. Uso: python3 demos/demo_mercado.py [seed]"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import sys
 from collections import Counter
 from cardinal.ciclo import Ciclo

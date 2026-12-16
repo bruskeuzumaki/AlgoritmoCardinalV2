@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Demo das Oficinas: jogadores forjam juntos, criam a própria oficina e abastecem o mundo.
 
-Uso:  python3 demo_oficinas.py [--seed N] [--dias N]
+Uso:  python3 demos/demo_oficinas.py [--seed N] [--dias N]
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cardinal.ciclo import Ciclo  # noqa: E402
 from cardinal.constituicao import CONSTITUICAO as C  # noqa: E402

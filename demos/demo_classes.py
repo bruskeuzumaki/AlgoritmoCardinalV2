@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Demo: classes secretas, raridade, drops por sorte e a Guilda comprando materiais.
 
-Uso:  python3 demo_classes.py [--seed N] [--dias N]
+Uso:  python3 demos/demo_classes.py [--seed N] [--dias N]
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cardinal.bestiario import rolar_raridade  # noqa: E402
 from cardinal.ciclo import Ciclo  # noqa: E402

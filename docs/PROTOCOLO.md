@@ -75,15 +75,16 @@ cabeça do martelo acima da peça, em metros (0 = contato); `t` em segundos desd
 | `lixa` | `pontos` | passadas ao longo da peça: cobrir a peça, firme e no ritmo. |
 | `lixa_tecla` | `toques: [[t, -1\|1],...]` | lixar no teclado alternando ← e → num ritmo regular. |
 
-Batidas a menos de 0,35 s uma da outra são descartadas. O cliente não manda força, cor, temperatura nem nota.
+Na mão do jogador, cada golpe molda 1,6× e cada segundo de lixa vale 3× a conta dos artesãos simulados: as mesmas
+decisões, menos repetição. Batidas a menos de 0,35 s uma da outra são descartadas. O cliente não manda força, cor, temperatura nem nota.
 
 | rota | corpo | resposta |
 |---|---|---|
 | `POST /api/forja/iniciar` | `{token, receita, material, dispositivo}` | regras públicas e o primeiro retrato. `dispositivo` é só telemetria: não muda regra. |
 | `POST /api/forja/entradas` | `{token, forja, entradas}` | retrato reproduzido: fase, onde está a peça, fole, cor aparente, incandescência, perfil, golpes e a resposta de cada gesto (`o metal cedeu bem`, `frio: não cede, só tensiona`...). `entradas: []` é o batimento. |
-| `POST /api/forja/concluir` | `{token, forja}` | nota, qualidade e o diagnóstico do mestre ferreiro por etapa. |
+| `POST /api/forja/concluir` | `{token, forja}` | `item` (nota, qualidade, forma, dureza em HRC, tenacidade, acabamento), `defeitos` por etapa, `eco` (o que se ouve ao terminar) e `respondeu` (o cliente toca uma batida distante). |
 
-## Combate clássico: alvo selecionado (versão 1, cliente Unity)
+## Combate clássico: alvo selecionado (versão 1)
 Implementação: `cardinal/combate_classico.py`. Mesmas regras de poder do combate por gestos (poder, vida do
 monstro, habilidades, teto); muda a forma de agir: ataque automático, barra de habilidades com recarga global
 (1,5 s), recarga própria, conjuração e alcance. Sem gesto não há precisão: toda habilidade vale como um gesto
@@ -107,7 +108,7 @@ Couraça de Ferro: −40% de dano por 6 s.
 | `POST /api/classico/entradas` | `{token, luta, entradas}` | retrato: vida e calor do jogador, posições, conjuração, recargas (`recargas_lista`), vida do monstro, eventos dos últimos 2 s (`dano`, `ferido`, `falhou`, `interrompida`, `efeito`, `vitoria`, `derrota`). |
 | `POST /api/classico/concluir` | `{token, luta}` | igual ao da luta por gestos: XP, saque e um monstro a menos no mundo. |
 
-## Zona viva compartilhada (várias criaturas, vários jogadores; cliente Unity)
+## Zona viva compartilhada (várias criaturas, vários jogadores)
 Implementação: `cardinal/zona_viva.py`. O Campo Aberto como lugar: 9 pontos de origem espalhados ao norte da
 vila, cada um ocupado por uma criatura do território (sem passar do que o território tem; zona vazia = errantes,
 que não contam no território). **Uma simulação por zona para todos os jogadores** (até 40); as regras do jogador
@@ -146,9 +147,6 @@ Eventos públicos: `chegou`, `saiu`, `apareceu`, `alvo_da_criatura`, `dano` (com
 Eventos só seus: `aggro`, `ferido` (com `golpe`), `abateu` (com o seu `xp`, `drops` e `contratos`), `falhou`,
 `interrompida`, `efeito`, `derrota` (com `espera`), `renasceu`.
 
-Compatibilidade: o cliente Unity de um jogador continua funcionando sem mudanças. Com dois ou mais jogadores, ele
-ainda mostra o `dano` dos outros como se fosse seu e não desenha os outros jogadores (próximo passo no cliente).
-
 ### Apelido e grupos
 | rota | corpo | resposta |
 |---|---|---|
@@ -178,6 +176,20 @@ de escolta/entrega ainda ficam só para os simulados. A mochila de saque é vend
 | `POST /api/guilda/vender` | `{token}` | o quadro e `venda` (itens e moedas). |
 
 Os abates da zona viva devolvem, no evento `abateu`, o progresso dos contratos (`contratos`).
+
+O quadro traz também `fala`: o que a Mestra diz hoje, conforme o dia, os contratos prontos e a mochila.
+
+## Vestígios e diário
+Implementação: `cardinal/vestigios.py`. O retrato da zona traz `vestigios` (`id`, `nome`, `pos`, `visto`, `ao_alcance`)
+só dos que estão a até 16 m; examina-se a até 3,6 m.
+
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/vestigios/examinar` | `{token, zona_viva, vestigio}` | `id`, `nome`, `texto`, `inscricao`, `novo`, `batidas` (quantas vezes o chão responde) e, quando o jogador já tem o que precisa, `revelacao`. |
+
+O perfil traz `diario`: `vestigios` já examinados, `palavras` (`palavra`, `palpite`, `onde`) e `completo`. O servidor
+nunca traduz uma inscrição; guarda os palpites do personagem, e quem junta é o jogador.
+Nos `eventos` de `/api/mundo`, `batida: true` marca a notícia em que o chão treme.
 
 ## Persistência
 `cardinal/persistencia.py`, SQLite em `dados/cardinal.db`. Personagens em JSON (a cada 5 s, só o que mudou); foto do

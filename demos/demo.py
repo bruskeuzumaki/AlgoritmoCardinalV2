@@ -2,9 +2,9 @@
 """Demo do Algoritmo Cardinal: roda o ciclo completo da Vila Piloto.
 
 Uso:
-    python3 demo.py                    # seed 7, 120 dias
-    python3 demo.py --seed 3 --dias 90
-    python3 demo.py --completo         # crônica inteira, sem filtrar
+    python3 demos/demo.py                    # seed 7, 120 dias
+    python3 demos/demo.py --seed 3 --dias 90
+    python3 demos/demo.py --completo         # crônica inteira, sem filtrar
 
 Gera em saida/: cronica.md, serie.csv, propostas.json, auditoria.json,
 catalogo_historico.json.
@@ -20,13 +20,13 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cardinal.ciclo import Ciclo  # noqa: E402
 from cardinal.modelos import Proposta  # noqa: E402
 from cardinal.privacidade import PerfilJogador, conferir_compartilhamento  # noqa: E402
 
-SAIDA = Path(__file__).resolve().parent / "saida"
+SAIDA = Path(__file__).resolve().parents[1] / "saida"
 ROTINA = {"pedido", "necessidade", "cumprido"}
 BLOCOS = "▁▂▃▄▅▆▇█"
 

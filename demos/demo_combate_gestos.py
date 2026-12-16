@@ -1,5 +1,11 @@
 """Demo: uma luta por gestos, com reprodução no servidor e tentativa de trapaça.
-Uso: python3 demo_combate_gestos.py"""
+Uso: python3 demos/demo_combate_gestos.py"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import random
 from cardinal.combate import Arma, poder_do_monstro
 from cardinal.combate_gestos import Combatente, ErroDeLuta, jogar, reproduzir

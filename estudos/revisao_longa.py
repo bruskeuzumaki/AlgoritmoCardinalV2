@@ -1,9 +1,15 @@
 """Simulação longa: fotografia a cada ano simulado (360 dias), para ver a curva de progressão e o topo do jogo.
 
-Uso: python3 revisao_longa.py <anos> <semente> [<semente> ...]
+Uso: python3 estudos/revisao_longa.py <anos> <semente> [<semente> ...]
 """
 
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 
 import json
 import statistics as st

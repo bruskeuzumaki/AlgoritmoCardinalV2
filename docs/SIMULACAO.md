@@ -1,6 +1,9 @@
-# Algoritmo Cardinal: resumo do mundo (revisão de 12/12/2026, atualizada)
+# Simulações do mundo: números e leituras
 
-Números de 3 mundos simulados (sementes 3, 7 e 11), 360 dias, 60 jogadores sintéticos. Rodar: `python3 revisao.py 3 7 11`.
+> Diário das simulações longas, em ordem: as primeiras seções são mais antigas, e as atualizações mais abaixo valem
+> sobre elas. Os jogadores são sintéticos. Regras em [NUCLEO](NUCLEO.md).
+
+Números de 3 mundos simulados (sementes 3, 7 e 11), 360 dias, 60 jogadores sintéticos. Rodar: `python3 estudos/revisao.py 3 7 11`.
 Tudo é calibração provisória: não existe cliente de VR e os jogadores são simulados.
 
 ## O que existe
@@ -46,11 +49,11 @@ Tudo é calibração provisória: não existe cliente de VR e os jogadores são 
 ## Atualização: decisões e simulações longas
 - **Derrota custa durabilidade da arma** (15% por derrota, bônus da arma nunca abaixo de 40%, conserto com moedas que saem do mundo).
 - **Convite da Guilda igual para todos;** título só cosmético e reação de NPC.
-- **10 anos, 3 mundos** (`python3 revisao_longa.py 10 <sementes>`): nível médio de 2 para ~4,4–5; mortes no campo de ~40% para <10% no fim; híbridos 8 a 10 por mundo a partir do 2º/3º ano; épica chega a 40–50 dos 60 jogadores no 3º ano; lendária quase nunca (0, 0 e 2 em 10 anos). Gasto acumulado em conserto sobe até ~80 mil no mundo mais ativo.
+- **10 anos, 3 mundos** (`python3 estudos/revisao_longa.py 10 <sementes>`): nível médio de 2 para ~4,4–5; mortes no campo de ~40% para <10% no fim; híbridos 8 a 10 por mundo a partir do 2º/3º ano; épica chega a 40–50 dos 60 jogadores no 3º ano; lendária quase nunca (0, 0 e 2 em 10 anos). Gasto acumulado em conserto sobe até ~80 mil no mundo mais ativo.
 - **Problema novo:** a épica virou o patamar de quase todos e a lendária fica longe demais.
 
 ## Estudo: e se muitos jogadores tiverem a lendária de combate?
-`python3 estudo_lendarios.py 720 <semente> 0 0.05 0.15 0.30` (2 sementes, 2 anos, 60 jogadores; a coorte lendária não perde a classe por morte, para medir o efeito no mundo).
+`python3 estudos/estudo_lendarios.py 720 <semente> 0 0.05 0.15 0.30` (2 sementes, 2 anos, 60 jogadores; a coorte lendária não perde a classe por morte, para medir o efeito no mundo).
 | Fração lendária | Mortes em zonas de elite | Estouros (sementes 7 / 11) | Mutações de chefe | Chefes abatidos | Concentração de moedas (Gini) |
 |---|---|---|---|---|---|
 | 0% | 8% / 6% | 5 / 6 | 6 / 6 | 76 / 77 | 0,69 / 0,68 |
@@ -71,7 +74,7 @@ Limites: 2 sementes, 2 anos, população de 60, lendários imortais por premissa
 - **Alerta ao Admin** quando 5% ou mais dos aventureiros têm classe lendária (agregado, sem nomes, com histerese de 4%).
 - **Épica e lendária de combate mais exigentes:** épica pede 18 chefes e 15 masmorras (antes 5 chefes); lendária pede 35 chefes, 30 masmorras e no máximo 20 mortes (antes 25, 20 e 10).
 
-Resultado (mesmos estudos, `estudo_lendarios.py` e `revisao_longa.py`):
+Resultado (mesmos estudos, `estudos/estudo_lendarios.py` e `estudos/revisao_longa.py`):
 - Com lendários, as mutações dos chefes voltaram a acontecer (3 a 6 em 2 anos, antes 0 a 3); as mortes nas zonas de elite ficaram em 6 a 12% (antes ~3%).
 - O Estouro da Dungeon continua quase sumindo com 5% ou mais de lendários (10 sem lendários contra 1 com eles em 2 anos): a adaptação não resolveu esse ponto.
 - Em 10 anos: classe de combate épica em 30 a 38 dos 60 jogadores (antes 45 a 52); lendária em 0 a 1 jogador de 60. A épica ainda é comum e a lendária ainda é muito rara.
@@ -98,7 +101,7 @@ O conserto de armas agora é um serviço das oficinas de jogadores (alguém da o
 
 ## Revisão de 10 anos com todas as mudanças do dia
 
-**10 anos com tudo junto** (sementes 3 e 7, 60 jogadores sintéticos; `python3 revisao_longa.py 10 3 7`):
+**10 anos com tudo junto** (sementes 3 e 7, 60 jogadores sintéticos; `python3 estudos/revisao_longa.py 10 3 7`):
 - Nível médio de 2,3 / 2,1 no ano 1 para 4,6 / 5,2 no ano 10 (máximo 8).
 - Classe de combate épica: 41 / 37 de 60 no ano 10 (mais 9 / 10 com a épica de legado); lendária: 0 / 1. A lendária continua sendo prestígio e a épica o patamar do jogador dedicado, como você decidiu.
 - Mortalidade no campo: 22% / 24% no ano 1, menos de 8% a partir do ano 2 e 0% no fim, porque os fortes saem do campo. Abismo e Coração da Forja ficam entre 1% e 23%.
@@ -112,7 +115,7 @@ Limites: 2 sementes, 60 jogadores sintéticos; não medi a concentração de moe
 - **Maré de Monstros** (`mare.py`): evento mundial nas zonas comuns de nivelamento (campo, masmorra, Ruínas). Quando uma zona tem 30% ou mais de derrotas numa janela de 14 dias (mínimo 15 saídas), a Guilda convoca a maré: 7 dias, no máximo uma por zona a cada 21 dias, com reabastecimento dos monstros comuns ao dobro da velocidade. Em grupo há **reanimação**: ao perder uma luta, um aliado de pé levanta o caído (chance de 35% por aliado, até 90%): o grupo recua sem derrota e sem desgaste da arma; sozinho não há reanimação. O XP de todos cai para 60% (sem power-leveling); missões e contadores contam normalmente. A Guilda chama veteranos (faixa acima da zona, chance igual para todos de 40%) a formar grupo com os novatos (70%); só os veteranos que lutaram ao lado de um novato que também lutou recebem bônus de moedas (10 por abate, teto de 250 por dia). Os novatos ficam só com o saque. O mecanismo só vê contagens agregadas por zona, nunca jogadores. Em 360 dias (sementes 3 e 7): 9 e 8 marés, 31 e 13 reanimações, 1260 e 960 moedas pagas; mortalidade no campo de 22% / 24% para 18% / 20% e, no primeiro quartil do ano, de 32% / 40% para 24% / 29%.
 
 ## Atualização: economia (inflação e concentração)
-**Economia: o que a simulação mostrou e o que mudou** (`python3 estudo_economia.py <anos> <sementes>`, 10 anos, sementes 3 e 7)
+**Economia: o que a simulação mostrou e o que mudou** (`python3 estudos/estudo_economia.py <anos> <sementes>`, 10 anos, sementes 3 e 7)
 - A massa de moedas cresce quase em linha reta: de 67 mil / 61 mil no ano 1 para 674 mil / 578 mil no ano 10 (cerca de 60 a 70 mil por ano). Os sumidouros eram só ~4% do que entrava (cerca de 1 mil por ano). A mediana por jogador sobe até ~1.000–1.500 e cai no fim; a concentração sobe: Gini de 0,6 para 0,8 e os 10% mais ricos de 51% para 70% do total. Os preços fixos da Guilda não sobem, então a perda é de poder de compra: sobra moeda e falta no que gastar.
 - De onde vem a moeda (anos 1–2, semente 3): caça 39%, encomendas de equipamento da Guilda 25%, sucata de ofertas vencidas 23% (era a fonte de crescimento mais rápida: quem produz demais e não vende recebe 40% do valor da Guilda), pedidos 6%, missões secretas 5%.
 - Mudanças: a sucata paga 10% do valor em vez de 40% (a massa em 3 anos caiu de 213 mil para 173 mil, sem prejudicar a mediana) e as oficinas pagam manutenção de 0,05% do cofre por dia (sumidouro pequeno: o dinheiro está nas carteiras, não nos cofres).
@@ -138,7 +141,7 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 - **Limite:** o efeito sobre a concentração é moderado e tardio, porque poucos jogadores chegam a 35 mil moedas. Mansões e solares juntos puxam o topo para baixo, mas o Gini continua entre 0,74 e 0,75. Duas sementes e jogadores sintéticos.
 
 ## Revisão de 10 anos (depois de imóveis, Solar e sede)
-**Revisão de 10 anos com tudo junto, depois do Solar e da sede do grupo** (sementes 3 e 7; `python3 revisao_longa.py 10 3 7`)
+**Revisão de 10 anos com tudo junto, depois do Solar e da sede do grupo** (sementes 3 e 7; `python3 estudos/revisao_longa.py 10 3 7`)
 - Nível médio de 2,3 / 2,0 no ano 1 para 4,5 / 4,3 no ano 10 (máximo 8 e 6).
 - Classe épica de combate: 44 / 30 de 60 no ano 10 (mais 9 / 10 de épica de legado). **Lendária: 1 / 5**, crescendo (na semente 7: 1, 2, 2, 2, 3, 5 do ano 5 ao 10). Com 5 de 60 (8%) o alerta ao Admin de 5% já dispara. Antes das mudanças do dia eram 0 e 1; a mortalidade menor deixa mais jogadores abaixo do limite de 20 mortes da lendária.
 - Mortalidade: campo 20% no ano 1 e menos de 6% depois; Ruínas 19% a 24% nos anos finais (era 25% a 41%); Abismo 1% a 7% e Coração da Forja 3% a 8% (primeiros anos do Coração: 29% a 41%).
@@ -170,7 +173,7 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 Para rodar: `python3 servidor.py` e abrir http://127.0.0.1:8765 (Chrome ou Edge). Só biblioteca padrão.
 
 - **Servidor** (`cardinal/servico.py`): o mundo simulado atrás de uma API JSON, eventos ao vivo (SSE) e o cliente web. O mundo avança sozinho (um dia a cada 8 s por padrão) e o abate de um visitante tira um monstro do território.
-- **Protocolo** (`cardinal/protocolo.py`, `PROTOCOLO.md`): o cliente manda o que a mão fez; o servidor traduz, valida e reproduz a luta do zero a cada retrato. O ponto fraco do monstro e a mira são calculados no servidor.
+- **Protocolo** (`cardinal/protocolo.py`, [PROTOCOLO](PROTOCOLO.md)): o cliente manda o que a mão fez; o servidor traduz, valida e reproduz a luta do zero a cada retrato. O ponto fraco do monstro e a mira são calculados no servidor.
 - **Cliente** (`cliente/index.html`, um arquivo só): mapa vivo com marés, estouros e mutações; arena de combate em canvas com o aviso do ataque por faixa, ponto fraco, gestos de habilidade, vida/fôlego/calor.
 - **Entradas**: mouse/toque (arrastar golpeia, arrastar do chão esquiva, tocar apara), teclado (A S D esquiva; Q W E apara; 1 a 4 habilidades), voz em português ("esquiva esquerda") e **câmera (experimental)**, em que o movimento do braço no ar vira o traço.
 - **Som posicional**: o aviso do ataque soa do lado de onde ele vem (fone estéreo ou 7.1).

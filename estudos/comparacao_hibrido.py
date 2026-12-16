@@ -1,9 +1,15 @@
 """Comparação: dois ramos puros (combate + ofício) contra o híbrido, por porta de entrada.
-Uso: python3 comparacao_hibrido.py
+Uso: python3 estudos/comparacao_hibrido.py
 
 Modelo (calibração provisória): o jogador gasta esforço nas duas atividades. Cada unidade de
 esforço rende 1 xp ao ramo de combate e 1 xp ao ramo de ofício; no híbrido, as duas atividades
 alimentam o mesmo nó (2 xp por unidade). Os pais entram no nível 1 do patamar da porta."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from cardinal.progressao import ESPALHAMENTO, NIVEL_MAX, fatia_do_hibrido, orcamento, poder_de_classe, xp_para_subir
 
 

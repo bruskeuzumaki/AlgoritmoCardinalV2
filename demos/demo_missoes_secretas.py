@@ -1,5 +1,11 @@
 """Demo: o barão pede o tomo; o jogador entrega ou rouba; o mundo se ajusta, sem beco sem saída.
-Uso: python3 demo_missoes_secretas.py"""
+Uso: python3 demos/demo_missoes_secretas.py"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import random
 from cardinal.catalogo import Catalogo
 from cardinal.classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses

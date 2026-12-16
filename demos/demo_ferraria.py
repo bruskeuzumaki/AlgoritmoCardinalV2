@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Demo da Ferraria: forja por gestos, física simplificada e artesãos simulados.
 
-Uso:  python3 demo_ferraria.py [--seed N]
+Uso:  python3 demos/demo_ferraria.py [--seed N]
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import statistics as st
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cardinal.ferraria import (APRENDIZ, MESTRE, NOVATO, RECEITAS, ErroDeForja,  # noqa: E402
                                SessaoDeForja, forjar, reproduzir)

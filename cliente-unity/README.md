@@ -1,5 +1,8 @@
 # Cliente Unity do Algoritmo Cardinal (modo clássico, estilo MMO)
 
+> **Parado desde 15/12/2026.** O jogo agora é o [cliente-unreal](../cliente-unreal/README.md). Esta pasta continua aqui por dois
+> motivos: o Unreal importa dela o cavaleiro e o lobo (`Assets/Artes`, que só existe no seu computador), e ela serve de referência. Não a apague.
+
 Primeira fatia do cliente 3D: o Campo Aberto como **zona viva**, com várias criaturas do território ao mesmo
 tempo (vagam, avançam quando você chega perto, perseguem, desistem se você as arrasta para longe, reaparecem),
 câmera em terceira pessoa, WASD, alvo selecionado (Tab ou clique), barra de habilidades (1 a 0), ataque

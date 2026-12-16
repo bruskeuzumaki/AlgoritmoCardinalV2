@@ -4,10 +4,16 @@ Injeta uma coorte lendária no dia 0 (fração `f` dos 60 jogadores) e roda o mu
 mesmo com muitas mortes (assunção do estudo: eles já sabem preservá-la), para medir o EFEITO no mundo, não a
 dificuldade de conseguir a classe. Compara com o mundo sem lendários (f=0) na mesma semente.
 
-Uso: python3 estudo_lendarios.py <dias> <semente> [<fração> ...]
+Uso: python3 estudos/estudo_lendarios.py <dias> <semente> [<fração> ...]
 """
 
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 
 import json
 import random

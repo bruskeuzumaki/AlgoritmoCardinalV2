@@ -7,6 +7,7 @@
 
 class ACardinalZona;
 class ACriatura;
+class AForja;
 class UFont;
 class UTexture2D;
 
@@ -41,6 +42,15 @@ private:
 	void Contratos(ACardinalZona* Z, float W);
 	void Personagem(ACardinalZona* Z, float H);
 	void Guilda(ACardinalZona* Z, float W, float H);
+	void Diario(ACardinalZona* Z, float H);
+	void Vestigio(ACardinalZona* Z, float W, float H);
+	void Opcoes(ACardinalZona* Z, float W, float H);
+	void Abas(ACardinalZona* Z, float X, float Y, float L);
+	void LetreiroDaForja(ACardinalZona* Z);
+	void Forja(AForja* F, ACardinalZona* Z, float W, float H);
+	void ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H);
+	void ForjaBancada(AForja* F, float W, float H);
+	void ForjaFim(AForja* F, float W, float H);
 
 	/** O texto do Canvas só aparece com uma fonte que seja arquivo do motor ou do projeto. */
 	UPROPERTY(Transient) TObjectPtr<UFont> Fonte;

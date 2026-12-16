@@ -1,0 +1,19 @@
+// Preferências de quem joga, guardadas em Saved/opcoes.ini.
+#pragma once
+
+#include "CoreMinimal.h"
+
+struct FOpcoes
+{
+	float Volume = 0.8f;
+	float Camera = 1.f;           // sensibilidade do mouse
+	float Interface = 1.f;        // tamanho de textos e painéis
+	bool bInverterY = false;
+	bool bTremor = true;
+	bool bDicas = true;
+	int32 DicasVistas = 0;        // um bit por dica que já cumpriu o seu papel
+
+	void Ler();
+	void Guardar() const;
+	static FOpcoes& Minhas();
+};

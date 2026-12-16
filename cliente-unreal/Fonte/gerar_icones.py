@@ -189,12 +189,73 @@ def moeda(c):
     chama(c, 128, 132, .56, (1, .97, .78), (.98, .70, .26))
 
 
+def brilho(c):
+    g = cairo.RadialGradient(128, 128, 0, 128, 128, 127)
+    for k, a in ((0, 1), (.25, .62), (.55, .2), (1, 0)):
+        g.add_color_stop_rgba(k, 1, 1, 1, a)
+    c.set_source(g); c.paint()
+
+
+def martelo(c):
+    """De lado, com a face de bater embaixo, no centro da borda inferior."""
+    c.save(); c.translate(128, 190); c.rotate(-.10)
+    forma(c, [(30, -44), (34, -66), (126, -152), (138, -136)], (.66, .40, .22), (.36, .20, .11), contorno=6)
+    forma(c, [(-46, -84), (46, -84), (52, -74), (52, 46), (42, 58), (-42, 58), (-52, 46), (-52, -74)], (.96, .97, 1), ACO, (.36, .41, .50), contorno=7)
+    forma(c, [(-56, 30), (56, 30), (50, 60), (-50, 60)], (.80, .84, .90), (.46, .51, .60), contorno=5)
+    c.restore()
+
+
+BL, BA = 1400, 600
+
+
+def bancada(c):
+    """O fundo da forja: parede, fornalha à esquerda, bigorna no centro e três baldes à direita. 1400 x 600."""
+    import random
+    r = random.Random(4)
+    c.set_source_rgb(.07, .045, .035); c.paint()
+    for l in range(13):                                 # tijolos
+        y = l * 40
+        for k in range(-1, 16):
+            x = k * 98 + (49 if l % 2 else 0); t = r.uniform(.75, 1.15)
+            c.rectangle(x + 2, y + 2, 94, 36); c.set_source_rgb(.155 * t, .095 * t, .072 * t); c.fill()
+            c.rectangle(x + 2, y + 2, 94, 5); c.set_source_rgba(1, .8, .6, .05); c.fill()
+    c.rectangle(0, 500, BL, 100); grad(c, (0, 500), (0, 600), (.17, .11, .075), (.06, .04, .03)); c.fill()      # chão
+    for k in range(9):
+        c.move_to(700 + (k - 4) * 120, 500); c.line_to(700 + (k - 4) * 220, 600); c.set_source_rgba(0, 0, 0, .35); c.set_line_width(3); c.stroke()
+    # ferramentas na parede
+    for x in range(430, 980, 110):
+        c.rectangle(x, 44, 10, 26); c.set_source_rgb(.30, .30, .33); c.fill()
+        forma(c, [(x - 3, 68), (x + 13, 68), (x + 11, 168 + (x * 7) % 46), (x - 1, 168 + (x * 7) % 46)], (.40, .25, .15), (.20, .12, .08), contorno=3)
+        forma(c, [(x - 16, 160 + (x * 7) % 46), (x + 26, 160 + (x * 7) % 46), (x + 20, 186 + (x * 7) % 46), (x - 10, 186 + (x * 7) % 46)], (.50, .53, .60), (.25, .27, .32), contorno=3)
+    c.rectangle(400, 52, 580, 12); c.set_source_rgb(.26, .16, .10); c.fill()
+    # fornalha: centro em (140, 450)
+    forma(c, [(18, 560), (18, 250), (62, 200), (218, 200), (262, 250), (262, 560)], (.40, .38, .40), (.19, .18, .20), contorno=8)
+    for l in range(9):
+        for k in range(3):
+            c.rectangle(24 + k * 80 + (l % 2) * 18, 222 + l * 37, 66, 30); t = r.uniform(.8, 1.2); c.set_source_rgba(.5 * t, .47 * t, .48 * t, .28); c.fill()
+    c.new_path(); c.arc(140, 430, 84, math.pi, 0); c.line_to(224, 530); c.line_to(56, 530); c.close_path(); pintar(c, 340, 530, (.05, .02, .02), (.26, .07, .02), contorno=10)
+    for k in range(26):
+        x, y = 66 + r.random() * 148, 500 + r.random() * 26; c.arc(x, y, r.uniform(6, 13), 0, math.tau); c.set_source_rgb(.45 + r.random() * .5, .12 + r.random() * .2, .03); c.fill()
+    forma(c, [(70, 200), (90, 0), (190, 0), (210, 200)], (.22, .21, .23), (.34, .32, .34), contorno=8)
+    # bigorna: tampo de x 360 a 1040, em y 430
+    forma(c, [(560, 520), (840, 520), (876, 600), (524, 600)], (.42, .27, .16), (.20, .12, .07), contorno=8)
+    forma(c, [(330, 430), (1060, 430), (1120, 444), (1030, 478), (840, 486), (800, 522), (600, 522), (560, 486), (372, 480)], (.62, .65, .72), (.34, .36, .42), (.17, .18, .22), contorno=8)
+    c.move_to(338, 435); c.line_to(1056, 435); c.set_line_width(4); c.set_source_rgba(1, 1, 1, .35); c.stroke()
+    # baldes: centros em x 1150, 1235, 1320
+    for x, a, b in ((1150, (.34, .36, .40), (.22, .23, .27)), (1235, (.42, .33, .14), (.20, .15, .06)), (1320, (.24, .48, .66), (.10, .24, .38))):
+        forma(c, [(x - 34, 440), (x + 34, 440), (x + 27, 540), (x - 27, 540)], (.46, .30, .18), (.24, .15, .09), contorno=5)
+        for y in (462, 516):
+            c.rectangle(x - 33, y, 66, 6); c.set_source_rgb(.30, .31, .35); c.fill()
+        c.save(); c.translate(x, 441); c.scale(1, .3); c.arc(0, 0, 33, 0, math.tau); c.restore(); pintar(c, 431, 451, a, b, contorno=4)
+    g = cairo.RadialGradient(700, 330, 200, 700, 330, 820); g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, .62); c.set_source(g); c.paint()
+
+
 HABILIDADES = (golpe_firme, investida, lamina_ressoante, brasa_na_lamina, martelo_de_batalha, olhar_do_armeiro, couraca_de_ferro)
-PECAS = (moldura_mapa, ponto, seta, moeda)
+PECAS = (moldura_mapa, ponto, seta, moeda, brilho, martelo)
 
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
-    folha = cairo.ImageSurface(cairo.FORMAT_ARGB32, (N + 16) * 6, (N + 16) * 2)
+    folha = cairo.ImageSurface(cairo.FORMAT_ARGB32, (N + 16) * 6, (N + 16) * 3)
     f = cairo.Context(folha); f.set_source_rgb(.25, .32, .22); f.paint()
     for i, d in enumerate(HABILIDADES + PECAS):
         s = cairo.ImageSurface(cairo.FORMAT_ARGB32, N, N)
@@ -204,5 +265,6 @@ if __name__ == "__main__":
             acabar(c)
         s.write_to_png(str(SAIDA / f"{d.__name__}.png"))
         f.set_source_surface(s, (i % 6) * (N + 16) + 8, (i // 6) * (N + 16) + 8); f.paint()
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, BL, BA); bancada(cairo.Context(s)); s.write_to_png(str(SAIDA / "bancada.png"))
     if "--folha" in sys.argv:
         folha.write_to_png(sys.argv[sys.argv.index("--folha") + 1])

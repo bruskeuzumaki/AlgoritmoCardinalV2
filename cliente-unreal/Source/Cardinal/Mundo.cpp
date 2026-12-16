@@ -38,6 +38,15 @@ FVector Mundo::NoPiso(UWorld* W, const FVector& P, double AlturaDeQuem)
 	return Melhor;
 }
 
+void Mundo::Solidificar(UStaticMeshComponent* C)
+{
+	UStaticMesh* M = C ? C->GetStaticMesh() : nullptr;
+	UBodySetup* B = M ? M->GetBodySetup() : nullptr;
+	if (!B) return;
+	B->CollisionTraceFlag = CTF_UseComplexAsSimple;
+	C->RecreatePhysicsState();
+}
+
 void Mundo::PrepararColisao(UWorld* W)
 {
 	Terreno.Reset();
@@ -49,11 +58,7 @@ void Mundo::PrepararColisao(UWorld* W)
 		UStaticMeshComponent* C = It->GetStaticMeshComponent();
 		UStaticMesh* M = C ? C->GetStaticMesh() : nullptr;
 		if (!M) continue;
-		if (UBodySetup* B = M->GetBodySetup())
-		{
-			B->CollisionTraceFlag = CTF_UseComplexAsSimple;
-			C->RecreatePhysicsState();
-		}
+		Solidificar(C);
 		if (bChao) Terreno = C;
 		else Solidos.Add(C);
 	}

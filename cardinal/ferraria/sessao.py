@@ -134,15 +134,19 @@ class SessaoDeForja:
         self._registrar("esperar", segundos=s)
         self._avancar(s, False)
 
-    def martelar(self, posicao: float, forca: float, pausa: float = 1.0) -> dict[str, Any]:
+    def martelar(self, posicao: float, forca: float, pausa: float = 1.0, rende: float = 1.0) -> dict[str, Any]:
         """Um golpe. `posicao` 0..1 ao longo da peça; `forca` 0..1.
         `pausa`: segundos que o golpe consome (1 s para os artesãos simulados; 0 na forja ao vivo,
-        em que o relógio real do jogador já conta o tempo entre os golpes)."""
+        em que o relógio real do jogador já conta o tempo entre os golpes).
+        `rende`: quanto o golpe molda a mais que o de um artesão simulado."""
         self._exigir_forja("martelar")
         p = _numero("posicao", posicao, 0.0, 1.0)
         f = _numero("forca", forca, 0.0, 1.0, lo_aberto=True)
         pz = _numero("pausa", pausa, 0.0, 5.0)
-        if pz == 1.0:
+        re = _numero("rende", rende, 0.5, 3.0)
+        if re != 1.0:
+            self._registrar("martelar", posicao=p, forca=f, pausa=pz, rende=re)
+        elif pz == 1.0:
             self._registrar("martelar", posicao=p, forca=f)
         else:
             self._registrar("martelar", posicao=p, forca=f, pausa=pz)
@@ -151,7 +155,7 @@ class SessaoDeForja:
         for i in range(self.n):
             centro = (i + 0.5) / self.n
             g = math.exp(-(((centro - p) / 0.09) ** 2))
-            self.espessura[i] = max(0.05, self.espessura[i] * (1.0 - 0.12 * f * w * g))
+            self.espessura[i] = max(0.05, self.espessura[i] * (1.0 - 0.12 * re * f * w * g))
         self.golpes += 1
         if w < 0.3:
             self.golpes_frios += 1

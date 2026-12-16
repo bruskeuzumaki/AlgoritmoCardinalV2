@@ -242,6 +242,11 @@ def traduzir(entradas: Any) -> list[dict[str, Any]]:
     return limpo
 
 
+# A mão do jogador rende mais que a conta dos artesãos: menos repetição, as mesmas decisões.
+GOLPE_RENDE = 1.6
+LIXA_RENDE = 3.0
+
+
 # --- reprodução ------------------------------------------------------------------------------
 def _resposta_da_batida(w: float) -> str:
     if w >= 0.8:
@@ -290,7 +295,7 @@ def reproduzir(receita: dict[str, Any], material: str, eventos: list[dict[str, A
                 raise ErroDeForja("a peça já foi temperada ou normalizada: não se martela mais")
             if bancada["onde"] == "fogo":
                 raise ErroDeForja("tire a peça do fogo antes de martelar")
-            out = s.martelar(e["posicao"], e["forca"], pausa=0.0)
+            out = s.martelar(e["posicao"], e["forca"], pausa=0.0, rende=GOLPE_RENDE)
             w = out["trabalhabilidade"]
             r.update(posicao=e["posicao"], forca=e["forca"], cor=out["cor"], resposta=_resposta_da_batida(w))
         elif tipo == "temperar":
@@ -320,7 +325,7 @@ def reproduzir(receita: dict[str, Any], material: str, eventos: list[dict[str, A
         respostas.append(r)
     avancar(ate)
     if lixa_s > 0:
-        s.acabar(lixa_s, lixa_p)      # as passadas de lixa somam num só acabamento
+        s.acabar(lixa_s * LIXA_RENDE, lixa_p)      # as passadas de lixa somam num só acabamento
     return s, bancada, respostas
 
 

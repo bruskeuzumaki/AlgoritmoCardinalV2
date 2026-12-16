@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 
+class UStaticMeshComponent;
 class UWorld;
 
 namespace Mundo
@@ -19,4 +20,6 @@ namespace Mundo
 	FVector NoPiso(UWorld* W, const FVector& P, double AlturaDeQuem);
 	/** Faz terreno, pedras, troncos e construções segurarem quem anda. */
 	void PrepararColisao(UWorld* W);
+	/** O mesmo para uma peça criada pelo jogo. */
+	void Solidificar(UStaticMeshComponent* C);
 }

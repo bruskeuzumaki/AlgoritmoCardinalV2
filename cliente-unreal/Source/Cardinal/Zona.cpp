@@ -3,10 +3,12 @@
 #include "Criatura.h"
 #include "Efeitos.h"
 #include "Figura.h"
+#include "Forja.h"
 #include "Jogador.h"
 #include "Leitura.h"
 #include "Mestra.h"
 #include "Mundo.h"
+#include "Opcoes.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
@@ -59,7 +61,12 @@ void ACardinalZona::BeginPlay()
 	}
 	Efeitos = GetWorld()->SpawnActor<AEfeitos>(AEfeitos::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Mestra = GetWorld()->SpawnActor<AMestra>(AMestra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
-	if (Efeitos) Efeitos->Volume = FMath::Clamp(Volume, 0.f, 1.f);
+	Forja = GetWorld()->SpawnActor<AForja>(AForja::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	if (Forja) Forja->Zona = this;
+	FOpcoes::Minhas() = FOpcoes();
+	FOpcoes::Minhas().Volume = FMath::Clamp(Volume, 0.f, 1.f);
+	FOpcoes::Minhas().Ler();
+	if (Efeitos) Efeitos->Volume = FOpcoes::Minhas().Volume;
 	if (!Servidor.StartsWith(TEXT("http://")) || Servidor.Len() < 10)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Cardinal: endereço do servidor inválido (%s); usando o padrão. Ele precisa de aspas em DefaultGame.ini."), *Servidor);
@@ -280,6 +287,7 @@ void ACardinalZona::Receber(const FObj& R)
 	if (Eu)
 	{
 		Eu->bPodeAndar = !bCaido;
+		Eu->bMaosOcupadas = Forja && Forja->Aberta();
 		Eu->Figura->Caido(bCaido);
 		Eu->Figura->Conjurar(!ConjurandoId.IsEmpty());
 		const FVector Onde = Posicao(J, TEXT("pos"));
@@ -305,6 +313,17 @@ void ACardinalZona::Receber(const FObj& R)
 	}
 	ReceberJogadores(R);
 	ReceberCriaturas(R);
+	Vestigios.Reset();
+	for (const FObj& V : Lista(R, TEXT("vestigios")))
+	{
+		FVestigio Um;
+		Um.Id = Txt(V, TEXT("id"));
+		Um.Nome = Txt(V, TEXT("nome"));
+		Um.Onde = Mundo::NoPiso(GetWorld(), Posicao(V, TEXT("pos")), Eu ? Eu->GetActorLocation().Z - 95.0 : 0.0) + FVector(0.0, 0.0, 110.0);
+		Um.bVisto = Sim(V, TEXT("visto"));
+		Um.bAoAlcance = Sim(V, TEXT("ao_alcance"));
+		Vestigios.Add(Um);
+	}
 	for (const FObj& E : Lista(R, TEXT("eventos"))) Evento(E);
 	if (const ACriatura* A = Criatura(Alvo); !Alvo.IsEmpty() && (!A || A->Morta())) Alvo.Empty();
 	for (const auto& Par : Criaturas) Par.Value->Anel->SetVisibility(Par.Key == Alvo);
@@ -372,7 +391,7 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		Vistos.Add(Id);
 		const FVector Onde = Posicao(D, TEXT("pos"));
 		ACriatura* O = nullptr;
-		if (const TObjectPtr<ACriatura>* Achado = Jogadores.Find(Id)) O = Achado->Get();
+		if (const TObjectPtr<ACriatura>* Conhecido = Jogadores.Find(Id)) O = Conhecido->Get();
 		if (!O)
 		{
 			O = Criar(true);
@@ -518,6 +537,20 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		BuscarMundo();
 	}
 	if (Painel == EPainel::Guilda && !PertoDaMestra(1.5f)) Painel = EPainel::Nenhum;
+	if (BatidasQueFaltam > 0 && T >= ProximaBatida)
+	{
+		--BatidasQueFaltam;
+		ProximaBatida = T + 1.5f;
+		if (Efeitos) Efeitos->SomDaTela(TEXT("batida"));
+		if (Eu) Eu->Tremer(11.f);
+	}
+	if (Efeitos && T >= ProximoBrilho)
+	{
+		// o que ainda não foi examinado solta um brilho azul de vez em quando
+		ProximoBrilho = T + 0.55f;
+		for (const FVestigio& V : Vestigios) if (!V.bVisto) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
+	}
+	if (bAtivo) Dicas(DeltaSeconds);
 	if (!bAtivo || bEnviando || Agora() < ProximoEnvio) return;
 	if (Eu && !Eu->Deslizando() && !bCaido)
 	{
@@ -541,6 +574,14 @@ void ACardinalZona::Teclas()
 		if (C->WasInputKeyJustPressed(EKeys::Enter)) Entrar();
 		return;
 	}
+	if (Forja && (Forja->Aberta() || GFrameCounter == Forja->MudouNoQuadro))
+	{
+		// na bancada, o teclado é da forja; daqui só os botões da tela
+		float FX = 0.f, FY = 0.f;
+		ACardinalHud* DaForja = Cast<ACardinalHud>(C->GetHUD());
+		if (C->WasInputKeyJustPressed(EKeys::LeftMouseButton) && DaForja && C->GetMousePosition(FX, FY)) DaForja->Clicar(FX, FY);
+		return;
+	}
 	if (C->WasInputKeyJustPressed(EKeys::Tab)) ProximoAlvo();
 	if (C->WasInputKeyJustPressed(EKeys::LeftMouseButton))
 	{
@@ -549,10 +590,16 @@ void ACardinalZona::Teclas()
 		if (!Tela || !C->GetMousePosition(X, Y) || !Tela->Clicar(X, Y)) AlvoNoCursor();
 	}
 	if (C->WasInputKeyJustPressed(EKeys::M)) AbrirPersonagem();
+	if (C->WasInputKeyJustPressed(EKeys::J)) AbrirDiario();
+	if (C->WasInputKeyJustPressed(EKeys::O)) AbrirOpcoes();
 	if (C->WasInputKeyJustPressed(EKeys::E))
 	{
-		if (Painel == EPainel::Guilda) Fechar();
+		// E serve para tudo: fecha o que está aberto ou fala com o que está perto
+		const FVestigio* V = VestigioAoAlcance();
+		if (Painel != EPainel::Nenhum) Fechar();
 		else if (PertoDaMestra()) AbrirGuilda();
+		else if (PertoDaForja()) Forja->Abrir();
+		else if (V) Examinar(V->Id);
 	}
 	const FKey Numeros[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero};
 	for (int32 i = 0; i < 10; ++i)
@@ -653,6 +700,136 @@ void ACardinalZona::AbrirGuilda()
 	NaGuilda(FString(), FString());
 }
 
+void ACardinalZona::AbrirDiario()
+{
+	if (Painel == EPainel::Diario)
+	{
+		Fechar();
+		return;
+	}
+	Painel = EPainel::Diario;
+	SomDaTela(TEXT("pagina"));
+	BuscarPerfil();
+}
+
+void ACardinalZona::AbrirOpcoes()
+{
+	if (Painel == EPainel::Opcoes)
+	{
+		Fechar();
+		return;
+	}
+	Painel = EPainel::Opcoes;
+	SomDaTela(TEXT("alvo"));
+}
+
+void ACardinalZona::OpcoesMudaram()
+{
+	FOpcoes::Minhas().Guardar();
+	if (Efeitos) Efeitos->Volume = FOpcoes::Minhas().Volume;
+	SomDaTela(TEXT("alvo"));
+}
+
+void ACardinalZona::SomDaTela(FName Nome, float Altura)
+{
+	if (Efeitos) Efeitos->SomDaTela(Nome, Altura);
+}
+
+bool ACardinalZona::PertoDaForja() const
+{
+	return Eu && Forja && FVector::Dist2D(Eu->GetActorLocation(), Forja->Bigorna()) < AForja::Alcance;
+}
+
+const FVestigio* ACardinalZona::VestigioAoAlcance() const
+{
+	const FVestigio* Melhor = nullptr;
+	double Perto = 1.0e9;
+	for (const FVestigio& V : Vestigios)
+	{
+		const double D = Eu ? FVector::Dist2D(Eu->GetActorLocation(), V.Onde) : 0.0;
+		if (V.bAoAlcance && D < Perto)
+		{
+			Perto = D;
+			Melhor = &V;
+		}
+	}
+	return Melhor;
+}
+
+void ACardinalZona::Bater(int32 Vezes)
+{
+	BatidasQueFaltam = FMath::Max(BatidasQueFaltam, Vezes);
+	ProximaBatida = static_cast<float>(GetWorld()->GetTimeSeconds()) + 0.9f;
+}
+
+void ACardinalZona::Examinar(const FString& Id)
+{
+	PedirComChave(TEXT("/api/vestigios/examinar"), TEXT(",\"zona_viva\":") + Aspas(ZonaViva) + TEXT(",\"vestigio\":") + Aspas(Id),
+		[this](const FObj& V)
+		{
+			Achado = V;
+			Painel = EPainel::Vestigio;
+			SomDaTela(TEXT("pagina"));
+			if (Sim(V, TEXT("novo"))) Registrar(TEXT("Anotado no diário: ") + Txt(V, TEXT("nome")) + TEXT("."), Azul);
+			if (Int(V, TEXT("batidas")) > 0) Bater(Int(V, TEXT("batidas")));
+		},
+		[this](const FString& Motivo) { MostrarErro(Motivo); });
+}
+
+void ACardinalZona::ObraPronta(const FString& Titulo, const FObj& Fim)
+{
+	const FObj I = Sub(Fim, TEXT("item"));
+	const bool bTrincou = Sim(I, TEXT("trincou"));
+	Registrar(TEXT("Forja: ") + Titulo + (bTrincou ? FString(TEXT(", trincada.")) : FString::Printf(TEXT(", nota %d."), FMath::RoundToInt32(Num(I, TEXT("nota"))))), Ouro);
+	SomDaTela(bTrincou ? TEXT("erro") : TEXT("abate"), bTrincou ? 0.7f : 0.9f);
+	if (Sim(Fim, TEXT("respondeu"))) Bater(1);
+	NaGuilda(FString(), FString());
+}
+
+// Uma dica por vez, só quando ela serve, e nunca mais depois que você fez aquilo uma vez.
+void ACardinalZona::Dicas(float DeltaSeconds)
+{
+	enum : int32 { Andou = 1, Girou = 2, Falou = 4, Mirou = 8, Bateu = 16, Examinou = 32, Forjou = 64 };
+	FOpcoes& O = FOpcoes::Minhas();
+	const int32 Antes = O.DicasVistas;
+	if (!Eu) return;
+	Caminhado += static_cast<float>(Eu->GetVelocity().Size2D()) * DeltaSeconds;
+	bool bCriaturaPerto = false;
+	for (const auto& Par : Criaturas) bCriaturaPerto |= Par.Value && !Par.Value->Morta() && FVector::Dist2D(Par.Value->GetActorLocation(), Eu->GetActorLocation()) < 2600.0;
+	if (Caminhado > 700.f) O.DicasVistas |= Andou;
+	if (Eu->Girado > 60.f) O.DicasVistas |= Girou;
+	if (Painel == EPainel::Guilda) O.DicasVistas |= Falou;
+	if (!Alvo.IsEmpty()) O.DicasVistas |= Mirou;
+	if (ProntoEm.Num() > 0) O.DicasVistas |= Bateu;
+	if (Painel == EPainel::Vestigio) O.DicasVistas |= Examinou;
+	if (Forja && Forja->Estado == EForja::Bancada) O.DicasVistas |= Forjou;
+	if (O.DicasVistas != Antes) O.Guardar();
+
+	const int32 V = O.DicasVistas;
+	const FVestigio* Vestigio = VestigioAoAlcance();
+	bool bAlgoBrilha = false;
+	for (const FVestigio& Um : Vestigios) bAlgoBrilha |= !Um.bVisto;
+	Dica.Empty();
+	if (Painel != EPainel::Nenhum) return;
+	// o que está ao alcance da mão sempre aparece
+	if (PertoDaMestra()) Dica = TEXT("E   falar com a Mestra da Guilda");
+	else if (PertoDaForja()) Dica = TEXT("E   usar a bigorna");
+	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;
+	else if (!O.bDicas) return;
+	else if (!(V & Andou)) Dica = TEXT("W A S D para andar");
+	else if (!(V & Girou)) Dica = TEXT("Segure o botão direito e mova o mouse para olhar em volta");
+	else if (!(V & Mirou) && bCriaturaPerto) Dica = TEXT("Tab escolhe a criatura mais próxima");
+	else if (!(V & Bateu) && !Alvo.IsEmpty()) Dica = TEXT("Chegue perto: o golpe comum é automático. As teclas 1, 2 e 3 são as suas habilidades");
+	else if (!(V & Examinou) && bAlgoBrilha) Dica = TEXT("Alguma coisa brilha em azul aqui perto. Vá olhar");
+	else if (!(V & Falou)) Dica = TEXT("A Mestra da Guilda, ao lado do quadro de avisos, tem trabalho para você");
+	else if (!(V & Forjou) && FVector::Dist2D(Eu->GetActorLocation(), Forja ? Forja->Bigorna() : FVector::ZeroVector) < 1800.0) Dica = TEXT("A oficina da vila está aberta. O fogo é de quem quiser usar");
+}
+
+void ACardinalZona::PedirComChave(const FString& Rota, const FString& Campos, FResposta Ok, FFalha Falhou)
+{
+	Pedir(Rota, TEXT("{\"token\":") + Aspas(Chave) + Campos + TEXT("}"), MoveTemp(Ok), MoveTemp(Falhou));
+}
+
 void ACardinalZona::BuscarPerfil()
 {
 	Pedir(TEXT("/api/perfil"), TEXT("{\"token\":") + Aspas(Chave) + TEXT("}"),
@@ -712,6 +889,7 @@ void ACardinalZona::BuscarMundo()
 				if (N <= Antes) continue;
 				UltimaNoticia = FMath::Max(UltimaNoticia, N);
 				if (i >= Noticias.Num() - (Antes < 0 ? 1 : 3)) Registrar(Txt(Noticias[i], TEXT("texto")), Areia);
+				if (Antes >= 0 && Sim(Noticias[i], TEXT("batida"))) Bater(2);       // o chão treme junto com a notícia
 			}
 		},
 		[](const FString&) {}, TEXT("GET"));

@@ -27,6 +27,7 @@ void AMestra::BeginPlay()
 	SetActorRotation(Rumo.Rotation());
 	Figura->VestirMestra(1.8f);
 	Quadro->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Cena/Modelos/quadro.quadro"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+	Mundo::Solidificar(Quadro);
 	Quadro->SetWorldLocation(Mundo::NoChao(GetWorld(), Mundo::DoServidor(-6.6, 6.4)));
 	Quadro->SetWorldRotation(FRotator(0.f, -24.f, 0.f));
 }

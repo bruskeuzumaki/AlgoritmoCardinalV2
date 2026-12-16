@@ -32,7 +32,11 @@ public:
 	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<UCameraComponent> Camera;
 
 	/** Um tranco na câmera, em centímetros. */
-	void Tremer(float Forca) { Tremor = FMath::Max(Tremor, Forca); }
+	void Tremer(float Forca);
+	/** Graus que a câmera já girou: serve para a dica saber que você descobriu como. */
+	float Girado = 0.f;
+	/** Na bancada da forja, as teclas são da forja. */
+	bool bMaosOcupadas = false;
 
 	bool bPodeAndar = true;
 	TWeakObjectPtr<AEfeitos> Efeitos;

@@ -2,6 +2,7 @@
 #include "Efeitos.h"
 #include "Figura.h"
 #include "Mundo.h"
+#include "Opcoes.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -79,6 +80,11 @@ void AJogador::Percorrer(const TArray<FVector>& Pontos)
 	DuracaoDoDeslize = FMath::Clamp(static_cast<float>(Total) / 3400.f, 0.1f, 0.9f);
 }
 
+void AJogador::Tremer(float Forca)
+{
+	if (FOpcoes::Minhas().bTremor) Tremor = FMath::Max(Tremor, Forca);
+}
+
 void AJogador::Olhar(const FVector& Ponto)
 {
 	FVector D = Ponto - GetActorLocation();
@@ -92,12 +98,20 @@ void AJogador::Tick(float DeltaSeconds)
 	const APlayerController* C = Cast<APlayerController>(GetController());
 	if (!C) return;
 
+	if (bMaosOcupadas)
+	{
+		Figura->Andando(0.f);
+		Camera->SetRelativeLocation(FVector::ZeroVector);
+		return;
+	}
 	if (C->IsInputKeyDown(EKeys::RightMouseButton))
 	{
 		float X = 0.f, Y = 0.f;
 		C->GetInputMouseDelta(X, Y);
-		Vista.Yaw += X * 2.5f;
-		Vista.Pitch = FMath::Clamp(Vista.Pitch + Y * 2.5, -75.0, 8.0);
+		const float Giro = 2.5f * FOpcoes::Minhas().Camera;
+		Vista.Yaw += X * Giro;
+		Vista.Pitch = FMath::Clamp(Vista.Pitch + Y * Giro * (FOpcoes::Minhas().bInverterY ? -1.0 : 1.0), -75.0, 8.0);
+		Girado += FMath::Abs(X * Giro);
 	}
 	if (C->IsInputKeyDown(EKeys::Left)) Vista.Yaw -= 110.f * DeltaSeconds;
 	if (C->IsInputKeyDown(EKeys::Right)) Vista.Yaw += 110.f * DeltaSeconds;

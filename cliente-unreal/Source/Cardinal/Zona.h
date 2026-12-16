@@ -8,6 +8,7 @@
 
 class ACriatura;
 class AEfeitos;
+class AForja;
 class AJogador;
 class AMestra;
 class FJsonObject;
@@ -33,7 +34,15 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Guilda };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes };
+
+/** Algo que se pode examinar; o servidor só conta os que estão perto. */
+struct FVestigio
+{
+	FString Id, Nome;
+	FVector Onde = FVector::ZeroVector;
+	bool bVisto = false, bAoAlcance = false;
+};
 
 UCLASS(Config = Game)
 class CARDINAL_API ACardinalZona : public AActor
@@ -60,13 +69,24 @@ public:
 	bool bAtivo = false, bCaido = false;
 	EPainel Painel = EPainel::Nenhum;
 	TSharedPtr<FJsonObject> Perfil, Quadro;
-	FString AvisoDaGuilda, Selos;
+	TSharedPtr<FJsonObject> Achado;
+	TArray<FVestigio> Vestigios;
+	FString AvisoDaGuilda, Selos, Dica;
 	int32 Dia = 0;
 
 	void Usar(int32 Indice);
 	void Fechar();
 	void AbrirPersonagem();
 	void AbrirGuilda();
+	void AbrirDiario();
+	void AbrirOpcoes();
+	/** Uma preferência mudou: vale já e fica guardada. */
+	void OpcoesMudaram();
+	const FVestigio* VestigioAoAlcance() const;
+	bool PertoDaForja() const;
+	AForja* Oficina() const { return Forja; }
+	void SomDaTela(FName Nome, float Altura = 1.f);
+	void ObraPronta(const FString& Titulo, const TSharedPtr<FJsonObject>& Fim);
 	/** aceitar, abandonar, entregar, vender ou vazio para só reler o quadro. */
 	void NaGuilda(const FString& Acao, const FString& IdDoPedido);
 	bool PertoDaMestra(float Folga = 1.f) const;
@@ -78,9 +98,12 @@ public:
 	const TMap<FString, TObjectPtr<ACriatura>>& Todas() const { return Criaturas; }
 	const TMap<FString, TObjectPtr<ACriatura>>& Outros() const { return Jogadores; }
 
-private:
 	using FResposta = TFunction<void(const TSharedPtr<FJsonObject>&)>;
 	using FFalha = TFunction<void(const FString&)>;
+	/** POST com a chave do personagem; `Campos` continua o objeto: ',"campo":valor'. */
+	void PedirComChave(const FString& Rota, const FString& Campos, FResposta Ok, FFalha Falhou);
+
+private:
 	void Pedir(const FString& Rota, const FString& Corpo, FResposta Ok, FFalha Falhou, const TCHAR* Verbo = TEXT("POST"));
 
 	void Entrar();
@@ -100,6 +123,9 @@ private:
 	void AlvoNoCursor();
 	void BuscarPerfil();
 	void BuscarMundo();
+	void Examinar(const FString& Id);
+	void Bater(int32 Vezes);
+	void Dicas(float DeltaSeconds);
 
 	void Flutuar(const FString& Texto, const FVector& Onde, const FLinearColor& Cor, float Tamanho);
 	void Registrar(const FString& Texto, const FLinearColor& Cor);
@@ -113,6 +139,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AJogador> Eu;
 	UPROPERTY(Transient) TObjectPtr<AEfeitos> Efeitos;
 	UPROPERTY(Transient) TObjectPtr<AMestra> Mestra;
+	UPROPERTY(Transient) TObjectPtr<AForja> Forja;
 
 	TArray<FString> Fila;
 	FString Chave, MeuId, ZonaViva;
@@ -120,5 +147,7 @@ private:
 	float ProximoEnvio = 0.f, ProximoMundo = 0.f;
 	int32 Desde = 0, Salto = 0, UltimaNoticia = -1;
 	bool bEnviando = false, bOcupado = false;
+	int32 BatidasQueFaltam = 0;
+	float ProximaBatida = 0.f, ProximoBrilho = 0.f, DicaHa = 0.f, Caminhado = 0.f;
 	FVector2D UltimaPosicao = FVector2D(9999.0, 9999.0);
 };

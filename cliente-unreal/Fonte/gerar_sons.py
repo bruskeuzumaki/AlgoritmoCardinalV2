@@ -74,6 +74,39 @@ def interrompido():              # o golpe pesado quebrou: estalo e brilho
     return ruido(t, 1500, 9000) * cai(t, 38) * .7 + (seno(1760, t) + .6 * seno(2637, t)) * cai(t, 9) * .25 + seno(240 - 160 * t / .5, t) * cai(t, 13) * .5
 
 
+def bigorna():                   # martelo no ferro: parciais de sino, longas
+    t = tempo(1.1)
+    sino = sum(a * seno(f * (1 + .004 * np.exp(-t * 30)), t) * cai(t, v) for f, a, v in ((913, 1, 4.2), (1466, .75, 5.2), (2391, .5, 7.5), (3325, .34, 10), (4870, .2, 15)))
+    return sino * .3 + ruido(t, 1200, 9000) * cai(t, 70) * .7 + seno(190 * np.exp(-t * 12) + 60, t) * cai(t, 22) * .5
+
+
+def chiado():                    # ferro quente no balde
+    t = tempo(1.5)
+    return ruido(t, 1800, 9500) * cai(t, 2.3, .02) * (.7 + .3 * np.abs(ruido(t, 8, 40))) + ruido(t, 200, 900) * cai(t, 6, .03) * .4
+
+
+def fole():                      # ar empurrado para a brasa
+    t = tempo(.6); k = t / t[-1]
+    return ruido(t, 180, 1500) * np.sin(np.pi * k) ** 1.4 + ruido(t, 60, 220) * np.sin(np.pi * k) * .5
+
+
+def lixa():
+    t = tempo(.3); k = t / t[-1]
+    return ruido(t, 2200, 8000) * np.sin(np.pi * k) * (.75 + .25 * np.sign(seno(70, t)))
+
+
+def batida():                    # alguém bate, do outro lado da pedra
+    t = tempo(1.9)
+    pedra = seno(38 + 34 * np.exp(-t * 16), t) * cai(t, 2.6, .004) + ruido(t, 60, 260) * cai(t, 9) * .7 + ruido(t, 400, 2200) * cai(t, 46) * .25
+    eco = np.zeros_like(t); a = int(.31 * TAXA); eco[a:] = pedra[:-a] * .28
+    return pedra + eco
+
+
+def pagina():                    # o diário
+    t = tempo(.42); k = t / t[-1]
+    return ruido(t, 1500, 8000) * (np.sin(np.pi * np.clip(k * 1.6, 0, 1)) ** 2 * .6 + np.exp(-((k - .78) / .06) ** 2) * .5)
+
+
 def erro():
     t = tempo(.16)
     return np.tanh(4 * seno(185, t)) * .4 * np.minimum(1, (1 - t / .16) * 5) * np.minimum(1, t / .004)
@@ -91,7 +124,7 @@ def passo(semente):              # bota na grama
 
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
-    sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, erro, alvo)}
+    sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, bigorna, chiado, fole, lixa, batida, pagina, erro, alvo)}
     sons.update({f"passo_{i + 1}": passo(i) for i in range(3)})
     for nome, s in sons.items():
         s = s - s.mean()

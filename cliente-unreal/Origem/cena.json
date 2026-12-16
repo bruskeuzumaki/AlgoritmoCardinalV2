@@ -3,7 +3,8 @@
   "coelho",
   "javali",
   "anel",
-  "quadro"
+  "quadro",
+  "oficina"
  ],
  "lisas": {
   "pelo": [
@@ -143,6 +144,16 @@
     "madeira",
     "papel",
     "ferro",
+    "telhado"
+   ]
+  },
+  "oficina": {
+   "triangulos": 2192,
+   "materiais": [
+    "pedra",
+    "ferro",
+    "madeira",
+    "brasa",
     "telhado"
    ]
   }

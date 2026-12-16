@@ -572,6 +572,32 @@ def quadro(mats):
     return m.objeto("quadro", mats, suave=False)
 
 
+def oficina(mats):
+    """Fornalha, bigorna no cepo e balde, de frente para -Y: 0 pedra, 1 ferro, 2 madeira, 3 brasa, 4 telhado."""
+    m = Malha()
+    for i in range(3):                                  # fornalha à direita
+        for x, l in ((1.05, .5), (2.35, .5)):
+            bloco(m, (x, .5, .24 + i * .48), (l, 1.1, .47), rot(rng.normal(0, .02)), 0)
+    for i in range(3):
+        bloco(m, (1.7, .98, .24 + i * .48), (.9, .3, .47), None, 0)
+    bloco(m, (1.7, .5, .24), (.86, 1.0, .46), None, 0); bloco(m, (1.7, .5, 1.6), (1.9, 1.2, .34), None, 0)
+    for i in range(4):
+        bloco(m, (1.7, .62, 1.96 + i * .42), (1.15 - i * .12, .85 - i * .07, .41), rot(rng.normal(0, .03)), 0)
+    for _ in range(16):
+        bola(m, (1.7 + rng.uniform(-.36, .36), .3 + rng.uniform(-.2, .4), .50 + rng.uniform(0, .05)), np.full(3, rng.uniform(.07, .12)), 3, sub=1)
+    tubo(m, [(0, 0, 0), (0, 0, .30), (0, 0, .58)], [.33, .29, .31], 12, 2); bola(m, (0, 0, .57), (.31, .31, .03), 2)     # cepo e bigorna
+    bloco(m, (0, 0, .66), (.52, .30, .14), None, 1); bloco(m, (0, 0, .78), (.26, .18, .16), None, 1); bloco(m, (.03, 0, .92), (.74, .25, .16), None, 1, chanfro=.03)
+    tubo(m, [(-.32, 0, .93), (-.52, 0, .95), (-.72, 0, .985)], [.095, .065, .012], 10, 1)
+    tubo(m, [(-1.15, .1, 0), (-1.15, .1, .25), (-1.15, .1, .52)], [.20, .235, .26], 14, 2); bola(m, (-1.15, .1, .46), (.24, .24, .02), 1)
+    for z in (.12, .42): tubo(m, np.stack([-1.15 + (.225 + z * .08) * np.cos(np.linspace(0, 6.283, 20)), .1 + (.225 + z * .08) * np.sin(np.linspace(0, 6.283, 20)), np.full(20, z)], 1), np.full(20, .018), 5, 1)
+    for x in (-1.9, 2.9):                               # cobertura
+        for y in (-.5, 1.3): bloco(m, (x, y, 1.45), (.16, .16, 2.95), None, 2)
+    for s in (-1, 1):
+        bloco(m, (.5, .4 + s * .68, 3.12), (5.5, 1.55, .08), rot(0, 0, -s * .42), 4, chanfro=.02)
+    bloco(m, (.5, .4, 3.46), (5.6, .16, .14), None, 2); bloco(m, (.5, -.5, 2.88), (5.0, .14, .16), None, 2); bloco(m, (.5, 1.3, 2.88), (5.0, .14, .16), None, 2)
+    return m.objeto("oficina", mats, suave=False)
+
+
 def anel(mat):
     m = Malha(); a = np.linspace(0, 2 * np.pi, 49)
     tubo(m, np.stack([1.05 * np.cos(a), 1.05 * np.sin(a), np.full(49, .07)], 1), np.full(49, .035), 6)
@@ -609,7 +635,7 @@ def principal():
     LISAS = {}
     soltos = [coelho([cor_lisa("pelo", .42, .30, .19), cor_lisa("pelo_claro", .80, .70, .56), cor_lisa("chifre", .85, .74, .48), cor_lisa("olho", .015, .012, .012)]),
               javali([cor_lisa("couro", .17, .10, .07), M["ferro"], M["chifre"], cor_lisa("olho_rubro", .8, .06, .02)]), anel([material("anel_de_alvo", (1, .7, .2, 8))]),
-              quadro([M["madeira"], cor_lisa("papel", .86, .77, .58), M["ferro"], M["telhado"]])]
+              quadro([M["madeira"], cor_lisa("papel", .86, .77, .58), M["ferro"], M["telhado"]]), oficina([M["pedra"], M["ferro"], M["madeira"], M["brasa"], M["telhado"]])]
     objs += soltos
     info = {}
     for o in objs:
@@ -634,10 +660,13 @@ def principal():
     if "--bichos" in sys.argv:
         for o in list(bpy.data.objects):
             if o not in soltos: bpy.data.objects.remove(o, do_unlink=True)
-        soltos[1].location.x = 1.7; soltos[2].location.x = 1.7; soltos[3].location = (4.2, 1, 0)
-        cena.update(camera=[.8, -6.2, 1.9], olhar=[2, 0, .9], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
+        soltos[1].location.x = 1.7; soltos[2].location.x = 1.7; soltos[3].location = (4.2, 1, 0); soltos[4].location = (8.5, 2, 0)
+        cena.update(camera=[3.6, -8.6, 2.2], olhar=[4.6, 0, 1.2], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
     if "--previa" in sys.argv:
         previa(sys.argv[sys.argv.index("--previa") + 1], cena)
+
+
+OFICINA = ((8.0, 4.2, 10.4, 6.0), (6.1, 4.3, 8.0, 5.0))            # fornalha; bigorna e balde, em metros do servidor
 
 
 def caminhos(arquivo, imagem=None):
@@ -690,6 +719,8 @@ def caminhos(arquivo, imagem=None):
         for dj in range(-k, k + 1):
             if di * di + dj * dj <= k * k: gordo |= np.roll(np.roll(fino, di, 0), dj, 1)
     livre &= ~gordo[2::4, 2::4]
+    for x0, z0, x1, z1 in OFICINA:                     # a oficina é posta pelo jogo, não pela cena
+        livre[(Y + RECUO > z0) & (Y + RECUO < z1) & (X > x0) & (X < x1)] = False
     for e in (0, 1):                                   # degrau alto demais ou encosta íngreme
         d = np.abs(np.diff(H, axis=e)) > .62
         z = np.zeros((1, n), bool) if e == 0 else np.zeros((n, 1), bool)

@@ -64,6 +64,66 @@ BATIDA = (
     "Os cães calaram todos juntos, e então veio a batida. Depois dela, só se ouviam os rugidos de {lugar}.",
 )
 
+# --- a Mestra da Guilda: prática, curiosa e mais atenta ao chão do que admite --------------------------------
+MESTRA_PRIMEIRA = ("Acordou na estrada, sem passado e com a espada na mão? Entre na fila. Comece pelos coelhos: o campo é "
+                   "gentil com quem chega devagar.")
+MESTRA_PRONTO = (
+    "Voltou inteiro, e com o serviço feito. Há quem só consiga uma das duas coisas.",
+    "Feito? Então a estrada dorme melhor hoje. Pegue o que é seu.",
+)
+MESTRA_CHEIA = "Essa mochila está pesando. Deixe comigo, que eu sei quem paga por isso e não pergunta para quê."
+MESTRA_DIAS = (
+    "O quadro muda todo dia. O que as pessoas pedem diz mais sobre o medo delas do que sobre os lobos.",
+    "Se ouvir o chão bater, não corra. Conte as pancadas e venha me dizer. Estou fazendo uma lista.",
+    "Um javali com ferro por dentro. Vinte anos neste balcão e ainda me pergunto o que esse campo andou comendo.",
+    "Há coisa escrita por aí, em pedra e em viga velha. Os estudiosos passam reto, procurando livro.",
+    "O ferreiro velho deixou a oficina aberta para quem quiser usar. Disse que o martelo anda precisando de companhia.",
+    "Já reparou que as ruínas são quentes? No inverno, a neve derrete em volta delas. Ninguém gosta de falar disso.",
+    "Todo povo tem a sua história para o trovão de baixo da terra. O estranho é que, em todas, alguém está do lado de fora.",
+    "Cuidado com quem reza olhando para o chão. Não por mal: é que às vezes eles parecem ouvir resposta.",
+    "Um elfo me corrigiu: não é ladrão, é estrela. Um anão corrigiu o elfo. Servi uma rodada e saí de perto.",
+    "Se for às ruínas, leia o que está no alto do arco. Se entender, finja que não entendeu até chegar aqui.",
+)
+
+# --- o que fica no ar quando a peça sai da bigorna -----------------------------------------------------------
+FORJA_TRINCOU = (
+    "O ferro estalou e calou. Os velhos guardam os cacos num balde: dizem que metal que grita merece descanso.",
+    "Rachou. O ferreiro da vila perdeu a conta das dele, e é por isso que hoje acerta.",
+)
+FORJA_SIMPLES = (
+    "Uma peça honesta. Vai servir a alguém que não sabe o seu nome.",
+    "A bigorna guarda um pouco de cada golpe. A sua já começou a ficar conhecida.",
+)
+FORJA_BOA = (
+    "Você pousa o martelo, e a bigorna soa mais uma vez. Sozinha.",
+    "O último golpe some no ar. Um instante depois, bem longe, debaixo de tudo, alguém repete o compasso.",
+    "A brasa se curva na direção da peça, como quem se aproxima para ver melhor.",
+)
+
+
+def fala_da_mestra(dia: int, novato: bool, pronto: bool, itens: int) -> str:
+    """O que ela diz hoje. Depende só do dia e da situação: abrir o painel de novo não troca a frase."""
+    if pronto:
+        return MESTRA_PRONTO[dia % len(MESTRA_PRONTO)]
+    if novato:
+        return MESTRA_PRIMEIRA
+    if itens >= 12:
+        return MESTRA_CHEIA
+    return MESTRA_DIAS[dia % len(MESTRA_DIAS)]
+
+
+def eco_da_forja(nota: float, trincou: bool, qual: int) -> tuple[str, bool]:
+    """(frase, se alguém respondeu à martelada). A resposta só vem para trabalho bem feito."""
+    frases = FORJA_TRINCOU if trincou else FORJA_BOA if nota >= 70 else FORJA_SIMPLES
+    i = qual % len(frases)
+    return frases[i], frases is FORJA_BOA and i < 2
+
+
+def e_batida(texto: str) -> bool:
+    """Este rumor é a Batida? (o cliente faz o chão tremer junto)"""
+    return any(all(p in texto for p in b.split("{lugar}")) for b in BATIDA)
+
+
 # (camada, frases, um dia em cada quantos, em média). Raro de propósito: a pista só vale se não for cantilena.
 CAMADAS = (("juramentada", JURAMENTADA, 400), ("proibida", PROIBIDA, 60), ("povo", POVO, 12))
 

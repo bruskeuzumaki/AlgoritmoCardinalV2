@@ -37,10 +37,10 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
-from .historia import descrever
+from .historia import descrever, e_batida, eco_da_forja, fala_da_mestra
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import terreno
+from . import terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -129,6 +129,7 @@ class Visitante:
     obras: list[dict[str, Any]] = field(default_factory=list)
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
+    vestigios: list[str] = field(default_factory=list)                  # o que já examinou no mundo, em ordem
     pid: str = ""                 # id público (o que os outros jogadores veem; o token nunca sai)
     apelido: str = ""
 
@@ -228,7 +229,7 @@ class Servico:
         return {"versao": 1, "preset": v.preset, "xp": v.xp, "inventario": [list(d) for d in v.inventario],
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
-                "pid": v.pid, "apelido": v.apelido}
+                "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -242,7 +243,8 @@ class Servico:
         v = Visitante(token, r["preset"], cb, xp=float(r.get("xp", 0.0)),
                       inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
                       derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=list(r.get("obras", [])),
-                      moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid))
+                      moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
+                      vestigios=list(r.get("vestigios", [])))
         self.pids[pid] = token
         return v
 
@@ -300,7 +302,7 @@ class Servico:
             return novos
 
     def _registrar_evento(self, tipo: str, texto: str) -> None:
-        self.eventos.append({"id": len(self.eventos), "dia": self.ciclo.dia, "tipo": tipo, "texto": texto})
+        self.eventos.append({"id": len(self.eventos), "dia": self.ciclo.dia, "tipo": tipo, "texto": texto, "batida": e_batida(texto)})
         self.mudou.notify_all()
 
     def iniciar_relogio(self, segundos_por_dia: float) -> None:
@@ -370,7 +372,7 @@ class Servico:
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
-                "obras": v.obras[-8:], "moedas": v.moedas,
+                "obras": v.obras[-8:], "moedas": v.moedas, "diario": vestigios.diario(v.vestigios),
                 "inventario": [{"material": m, "raridade": r, **descrever(m)} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
@@ -538,13 +540,14 @@ class Servico:
                     "receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
                     "nota": item.score, "qualidade": item.tier, "trincou": item.trincou}
             v.obras.append(obra)
+            eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]
             return {"item": {"nota": item.score, "qualidade": item.tier, "forma": item.forma, "dureza": item.dureza,
                              "tenacidade": item.tenacidade, "acabamento": item.acabamento, "trincou": item.trincou,
                              "golpes": item.golpes, "tempo": item.tempo_total, "valor": item.valor},
                     "defeitos": [{"etapa": d["etapa"], "gravidade": d["gravidade"], "mensagem": d["mensagem"]}
                                  for d in item.defeitos],
-                    "dispositivo": f.dispositivo, "jogador": self.perfil(token)}
+                    "eco": eco, "respondeu": respondeu, "dispositivo": f.dispositivo, "jogador": self.perfil(token)}
 
     def _luta(self, luta_id: Any, token: Any) -> Luta:
         l = self.lutas.get(luta_id) if isinstance(luta_id, str) else None
@@ -774,7 +777,20 @@ class Servico:
                     e[k] = rel(e[k])
             eventos.append(e)
         r["eventos"] = eventos
+        r["vestigios"] = vestigios.perto(ses["zona"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
         return r
+
+    def examinar(self, zid: Any, token: Any, vestigio: Any) -> dict[str, Any]:
+        """Examinar algo do mundo. O servidor confere se o jogador está mesmo ali e de pé."""
+        with self.trava:
+            z = self._zona(zid, token)
+            j = self.zonas_compartilhadas[z["zona"]]["viva"].jogadores[z["pid"]]
+            v = self._visitante(token)
+            achado = None if j.caido(self.zonas_compartilhadas[z["zona"]]["viva"].t) else \
+                vestigios.examinar(vestigio, z["zona"], j.pos, v.vestigios)
+            if achado is None:
+                raise ErroDoServico("não há nada assim aqui perto")
+            return {**achado, "diario": vestigios.diario(v.vestigios)}
 
     # --- a Guilda de Aventureiros para o jogador real ------------------------------------------
     # Contratos de caça (sempre há, repetíveis, sem efeito no mundo além dos abates) e os pedidos do mundo que o
@@ -847,7 +863,8 @@ class Servico:
                 meus.append({"id": pid, "titulo": a["titulo"], "tipo": a["tipo"], "feitos": a["feitos"], "total": a["total"],
                              "receita": a.get("receita", ""), "recompensa": a["recompensa"], "pronto": pronto})
             saque = sum(self.ciclo.armazem.preco_de_compra(r) for _, r in v.inventario)
-            return {"dia": self.ciclo.dia, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
+            fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(v.inventario))
+            return {"dia": self.ciclo.dia, "fala": fala, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
                     "saque": {"itens": len(v.inventario), "valor": saque}, "expirados": expirados}
 
     def aceitar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
@@ -1289,6 +1306,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                                                                d.get("desde", 0)))
                 if r == "/api/zona/sair":
                     return self._json(servico.sair_da_zona(d.get("zona_viva"), d.get("token")))
+                if r == "/api/vestigios/examinar":
+                    return self._json(servico.examinar(d.get("zona_viva"), d.get("token"), d.get("vestigio")))
                 if r == "/api/apelido":
                     return self._json(servico.mudar_apelido(d.get("token"), d.get("apelido")))
                 if r == "/api/grupo":

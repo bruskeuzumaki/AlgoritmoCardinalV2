@@ -31,6 +31,8 @@ py servidor.py                      # liga o mundo (no Linux e no Mac: python3)
 
 Depois, com o Unreal fechado, dê dois cliques em `cliente-unreal/atualizar.bat`: ele compila e abre o projeto. Aperte **Play**.
 
+Esse é o mundo de teste, em que o tempo corre depressa. O mundo definitivo se liga com `py servidor.py --oficial`: ele guarda a história para sempre e nunca é simulado de novo.
+
 Para ter companhia, rode `py companheiro.py --quantos 2` em outro terminal: dois aventureiros entram no campo. Convide-os com **G** e eles seguem você.
 
 ## Como as partes conversam

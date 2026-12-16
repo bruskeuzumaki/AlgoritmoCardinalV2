@@ -1,13 +1,17 @@
 """Persistência: personagens e mundo sobrevivem ao servidor reiniciar.
 
-Um arquivo SQLite (biblioteca padrão) com duas tabelas:
+Um arquivo SQLite (biblioteca padrão):
   - personagens: um registro JSON por personagem (progresso, moedas, mochila, obras, pedidos aceitos).
-    JSON de propósito: aguenta mudanças no código sem perder ninguém.
-  - mundo: a foto mais recente do mundo simulado (pickle do ciclo), com a impressão digital do código que a gerou.
-    Se o código mudou desde a foto (um `git pull`, por exemplo), a foto é descartada e o mundo é simulado de novo:
-    objetos de uma versão antiga podem não ter os campos da nova. Os personagens continuam.
+  - mundo_atual: a foto mais recente do mundo, no formato de `foto.py`, que sobrevive às mudanças do código.
+  - copias: fotos guardadas por segurança (antes de cada atualização do código e a cada 6 horas).
+  - livro: os acontecimentos públicos do mundo. Só se acrescenta; nunca se apaga.
+  - meta: se o banco é OFICIAL, e se o mundo já nasceu.
 
-O pickle só é lido do arquivo do próprio servidor; nunca carregue um banco de origem desconhecida.
+Banco de teste: se a foto não abrir, ela vai para `copias` e o mundo é simulado de novo.
+Banco oficial: se a foto não abrir, o servidor NÃO sobe e nada é tocado. O histórico vale mais que estar no ar.
+
+A tabela `mundo` (pickle) é de antes de 16/12/2026: lida uma última vez, convertida e deixada onde está. O pickle só é
+lido do arquivo do próprio servidor; nunca carregue um banco de origem desconhecida.
 """
 
 from __future__ import annotations
@@ -20,9 +24,17 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
+
+from . import foto
 
 PASTA_DO_CODIGO = Path(__file__).resolve().parent
+HORAS_ENTRE_COPIAS = 6.0
+COPIAS_POR_MOTIVO = {"atualização": 10, "rotina": 12, "não abriu": 5, "restauração": 5}
+
+
+class ErroDoMundo(Exception):
+    """O mundo oficial não pôde ser aberto. Nada foi alterado."""
 
 
 def impressao_do_codigo() -> str:
@@ -44,8 +56,14 @@ class Banco:
         with self._con:
             self._con.execute("CREATE TABLE IF NOT EXISTS personagens (token TEXT PRIMARY KEY, dados TEXT NOT NULL,"
                               " criado_em REAL NOT NULL, atualizado_em REAL NOT NULL)")
-            self._con.execute("CREATE TABLE IF NOT EXISTS mundo (id INTEGER PRIMARY KEY CHECK (id = 1), foto BLOB NOT NULL,"
-                              " dia INTEGER NOT NULL, codigo TEXT NOT NULL, salvo_em REAL NOT NULL)")
+            for tabela in ("mundo_atual (id INTEGER PRIMARY KEY CHECK (id = 1), foto BLOB NOT NULL, dia INTEGER NOT NULL,"
+                           " codigo TEXT NOT NULL, salvo_em REAL NOT NULL)",
+                           "copias (id INTEGER PRIMARY KEY AUTOINCREMENT, foto BLOB NOT NULL, dia INTEGER NOT NULL,"
+                           " codigo TEXT NOT NULL, salvo_em REAL NOT NULL, copiado_em REAL NOT NULL, motivo TEXT NOT NULL)",
+                           "livro (mundo_id TEXT NOT NULL, n INTEGER NOT NULL, dia INTEGER NOT NULL, tipo TEXT NOT NULL,"
+                           " texto TEXT NOT NULL, escrito_em REAL NOT NULL, PRIMARY KEY (mundo_id, n))",
+                           "meta (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)"):
+                self._con.execute(f"CREATE TABLE IF NOT EXISTS {tabela}")
 
     # --- personagens --------------------------------------------------------------------------
     def salvar_personagens(self, registros: dict[str, dict[str, Any]]) -> None:
@@ -68,33 +86,125 @@ class Banco:
         with self._trava:
             return self._con.execute("SELECT COUNT(*) FROM personagens").fetchone()[0]
 
+    # --- o livro: o que aconteceu, para sempre ---------------------------------------------------
+    def anotar_no_livro(self, mundo_id: str, eventos: list[dict[str, Any]]) -> None:
+        with self._trava, self._con:
+            self._con.executemany("INSERT OR IGNORE INTO livro (mundo_id, n, dia, tipo, texto, escrito_em) VALUES (?, ?, ?, ?, ?, ?)",
+                                  [(mundo_id, e["id"], e["dia"], e["tipo"], e["texto"], time.time()) for e in eventos])
+
+    def livro(self, mundo_id: str, ultimos: int = 50) -> list[dict[str, Any]]:
+        with self._trava:
+            linhas = self._con.execute("SELECT n, dia, tipo, texto FROM livro WHERE mundo_id = ? ORDER BY n DESC LIMIT ?",
+                                       (mundo_id, ultimos)).fetchall()
+        return [{"id": n, "dia": d, "tipo": t, "texto": x} for n, d, t, x in reversed(linhas)]
+
+    def paginas_do_livro(self, mundo_id: str) -> int:
+        """O número do próximo acontecimento a anotar."""
+        with self._trava:
+            return self._con.execute("SELECT COALESCE(MAX(n), -1) + 1 FROM livro WHERE mundo_id = ?", (mundo_id,)).fetchone()[0]
+
     # --- mundo --------------------------------------------------------------------------------
     @staticmethod
-    def empacotar(foto: dict[str, Any]) -> bytes:
-        """Chame com o mundo parado (trava do serviço): o pickle percorre o mundo inteiro."""
-        return pickle.dumps(foto, protocol=pickle.HIGHEST_PROTOCOL)
+    def fotografar(conteudo: dict[str, Any]) -> bytes:
+        """Cópia instantânea em memória. Chame com o mundo parado; `revelar` faz o resto sem segurar ninguém."""
+        return pickle.dumps(conteudo, protocol=pickle.HIGHEST_PROTOCOL)
+
+    @staticmethod
+    def revelar(negativo: bytes) -> bytes:
+        return foto.escrever(pickle.loads(negativo))
+
+    def _copiar(self, motivo: str) -> None:
+        """Guarda a foto atual em `copias` (dentro de uma transação de quem chama)."""
+        self._con.execute("INSERT INTO copias (foto, dia, codigo, salvo_em, copiado_em, motivo)"
+                          " SELECT foto, dia, codigo, salvo_em, ?, ? FROM mundo_atual WHERE id = 1", (time.time(), motivo))
+        self._con.execute("DELETE FROM copias WHERE motivo = ? AND id NOT IN"
+                          " (SELECT id FROM copias WHERE motivo = ? ORDER BY id DESC LIMIT ?)", (motivo, motivo, COPIAS_POR_MOTIVO[motivo]))
 
     def salvar_mundo(self, dados: bytes, dia: int) -> int:
+        codigo, agora = impressao_do_codigo(), time.time()
         with self._trava, self._con:
-            self._con.execute("INSERT INTO mundo (id, foto, dia, codigo, salvo_em) VALUES (1, ?, ?, ?, ?)"
+            antes = self._con.execute("SELECT codigo FROM mundo_atual WHERE id = 1").fetchone()
+            ultima = self._con.execute("SELECT MAX(copiado_em) FROM copias").fetchone()[0] or float(self._meta("nasceu") or agora)
+            if antes and antes[0] != codigo:
+                self._copiar("atualização")
+            elif antes and agora - ultima > HORAS_ENTRE_COPIAS * 3600:
+                self._copiar("rotina")
+            self._con.execute("INSERT INTO mundo_atual (id, foto, dia, codigo, salvo_em) VALUES (1, ?, ?, ?, ?)"
                               " ON CONFLICT(id) DO UPDATE SET foto = excluded.foto, dia = excluded.dia,"
-                              " codigo = excluded.codigo, salvo_em = excluded.salvo_em",
-                              (dados, dia, impressao_do_codigo(), time.time()))
+                              " codigo = excluded.codigo, salvo_em = excluded.salvo_em", (dados, dia, codigo, agora))
+            self._con.execute("INSERT OR IGNORE INTO meta (chave, valor) VALUES ('nasceu', ?)", (str(agora),))
         return len(dados)
 
-    def carregar_mundo(self) -> tuple[Optional[dict[str, Any]], str]:
-        """(foto, motivo). foto None quando não há foto ou quando ela não serve mais (motivo diz por quê)."""
+    def carregar_mundo(self, molde: Callable[[], Any]) -> tuple[Optional[dict[str, Any]], str]:
+        """(foto, motivo). foto None: não há mundo salvo, ou (só em banco de teste) ele não abriu.
+        `molde()` cria um ciclo novo com o código de hoje, de onde vêm os campos que a foto ainda não tinha."""
         with self._trava:
-            linha = self._con.execute("SELECT foto, dia, codigo FROM mundo WHERE id = 1").fetchone()
+            linha = self._con.execute("SELECT foto, dia, codigo FROM mundo_atual WHERE id = 1").fetchone()
+        if linha is None:
+            if self.oficial and self._meta("nasceu"):
+                raise ErroDoMundo("o banco oficial já teve um mundo, e a foto dele não está mais aqui")
+            return self._carregar_pickle(molde)
+        dados, dia, codigo = linha
+        try:
+            conteudo, completados = foto.ler(dados, molde())
+            foto.conferir(conteudo["ciclo"])
+        except foto.ErroDaFoto as e:
+            if self.oficial:
+                raise ErroDoMundo(str(e)) from e
+            with self._trava, self._con:
+                self._copiar("não abriu")
+            return None, f"{e}. O mundo de teste será simulado de novo (a foto foi guardada; os personagens continuam)"
+        mudou = " com o código novo" if codigo != impressao_do_codigo() else ""
+        return conteudo, f"mundo retomado no dia {dia}{mudou}" + (f" (completado: {', '.join(completados)})" if completados else "")
+
+    def _carregar_pickle(self, molde: Callable[[], Any]) -> tuple[Optional[dict[str, Any]], str]:
+        """Bancos de antes do formato próprio."""
+        with self._trava:
+            existe = self._con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mundo'").fetchone()
+            linha = self._con.execute("SELECT foto, dia FROM mundo WHERE id = 1").fetchone() if existe else None
         if linha is None:
             return None, "nenhuma foto do mundo ainda"
-        foto, dia, codigo = linha
-        if codigo != impressao_do_codigo():
-            return None, f"o código mudou desde a foto do dia {dia}: o mundo será simulado de novo (os personagens continuam)"
         try:
-            return pickle.loads(foto), f"mundo retomado no dia {dia}"
-        except Exception as e:                      # foto corrompida ou de outra versão: começa de novo
-            return None, f"a foto do mundo não abriu ({type(e).__name__}): o mundo será simulado de novo"
+            conteudo, _ = foto.ler(foto.escrever(pickle.loads(linha[0])), molde())
+            foto.conferir(conteudo["ciclo"])
+        except Exception as e:                      # formato antigo, sem promessa de durar
+            if self.oficial:
+                raise ErroDoMundo(f"a foto antiga não abriu ({type(e).__name__}: {e})") from e
+            return None, f"a foto antiga não abriu ({type(e).__name__}): o mundo será simulado de novo"
+        return conteudo, f"mundo retomado no dia {linha[1]} (convertido para o formato novo)"
+
+    # --- cópias e meta ------------------------------------------------------------------------------
+    def copias(self) -> list[dict[str, Any]]:
+        with self._trava:
+            linhas = self._con.execute("SELECT id, dia, salvo_em, motivo, LENGTH(foto) FROM copias ORDER BY id DESC").fetchall()
+        return [{"id": i, "dia": d, "salvo_em": s, "motivo": m, "tamanho": t} for i, d, s, m, t in linhas]
+
+    def restaurar(self, copia: int) -> int:
+        """Põe uma cópia no lugar do mundo atual, que também vira cópia. Devolve o dia. Use com o servidor parado."""
+        with self._trava, self._con:
+            linha = self._con.execute("SELECT foto, dia, codigo, salvo_em FROM copias WHERE id = ?", (copia,)).fetchone()
+            if linha is None:
+                raise ErroDoMundo(f"não existe a cópia {copia}")
+            self._copiar("restauração")
+            self._con.execute("INSERT OR REPLACE INTO mundo_atual (id, foto, dia, codigo, salvo_em) VALUES (1, ?, ?, ?, ?)", linha)
+            # o que aconteceu depois da cópia deixa de ser a história deste mundo, mas continua escrito
+            self._con.execute("UPDATE livro SET mundo_id = mundo_id || ? WHERE dia > ? AND mundo_id NOT LIKE '% %'",
+                              (f" (desfeito em {time.strftime('%Y-%m-%d %H:%M:%S')})", linha[1]))
+        return linha[1]
+
+    def _meta(self, chave: str) -> Optional[str]:
+        linha = self._con.execute("SELECT valor FROM meta WHERE chave = ?", (chave,)).fetchone()
+        return linha[0] if linha else None
+
+    @property
+    def oficial(self) -> bool:
+        with self._trava:
+            return self._meta("oficial") == "sim"
+
+    def tornar_oficial(self) -> None:
+        """Sem volta de propósito: um mundo oficial não vira teste por engano."""
+        with self._trava, self._con:
+            self._con.execute("INSERT OR REPLACE INTO meta (chave, valor) VALUES ('oficial', 'sim')")
 
     def fechar(self) -> None:
         with self._trava:

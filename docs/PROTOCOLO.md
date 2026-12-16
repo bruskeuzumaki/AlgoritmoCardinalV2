@@ -192,8 +192,13 @@ O perfil traz `diario`: `vestigios` já examinados, `palavras` (`palavra`, `palp
 nunca traduz uma inscrição; guarda os palpites do personagem, e quem junta é o jogador.
 Nos `eventos` de `/api/mundo`, `batida: true` marca a notícia em que o chão treme.
 
+## Obras
+Cada obra do perfil traz `autor` (id público de quem forjou) e `nascenca` (um número que nunca muda). Junto com
+receita, material e qualidade, é deles que o cliente tira a aparência da peça. Não dão poder nenhum.
+
 ## Persistência
-`cardinal/persistencia.py`, SQLite em `dados/cardinal.db`. Personagens em JSON (a cada 5 s, só o que mudou); foto do
-mundo (pickle do ciclo, eventos e sorteio) a cada minuto e ao fechar. Foto de outra semente ou de outro código
-(impressão digital dos `.py`) é descartada. `POST /api/perfil {token}` com uma chave de sessão anterior carrega o
-personagem do banco; `401 jogador desconhecido` quer dizer que a chave não existe (o cliente cria outro).
+`cardinal/persistencia.py`, SQLite. Personagens em JSON a cada 5 s (só o que mudou); o mundo a cada minuto e ao fechar,
+num formato próprio que sobrevive às mudanças do código (`cardinal/foto.py`). Mundo de teste em `dados/cardinal.db`;
+mundo oficial (`--oficial`) em `dados/veldrava.db`, que nunca é simulado de novo. Detalhes na decisão 3 de
+[ARQUITETURA](ARQUITETURA.md). `POST /api/perfil {token}` com uma chave de sessão anterior carrega o personagem do banco;
+`401 jogador desconhecido` quer dizer que a chave não existe (o cliente cria outro).

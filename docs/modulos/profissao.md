@@ -11,6 +11,7 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 5. Mouse, teclado e VR chegam a notas parecidas.
 6. Repetição cansa: na mão do jogador cada golpe molda 1,6 vez e a lixa rende 3 vezes a conta dos artesãos simulados.
 7. Sair no meio não perde a peça.
+8. Cada obra é única: guarda quem fez, do que é feita e um número de nascença. A aparência nasce disso, no cliente.
 
 ## Como acrescentar
 

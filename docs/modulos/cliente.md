@@ -11,7 +11,9 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 5. O mouse mira e o teclado age.
 6. Nenhuma informação só por cor ou só por som.
 7. Tremor, volume, câmera e tamanho da tela são escolhas da pessoa.
-8. Estilo pintado com luz moderna. Textura, cor e forma exagerada antes de detalhe realista.
+8. O brilho de uma peça diz a raridade dela. Peça comum não brilha.
+9. Todos os corpos humanos usam o mesmo esqueleto; o que muda é o que se veste.
+10. Estilo pintado com luz moderna. Textura, cor e forma exagerada antes de detalhe realista.
 
 ## Como acrescentar
 

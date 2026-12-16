@@ -21,6 +21,7 @@ import random
 import re
 import secrets
 import threading
+import zlib
 import time
 from dataclasses import dataclass, field
 from http import HTTPStatus
@@ -185,11 +186,17 @@ class Luta:
     errante: bool = False         # zona vazia: monstro que não pertence ao território
 
 
+def _com_nascenca(obra: dict[str, Any], pid: str, token: str) -> dict[str, Any]:
+    """Obras de antes de cada peça ser única ganham um número que é sempre o mesmo."""
+    return {"autor": pid, "nascenca": zlib.crc32(f"{token}:{obra.get('id')}".encode()), **obra}
+
+
 class Servico:
     def __init__(self, semente: int = 3, dias: int = 90, relogio: Callable[[], float] = time.monotonic,
                  n_jogadores: int = 60, banco: Optional[Banco] = None) -> None:
         self.relogio = relogio
         self.trava = threading.RLock()
+        self._salvando = threading.Lock()          # um salvamento por vez: o mais novo nunca perde para o mais velho
         self.mudou = threading.Condition(self.trava)
         self.semente = semente
         self.banco = banco
@@ -208,8 +215,13 @@ class Servico:
         self._parar = threading.Event()
         self._fio: Optional[threading.Thread] = None
         self._fio_do_banco: Optional[threading.Thread] = None
-        foto, self.situacao_do_mundo = (banco.carregar_mundo() if banco else (None, "sem banco: nada é salvo"))
-        if foto is not None and foto.get("semente") != semente:
+        def molde() -> Ciclo:
+            return Ciclo(seed=semente, n_jogadores=n_jogadores, ferraria=True)
+
+        foto, self.situacao_do_mundo = (banco.carregar_mundo(molde) if banco else (None, "sem banco: nada é salvo"))
+        if foto is not None and foto["semente"] != semente and banco.oficial:
+            self.semente = semente = foto["semente"]      # o mundo oficial é um só: quem manda é o que está salvo
+        if foto is not None and foto["semente"] != semente:
             foto, self.situacao_do_mundo = None, (f"a foto do mundo é da semente {foto.get('semente')}, não da {semente}: "
                                                   "o mundo será simulado de novo")
         if foto is not None:
@@ -219,9 +231,11 @@ class Servico:
             self.rng.setstate(foto["rng"])
             self.mundo_id = foto["mundo_id"]
         else:
-            self.ciclo = Ciclo(seed=semente, n_jogadores=n_jogadores, ferraria=True).rodar(dias)
+            self.ciclo = molde().rodar(dias)
             self._cronica_vista = len(self.ciclo.cronica)
             self.mundo_id = secrets.token_hex(6)
+            if banco:
+                self.salvar(com_mundo=True)             # o mundo existe desde o primeiro instante
 
     # --- persistência -----------------------------------------------------------------
     @staticmethod
@@ -242,7 +256,7 @@ class Servico:
         pid = r.get("pid") or _novo_pid()        # personagens de antes do multijogador ganham um id público agora
         v = Visitante(token, r["preset"], cb, xp=float(r.get("xp", 0.0)),
                       inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
-                      derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=list(r.get("obras", [])),
+                      derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=[_com_nascenca(o, pid, token) for o in r.get("obras", [])],
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])))
         self.pids[pid] = token
@@ -252,6 +266,10 @@ class Servico:
         """Grava os personagens que mudaram e, se pedido, a foto do mundo. Seguro de chamar a qualquer hora."""
         if self.banco is None:
             return {"personagens": 0, "mundo": 0}
+        with self._salvando:
+            return self._salvar(com_mundo)
+
+    def _salvar(self, com_mundo: bool) -> dict[str, Any]:
         with self.trava:
             mudaram = {}
             for token, v in self.visitantes.items():
@@ -259,16 +277,21 @@ class Servico:
                 txt = json.dumps(r, sort_keys=True, ensure_ascii=False)
                 if self._salvos.get(token) != txt:
                     mudaram[token] = (r, txt)
-            pacote = None
+            negativo = None
+            novos: list[dict[str, Any]] = []
             if com_mundo:
-                pacote = Banco.empacotar({"semente": self.semente, "ciclo": self.ciclo, "eventos": self.eventos,
-                                          "cronica_vista": self._cronica_vista, "rng": self.rng.getstate(),
-                                          "mundo_id": self.mundo_id})
+                novos = self.eventos[self.banco.paginas_do_livro(self.mundo_id):]
+                negativo = Banco.fotografar({"semente": self.semente, "ciclo": self.ciclo, "eventos": self.eventos,
+                                             "cronica_vista": self._cronica_vista, "rng": self.rng.getstate(),
+                                             "mundo_id": self.mundo_id})
                 dia = self.ciclo.dia
         self.banco.salvar_personagens({t: r for t, (r, _) in mudaram.items()})
         for t, (_, txt) in mudaram.items():
             self._salvos[t] = txt
-        tamanho = self.banco.salvar_mundo(pacote, dia) if pacote is not None else 0
+        tamanho = 0
+        if negativo is not None:
+            tamanho = self.banco.salvar_mundo(Banco.revelar(negativo), dia)       # fora da trava: ninguém espera
+            self.banco.anotar_no_livro(self.mundo_id, novos)      # depois da foto: se cair no meio, o próximo completa
         return {"personagens": len(mudaram), "mundo": tamanho}
 
     def iniciar_salvamento(self, segundos: float = 5.0, mundo_a_cada: int = 12) -> None:
@@ -538,7 +561,8 @@ class Servico:
             v = self.visitantes[token]
             obra = {"id": len(v.obras) + 1, "entregue": False,
                     "receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
-                    "nota": item.score, "qualidade": item.tier, "trincou": item.trincou}
+                    "nota": item.score, "qualidade": item.tier, "trincou": item.trincou,
+                    "autor": v.pid, "nascenca": secrets.randbits(32)}       # o que faz dela única; a aparência nasce daqui
             v.obras.append(obra)
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]

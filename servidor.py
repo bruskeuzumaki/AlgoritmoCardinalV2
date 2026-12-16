@@ -1,31 +1,68 @@
 """Sobe o mundo do Algoritmo Cardinal com o cliente jogável.
 
-Uso:  python3 servidor.py [--porta 8765] [--dias 90] [--semente 3] [--dia-em 8] [--banco dados/cardinal.db] [--sem-banco]
-Depois abra http://127.0.0.1:8765 no navegador (Chrome ou Edge, para a voz).
+Uso:  python3 servidor.py [--porta 8765] [--dias 90] [--semente 3] [--dia-em 8] [--banco ARQUIVO] [--sem-banco]
+Depois abra http://127.0.0.1:8765 no navegador (Chrome ou Edge, para a voz), ou dê Play no Unreal.
+
+Há dois tipos de mundo:
+  de teste (o normal)   em dados/cardinal.db. O tempo corre depressa e, se algo der errado, ele é simulado de novo.
+  --oficial             em dados/veldrava.db. O histórico nunca é jogado fora: se o mundo não puder ser aberto, o
+                        servidor não sobe e nada é alterado. Um dia do mundo dura uma hora, salvo se você disser outra coisa.
+
 `--dia-em S`: um dia do mundo a cada S segundos (0 = o mundo fica parado).
-Personagens e mundo são salvos em `--banco` (SQLite) e retomados na próxima vez. `--sem-banco` não salva nada.
+`--copias`: lista as cópias de segurança. `--restaurar N`: volta o mundo para a cópia N (o atual também vira cópia).
+`--sem-banco` não salva nada.
 """
 import argparse
+import os
+import sys
+import time
 
-from cardinal.persistencia import Banco
+from cardinal.persistencia import Banco, ErroDoMundo
 from cardinal.servico import Servico, criar_servidor
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--host", default="127.0.0.1")
 ap.add_argument("--porta", type=int, default=8765)
-ap.add_argument("--dias", type=int, default=90, help="dias simulados antes de abrir o mundo")
+ap.add_argument("--dias", type=int, default=90, help="dias simulados antes de abrir um mundo novo")
 ap.add_argument("--semente", type=int, default=3)
-ap.add_argument("--dia-em", type=float, default=8.0)
-ap.add_argument("--banco", default="dados/cardinal.db", help="arquivo SQLite onde personagens e mundo são salvos")
+ap.add_argument("--dia-em", type=float, default=None, help="segundos por dia do mundo (teste: 8; oficial: 3600)")
+ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
+ap.add_argument("--banco", default=None, help="arquivo SQLite onde personagens e mundo são salvos")
 ap.add_argument("--sem-banco", action="store_true", help="não salvar nada (tudo some ao fechar)")
+ap.add_argument("--copias", action="store_true", help="listar as cópias de segurança e sair")
+ap.add_argument("--restaurar", type=int, metavar="N", help="voltar o mundo para a cópia N e sair")
 a = ap.parse_args()
-banco = None if a.sem_banco else Banco(a.banco)
-if banco:
-    print(f"Banco: {a.banco} ({banco.quantos_personagens()} personagens salvos)")
-s = Servico(semente=a.semente, dias=a.dias, banco=banco)
+if a.oficial and a.sem_banco:
+    ap.error("um mundo oficial precisa de banco")
+caminho = a.banco or ("dados/veldrava.db" if a.oficial else "dados/cardinal.db")
+if a.oficial and a.banco and os.path.exists(caminho) and not Banco(caminho).oficial:
+    ap.error(f"{caminho} é um mundo de teste; use outro arquivo para o oficial")
+if (a.copias or a.restaurar is not None) and not os.path.exists(caminho):
+    ap.error(f"não existe {caminho}")
+banco = None if a.sem_banco else Banco(caminho)
+if banco and a.oficial:
+    banco.tornar_oficial()
+oficial = bool(banco and banco.oficial)
+try:
+    if banco and a.restaurar is not None:
+        print(f"Mundo de volta ao dia {banco.restaurar(a.restaurar)}. O que estava no lugar virou cópia.")
+        sys.exit(0)
+    if banco and a.copias:
+        for c in banco.copias():
+            print(f"{c['id']:4d}  dia {c['dia']:<6d} {time.strftime('%d/%m/%Y %H:%M', time.localtime(c['salvo_em']))}  "
+                  f"{c['motivo']:<12s} {c['tamanho'] // 1024} KB")
+        sys.exit(0)
+    if banco:
+        print(f"Banco: {caminho} ({'OFICIAL' if oficial else 'teste'}, {banco.quantos_personagens()} personagens salvos)")
+    s = Servico(semente=a.semente, dias=a.dias, banco=banco)
+except ErroDoMundo as e:
+    print(f"\nO mundo oficial não abriu, e nada foi alterado.\nMotivo: {e}\n"
+          "Volte à versão anterior do código, ou veja as cópias com --copias.")
+    sys.exit(1)
 print(f"Mundo: {s.situacao_do_mundo}")
-if a.dia_em > 0:
-    s.iniciar_relogio(a.dia_em)
+dia_em = a.dia_em if a.dia_em is not None else (3600.0 if oficial else 8.0)
+if dia_em > 0:
+    s.iniciar_relogio(dia_em)
 s.iniciar_salvamento()
 srv = criar_servidor(s, a.host, a.porta)
 print(f"Mundo no dia {s.ciclo.dia}. Abra http://{a.host}:{a.porta}  (Ctrl+C para sair)")

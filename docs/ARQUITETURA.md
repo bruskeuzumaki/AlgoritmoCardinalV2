@@ -1,6 +1,6 @@
 # Arquitetura: o que vale hoje e o que decidir agora
 
-Medições de 16/12/2026. As decisões marcadas como **proposta** esperam o sim do autor.
+Medições de 16/12/2026. **Alvo definido pelo autor: um MMO de grande volume.** As decisões marcadas como **proposta** esperam o sim dele.
 
 ## O Python aguenta?
 
@@ -34,18 +34,51 @@ O jogo tem três partes que envelhecem em ritmos diferentes:
 
 Enquanto a zona falar com o mundo só por mensagens simples, trocar a zona é um trabalho de semanas, e não recomeçar.
 
+## Como se chega a milhares
+
+Nenhum MMO põe todos num programa só. O mundo é um; os lugares são muitos:
+
+```
+ jogadores ──▶ entrada (login, fila) ──▶ zona A, cópia 1   ┐
+                                        zona A, cópia 2   ├──▶  o MUNDO (um só): economia, história, Cardinal
+                                        zona B            ┘            │
+                                                                       ▼
+                                                              banco oficial e livro
+```
+
+- **Cada zona é um programa separado**, e pode rodar em outra máquina. Mais gente pede mais zonas, não uma zona maior.
+- **Zona cheia ganha uma cópia.** Grupo e amigos caem sempre na mesma.
+- **O mundo continua único.** O que se faz numa cópia vale para todos.
+- Conta de guardanapo: 5.000 pessoas conectadas, com 80 por zona, são cerca de 63 programas de zona. Uma zona em linguagem mais rápida reduz esse número e permite multidões maiores no mesmo lugar.
+
+O que isso exige do código de hoje é só uma coisa: **a zona não pode mexer no mundo diretamente.** O resto se constrói quando houver gente.
+
 ## Decisões
 
 ### 1. Servidor decide, cliente mostra — **vale**
 É o que permitiu ir do navegador ao Unity e ao Unreal.
 
-### 2. Python no mundo, para sempre; na zona, até o limite doer — **proposta**
-Trocar a linguagem da zona (Go, Rust ou C++) só quando um destes acontecer: 60 pessoas na mesma zona em uso real, resposta acima de 50 ms em 1% dos casos, ou física de VR que o servidor precise simular. O servidor dedicado do próprio Unreal é a outra opção, e só compensa se o servidor precisar de colisão 3D detalhada; ele prenderia as regras ao motor.
+### 2. Python no mundo para sempre; a zona será reescrita antes da abertura ao público — **decidida pelo alvo do autor**
+Com o alvo de MMO, trocar a linguagem da zona deixa de ser "se" e passa a ser "quando". O momento certo é depois que o combate estiver gostoso e parar de mudar toda semana, e antes do primeiro teste aberto. Até lá, Python deixa mudar regra em minutos. Escolha entre Go, Rust e C++ nesse dia, com o protótipo na mão. O servidor dedicado do próprio Unreal fica como alternativa só se for preciso simular colisão 3D detalhada no servidor, porque prenderia as regras ao motor.
 
-### 3. Salvar o mundo de um jeito que sobreviva às mudanças — **proposta, a mais urgente**
-Os personagens já sobrevivem. O mundo não: a cada atualização do código ele é simulado de novo, e o que os jogadores mudaram nele se perde. Isso contradiz a ideia de um juramento quebrado mudar o mundo para sempre. Fazer: estado do mundo em formato próprio, com versão e conversão de uma para a outra, e um livro permanente dos grandes acontecimentos.
+### 3. O mundo oficial nunca perde a história — **decidida e feita em 16/12/2026**
+Há dois tipos de banco:
 
-### 4. Separar a zona do mundo em dois processos — **proposta, antes da segunda zona**
+| | De teste (`py servidor.py`) | Oficial (`py servidor.py --oficial`) |
+|---|---|---|
+| Arquivo | `dados/cardinal.db` | `dados/veldrava.db` |
+| Um dia do mundo | 8 segundos | 1 hora |
+| O código mudou | o mundo continua | o mundo continua |
+| O mundo não abre | é guardado e simulado de novo | o servidor não sobe e nada é tocado |
+
+- O mundo é salvo num formato próprio (`cardinal/foto.py`). Campo novo recebe um valor padrão; mudança grande pede uma conversão. As regras vêm sempre do código de hoje; a foto guarda o que aconteceu.
+- `testes/fotos/` guarda mundos de versões antigas, e o teste exige que todos continuem abrindo. É isso que impede uma atualização de quebrar o mundo oficial sem ninguém notar.
+- Antes de cada atualização e a cada 6 horas fica uma cópia (`--copias`, `--restaurar N`).
+- O **livro** guarda todo acontecimento público, para sempre. Restaurar uma cópia não apaga o que foi escrito.
+
+Falta: cópia fora da máquina, antes de haver jogadores de verdade, e resumir registros muito antigos da simulação, que hoje só crescem (1.080 dias ocupam 400 KB e levam 1 s para abrir).
+
+### 4. Separar a zona do mundo em dois programas — **proposta, logo depois da primeira versão**
 Hoje uma trava só guarda tudo: enquanto o dia do mundo passa (22 ms, já vimos 73), todos esperam. Com processos separados, cada zona usa o seu núcleo e uma queda não derruba o resto.
 
 ### 5. Conteúdo fora do código — **proposta, junto com a separação em módulos**
@@ -57,8 +90,17 @@ Trocar as 10 perguntas por segundo por uma conexão aberta (WebSocket), mandando
 ### 7. Interface em UMG — **proposta, antes de novos painéis grandes**
 A tela de hoje é desenhada linha a linha. Foi rápido para começar, mas não funciona dentro de um capacete de VR e dá trabalho para ajustar. O UMG é o sistema de interface do Unreal, editável com o mouse e capaz de existir no mundo. Migrar painel por painel, começando pelos novos.
 
-### 8. Personagens: um esqueleto, peças que se trocam — **proposta, antes de comprar ou gerar modelos**
-É a escolha que mais custa refazer. Um esqueleto humano único para as raças de proporção parecida, com corpo, cabelo, rosto e armadura em peças. Toda animação serve a todos, e peça nova não pede animação nova. O cavaleiro atual é provisório. Cada modelo entra com versões mais simples para longe e com o mesmo estilo pintado.
+### 8. Cada jogador diferente dos outros — **direção decidida pelo autor em 16/12/2026**
+O principal atrativo é a pessoa olhar o próprio personagem e ver que ninguém tem um igual: peças com desenho próprio, armas que brilham, raridade que se enxerga e equipamento diferente por classe.
+
+**Como se faz sem refazer tudo a cada peça: um esqueleto humano compartilhado.** O esqueleto é a estrutura invisível de ossos. Se todos os personagens usam o mesmo, qualquer armadura serve em qualquer corpo e toda animação serve a todos. A diferença vem do que se veste, não dos ossos. Um esqueleto por personagem obrigaria a refazer cada armadura e cada animação para cada um. Raça de proporção muito diferente ganha o seu próprio.
+
+- **Encaixes:** cabeça, rosto, cabelo, peito, ombros, mãos, pernas, pés, capa, arma, segunda mão.
+- **O servidor guarda o que a peça é, não como ela se parece:** receita, material, raridade, qualidade, quem fez, o que ela viveu e um número de nascença. O cliente transforma isso em aparência, sempre a mesma para todos que olham.
+- **A aparência se monta em camadas:** forma (receita e classe), metal e cor (material), acabamento (qualidade da forja), marcas únicas (número de nascença) e brilho (raridade e encantamento).
+- **O brilho quer dizer alguma coisa.** Peça comum não brilha. Se tudo brilha, nada é raro.
+- **Nada se compra pronto com poder.** Aparência mostra história; não dá atributo.
+- Cada peça entra com versões mais simples para longe. Cem pessoas com onze peças diferentes na tela são o pior caso, e é ele que se mede.
 
 ### 9. Mundo grande em pedaços — **proposta, antes da segunda zona**
 O mapa atual tem 160 m e carrega inteiro. Usar o World Partition do Unreal, que carrega só o que está perto, e manter o mapa de chão do servidor gerado da mesma cena. Para masmorras com andares, esse mapa ganha altura.
@@ -69,11 +111,11 @@ Modelos e texturas não ficam bem no Git comum. Opções: Git LFS no GitHub, que
 ## Ordem sugerida
 
 1. Terminar a primeira versão: grupos, a primeira masmorra e o Cavaleiro da Dívida.
-2. Decisão 3 (salvar o mundo). Pode entrar já, porque toda história permanente depende dela.
-3. Separação em módulos, com a decisão 5.
-4. Decisões 7, 8, 9 e 10, antes da leva de arte.
-5. Decisões 4 e 6, antes de convidar gente de fora.
+2. Separação em módulos, com a decisão 5 (conteúdo fora do código) e a 4 (zona separada do mundo).
+3. Aparência única (decisão 8), começando pela arma que o jogador forja, com as decisões 7, 9 e 10.
+4. Decisão 6 (conexão permanente, login e cifra), para convidar gente de fora.
+5. Zona em linguagem rápida e cópias de zona, antes do teste aberto.
 
 ## O que não fazer agora
 
-Reescrever o servidor em outra linguagem, montar vários servidores ou contratar hospedagem. Custaria meses e não melhoraria nada que se vê no jogo de hoje.
+Reescrever a zona, montar vários servidores ou contratar hospedagem. São passos para quando houver gente: custam tempo e, no caso da hospedagem, dinheiro todo mês. O que garante a escala agora é manter as fronteiras limpas.

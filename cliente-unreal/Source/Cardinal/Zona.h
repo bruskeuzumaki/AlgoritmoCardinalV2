@@ -7,6 +7,7 @@
 #include "Zona.generated.h"
 
 class ACriatura;
+class AEfeitos;
 class AJogador;
 class FJsonObject;
 
@@ -44,6 +45,7 @@ public:
 	UPROPERTY(Config) FString Servidor = TEXT("http://127.0.0.1:8765");
 	UPROPERTY(Config) FString Preset = TEXT("guerreiro");
 	UPROPERTY(Config) FString Apelido;
+	UPROPERTY(Config) float Volume = 0.8f;
 
 	// --- o que o HUD lê ---
 	TArray<FHabilidade> Barra;
@@ -51,7 +53,7 @@ public:
 	TArray<FFlutuante> Flutuantes;
 	TArray<FLinhaDeRegistro> Registros;
 	FString Aviso, Erro, MeuApelido, NomeDaZona, Alvo, ConjurandoId;
-	float ErroEm = -10.f, RecargaGlobalAte = 0.f, ConjuraDe = 0.f, ConjuraAte = 0.f, Vida = 100.f, VidaMaxima = 100.f, RenasceEm = 0.f, DuracaoDoPesado = 1.5f;
+	float ErroEm = -10.f, FeridoEm = -10.f, GravidadeDaFerida = 0.f, RecargaGlobalAte = 0.f, ConjuraDe = 0.f, ConjuraAte = 0.f, Vida = 100.f, VidaMaxima = 100.f, RenasceEm = 0.f, DuracaoDoPesado = 1.5f;
 	bool bAtivo = false, bCaido = false;
 
 	float Agora() const;
@@ -91,6 +93,7 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<ACriatura>> Criaturas;
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<ACriatura>> Jogadores;
 	UPROPERTY(Transient) TObjectPtr<AJogador> Eu;
+	UPROPERTY(Transient) TObjectPtr<AEfeitos> Efeitos;
 
 	TArray<FString> Fila;
 	FString Chave, MeuId, ZonaViva;

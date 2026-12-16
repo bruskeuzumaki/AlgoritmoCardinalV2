@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "Jogador.generated.h"
 
+class AEfeitos;
 class UCameraComponent;
 class UFigura;
 class USpringArmComponent;
@@ -28,11 +29,16 @@ public:
 	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<USpringArmComponent> Braco;
 	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<UCameraComponent> Camera;
 
+	/** Um tranco na câmera, em centímetros. */
+	void Tremer(float Forca) { Tremor = FMath::Max(Tremor, Forca); }
+
 	bool bPodeAndar = true;
+	TWeakObjectPtr<AEfeitos> Efeitos;
 
 private:
 	FVector NoChaoEmPe(const FVector& Onde) const;
 	FRotator Vista = FRotator(-18.f, -90.f, 0.f);       // começa olhando para o norte, para a Porta
-	float Distancia = 620.f, DeslizeHa = 1.f, DuracaoDoDeslize = 0.25f;
+	float Distancia = 620.f, DeslizeHa = 1.f, DuracaoDoDeslize = 0.25f, Tremor = 0.f, Andado = 0.f;
+	int32 Passada = 0;
 	FVector DeslizeDe = FVector::ZeroVector, DeslizeAte = FVector::ZeroVector;
 };

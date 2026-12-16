@@ -6,6 +6,7 @@
 #include "Criatura.generated.h"
 
 class UFigura;
+class UMeshComponent;
 class UStaticMeshComponent;
 
 UCLASS()
@@ -23,6 +24,10 @@ public:
 	void Morrer();
 	void Bote() { BoteAte = 0.35f; }
 	bool Morta() const { return MorteHa >= 0.f; }
+	/** O corpo que está aparecendo, com ou sem esqueleto. */
+	UMeshComponent* CorpoVisivel() const;
+	/** Meio do corpo: de onde saem as faíscas. */
+	FVector Peito() const;
 	/** Ponto acima da cabeça, para a placa e os números. */
 	FVector Topo() const;
 
@@ -31,10 +36,12 @@ public:
 	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<UFigura> Figura;
 	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<UStaticMeshComponent> Simples;
 	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<UStaticMeshComponent> Anel;
+	/** Círculo que fecha enquanto o golpe pesado se prepara. */
+	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<UStaticMeshComponent> Ameaca;
 
 	// o que o servidor contou por último
 	FString Id, Monstro, Nome, AlvoDe;
-	float Vida = 1.f, GolpePesado = 0.f;
+	float Vida = 1.f, GolpePesado = 0.f, DuracaoDoPesado = 1.5f;
 	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false;
 	/** Para onde olhar quando luta; nulo = para onde anda. */
 	TWeakObjectPtr<AActor> Olhando;

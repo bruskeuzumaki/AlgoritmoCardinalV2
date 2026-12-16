@@ -1,4 +1,5 @@
 #include "Jogador.h"
+#include "Efeitos.h"
 #include "Figura.h"
 #include "Mundo.h"
 #include "Camera/CameraComponent.h"
@@ -97,6 +98,10 @@ void AJogador::Tick(float DeltaSeconds)
 	Braco->SetWorldRotation(Vista);
 	Braco->TargetArmLength = FMath::FInterpTo(Braco->TargetArmLength, Distancia, DeltaSeconds, 10.f);
 
+	Tremor *= FMath::Exp(-11.f * DeltaSeconds);
+	if (Tremor < 0.05f) Tremor = 0.f;
+	Camera->SetRelativeLocation(FVector(0.f, FMath::FRandRange(-Tremor, Tremor), FMath::FRandRange(-Tremor, Tremor)));
+
 	if (Deslizando())
 	{
 		DeslizeHa += DeltaSeconds;
@@ -119,6 +124,13 @@ void AJogador::Tick(float DeltaSeconds)
 	}
 	Figura->Andando(static_cast<float>(GetVelocity().Size2D()));
 	Figura->NoAr(GetCharacterMovement()->IsFalling());
+	if (!GetCharacterMovement()->IsFalling()) Andado += static_cast<float>(GetVelocity().Size2D()) * DeltaSeconds;
+	if (Andado > 230.f)                                    // uma passada a cada 2,3 m
+	{
+		Andado = 0.f;
+		Passada = (Passada + 1) % 3;
+		if (Efeitos.IsValid()) Efeitos->Som(FName(*FString::Printf(TEXT("passo_%d"), Passada + 1)), GetActorLocation() - FVector(0.f, 0.f, 90.f));
+	}
 
 	// caiu para fora do mundo: volta para cima do terreno
 	if (GetActorLocation().Z < -3000.0) Corrigir(GetActorLocation());

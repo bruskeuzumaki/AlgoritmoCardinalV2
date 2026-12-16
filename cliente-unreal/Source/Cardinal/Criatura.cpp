@@ -4,6 +4,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/UObjectGlobals.h"
 
 ACriatura::ACriatura()
 {
@@ -22,6 +24,11 @@ ACriatura::ACriatura()
 	Anel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Anel->SetCastShadow(false);
 	Anel->SetVisibility(false);
+	Ameaca = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ameaca"));
+	Ameaca->SetupAttachment(Raiz);
+	Ameaca->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Ameaca->SetCastShadow(false);
+	Ameaca->SetVisibility(false);
 }
 
 void ACriatura::Vestir(const FString& Qual)
@@ -29,7 +36,13 @@ void ACriatura::Vestir(const FString& Qual)
 	if (Monstro == Qual) return;
 	Monstro = Qual;
 	if (!Anel->GetStaticMesh())
-		Anel->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Cena/Modelos/anel.anel"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+	{
+		UStaticMesh* Aro = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Cena/Modelos/anel.anel"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Anel->SetStaticMesh(Aro);
+		Ameaca->SetStaticMesh(Aro);
+		if (UMaterialInterface* Tinta = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Cena/Materiais/M_ameaca.M_ameaca"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			Ameaca->SetMaterial(0, Tinta);
+	}
 	Figura->SetRelativeLocation(FVector::ZeroVector);
 	const TCHAR* Malha = nullptr;
 	bool bFigura = false;
@@ -62,6 +75,19 @@ void ACriatura::Morrer()
 {
 	if (MorteHa < 0.f) MorteHa = 0.f;
 	Anel->SetVisibility(false);
+	Ameaca->SetVisibility(false);
+	GolpePesado = 0.f;
+}
+
+UMeshComponent* ACriatura::CorpoVisivel() const
+{
+	if (Simples->IsVisible()) return Simples;
+	return Figura;
+}
+
+FVector ACriatura::Peito() const
+{
+	return GetActorLocation() + FVector(0.f, 0.f, Altura * 55.f);
 }
 
 FVector ACriatura::Topo() const
@@ -102,5 +128,8 @@ void ACriatura::Tick(float DeltaSeconds)
 	const float Pulinho = Simples->IsVisible() ? FMath::Abs(FMath::Sin(Balanco)) * 14.f : 0.f;       // sem esqueleto, anda aos pulinhos
 	Corpo->SetRelativeLocation(FVector(Salto * 70.f, 0.f, Salto * 18.f + Pulinho));
 	Corpo->SetRelativeRotation(FRotator(-14.f * Salto, 0.f, 0.f));
+	GolpePesado = FMath::Max(0.f, GolpePesado - DeltaSeconds);       // o servidor corrige dez vezes por segundo
+	Ameaca->SetVisibility(GolpePesado > 0.f);
+	if (GolpePesado > 0.f) Ameaca->SetRelativeScale3D(FVector(1.f + 1.6f * FMath::Min(1.f, GolpePesado / DuracaoDoPesado)));
 	if (Anel->IsVisible()) Anel->SetRelativeScale3D(FVector(1.f + 0.06f * FMath::Sin(GetWorld()->GetTimeSeconds() * 6.f)));
 }

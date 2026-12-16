@@ -1,0 +1,103 @@
+"""Sintetiza os sons do jogo (WAV mono, 16 bits) em Origem/Sons. Tudo original, feito por código.
+
+Uso: python3 gerar_sons.py     (precisa de: pip install numpy)
+"""
+import wave
+from pathlib import Path
+
+import numpy as np
+
+SAIDA = Path(__file__).resolve().parent.parent / "Origem" / "Sons"
+TAXA = 44100
+rng = np.random.default_rng(11)
+
+
+def tempo(d):
+    return np.arange(int(d * TAXA)) / TAXA
+
+
+def seno(f, t):
+    """Seno com frequência fixa ou variável no tempo."""
+    return np.sin(2 * np.pi * np.cumsum(np.broadcast_to(f, t.shape)) / TAXA)
+
+
+def ruido(t, baixo, alto):
+    """Ruído só entre duas frequências."""
+    s = np.fft.rfft(rng.normal(size=len(t)))
+    f = np.fft.rfftfreq(len(t), 1 / TAXA)
+    s *= np.exp(-((np.log(np.maximum(f, 1)) - np.log((baixo * alto) ** .5)) / np.log((alto / baixo) ** .5)) ** 4)
+    r = np.fft.irfft(s, len(t))
+    return r / np.abs(r).max()
+
+
+def cai(t, v, ataque=.002):
+    return np.minimum(1, t / ataque) * np.exp(-t * v)
+
+
+def golpe():                     # pancada seca: couro e osso, com um baque grave
+    t = tempo(.22)
+    return ruido(t, 500, 5000) * cai(t, 48) * .6 + ruido(t, 120, 600) * cai(t, 26) * .5 + seno(125 * np.exp(-t * 9) + 45, t) * cai(t, 19) * .9
+
+
+def forte():                     # habilidade: a pancada, mais o canto do aço
+    t = tempo(.7)
+    aco = sum(a * seno(f, t) * cai(t, v) for f, a, v in ((824, 1, 7), (1297, .7, 8.5), (2113, .45, 11), (3390, .3, 15), (5210, .16, 22)))
+    return ruido(t, 900, 8000) * cai(t, 42) * .6 + seno(160 * np.exp(-t * 8) + 48, t) * cai(t, 12) * .95 + aco * .24
+
+
+def ferido():                    # você apanhou: grave e abafado, com a placa da armadura
+    t = tempo(.32)
+    return seno(52 + 62 * np.exp(-t * 22), t) * cai(t, 11) + ruido(t, 150, 900) * cai(t, 30) * .5 + seno(510, t) * cai(t, 34) * .16
+
+
+def corte():                     # a lâmina no ar, antes da pancada
+    t = tempo(.24)
+    v = np.sin(np.pi * np.clip(t / .22, 0, 1)) ** 2
+    return (ruido(t, 900, 2600) * (1 - t / .24) + ruido(t, 2400, 7000) * (t / .24)) * v * .7
+
+
+def abate():                     # três notas subindo, como sino pequeno
+    t = tempo(.95); s = np.zeros_like(t)
+    for i, f in enumerate((587.3, 740.0, 880.0)):
+        d = np.maximum(0, t - i * .11); on = t >= i * .11
+        s += on * (seno(f, t) + .35 * seno(f * 2.01, t) + .12 * seno(f * 3.9, t)) * cai(d, 5.5, .004)
+    return s * .4
+
+
+def aviso():                     # golpe pesado a caminho: rosnado que cresce
+    t = tempo(.9); k = t / t[-1]
+    return (np.tanh(3 * seno(58 + 46 * k, t)) * .55 + ruido(t, 120, 700) * (.6 + .4 * seno(27, t)) * .6 + seno(210 + 230 * k, t) * .22) * k ** .7 * np.minimum(1, (1 - k) * 12)
+
+
+def interrompido():              # o golpe pesado quebrou: estalo e brilho
+    t = tempo(.5)
+    return ruido(t, 1500, 9000) * cai(t, 38) * .7 + (seno(1760, t) + .6 * seno(2637, t)) * cai(t, 9) * .25 + seno(240 - 160 * t / .5, t) * cai(t, 13) * .5
+
+
+def erro():
+    t = tempo(.16)
+    return np.tanh(4 * seno(185, t)) * .4 * np.minimum(1, (1 - t / .16) * 5) * np.minimum(1, t / .004)
+
+
+def alvo():
+    t = tempo(.07)
+    return (seno(1480, t) + .4 * seno(2960, t)) * cai(t, 75) * .5
+
+
+def passo(semente):              # bota na grama
+    t = tempo(.17)
+    return ruido(t, 300 + 60 * semente, 3200) * cai(t, 30, .012) * .5 + seno(78 + 8 * semente, t) * cai(t, 34) * .5
+
+
+if __name__ == "__main__":
+    SAIDA.mkdir(parents=True, exist_ok=True)
+    sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, erro, alvo)}
+    sons.update({f"passo_{i + 1}": passo(i) for i in range(3)})
+    for nome, s in sons.items():
+        s = s - s.mean()
+        s = s / np.abs(s).max() * .89
+        s[-220:] *= np.linspace(1, 0, 220)               # termina sem estalo
+        with wave.open(str(SAIDA / f"{nome}.wav"), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(TAXA)
+            w.writeframes((s * 32767).astype("<i2").tobytes())
+        print(f"{nome:13s} {len(s) / TAXA:.2f} s   volume médio {20 * np.log10(np.sqrt((s ** 2).mean())):.1f} dB   começo {abs(s[0]):.3f}  fim {abs(s[-1]):.3f}")

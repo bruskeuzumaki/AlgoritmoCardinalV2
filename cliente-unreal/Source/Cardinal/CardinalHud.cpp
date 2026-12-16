@@ -93,6 +93,18 @@ void ACardinalHud::DrawHUD()
 		Escrever(F.Texto, static_cast<float>(P.X), static_cast<float>(P.Y), F.Tamanho * (1.f + 0.5f * FMath::Max(0.f, 1.f - Idade / 0.15f)), Cor, true);
 	}
 
+	// apanhou: as bordas da tela avermelham por um instante
+	if (const float Dor = Z->GravidadeDaFerida * (1.f - (T - Z->FeridoEm) / 0.45f); Dor > 0.f)
+		for (int32 i = 0; i < 10; ++i)
+		{
+			const float E = (i + 1) * 13.f * S;
+			const FLinearColor Cor(0.7f, 0.02f, 0.01f, 0.055f * Dor);
+			DrawRect(Cor, 0.f, 0.f, W, E);
+			DrawRect(Cor, 0.f, H - E, W, E);
+			DrawRect(Cor, 0.f, E, E, H - 2.f * E);
+			DrawRect(Cor, W - E, E, E, H - 2.f * E);
+		}
+
 	// você
 	DrawRect(Fundo, 24.f * S, 24.f * S, 320.f * S, 84.f * S);
 	Escrever(Z->MeuApelido, 40.f * S, 34.f * S, 21.f, Claro);

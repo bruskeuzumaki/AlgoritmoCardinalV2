@@ -24,7 +24,8 @@ SOLIDOS = ("terreno", "troncos", "ruina", "casa", "pedras")
 ANIMACOES = ("rig_medium_general", "rig_medium_movementbasic", "rig_medium_combatmelee", "rig_medium_combatranged")
 
 # sem esta permissão o Unreal troca o material por um cinza em modelos com esqueleto
-DE_ESQUELETO = ("M_cavaleiro", "M_pelo_cinza")
+DE_ESQUELETO = ("M_cavaleiro", "M_pelo_cinza", "M_clarao")
+DE_INSTANCIA = ("M_faisca_ouro", "M_faisca_fogo", "M_faisca_azul")
 
 PROJETO = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 ORIGEM = PROJETO / "Origem"
@@ -137,6 +138,8 @@ class Material:
     def pronto(self):
         if self.m.get_name() in DE_ESQUELETO:
             mel.set_material_usage(self.m, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+        if self.m.get_name() in DE_INSTANCIA:
+            mel.set_material_usage(self.m, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
         mel.recompile_material(self.m)
         return self.m
 
@@ -186,6 +189,27 @@ def material_luz(nome, r, g, b, forca):
     m.m.set_editor_property("two_sided", True)
     m.sair(m.conta("Multiply", m.cor(r, g, b), m.numero(forca)), P.MP_EMISSIVE_COLOR)
     return m.pronto()
+
+
+def material_clarao():
+    """Brilho somado por cima do corpo; o jogo muda a cor e a força."""
+    m = Material("clarao")
+    m.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    cor = m.no("VectorParameter", parameter_name="Cor", default_value=unreal.LinearColor(1, 1, 1, 1))
+    forca = m.no("ScalarParameter", parameter_name="Forca", default_value=0.0)
+    m.sair(m.conta("Multiply", m.conta("Multiply", cor, forca), m.numero(5.0)), P.MP_EMISSIVE_COLOR)
+    return m.pronto()
+
+
+def efeitos():
+    """Sons e tintas dos golpes."""
+    for nome, cor, forca in (("faisca_ouro", (1, .62, .2), 28), ("faisca_fogo", (1, .3, .05), 40), ("faisca_azul", (.25, .6, 1), 26), ("ameaca", (1, .1, .03), 16)):
+        tentar(f"tinta {nome}", material_luz, nome, *cor, forca)
+    tentar("tinta do clarão", material_clarao)
+    for arq in sorted((ORIGEM / "Sons").glob("*.wav")):
+        if not tentar(f"som {arq.stem}", importar, arq, f"{PASTA}/Sons"):
+            avisos.append(f"o som {arq.name} não entrou")
 
 
 def material_liso(nome, r, g, b):
@@ -394,6 +418,7 @@ def _montar():
         tentar("luz da porta", luz_ponto, "Brasa da Porta", cena["fresta"], (1, .28, .06), 260, 26, 4.0)
         tentar("luz do lampião", luz_ponto, "Lampiao", cena["lampiao"], (1, .55, .2), 30, 9)
         tentar("luz da janela", luz_ponto, "Janela", cena["janela"], (1, .55, .2), 6, 9)     # fica colada na parede: pouco já ilumina
+        efeitos()
         barra.enter_progress_frame(1, "Lobo e cavaleiro")
         bonecos()
         barra.enter_progress_frame(1, "Câmera")
@@ -416,6 +441,17 @@ def consertar():
             mel.recompile_material(m)
             biblio.save_asset(f"{PASTA}/Materiais/{nome}")
             unreal.log(f"Cardinal: {nome} agora serve para modelos com esqueleto")
+    if faltam_efeitos():
+        avisos.clear()
+        efeitos()
+        biblio.save_directory(PASTA, only_if_is_dirty=True, recursive=True)
+        unreal.log("Cardinal: sons e efeitos importados" + ("; avisos: " + "; ".join(avisos) if avisos else ""))
+
+
+def faltam_efeitos():
+    nomes = [f"{PASTA}/Sons/{a.stem}" for a in (ORIGEM / "Sons").glob("*.wav")]
+    nomes += [f"{PASTA}/Materiais/M_{n}" for n in ("faisca_ouro", "faisca_fogo", "faisca_azul", "ameaca", "clarao")]
+    return [n for n in nomes if not biblio.does_asset_exist(n)]
 
 
 def foto():

@@ -1,5 +1,6 @@
 #include "Zona.h"
 #include "Criatura.h"
+#include "Efeitos.h"
 #include "Figura.h"
 #include "Jogador.h"
 #include "Mundo.h"
@@ -95,6 +96,8 @@ void ACardinalZona::BeginPlay()
 		C->SetInputMode(Modo);
 		C->bShowMouseCursor = true;
 	}
+	Efeitos = GetWorld()->SpawnActor<AEfeitos>(AEfeitos::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	if (Efeitos) Efeitos->Volume = FMath::Clamp(Volume, 0.f, 1.f);
 	if (!Servidor.StartsWith(TEXT("http://")) || Servidor.Len() < 10)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Cardinal: endereço do servidor inválido (%s); usando o padrão. Ele precisa de aspas em DefaultGame.ini."), *Servidor);
@@ -252,6 +255,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	Salto = FMath::RoundToInt32(Num(Sub(R, TEXT("jogador")), TEXT("salto")));
 	if (Eu)
 	{
+		Eu->Efeitos = Efeitos.Get();
 		const FVector Onde = Posicao(Sub(R, TEXT("jogador")), TEXT("pos"));
 		Eu->SetActorLocation(Mundo::NoChao(GetWorld(), Onde) + FVector(0.0, 0.0, 100.0), false, nullptr, ETeleportType::TeleportPhysics);
 		UltimaPosicao = Mundo::ParaServidor(Eu->GetActorLocation());
@@ -366,6 +370,7 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		C->Nome = Txt(D, TEXT("nome"));
 		C->Vida = static_cast<float>(Num(D, TEXT("vida")));
 		C->GolpePesado = static_cast<float>(Num(D, TEXT("golpe_pesado")));
+		C->DuracaoDoPesado = DuracaoDoPesado;
 		C->bContraVoce = Sim(D, TEXT("contra_voce"));
 		C->bPacifica = Sim(D, TEXT("pacifica"));
 		C->bVoltando = Estado == TEXT("voltando");
@@ -419,6 +424,7 @@ void ACardinalZona::Evento(const FObj& E)
 	const FString Tipo = Txt(E, TEXT("tipo")), Quem = Txt(E, TEXT("criatura"));
 	const float Valor = static_cast<float>(Num(E, TEXT("valor")));
 	ACriatura* C = Criatura(Quem);
+	const FVector Meio = C ? C->Peito() : Eu ? Eu->GetActorLocation() : FVector::ZeroVector;
 	const FString NomeDela = C ? C->Nome : TEXT("A criatura");
 
 	if (Tipo == TEXT("dano"))
@@ -433,6 +439,14 @@ void ACardinalZona::Evento(const FObj& E)
 				Eu->Figura->Golpe(bAuto ? FString() : Fonte);
 			}
 			Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), OndeEsta(Quem), bAuto ? Branco : Ouro, bAuto ? 22.f : 32.f);
+			if (Efeitos)
+			{
+				Efeitos->Som(TEXT("corte"), Meio);
+				Efeitos->Som(bAuto ? TEXT("golpe") : TEXT("forte"), Meio);
+				Efeitos->Faiscas(Meio, bAuto ? ETipoDeFaisca::Ouro : ETipoDeFaisca::Fogo, bAuto ? 10 : 30, bAuto ? 0.8f : 1.2f);
+				if (C) Efeitos->Clarao(C->CorpoVisivel(), FLinearColor(1.f, 0.93f, 0.8f), bAuto ? 0.6f : 1.f);
+			}
+			if (Eu && !bAuto) Eu->Tremer(5.f);
 		}
 		else
 		{
@@ -442,6 +456,7 @@ void ACardinalZona::Evento(const FObj& E)
 				(*O)->Figura->Golpe(bAuto ? FString() : Fonte);
 			}
 			Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), OndeEsta(Quem), Cinza, 16.f);
+			if (Efeitos) Efeitos->Faiscas(Meio, ETipoDeFaisca::Azul, 6, 0.7f);      // discreto e sem som: o seu golpe se destaca
 		}
 	}
 	else if (Tipo == TEXT("ferido"))
@@ -451,6 +466,15 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Eu)
 		{
 			Eu->Figura->Ferido();
+			Eu->Tremer(bPesado ? 16.f : 3.5f);
+			FeridoEm = GetWorld()->GetTimeSeconds();
+			GravidadeDaFerida = bPesado ? 1.f : 0.45f;
+			if (Efeitos)
+			{
+				Efeitos->Som(TEXT("ferido"), Eu->GetActorLocation(), bPesado ? 0.78f : 1.f);
+				Efeitos->Clarao(Eu->Figura, FLinearColor(1.f, 0.16f, 0.1f), bPesado ? 1.f : 0.6f);
+				if (bPesado) Efeitos->Faiscas(Eu->GetActorLocation(), ETipoDeFaisca::Fogo, 26, 1.1f);
+			}
 			Flutuar(TEXT("-") + FString::FromInt(FMath::RoundToInt32(Valor)), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), Rubro, bPesado ? 32.f : 24.f);
 		}
 		if (bPesado) Registrar(NomeDela + TEXT(" acertou um golpe pesado: ") + FString::FromInt(FMath::RoundToInt32(Valor)) + TEXT("."), Rubro);
@@ -460,19 +484,40 @@ void ACardinalZona::Evento(const FObj& E)
 		const FString Atingido = Txt(E, TEXT("jogador"));
 		if (Atingido == MeuId) return;                     // o seu já veio como "ferido"
 		if (C) C->Bote();
-		if (const TObjectPtr<ACriatura>* O = Jogadores.Find(Atingido); O && *O) (*O)->Figura->Ferido();
+		if (const TObjectPtr<ACriatura>* O = Jogadores.Find(Atingido); O && *O)
+		{
+			(*O)->Figura->Ferido();
+			if (Efeitos) Efeitos->Clarao((*O)->CorpoVisivel(), FLinearColor(1.f, 0.16f, 0.1f), 0.5f);
+		}
 	}
 	else if (Tipo == TEXT("abateu"))
 	{
 		FString Linha = FString::Printf(TEXT("%s caiu. +%.1f XP"), *Txt(E, TEXT("nome")), Num(E, TEXT("xp")));
 		for (const FObj& D : Lista(E, TEXT("drops"))) Linha += TEXT("  ·  ") + Txt(D, TEXT("material")).Replace(TEXT("_"), TEXT(" ")) + TEXT(" (") + Txt(D, TEXT("raridade")) + TEXT(")");
 		Registrar(Linha, Verde);
+		if (Efeitos) Efeitos->SomDaTela(TEXT("abate"));
 	}
-	else if (Tipo == TEXT("monstro_conjurando")) Flutuar(TEXT("Golpe pesado!"), OndeEsta(Quem), Ouro, 22.f);
-	else if (Tipo == TEXT("interrompeu")) Flutuar(TEXT("Interrompido!"), OndeEsta(Quem), Azul, 26.f);
+	else if (Tipo == TEXT("monstro_conjurando"))
+	{
+		Flutuar(TEXT("Golpe pesado!"), OndeEsta(Quem), Ouro, 22.f);
+		if (Efeitos) Efeitos->Som(TEXT("aviso"), Meio);
+	}
+	else if (Tipo == TEXT("interrompeu"))
+	{
+		Flutuar(TEXT("Interrompido!"), OndeEsta(Quem), Azul, 26.f);
+		if (Efeitos)
+		{
+			Efeitos->Som(TEXT("interrompido"), Meio);
+			Efeitos->Faiscas(Meio, ETipoDeFaisca::Azul, 28, 1.1f);
+		}
+	}
 	else if (Tipo == TEXT("aggro")) Registrar(NomeDela + TEXT(" avança contra você."), Ouro);
 	else if (Tipo == TEXT("desistiu")) Registrar(NomeDela + TEXT(" desistiu e voltou para o seu canto."), Areia);
-	else if (Tipo == TEXT("falhou")) MostrarErro(Txt(E, TEXT("motivo")));
+	else if (Tipo == TEXT("falhou"))
+	{
+		MostrarErro(Txt(E, TEXT("motivo")));
+		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
+	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
 	else if (Tipo == TEXT("chegou") && Txt(E, TEXT("jogador")) != MeuId) Registrar(Txt(E, TEXT("apelido")) + TEXT(" chegou ao campo."), Azul);
 }
@@ -517,6 +562,7 @@ void ACardinalZona::Teclas()
 
 void ACardinalZona::Selecionar(const FString& Id)
 {
+	if (Efeitos && !Id.IsEmpty() && Id != Alvo) Efeitos->SomDaTela(TEXT("alvo"));
 	Alvo = Id;
 	Fila.Add(FString::Printf(TEXT("{\"tipo\":\"alvo\",\"t\":%.3f,\"id\":%s}"), Agora(), Id.IsEmpty() ? TEXT("null") : *Aspas(Id)));
 	for (const auto& Par : Criaturas) Par.Value->Anel->SetVisibility(Par.Key == Alvo);

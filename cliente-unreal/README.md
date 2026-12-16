@@ -2,9 +2,9 @@
 
 O cliente do jogo no Unreal 5.9. O servidor (`servidor.py`) continua decidindo tudo; aqui só se desenha e se mandam intenções.
 
-**O que já dá para jogar:** andar com o cavaleiro pelo Campo Aberto, câmera atrás dele, escolher um alvo e lutar contra lobos, coelhos e javalis. Outros jogadores na mesma zona aparecem.
+**O que já dá para jogar:** andar com o cavaleiro pelo Campo Aberto, câmera atrás dele, escolher um alvo e lutar contra lobos, coelhos e javalis, com sons, faíscas e o aviso do golpe pesado. Outros jogadores na mesma zona aparecem.
 
-**O que ainda está só no Unity:** minimapa, Guilda, forja, menu do personagem, sons e faíscas.
+**O que ainda está só no Unity:** minimapa, Guilda, forja e menu do personagem.
 
 ## Preparar (uma vez)
 
@@ -37,7 +37,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 
 Para ter companhia: `py companheiro.py --quantos 2` em outro terminal.
 
-Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame.ini`. O personagem salvo fica em `Saved/personagem_guerreiro.txt`; apagar o arquivo começa outro.
+Endereço do servidor, tipo de personagem, apelido e volume dos sons ficam em `Config/DefaultGame.ini`. O personagem salvo fica em `Saved/personagem_guerreiro.txt`; apagar o arquivo começa outro.
 
 ## Se algo sair errado
 
@@ -57,7 +57,8 @@ Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame
 | `Jogador` | movimento e câmera |
 | `Criatura` | criaturas e outros jogadores |
 | `Figura`, `BonecoAnim` | corpo, espada e animações |
+| `Efeitos` | sons, faíscas e clarões |
 | `CardinalHud` | interface |
 | `Mundo` | mapa do servidor em metros para o do Unreal |
 
-`Content/Python/montar_cena.py` monta o mundo; `Fonte/gerar_cena.py` gera os modelos (você não precisa rodá-lo).
+`Content/Python/montar_cena.py` monta o mundo; `Fonte/gerar_cena.py` gera os modelos e `Fonte/gerar_sons.py`, os sons (você não precisa rodá-los).

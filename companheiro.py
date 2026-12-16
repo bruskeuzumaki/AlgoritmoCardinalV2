@@ -15,6 +15,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from cardinal import terreno
+
 NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto"]
 PASSO = 0.15
 VELOCIDADE = 6.5
@@ -79,6 +81,7 @@ def jogar(servidor, nome, preset, parar, limite=None):
     token = personagem(servidor, nome, preset)
     z = post(servidor, "/api/zona/entrar", {"token": token, "zona": "campo_aberto"})
     inicio = time.monotonic()
+    chao = terreno.da_zona("campo_aberto")
     barra, r, desde = z["barra"], z["retrato"], 0
     pos, alvo, descanso = list(r["jogador"]["pos"]), None, 0.0
     print(f"{z['apelido']} entrou no {z['nome']}.")
@@ -99,8 +102,13 @@ def jogar(servidor, nome, preset, parar, limite=None):
                         b for b in barra if b["id"] not in {x["id"] for x in j["recargas_lista"]}
                         and b["alcance_min"] <= d <= b["alcance_max"] - 0.3]
                     if not j["conjurando"]["id"] and d > 2.6:
-                        passo = min(VELOCIDADE * PASSO, d - 2.2)
-                        pos = [pos[k] + (c["pos"][k] - pos[k]) * passo / d for k in (0, 1)]
+                        # contorna pedras e árvores, como quem joga pelo Unreal
+                        rota = chao.caminho(tuple(pos), tuple(c["pos"])) if chao else None
+                        rumo = rota[1] if rota and len(rota) > 1 else c["pos"]
+                        ate = math.dist(pos, rumo)
+                        passo = min(VELOCIDADE * PASSO, d - 2.2 if rumo == c["pos"] else ate)
+                        if ate > 0.01:
+                            pos = [pos[k] + (rumo[k] - pos[k]) * passo / ate for k in (0, 1)]
                         entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
                     if prontas:
                         entradas.append({"tipo": "habilidade", "t": t, "id": rng.choice(prontas)["id"], "alvo": c["id"]})

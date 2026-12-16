@@ -41,6 +41,7 @@ from .combate_classico import (ALCANCE_CORPO, ALCANCE_DO_MONSTRO, FATOR_AUTOMATI
 from .combate_gestos import DANO_DO_JOGADOR, DANO_DO_MONSTRO, HP_DO_JOGADOR, NORMAL, VIDA_DO_MONSTRO, Combatente, Ritmo
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES, Habilidade
+from .terreno import Terreno, comprimento, cortar_no_fim
 
 PASSO = 0.05
 VAGAR = 1.6                     # m/s passeando
@@ -68,14 +69,17 @@ MAX_ATRASO = 120.0              # s: depois de muito tempo sem ninguém, a zona 
 MAX_JOGADORES = 40
 FOLGA_DO_SALTO = 0.5             # s: depois de uma investida, posições de longe de quem não manda "salto" são atrasadas
 PERTO_DO_SALTO = 2.5
+REFAZER_CAMINHO = 0.6            # s entre uma busca de caminho e outra
+SEM_CAMINHO_MAX = 4.0            # s sem conseguir chegar ao alvo até a criatura desistir
+DESVIO_DA_INVESTIDA = 1.35       # a investida contorna obstáculos até este tanto além do alcance
 
 
 def raio_de_aggro(m: Monstro) -> float:
     return 0.0 if m.perigo <= 0 else 6.0 + 8.0 * m.perigo
 
 
-def pontos_de_origem(semente: int, n: int = PONTOS) -> list[tuple[float, float]]:
-    """Pontos espalhados pelo campo, a pelo menos 9 m um do outro."""
+def pontos_de_origem(semente: int, n: int = PONTOS, terreno: Optional[Terreno] = None) -> list[tuple[float, float]]:
+    """Pontos espalhados pelo campo, a pelo menos 9 m um do outro e em chão livre (com folga em volta)."""
     rng = random.Random(semente)
     x0, x1, z0, z1 = AREA
     pts: list[tuple[float, float]] = []
@@ -83,6 +87,8 @@ def pontos_de_origem(semente: int, n: int = PONTOS) -> list[tuple[float, float]]
     while len(pts) < n and tentativas < 5000:
         tentativas += 1
         p = (round(rng.uniform(x0, x1), 2), round(rng.uniform(z0, z1), 2))
+        if terreno is not None and not all(terreno.livre((p[0] + a, p[1] + b)) for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))):
+            continue
         if all(math.dist(p, q) >= 9.0 for q in pts):
             pts.append(p)
     return pts
@@ -109,6 +115,10 @@ class Criatura:
     ameaca: dict[str, float] = field(default_factory=dict)   # pid -> ameaça
     participantes: set[str] = field(default_factory=set)     # pids que causaram dano nesta vida
     alvo: Optional[str] = None       # pid perseguido
+    rota: list[tuple[float, float]] = field(default_factory=list)   # o que falta andar em volta dos obstáculos
+    rota_ate: tuple[float, float] = (0.0, 0.0)
+    rota_em: float = -99.0
+    sem_caminho_desde: float = -1.0
 
     @property
     def viva(self) -> bool:
@@ -137,6 +147,7 @@ class Jogador:
     passivo: float = 0.0
     salto: int = 0                   # quantas vezes o servidor mudou o jogador de lugar (investida, renascer)
     salto_em: float = -99.0
+    trajeto: list[tuple[float, float]] = field(default_factory=list)   # por onde o último salto passou
 
     def caido(self, t: float) -> bool:
         return t < self.caido_ate
@@ -160,14 +171,16 @@ AoAbater = Callable[[Criatura, list[str]], dict[str, dict[str, Any]]]     # -> {
 
 class ZonaViva:
     def __init__(self, zona: str, semente: int, escolher: Escolher, ao_abater: AoAbater,
-                 ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None):
+                 ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None,
+                 terreno: Optional[Terreno] = None):
         self.zona = zona
+        self.terreno = terreno
         self.escolher, self.ao_abater, self.ao_cair = escolher, ao_abater, ao_cair
         self.grupo_de = grupo_de or (lambda pid: None)
         self.rng = random.Random(semente)
         self.t = 0.0
         self.jogadores: dict[str, Jogador] = {}
-        self.criaturas = [Criatura(f"c{i + 1}", p) for i, p in enumerate(pontos_de_origem(semente))]
+        self.criaturas = [Criatura(f"c{i + 1}", p) for i, p in enumerate(pontos_de_origem(semente, terreno=terreno))]
         self.eventos: list[dict[str, Any]] = []
         self._prox_evento = 1
         for c in self.criaturas:
@@ -229,6 +242,7 @@ class ZonaViva:
         c.estado = "ociosa"
         c.ataques, c.pesado_ate, c.atordoada_ate = 0, -1.0, -1.0
         c.ameaca, c.participantes, c.alvo = {}, set(), None
+        c.rota, c.rota_em, c.sem_caminho_desde = [], -99.0, -1.0
         c.proxima_vagada = self.t + self.rng.uniform(1.0, 4.0)
         self._ev("apareceu", criatura=c.id, monstro=c.monstro.id)
 
@@ -295,6 +309,8 @@ class ZonaViva:
             motivo = "fora de alcance"
         elif precisa_alvo and _dist(j.pos, c.pos) < tc.alcance_min:
             motivo = "perto demais"
+        elif tc.efeito == "investida" and self._rota_da_investida(j, c, tc.alcance_max) is None:
+            motivo = "sem caminho até o alvo"
         if motivo:
             self._ev("falhou", para=j.pid, id=h.id, motivo=motivo)
             return
@@ -358,7 +374,9 @@ class ZonaViva:
         if c is None or not c.viva:
             return
         if tc.efeito == "investida":
-            self._levar(j, _rumo(j.pos, c.pos, _dist(j.pos, c.pos), 1.8))
+            rota = self._rota_da_investida(j, c, tc.alcance_max) or [j.pos, c.pos]
+            rota = cortar_no_fim(rota, max(0.0, 1.8 - _dist(rota[-1], c.pos)))
+            self._levar(j, rota[-1], rota)
             c.atordoada_ate = self.t + tc.duracao
         if c.pesado_ate > self.t and (tc.efeito == "investida" or h.id in INTERROMPEM):
             c.pesado_ate = -1.0
@@ -393,11 +411,19 @@ class ZonaViva:
             self.t = round(self.t + PASSO, 6)
             self._passo()
 
-    def _levar(self, j: Jogador, para: tuple[float, float]) -> None:
+    def _rota_da_investida(self, j: Jogador, c: Criatura, alcance: float) -> Optional[list[tuple[float, float]]]:
+        """Em linha reta se der; senão contornando, desde que o desvio seja curto."""
+        if self.terreno is None:
+            return [j.pos, c.pos]
+        rota = self.terreno.caminho(j.pos, c.pos)
+        return rota if rota is not None and comprimento(rota) <= alcance * DESVIO_DA_INVESTIDA else None
+
+    def _levar(self, j: Jogador, para: tuple[float, float], trajeto: Optional[list[tuple[float, float]]] = None) -> None:
         """O servidor muda o jogador de lugar; o que ele mandou antes de saber disso não vale mais."""
         j.pos = j.desejado = para
         j.salto += 1
         j.salto_em = self.t
+        j.trajeto = trajeto or []
 
     def _renascer(self, j: Jogador) -> None:
         j.caido_ate = -1.0
@@ -453,6 +479,26 @@ class ZonaViva:
             self._ferir(j, alvo, self._golpe(j, alvo) * FATOR_AUTOMATICO * (1.0 + j.passivo), "automatico")
             j.prox_auto = t + VELOCIDADE_DA_ARMA
 
+    def _andar(self, c: Criatura, para: tuple[float, float], passo: float, parar_a: float = 0.0) -> bool:
+        """Um passo até `para`, contornando o que estiver no meio. Falso se não há passagem."""
+        ter = self.terreno
+        if ter is None or _dist(c.pos, para) <= parar_a or ter.reta(c.pos, para):
+            c.rota = []
+            c.pos = _rumo(c.pos, para, passo, parar_a)
+            return True
+        velha = self.t - c.rota_em >= REFAZER_CAMINHO
+        if velha and (not c.rota or _dist(c.rota_ate, para) > 0.8):
+            c.rota_em, c.rota_ate = self.t, para
+            c.rota = (ter.caminho(c.pos, para) or [])[1:]
+        if not c.rota:
+            return False
+        while len(c.rota) > 1 and (_dist(c.pos, c.rota[0]) < 0.2 or ter.reta(c.pos, c.rota[1])):
+            c.rota.pop(0)
+        c.pos = _rumo(c.pos, c.rota[0], passo)
+        if _dist(c.pos, c.rota[0]) < 0.05:
+            c.rota.pop(0)
+        return True
+
     def _passo_da_criatura(self, c: Criatura) -> None:
         t = self.t
         if c.estado == "morta":
@@ -461,7 +507,8 @@ class ZonaViva:
             return
         m = c.monstro
         if c.estado == "voltando":
-            c.pos = _rumo(c.pos, c.ponto, VOLTA * PASSO)
+            if not self._andar(c, c.ponto, VOLTA * PASSO):
+                c.pos = _rumo(c.pos, c.ponto, VOLTA * PASSO)          # nunca fica presa longe de casa
             if _dist(c.pos, c.ponto) < 0.2:
                 c.estado, c.vida, c.pesado_ate = "ociosa", c.vida_total, -1.0
                 c.ameaca, c.participantes, c.alvo = {}, set(), None
@@ -470,7 +517,9 @@ class ZonaViva:
         if c.estado == "ociosa":
             if t >= c.proxima_vagada:
                 ang, r = self.rng.uniform(0, 2 * math.pi), self.rng.uniform(0, RAIO_DE_VAGAR)
-                c.destino = (c.ponto[0] + r * math.cos(ang), c.ponto[1] + r * math.sin(ang))
+                d = (c.ponto[0] + r * math.cos(ang), c.ponto[1] + r * math.sin(ang))
+                if self.terreno is None or self.terreno.reta(c.pos, d):
+                    c.destino = d                             # passeia só por onde enxerga o caminho
                 c.proxima_vagada = t + self.rng.uniform(3.0, 7.0)
             c.pos = _rumo(c.pos, c.destino, VAGAR * PASSO)
             raio = raio_de_aggro(m)
@@ -483,8 +532,9 @@ class ZonaViva:
         # combate: persegue quem tem mais ameaça entre os que estão de pé
         self._escolher_alvo(c)
         j = self._de_pe(c.alvo)
-        if j is None or _dist(c.pos, c.ponto) > COLEIRA:
-            c.estado = "voltando"
+        perdida = c.sem_caminho_desde >= 0 and t - c.sem_caminho_desde > SEM_CAMINHO_MAX
+        if j is None or _dist(c.pos, c.ponto) > COLEIRA or perdida:
+            c.estado, c.rota, c.rota_em, c.sem_caminho_desde = "voltando", [], -99.0, -1.0
             for o in self.jogadores.values():
                 if o.engajado == c.id:
                     o.engajado = None
@@ -501,8 +551,17 @@ class ZonaViva:
                 c.proximo_ataque = t + self._intervalo(m, j)
             return
         if d > ALCANCE_DO_MONSTRO - 0.5:
-            c.pos = _rumo(c.pos, j.pos, VELOCIDADE_DO_MONSTRO * PASSO, ALCANCE_DO_MONSTRO - 0.7)
+            # o jogador pode estar em cima de uma pedra: ela vai até o chão mais perto dele
+            ate = j.pos if self.terreno is None else self.terreno.livre_perto(j.pos) or j.pos
+            andou = self._andar(c, ate, VELOCIDADE_DO_MONSTRO * PASSO, ALCANCE_DO_MONSTRO - 0.7 if ate == j.pos else 0.0)
             d = _dist(c.pos, j.pos)
+            chegou_sem_alcancar = ate != j.pos and _dist(c.pos, ate) < 0.1 and d > ALCANCE_DO_MONSTRO + 0.5
+            if andou and not chegou_sem_alcancar:
+                c.sem_caminho_desde = -1.0
+            elif c.sem_caminho_desde < 0:
+                c.sem_caminho_desde = t
+        else:
+            c.sem_caminho_desde = -1.0
         if j.ritmo.atacar and t >= c.proximo_ataque and d <= ALCANCE_DO_MONSTRO + 0.5:
             c.ataques += 1
             if m.perigo >= 0.2 and c.ataques % 3 == 0:
@@ -550,7 +609,8 @@ class ZonaViva:
         return {
             "t": round(t, 3),
             "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": HP_DO_JOGADOR,
-                        "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "salto": j.salto, "caido": caido,
+                        "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "salto": j.salto,
+                        "trajeto": [[round(x, 2), round(z, 2)] for x, z in j.trajeto], "caido": caido,
                         "renasce_em": round(max(0.0, j.caido_ate - t), 2) if caido else 0.0,
                         "alvo": j.alvo or "", "em_combate": self.em_combate(pid),
                         "conjurando": {"id": conj.get("id", ""), "alvo": conj.get("alvo") or "",

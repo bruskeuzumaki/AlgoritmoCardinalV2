@@ -64,4 +64,6 @@ Endereço do servidor, tipo de personagem, apelido e volume dos sons ficam em `C
 | `CardinalHud` | interface |
 | `Mundo` | mapa do servidor em metros para o do Unreal |
 
+O servidor conhece os obstáculos por `cardinal/mapas/campo_aberto.json`, feito por `Fonte/gerar_cena.py --caminhos`. Mudou pedra, árvore ou construção na cena? Gere de novo.
+
 `Content/Python/montar_cena.py` monta o mundo; `Fonte/gerar_cena.py` gera os modelos (com `--mapa`, também o minimapa), `Fonte/gerar_icones.py` os ícones e `Fonte/gerar_sons.py`, os sons (você não precisa rodá-los).

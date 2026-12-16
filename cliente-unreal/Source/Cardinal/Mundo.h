@@ -15,6 +15,8 @@ namespace Mundo
 
 	/** O mesmo ponto, na altura do terreno (ignora árvores, pedras e casas). */
 	FVector NoChao(UWorld* W, const FVector& P);
+	/** O piso sob o ponto para quem está na altura dada: terreno, degrau da ruína ou pedra baixa. */
+	FVector NoPiso(UWorld* W, const FVector& P, double AlturaDeQuem);
 	/** Faz terreno, pedras, troncos e construções segurarem quem anda. */
 	void PrepararColisao(UWorld* W);
 }

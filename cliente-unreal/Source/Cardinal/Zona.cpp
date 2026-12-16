@@ -290,7 +290,16 @@ void ACardinalZona::Receber(const FObj& R)
 		Salto = NovoSalto;
 		if (bLevado || (!Eu->Deslizando() && FVector::Dist2D(Onde, Eu->GetActorLocation()) > 220.0))
 		{
-			Eu->Corrigir(Onde);
+			TArray<FVector> Pontos;
+			const TArray<TSharedPtr<FJsonValue>>* Lidos = nullptr;
+			if (bLevado && J.IsValid() && J->TryGetArrayField(TEXT("trajeto"), Lidos) && Lidos)
+				for (const TSharedPtr<FJsonValue>& Um : *Lidos)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Par = nullptr;
+					if (Um.IsValid() && Um->TryGetArray(Par) && Par && Par->Num() >= 2) Pontos.Add(Mundo::DoServidor((*Par)[0]->AsNumber(), (*Par)[1]->AsNumber()));
+				}
+			if (Pontos.Num() >= 2) Eu->Percorrer(Pontos);
+			else Eu->Corrigir(Onde);
 			UltimaPosicao = Mundo::ParaServidor(Onde);
 		}
 	}

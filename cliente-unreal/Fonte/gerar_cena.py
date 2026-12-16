@@ -624,6 +624,9 @@ def principal():
     (SAIDA / "cena.json").write_text(json.dumps(cena, indent=1, ensure_ascii=False), encoding="utf-8")
     print({k: v["triangulos"] for k, v in info.items()}, "total", sum(v["triangulos"] for v in info.values()))
     bpy.data.objects.remove(marca, do_unlink=True)
+    if "--caminhos" in sys.argv:
+        i = sys.argv.index("--caminhos")
+        caminhos(Path(__file__).resolve().parents[2] / "cardinal" / "mapas" / "campo_aberto.json", sys.argv[i + 1] if len(sys.argv) > i + 1 else None)
     if "--mapa" in sys.argv:
         for o in soltos:
             o.hide_render = True
@@ -635,6 +638,78 @@ def principal():
         cena.update(camera=[.8, -6.2, 1.9], olhar=[2, 0, .9], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
     if "--previa" in sys.argv:
         previa(sys.argv[sys.argv.index("--previa") + 1], cena)
+
+
+def caminhos(arquivo, imagem=None):
+    """Onde dá para pisar, para o servidor: uma célula a cada 0,5 m, 1 = livre. Sai da mesma geometria que o jogador vê."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    CEL, CORPO, RECUO = .5, .42, 40.0
+    solidos, pontos = [], []
+    v, f = [], []
+    for nome in ("troncos", "pedras", "ruina", "casa"):
+        me = bpy.data.objects[nome].data
+        co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        me.calc_loop_triangles(); tr = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get("vertices", tr); tr = tr.reshape(-1, 3)
+        f.append(tr + sum(map(len, v))); v.append(co)
+    v, f = np.concatenate(v), np.concatenate(f)
+    arvore = BVHTree.FromPolygons([tuple(p) for p in v], [tuple(map(int, t)) for t in f])
+    n = int(L / CEL); eixo = (np.arange(n) + .5) * CEL - L / 2
+    X, Y = np.meshgrid(eixo, eixo)                     # linha 0 = sul
+    T = altura(X, Y); H = T.copy(); livre = np.ones((n, n), bool)
+    baixo, perto = Vector((0, 0, -1)), np.zeros((n, n), bool)
+    ij = ((np.concatenate([v, v[f].mean(1)])[:, [1, 0]] + L / 2) / CEL).astype(int)
+    for i, j in ij:
+        perto[max(0, i - 6):i + 7, max(0, j - 6):j + 7] = True
+    for i, j in zip(*np.nonzero(perto)):
+        x, y, z = X[i, j], Y[i, j], 60.0
+        hits = []
+        while True:                                    # tudo o que há nesta vertical, de cima para baixo
+            p, nor, _, _ = arvore.ray_cast(Vector((x, y, z)), baixo)
+            if p is None or p.z < T[i, j] - .5 or len(hits) > 40: break
+            hits.append((p.z, nor.z)); z = p.z - .004
+        h = T[i, j]
+        for hz, nz in reversed(hits):                  # sobe até achar um piso com 1,8 m de vão livre
+            if hz <= h + .02: continue
+            if nz > 0: h = hz                          # o próximo plano olha para cima: o ponto está dentro da peça
+            elif hz - h >= 1.8: break
+            else: h = hz
+        H[i, j] = h
+    # paredes: qualquer ponto de uma peça na altura do corpo
+    a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+    area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+    q = np.repeat(np.arange(len(f)), np.ceil(area / .006).astype(int) + 3)
+    r1, r2 = np.sqrt(rng.random(len(q))), rng.random(len(q))
+    P = a[q] * (1 - r1)[:, None] + b[q] * (r1 * (1 - r2))[:, None] + c[q] * (r1 * r2)[:, None]
+    i, j = np.clip(((P[:, 1] + L / 2) / CEL).astype(int), 0, n - 1), np.clip(((P[:, 0] + L / 2) / CEL).astype(int), 0, n - 1)
+    P = P[(P[:, 2] > H[i, j] + .5) & (P[:, 2] < H[i, j] + 1.75)]
+    FINO = .125; m = int(L / FINO); fino = np.zeros((m, m), bool)
+    fino[np.clip(((P[:, 1] + L / 2) / FINO).astype(int), 0, m - 1), np.clip(((P[:, 0] + L / 2) / FINO).astype(int), 0, m - 1)] = True
+    k = int(round(CORPO / FINO)); gordo = np.zeros_like(fino)
+    for di in range(-k, k + 1):
+        for dj in range(-k, k + 1):
+            if di * di + dj * dj <= k * k: gordo |= np.roll(np.roll(fino, di, 0), dj, 1)
+    livre &= ~gordo[2::4, 2::4]
+    for e in (0, 1):                                   # degrau alto demais ou encosta íngreme
+        d = np.abs(np.diff(H, axis=e)) > .62
+        z = np.zeros((1, n), bool) if e == 0 else np.zeros((n, 1), bool)
+        livre &= ~(np.concatenate([d, z], e) | np.concatenate([z, d], e))
+    livre[:3] = livre[-3:] = False; livre[:, :3] = livre[:, -3:] = False
+    # só vale o que se alcança a pé saindo da vila
+    ini = (int((-RECUO + L / 2) / CEL), int((0 + L / 2) / CEL)); assert livre[ini]
+    visto, pilha = np.zeros_like(livre), [ini]; visto[ini] = True
+    while pilha:
+        i, j = pilha.pop()
+        for a_, b_ in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if 0 <= a_ < n and 0 <= b_ < n and livre[a_, b_] and not visto[a_, b_]:
+                visto[a_, b_] = True; pilha.append((a_, b_))
+    linhas = ["%0*x" % (n // 4, int("".join("1" if z else "0" for z in l), 2)) for l in visto]
+    Path(arquivo).write_text(json.dumps({"origem": [-L / 2, RECUO - L / 2], "celula": CEL, "colunas": n, "linhas": linhas}, indent=0) + "\n")
+    print("livre", round(visto.mean() * 100, 1), "% de", n * n, "células")
+    if imagem:
+        fundo_ = np.asarray(Image.open(SAIDA / "Icones" / "mapa.png").convert("RGB"), float)
+        M = np.asarray(Image.fromarray((visto[::-1] * 255).astype("uint8")).resize(fundo_.shape[1::-1], Image.NEAREST))[..., None] > 0
+        Image.fromarray(np.where(M, fundo_, fundo_ * .45 + np.array([150, 20, 20.])).astype("uint8")).save(imagem)
 
 
 def mapa(arquivo):

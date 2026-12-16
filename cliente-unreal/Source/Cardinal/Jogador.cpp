@@ -50,24 +50,33 @@ void AJogador::BeginPlay()
 	Braco->SetWorldRotation(Vista);
 }
 
-FVector AJogador::NoChaoEmPe(const FVector& Onde) const
+FVector AJogador::EmPe(const FVector& Onde) const
 {
-	return Mundo::NoChao(GetWorld(), Onde) + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3.f);
+	const float Pes = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	return Mundo::NoPiso(GetWorld(), Onde, GetActorLocation().Z - Pes) + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3.f);
 }
 
 void AJogador::Corrigir(const FVector& Onde)
 {
-	const double D = FVector::Dist2D(Onde, GetActorLocation());
-	GetCharacterMovement()->StopMovementImmediately();
-	if (D > 2600.0)
+	if (FVector::Dist2D(Onde, GetActorLocation()) > 2600.0)
 	{
-		SetActorLocation(NoChaoEmPe(Onde), false, nullptr, ETeleportType::TeleportPhysics);
+		GetCharacterMovement()->StopMovementImmediately();
+		SetActorLocation(EmPe(Onde), false, nullptr, ETeleportType::TeleportPhysics);
 		return;
 	}
-	DeslizeDe = GetActorLocation();
-	DeslizeAte = NoChaoEmPe(Onde);
+	Percorrer({GetActorLocation(), Onde});
+}
+
+void AJogador::Percorrer(const TArray<FVector>& Pontos)
+{
+	if (Pontos.Num() < 2) return;
+	GetCharacterMovement()->StopMovementImmediately();
+	Trajeto = Pontos;
+	Trajeto[0] = GetActorLocation();
+	double Total = 0.0;
+	for (int32 i = 1; i < Trajeto.Num(); ++i) Total += FVector::Dist2D(Trajeto[i - 1], Trajeto[i]);
 	DeslizeHa = 0.f;
-	DuracaoDoDeslize = FMath::Clamp(static_cast<float>(D) / 4500.f, 0.1f, 0.5f);
+	DuracaoDoDeslize = FMath::Clamp(static_cast<float>(Total) / 3400.f, 0.1f, 0.9f);
 }
 
 void AJogador::Olhar(const FVector& Ponto)
@@ -105,7 +114,24 @@ void AJogador::Tick(float DeltaSeconds)
 	if (Deslizando())
 	{
 		DeslizeHa += DeltaSeconds;
-		SetActorLocation(FMath::Lerp(DeslizeDe, DeslizeAte, FMath::Clamp(DeslizeHa / DuracaoDoDeslize, 0.f, 1.f)), false, nullptr, ETeleportType::TeleportPhysics);
+		double Total = 0.0;
+		for (int32 i = 1; i < Trajeto.Num(); ++i) Total += FVector::Dist2D(Trajeto[i - 1], Trajeto[i]);
+		double Falta = Total * FMath::Clamp(DeslizeHa / DuracaoDoDeslize, 0.f, 1.f);
+		FVector Onde = Trajeto.Last(), Rumo = FVector::ZeroVector;
+		for (int32 i = 1; i < Trajeto.Num(); ++i)
+		{
+			const double Trecho = FVector::Dist2D(Trajeto[i - 1], Trajeto[i]);
+			Rumo = Trajeto[i] - Trajeto[i - 1];
+			if (Trecho >= Falta)
+			{
+				Onde = FMath::Lerp(Trajeto[i - 1], Trajeto[i], Trecho > 0.01 ? static_cast<float>(Falta / Trecho) : 1.f);
+				break;
+			}
+			Falta -= Trecho;
+		}
+		SetActorLocation(EmPe(Onde), false, nullptr, ETeleportType::TeleportPhysics);
+		Rumo.Z = 0.0;
+		if (Rumo.Size() > 100.0) SetActorRotation(Rumo.Rotation());
 		Figura->Andando(1200.f);
 		return;
 	}

@@ -40,6 +40,7 @@ from .habilidades import HABILIDADES
 from .historia import descrever
 from . import combate_classico as classico
 from .persistencia import Banco
+from . import terreno
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -713,7 +714,8 @@ class Servico:
         def grupo_de(pid: str) -> Optional[str]:
             return self.grupo_de_token.get(self.pids.get(pid, ""))
 
-        zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de)
+        zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
+                                  terreno.da_zona(zona))
         self.zonas_compartilhadas[zona] = zc
         return zc
 

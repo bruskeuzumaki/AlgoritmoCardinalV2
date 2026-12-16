@@ -9,6 +9,7 @@
 namespace
 {
 	TWeakObjectPtr<UStaticMeshComponent> Terreno;
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> Solidos;
 }
 
 FVector Mundo::NoChao(UWorld* W, const FVector& P)
@@ -21,9 +22,26 @@ FVector Mundo::NoChao(UWorld* W, const FVector& P)
 	return FVector(P.X, P.Y, 0.0);
 }
 
+FVector Mundo::NoPiso(UWorld* W, const FVector& P, double AlturaDeQuem)
+{
+	FVector Melhor = NoChao(W, P);
+	// procura de pouco acima dos pés para baixo: sobe degraus, mas não vai parar na copa das árvores
+	const double Topo = FMath::Max(AlturaDeQuem, Melhor.Z) + 75.0;
+	const FCollisionQueryParams Regras(SCENE_QUERY_STAT(CardinalPiso), true);
+	for (const TWeakObjectPtr<UStaticMeshComponent>& C : Solidos)
+	{
+		FHitResult Batida;
+		if (C.IsValid() && C->GetWorld() == W && C->LineTraceComponent(Batida, FVector(P.X, P.Y, Topo), FVector(P.X, P.Y, Melhor.Z), Regras)
+			&& Batida.ImpactNormal.Z > 0.5 && Batida.ImpactPoint.Z > Melhor.Z)
+			Melhor.Z = Batida.ImpactPoint.Z;
+	}
+	return Melhor;
+}
+
 void Mundo::PrepararColisao(UWorld* W)
 {
 	Terreno.Reset();
+	Solidos.Empty();
 	for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
 	{
 		const bool bChao = It->ActorHasTag(TEXT("Chao"));
@@ -37,6 +55,7 @@ void Mundo::PrepararColisao(UWorld* W)
 			C->RecreatePhysicsState();
 		}
 		if (bChao) Terreno = C;
+		else Solidos.Add(C);
 	}
 	if (!Terreno.IsValid()) UE_LOG(LogTemp, Warning, TEXT("Cardinal: não achei o terreno. Rode o menu Cardinal > Montar mundo."));
 }

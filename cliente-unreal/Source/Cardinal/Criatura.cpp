@@ -111,7 +111,7 @@ void ACriatura::Tick(float DeltaSeconds)
 	const FVector Antes = GetActorLocation();
 	FVector Depois = bJogador ? FMath::VInterpTo(Antes, Destino, DeltaSeconds, 10.f)
 	                          : FMath::VInterpConstantTo(Antes, FVector(Destino.X, Destino.Y, Antes.Z), DeltaSeconds, 1000.f);
-	Depois = Mundo::NoChao(GetWorld(), Depois);
+	Depois = Mundo::NoPiso(GetWorld(), Depois, Antes.Z);
 	SetActorLocation(Depois);
 	const FVector Passo(Depois.X - Antes.X, Depois.Y - Antes.Y, 0.0);
 	const float Velocidade = DeltaSeconds > 0.f ? static_cast<float>(Passo.Size()) / DeltaSeconds : 0.f;

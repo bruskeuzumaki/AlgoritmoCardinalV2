@@ -20,8 +20,10 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** O servidor discordou da posição: desliza até lá (investida) ou aparece lá (renascer). */
+	/** O servidor discordou da posição: desliza até lá ou, se for longe, aparece lá (renascer). */
 	void Corrigir(const FVector& Onde);
+	/** Investida: corre pelos pontos que o servidor escolheu, contornando os obstáculos. */
+	void Percorrer(const TArray<FVector>& Pontos);
 	bool Deslizando() const { return DeslizeHa < DuracaoDoDeslize; }
 	void Olhar(const FVector& Ponto);
 
@@ -36,9 +38,9 @@ public:
 	TWeakObjectPtr<AEfeitos> Efeitos;
 
 private:
-	FVector NoChaoEmPe(const FVector& Onde) const;
+	FVector EmPe(const FVector& Onde) const;
 	FRotator Vista = FRotator(-18.f, -90.f, 0.f);       // começa olhando para o norte, para a Porta
 	float Distancia = 620.f, DeslizeHa = 1.f, DuracaoDoDeslize = 0.25f, Tremor = 0.f, Andado = 0.f;
 	int32 Passada = 0;
-	FVector DeslizeDe = FVector::ZeroVector, DeslizeAte = FVector::ZeroVector;
+	TArray<FVector> Trajeto;
 };

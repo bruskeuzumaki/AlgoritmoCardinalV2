@@ -143,7 +143,8 @@ void ACardinalHud::DrawHUD()
 	for (int32 i = Z->Registros.Num() - 1; i >= 0; --i)
 	{
 		FLinearColor Cor = Z->Registros[i].Cor;
-		Cor.A = FMath::Clamp((22.f - (T - Z->Registros[i].Nasceu)) / 3.f, 0.25f, 1.f);
+		Cor.A = FMath::Clamp((22.f - (T - Z->Registros[i].Nasceu)) / 3.f, 0.f, 1.f);
+		if (Cor.A < 0.02f) break;            // as mais antigas já sumiram
 		L -= 24.f * S;
 		Escrever(Z->Registros[i].Texto, 28.f * S, L, 16.f, Cor);
 	}

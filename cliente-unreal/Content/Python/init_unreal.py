@@ -36,6 +36,8 @@ def _quando_abrir(_dt):
         unreal.log_warning(f"Cardinal: o menu não foi criado ({e}). Use 'py montar_cena.py' no Output Log.")
     if not unreal.EditorAssetLibrary.does_asset_exist(montar_cena.FASE):
         montar_cena.montar()
+    else:
+        montar_cena.tentar("consertar materiais", montar_cena.consertar)
 
 
 _estado["alca"] = unreal.register_slate_post_tick_callback(_quando_abrir)

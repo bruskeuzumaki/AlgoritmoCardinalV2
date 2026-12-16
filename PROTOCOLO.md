@@ -137,7 +137,7 @@ são as do combate clássico. Sem ninguém dentro, a zona dorme e as criaturas v
 | `POST /api/zona/entradas` | `{token, zona_viva, entradas, desde}` | retrato: `jogador` (id, apelido, vida, caído e `renasce_em`, alvo, conjuração, recargas, `grupo`), `outros` (id, apelido, posição, fração de vida, caído, `grupo` = do seu grupo, conjurando), `criaturas` (id, monstro, posição, estado, vida, `contra_voce`, `alvo_de`, pacífica, errante, golpe pesado em preparo, atordoada) e os eventos que você pode ver com número maior que `desde`. |
 | `POST /api/zona/sair` | `{token, zona_viva}` | abates na sessão e o perfil. |
 
-Entradas: `posicao {t,x,z}`, `alvo {t,id|null}`, `habilidade {t,id,alvo}`, `cancelar {t}`, `reanimar {t,alvo}` (id
+Entradas: `posicao {t,x,z,salto?}` (`salto` é o último `jogador.salto` recebido: o servidor ignora posições de antes de uma investida ou renascimento), `alvo {t,id|null}`, `habilidade {t,id,alvo}`, `cancelar {t}`, `reanimar {t,alvo}` (id
 público de um aliado caído), `renascer {t}` (caído: volta já para a vila).
 
 Eventos públicos: `chegou`, `saiu`, `apareceu`, `alvo_da_criatura`, `dano` (com `de`), `acertou` (criatura acertou

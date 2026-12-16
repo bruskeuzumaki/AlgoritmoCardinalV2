@@ -249,6 +249,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	const APlayerController* C = GetWorld()->GetFirstPlayerController();
 	Eu = C ? Cast<AJogador>(C->GetPawn()) : nullptr;
 	const FObj R = Sub(I, TEXT("retrato"));
+	Salto = FMath::RoundToInt32(Num(Sub(R, TEXT("jogador")), TEXT("salto")));
 	if (Eu)
 	{
 		const FVector Onde = Posicao(Sub(R, TEXT("jogador")), TEXT("pos"));
@@ -307,8 +308,12 @@ void ACardinalZona::Receber(const FObj& R)
 		Eu->Figura->Caido(bCaido);
 		Eu->Figura->Conjurar(!ConjurandoId.IsEmpty());
 		const FVector Onde = Posicao(J, TEXT("pos"));
-		// 2,2 m de folga: o servidor sempre está um pouco atrás de quem corre
-		if (!Eu->Deslizando() && FVector::Dist2D(Onde, Eu->GetActorLocation()) > 220.0)
+		// Investida ou renascimento: o servidor mudou você de lugar, vai direto para lá.
+		// Fora isso, 2,2 m de folga: ele sempre está um pouco atrás de quem corre.
+		const int32 NovoSalto = FMath::RoundToInt32(Num(J, TEXT("salto")));
+		const bool bLevado = NovoSalto != Salto;
+		Salto = NovoSalto;
+		if (bLevado || (!Eu->Deslizando() && FVector::Dist2D(Onde, Eu->GetActorLocation()) > 220.0))
 		{
 			Eu->Corrigir(Onde);
 			UltimaPosicao = Mundo::ParaServidor(Onde);
@@ -486,7 +491,7 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		const FVector2D P = Mundo::ParaServidor(Eu->GetActorLocation());
 		if (FVector2D::Distance(P, UltimaPosicao) > 0.05)
 		{
-			Fila.Add(FString::Printf(TEXT("{\"tipo\":\"posicao\",\"t\":%.3f,\"x\":%.3f,\"z\":%.3f}"), Agora(), P.X, P.Y));
+			Fila.Add(FString::Printf(TEXT("{\"tipo\":\"posicao\",\"t\":%.3f,\"x\":%.3f,\"z\":%.3f,\"salto\":%d}"), Agora(), P.X, P.Y, Salto));
 			UltimaPosicao = P;
 		}
 	}

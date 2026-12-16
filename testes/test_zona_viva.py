@@ -52,6 +52,54 @@ def eventos_de(z, pid, tipo):
     return [e for e in z.retrato(pid)["eventos"] if e["tipo"] == tipo]
 
 
+class TestInvestidaComAtraso(unittest.TestCase):
+    """A posição de antes da investida pode chegar depois dela: não pode puxar o jogador de volta."""
+
+    def preparar(self):
+        z, _, _ = zona_com("lobo_cinzento")
+        z.entrar("a", cb_de("guerreiro"))
+        c = z.criaturas[0]
+        ir_ate(z, "a", c.pos, folga=14.0)
+        j = z.jogadores["a"]
+        antes, salto = j.pos, z.retrato("a")["jogador"]["salto"]
+        z.aplicar("a", {"tipo": "habilidade", "id": "investida", "alvo": c.id})
+        self.assertGreater(math.dist(antes, j.pos), 5.0)
+        return z, j, antes, salto
+
+    def test_posicao_atrasada_com_salto_antigo_e_ignorada(self):
+        z, j, antes, salto = self.preparar()
+        chegada = j.pos
+        self.assertEqual(z.retrato("a")["jogador"]["salto"], salto + 1)
+        z.avancar(z.t + 0.8)
+        z.aplicar("a", {"tipo": "posicao", "x": antes[0], "z": antes[1], "salto": salto})
+        z.avancar(z.t + 1.0)
+        self.assertLess(math.dist(j.pos, chegada), 0.01)
+
+    def test_depois_de_saber_do_salto_anda_normalmente(self):
+        z, j, antes, salto = self.preparar()
+        z.aplicar("a", {"tipo": "posicao", "x": antes[0], "z": antes[1], "salto": salto + 1})
+        z.avancar(z.t + 3.0)
+        self.assertLess(math.dist(j.pos, antes), 0.5)
+
+    def test_cliente_que_nao_manda_salto(self):
+        z, j, antes, _ = self.preparar()
+        chegada = j.pos
+        z.aplicar("a", {"tipo": "posicao", "x": antes[0], "z": antes[1]})
+        z.avancar(z.t + 0.6)
+        self.assertLess(math.dist(j.pos, chegada), 0.01)
+        z.aplicar("a", {"tipo": "posicao", "x": antes[0], "z": antes[1]})      # passada a folga, é vontade dele
+        z.avancar(z.t + 3.0)
+        self.assertLess(math.dist(j.pos, antes), 0.5)
+
+    def test_traduzir_confere_o_salto(self):
+        cb = cb_de("guerreiro")
+        self.assertEqual(traduzir([{"tipo": "posicao", "t": 1, "x": 0, "z": 0, "salto": 2}], cb)[0]["salto"], 2)
+        self.assertNotIn("salto", traduzir([{"tipo": "posicao", "t": 1, "x": 0, "z": 0}], cb)[0])
+        for ruim in ("2", 1.5, True, -1):
+            with self.assertRaises(ErroDaZona):
+                traduzir([{"tipo": "posicao", "t": 1, "x": 0, "z": 0, "salto": ruim}], cb)
+
+
 class TestZona(unittest.TestCase):
     def test_varias_criaturas_espalhadas(self):
         z, _, _ = zona_com("lobo_cinzento")

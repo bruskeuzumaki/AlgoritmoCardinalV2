@@ -23,6 +23,9 @@ EXPOSICAO = -0.1
 SOLIDOS = ("terreno", "troncos", "ruina", "casa", "pedras")
 ANIMACOES = ("rig_medium_general", "rig_medium_movementbasic", "rig_medium_combatmelee", "rig_medium_combatranged")
 
+# sem esta permissão o Unreal troca o material por um cinza em modelos com esqueleto
+DE_ESQUELETO = ("M_cavaleiro", "M_pelo_cinza")
+
 PROJETO = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 ORIGEM = PROJETO / "Origem"
 ARTES = PROJETO.parent / "cliente-unity" / "Assets" / "Artes"
@@ -132,6 +135,8 @@ class Material:
         return self.no("Constant3Vector", constant=unreal.LinearColor(r, g, b, 1))
 
     def pronto(self):
+        if self.m.get_name() in DE_ESQUELETO:
+            mel.set_material_usage(self.m, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
         mel.recompile_material(self.m)
         return self.m
 
@@ -400,6 +405,17 @@ def _montar():
         unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(onde, vista)
     biblio.save_directory(PASTA, only_if_is_dirty=True, recursive=True)
     fases.save_current_level()
+
+
+def consertar():
+    """Acerta projetos montados antes de uma correção, sem precisar montar o mundo de novo."""
+    for nome in DE_ESQUELETO:
+        m = unreal.load_asset(f"{PASTA}/Materiais/{nome}") if biblio.does_asset_exist(f"{PASTA}/Materiais/{nome}") else None
+        if m and not mel.has_material_usage(m, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH):
+            mel.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+            mel.recompile_material(m)
+            biblio.save_asset(f"{PASTA}/Materiais/{nome}")
+            unreal.log(f"Cardinal: {nome} agora serve para modelos com esqueleto")
 
 
 def foto():

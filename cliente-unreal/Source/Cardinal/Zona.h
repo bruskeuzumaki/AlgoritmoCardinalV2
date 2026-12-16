@@ -96,7 +96,7 @@ private:
 	FString Chave, MeuId, ZonaViva;
 	double Inicio = 0.0;
 	float ProximoEnvio = 0.f;
-	int32 Desde = 0;
+	int32 Desde = 0, Salto = 0;
 	bool bEnviando = false, bOcupado = false;
 	FVector2D UltimaPosicao = FVector2D(9999.0, 9999.0);
 };

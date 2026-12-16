@@ -66,6 +66,8 @@ LIMITE_DO_MAPA = 200.0
 MAX_EVENTOS = 600
 MAX_ATRASO = 120.0              # s: depois de muito tempo sem ninguém, a zona pula para perto do agora
 MAX_JOGADORES = 40
+FOLGA_DO_SALTO = 0.5             # s: depois de uma investida, posições de longe de quem não manda "salto" são atrasadas
+PERTO_DO_SALTO = 2.5
 
 
 def raio_de_aggro(m: Monstro) -> float:
@@ -133,6 +135,8 @@ class Jogador:
     caido_ate: float = -1.0          # > t: caído
     ultimo_dano: float = -99.0
     passivo: float = 0.0
+    salto: int = 0                   # quantas vezes o servidor mudou o jogador de lugar (investida, renascer)
+    salto_em: float = -99.0
 
     def caido(self, t: float) -> bool:
         return t < self.caido_ate
@@ -247,7 +251,14 @@ class ZonaViva:
         if j is None:
             return
         if e["tipo"] == "posicao":
-            j.desejado = (e["x"], e["z"])
+            p = (e["x"], e["z"])
+            salto = e.get("salto")
+            # posição de antes da investida que chegou depois dela: obedecer levaria o jogador de volta
+            if salto is not None and salto != j.salto:
+                return
+            if salto is None and self.t < j.salto_em + FOLGA_DO_SALTO and _dist(p, j.pos) > PERTO_DO_SALTO:
+                return
+            j.desejado = p
         elif e["tipo"] == "alvo":
             c = self.criatura(e.get("id"))
             j.alvo = c.id if c is not None and c.viva else None
@@ -347,7 +358,7 @@ class ZonaViva:
         if c is None or not c.viva:
             return
         if tc.efeito == "investida":
-            j.pos = j.desejado = _rumo(j.pos, c.pos, _dist(j.pos, c.pos), 1.8)
+            self._levar(j, _rumo(j.pos, c.pos, _dist(j.pos, c.pos), 1.8))
             c.atordoada_ate = self.t + tc.duracao
         if c.pesado_ate > self.t and (tc.efeito == "investida" or h.id in INTERROMPEM):
             c.pesado_ate = -1.0
@@ -382,10 +393,16 @@ class ZonaViva:
             self.t = round(self.t + PASSO, 6)
             self._passo()
 
+    def _levar(self, j: Jogador, para: tuple[float, float]) -> None:
+        """O servidor muda o jogador de lugar; o que ele mandou antes de saber disso não vale mais."""
+        j.pos = j.desejado = para
+        j.salto += 1
+        j.salto_em = self.t
+
     def _renascer(self, j: Jogador) -> None:
         j.caido_ate = -1.0
         j.hp = HP_DO_JOGADOR
-        j.pos = j.desejado = PONTO_DE_RENASCER
+        self._levar(j, PONTO_DE_RENASCER)
         self._ev("renasceu", para=j.pid, jogador=j.pid)
         self._ev("jogador_renasceu", fora=[j.pid], jogador=j.pid)
 
@@ -533,7 +550,7 @@ class ZonaViva:
         return {
             "t": round(t, 3),
             "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": HP_DO_JOGADOR,
-                        "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "caido": caido,
+                        "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "salto": j.salto, "caido": caido,
                         "renasce_em": round(max(0.0, j.caido_ate - t), 2) if caido else 0.0,
                         "alvo": j.alvo or "", "em_combate": self.em_combate(pid),
                         "conjurando": {"id": conj.get("id", ""), "alvo": conj.get("alvo") or "",
@@ -574,7 +591,7 @@ def _num(v: Any, nome: str) -> float:
 
 
 def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
-    """posicao {t,x,z} · alvo {t,id|null} · habilidade {t,id,alvo?} · cancelar {t} · reanimar {t,alvo} · renascer {t}.
+    """posicao {t,x,z,salto?} · alvo {t,id|null} · habilidade {t,id,alvo?} · cancelar {t} · reanimar {t,alvo} · renascer {t}.
     Ordenadas no tempo."""
     if not isinstance(entradas, list) or len(entradas) > MAX_ENTRADAS_POR_LOTE:
         raise ErroDaZona("entradas malformadas")
@@ -595,6 +612,11 @@ def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
             if abs(x) > LIMITE_DO_MAPA or abs(z) > LIMITE_DO_MAPA:
                 raise ErroDaZona("posição fora do mapa")
             out.append({"t": t, "tipo": "posicao", "x": x, "z": z})
+            if "salto" in e:
+                salto = e["salto"]
+                if isinstance(salto, bool) or not isinstance(salto, int) or salto < 0:
+                    raise ErroDaZona("salto inválido")
+                out[-1]["salto"] = salto
         elif tipo == "alvo":
             out.append({"t": t, "tipo": "alvo", "id": alvo})
         elif tipo == "habilidade":

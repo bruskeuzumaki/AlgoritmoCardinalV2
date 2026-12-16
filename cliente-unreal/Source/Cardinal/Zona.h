@@ -8,10 +8,12 @@
 
 class ACriatura;
 class AEfeitos;
+class ACavaleiro;
 class AForja;
 class AMasmorra;
 class AJogador;
 class AMestra;
+class APlayerController;
 class FJsonObject;
 
 struct FHabilidade
@@ -87,6 +89,15 @@ public:
 	AMasmorra* Deposito() const { return Masmorra; }
 	void IrPara(const FString& Onde);
 	void Tocar(const FString& Oque);
+	// --- o Cavaleiro da Dívida (ZonaCavaleiro.cpp) ---
+	const ACavaleiro* Cavaleiro() const { return Devedor; }
+	/** De 0 a 1, o quanto a espada já subiu; negativo se não está subindo. */
+	float Erguida() const;
+	void GuardarOuSacar();
+	bool bEmbainhada = false;
+	/** Uma fala ou um acontecimento, por alguns segundos, embaixo da tela. */
+	FString Fala;
+	float FalaEm = -100.f;
 	// --- a lâmina ---
 	void AbrirArmas();
 	/** 0 guarda a lâmina e volta à espada comum. */
@@ -143,6 +154,10 @@ private:
 	void Evento(const TSharedPtr<FJsonObject>& E);
 	/** Verdadeiro se o evento era da masmorra. */
 	bool EventoDaMasmorra(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	bool EventoDoCavaleiro(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	/** E diante do cavaleiro. Verdadeiro se a tecla era para ele. */
+	bool TeclasDoCavaleiro(const APlayerController* C);
+	void Falar(const FString& Texto);
 	void EventoDoGrupo(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	FString NomeDe(const FString& Id) const;
 
@@ -170,6 +185,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AMestra> Mestra;
 	UPROPERTY(Transient) TObjectPtr<AForja> Forja;
 	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;
+	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;
+	float ErgueuEm = -1.f;
 
 	TArray<FString> Fila;
 	FString Chave, MeuId, ZonaViva, Lugar = TEXT("campo_aberto");

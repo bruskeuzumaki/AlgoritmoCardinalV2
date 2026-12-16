@@ -471,6 +471,20 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 - 10 anos (sementes 3 e 7): nível médio 4,9 e 4,4; classe épica de combate 34 e 30 de 60 (mais 6 e 9 de legado); **lendária 2 e 3 (3% e 5%)**, antes 1 e 5; híbridos 9 e 12. As mutações de chefe ficaram em 17 e 15 em 10 anos (com 13 e 10 derrotadas) e os estouros em 16 e 12.
 - Não apertei mais a lendária: com os grupos por poder ela fica em 3% a 5%, perto do prestígio desejado; o alerta ao Admin (5%) segue como proteção.
 
+## O Cavaleiro da Dívida (segredo)
+
+`cardinal/divida.py`. O primeiro dos sete, e o modelo dos outros.
+
+- **O que o traz:** deixar escapar um bicho que já fugia (sem feri-lo depois que ele correu), entregar um compromisso à Guilda sem abandonar nenhum depois, e entrar na capela sem porta com a espada guardada (tecla X). A ideia original pedia entregar no último dia do prazo. Virou "cumprir a palavra" porque os contratos permanentes não vencem e, no mundo de teste, um dia dura 8 segundos.
+- **A oferta:** segurar E ergue a espada; a força é o tempo medido no servidor (cheia em 2,5 s). Ir embora não custa nada, e ele volta a se oferecer 3 dias depois.
+- **A espera:** um ano do mundo, 360 dias: 48 minutos no mundo de teste, 15 dias no oficial. Ele aparece ao longe, de 42 m no começo a 9 m no fim. Enquanto dura, nenhum bicho acerta de surpresa.
+- **O dia:** o prazo só corre com a pessoa jogando (5 minutos), para ninguém perder por estar dormindo.
+- **Os fins:** ajoelhar com a espada guardada e ficar parado 5 s (nunca mata: a vida cai na medida do golpe dado); cruzar espadas, contra 62% a 112% do próprio poder, conforme o golpe; não aparecer, e ele vem 20% mais forte. Qualquer fim salda a conta.
+- **No duelo:** o golpe pesado dele devolve o que recebeu desde o último. Interromper ou sair de perto perdoa. Com jogador roteirizado, quem deu um toque vence de qualquer jeito; quem bateu com tudo só vence se sair de perto do golpe pesado (51 a 64 s).
+- **O que muda no mundo:** o primeiro que paga de joelhos desfaz o juramento. Sai uma notícia, e a palavra passa a valer entre jogadores: dois do mesmo grupo dão a palavra um ao outro e se levantam na metade do tempo. Deixar o outro caído e ir embora a quebra, e quem quebrou espera 30 dias para dar outra.
+- **O que fica com a pessoa:** a espada dele (épica) para o primeiro; para os outros, uma lembrança (incomum). A classe ligada a promessas ainda não existe: depende de as classes novas chegarem ao jogo em tempo real.
+- **Para testar sem esperar:** `py servidor.py --divida-em 15`.
+
 ## Protótipo jogável (cliente + servidor)
 
 Para rodar: `python3 servidor.py` e abrir http://127.0.0.1:8765 (Chrome ou Edge). Só biblioteca padrão.

@@ -1,4 +1,5 @@
 #include "Criatura.h"
+#include "Cavaleiro.h"
 #include "Figura.h"
 #include "Mundo.h"
 #include "Components/StaticMeshComponent.h"
@@ -45,6 +46,7 @@ void ACriatura::Vestir(const FString& Qual)
 	}
 	Figura->SetRelativeLocation(FVector::ZeroVector);
 	const TCHAR* Malha = nullptr;
+	FString Caminho;
 	bool bFigura = false;
 	if (bJogador) { Altura = 1.9f; bFigura = Figura->VestirCavaleiro(Altura); }
 	else if (Qual == TEXT("lobo_cinzento")) { Altura = 1.1f; bFigura = Figura->VestirLobo(Altura); }
@@ -53,11 +55,14 @@ void ACriatura::Vestir(const FString& Qual)
 	else if (Qual == TEXT("elemental_de_brasa")) { Altura = 2.4f; Malha = TEXT("/Game/Cena/Modelos/elemental.elemental"); }
 	else if (Qual == TEXT("rei_golem")) { Altura = 4.8f; Malha = TEXT("/Game/Cena/Modelos/rei_golem.rei_golem"); }
 	else if (Qual == TEXT("rei_golem_rachado")) { Altura = 4.8f; Malha = TEXT("/Game/Cena/Modelos/rei_golem_rachado.rei_golem_rachado"); }
+	else if (Qual.StartsWith(TEXT("cavaleiro_"))) { Altura = 1.9f; Caminho = TEXT("/Game/Cena/Modelos/") + Qual + TEXT(".") + Qual; Malha = *Caminho; }
 	else { Altura = 1.15f; Malha = TEXT("/Game/Cena/Modelos/javali.javali"); }
 	Largura = Altura > 4.f ? 2.3f : Altura > 2.f && !bJogador ? 1.2f : 1.f;
 	Figura->SetVisibility(bFigura, true);
 	Simples->SetVisibility(!bFigura);
 	if (!bFigura) Simples->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Malha ? Malha : TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+	Simples->EmptyOverrideMaterials();
+	if (Qual.StartsWith(TEXT("cavaleiro_"))) ACavaleiro::Polir(Simples);
 	Simples->SetRelativeRotation(FRotator(0.f, Malha ? -90.f : 0.f, 0.f));
 }
 
@@ -145,7 +150,7 @@ void ACriatura::Tick(float DeltaSeconds)
 	BoteAte = FMath::Max(0.f, BoteAte - DeltaSeconds);
 	const float Salto = BoteAte > 0.f ? FMath::Sin((1.f - BoteAte / 0.35f) * PI) : 0.f;
 	Balanco = Velocidade > 20.f ? Balanco + DeltaSeconds * (Altura > 2.f ? 6.5f : 11.f) : 0.f;       // o que é grande pisa devagar
-	const float Pulinho = Simples->IsVisible() ? FMath::Abs(FMath::Sin(Balanco)) * 14.f : 0.f;       // sem esqueleto, anda aos pulinhos
+	const float Pulinho = Simples->IsVisible() ? FMath::Abs(FMath::Sin(Balanco)) * (Monstro.StartsWith(TEXT("cavaleiro_")) ? 4.f : 14.f) : 0.f;       // sem esqueleto, anda aos pulinhos
 	Corpo->SetRelativeLocation(FVector(Salto * 70.f, 0.f, Salto * 18.f + Pulinho));
 	Corpo->SetRelativeRotation(FRotator(-14.f * Salto, 0.f, 0.f));
 	GolpePesado = FMath::Max(0.f, GolpePesado - DeltaSeconds);       // o servidor corrige dez vezes por segundo

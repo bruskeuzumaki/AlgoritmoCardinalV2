@@ -15,6 +15,10 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 8. Masmorra é uma cópia por grupo, e chefe se vence entendendo a sala, não só batendo. A sala mostra como; o texto não explica.
 9. Todos caíram: só a luta do chefe recomeça. As portas abertas ficam abertas.
 
+10. Alguns bichos quase vencidos tentam fugir. Deixar ir é uma escolha de verdade: custa a recompensa, e o mundo repara.
+11. Espada guardada não bate sozinha. Guardar a espada é um gesto com sentido na história, não um enfeite.
+12. Ser único tem regra própria, e a luta com ele é só um dos jeitos de resolver. O outro o jogo nunca anuncia.
+
 ## Como acrescentar
 
 - Habilidade nova: `habilidades.py` e a técnica em `combate_classico.py`; ícone e som no cliente; teste de alcance, recarga e interrupção.

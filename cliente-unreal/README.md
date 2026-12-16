@@ -33,6 +33,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | M | personagem, mochila e obras |
 | K | suas lâminas: empunhar, guardar e engastar um núcleo |
 | J | diário |
+| X | guarda e saca a espada |
 | G | grupo: quem está por perto, convidar, sair |
 | Y, N | aceitar ou recusar um convite |
 | R | caído, desistir de esperar e voltar à vila |
@@ -85,6 +86,7 @@ Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame
 | `Forja`, `HudForja` | a oficina e a bancada |
 | `Lamina`, `HudArmas` | a aparência de cada lâmina forjada e o painel delas |
 | `Masmorra` | a boca no campo e o Depósito do Rei Golem por dentro |
+| `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |
 | `Opcoes` | preferências de quem joga |
 | `CardinalHud` | interface |
 | `Mundo` | mapa do servidor em metros para o do Unreal |

@@ -29,7 +29,7 @@ void ACardinalZona::AbrirGrupo()
 void ACardinalZona::NoGrupo(const FString& Acao, const FString& Quem)
 {
 	const FString Rota = Acao.IsEmpty() ? FString(TEXT("/api/grupo")) : TEXT("/api/grupo/") + Acao;
-	const FString Campos = Quem.IsEmpty() ? FString() : (Acao == TEXT("convidar") ? FString(TEXT(",\"apelido\":\"")) : FString(TEXT(",\"grupo\":\""))) + Quem + TEXT("\"");
+	const FString Campos = Quem.IsEmpty() ? FString() : (Acao == TEXT("convidar") ? FString(TEXT(",\"apelido\":\"")) : Acao == TEXT("palavra") ? FString(TEXT(",\"id\":\"")) : FString(TEXT(",\"grupo\":\""))) + Quem + TEXT("\"");
 	PedirComChave(Rota, Campos,
 		[this, Acao, Quem](const FObj& G)
 		{

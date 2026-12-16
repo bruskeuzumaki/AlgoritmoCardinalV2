@@ -45,6 +45,8 @@ private:
 	void Diario(ACardinalZona* Z, float H);
 	void Vestigio(ACardinalZona* Z, float W, float H);
 	void Opcoes(ACardinalZona* Z, float W, float H);
+	// --- HudCavaleiro.cpp ---
+	void Divida(ACardinalZona* Z, float W, float H);
 	// --- HudArmas.cpp ---
 	void Armas(ACardinalZona* Z, float H);
 	// --- HudGrupo.cpp ---

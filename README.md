@@ -20,6 +20,7 @@ O jogo não explica. Ele deixa coisas para examinar, e quem junta as pontas é o
 - **Forjar com as próprias mãos:** esquentar, soprar o fole, martelar, temperar, revenir e lixar. A nota vem da técnica, não de um menu.
 - **Ter uma lâmina só sua:** o que você forja aparece na sua mão. Metal, capricho, raridade e o que vocês viveram mudam a forma, o brilho e as inscrições.
 - **Descer ao Depósito do Rei Golem:** a primeira masmorra, sozinho ou em grupo, com portas que pedem atenção e um capataz de pedra que nunca recebeu a ordem de parar.
+- **Decidir o que fazer com a espada:** guardá-la, poupar quem já foge, dar a palavra a alguém. Há quem repare.
 - **Investigar:** vestígios espalhados, uma língua esquecida e um diário que guarda os seus palpites.
 - **Jogar do seu jeito:** volume, câmera, tamanho da interface, tremor e dicas que somem quando já não servem.
 
@@ -93,8 +94,8 @@ São mais de 700 e levam de 2 a 3 minutos. Eles cobrem o núcleo e o servidor. O
 
 ## O que vem depois
 
-1. O Cavaleiro da Dívida, o primeiro encontro que muda o mundo.
-2. Um mundo que guarda para sempre o que os jogadores mudaram nele.
+1. Um informante na vila e o Guardião do primeiro Andar, que só se vence uma vez. Serão sete Andares, descendo.
+2. Personagens e construções de proporção real, no lugar dos bonecos de hoje.
 3. Novas raças, com a língua comum entre elas.
 4. Mais zonas e, quando o resto estiver firme, o VR.
 

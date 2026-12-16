@@ -43,6 +43,10 @@ POVO = (
     "Dizem que forasteiro que acorda sem passado é bom presságio. Nunca houve tantos bons presságios na Guilda.",
     "Um mercador anão contou a história do mestre traído, e um elfo riu: na terra dele, quem caiu foi uma estrela.",
     "Os gnomos têm uma cantiga sobre um inventor que se trancou do lado de fora. Ninguém acha graça, só eles.",
+    "O bêbado da taverna jura que o avô riscava os dias na parede. No fim de um ano, o velho se vestiu bem, saiu e não disse para onde.",
+    "Um caçador deixou um lobo ferido ir embora. Conta que, na volta, alguém parado na estrada tirou o elmo para ele.",
+    "No balcão da Guilda dizem que palavra cumprida chega longe. Há quem escute, e quem escuta não é da Guilda.",
+    "Há uma capela sem porta a sudoeste da vila. Quem entra armado só acha pó. Ninguém explica por que a deixaram aberta.",
     "Entre os Rauven, ninguém dorme quando o chão treme. Eles ficam em pé, escutando, como quem deve respeito.",
 )
 PROIBIDA = (
@@ -131,6 +135,33 @@ MASMORRA_EM_PAZ = ("O capataz ergue a cabeça, escuta, e pousa no chão o que ca
                    "o corpo enorme para você, como quem bate o ponto, e não se mexe mais.")
 NOTICIA_VENCIDA = "Aventureiros voltaram do depósito de minério cobertos de pó: o Rei Golem caiu."
 NOTICIA_EM_PAZ = "O barulho no depósito de minério parou. Quem desceu para olhar diz que o Rei Golem está sentado, e parece dormir."
+
+# --- o Cavaleiro da Dívida: fala pouco, e sempre como quem presta contas ---------------------------------------
+CAVALEIRO_OFERTA = ("Ele já estava ali, ajoelhado, sem elmo, com a nuca à mostra. \"Um golpe\", diz. \"Do tamanho que quiser. Eu não me "
+                    "defendo. Daqui a um ano, devolvo igual.\"")
+CAVALEIRO_RECUSA = "Quando você olha para trás, a capela está vazia. No pó, duas marcas de joelho, muito antigas e muito fundas."
+CAVALEIRO_GOLPE = ("A lâmina desce. Ele não geme, não cai. Passa a mão na nuca, olha o sangue como quem confere um recibo, e se levanta. "
+                   "\"Anotado. Até o dia.\"")
+CAVALEIRO_VISTO = "Há alguém parado ao longe, olhando para você. Quando um pássaro passa entre os dois, o lugar está vazio."
+CAVALEIRO_DIA = "O sino de uma capela que não tem sino. Hoje faz um ano. Ele está esperando."
+CAVALEIRO_FUGIU = "\"Você não veio\", diz uma voz às suas costas. Não há raiva nela. \"Então eu vim.\""
+CAVALEIRO_DUELO = "Ele assente, quase triste, e ergue a espada. \"Assim também se paga.\""
+CAVALEIRO_ERGUEU = "Você se levanta antes da hora. A espada dele para no ar. \"Entendo\", diz. \"Quase todos se levantam.\""
+CAVALEIRO_PAZ = ("A lâmina desce e para na sua pele. Ele espera, e você não se mexe. Então a espada cai no chão, e a mão que a segurava "
+                 "treme. \"Ninguém tinha voltado para pagar\", ele diz. \"Eu não sabia o que viria depois.\"")
+CAVALEIRO_VENCIDO = ("Ele cai de joelhos, no mesmo lugar em que você o encontrou. \"Pago\", diz, e parece cansado. \"Mas não era isso que "
+                     "eu esperava de você.\" No instante seguinte, só há pó.")
+CAVALEIRO_COBROU = "O golpe chega, do tamanho exato do seu. \"Estamos quites\", ele diz, e o passo dele se afasta sem pressa."
+CAVALEIRO_PRIMEIRA = ("Ele deixa a espada com você e sai pela abertura, devagar, como quem desaprendeu a andar sem peso. Muito embaixo, "
+                      "alguma coisa que estava presa se solta, e o chão inteiro estremece.")
+CAVALEIRO_ECO = ("Você pisca, e a capela está vazia há muito tempo. Alguém já esteve aqui antes de você e pagou de verdade. O que você "
+                 "viveu foi a lembrança, e ela também pesa.")
+NOTICIA_DIVIDA = ("A capela sem porta amanheceu com uma espada a menos. De repente, por toda Veldrava, palavra dada pesa. E, lá embaixo, "
+                  "a batida ficou mais perto.")
+ESPADA_DO_CAVALEIRO = "Devolvida com Juros"
+LEMBRANCA_DO_CAVALEIRO = "Lembrança da Dívida"
+PALAVRA_DADA = "Vocês deram a palavra. Enquanto ela valer, um levanta o outro na metade do tempo."
+PALAVRA_QUEBRADA = "A palavra entre vocês se quebrou. O frio dela fica na mão por um bom tempo."
 
 LAMINA_PALAVRA = "Uma palavra apareceu na sua lâmina. Você não a gravou."
 

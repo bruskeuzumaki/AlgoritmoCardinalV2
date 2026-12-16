@@ -1,4 +1,5 @@
 #include "CardinalHud.h"
+#include "Cavaleiro.h"
 #include "Criatura.h"
 #include "Forja.h"
 #include "Jogador.h"
@@ -286,6 +287,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	if (const AMestra* M = Z->QuemAtende()) Marcar(M->GetActorLocation(), FLinearColor(1.f, 0.75f, 0.08f), 18.f, true);
 	if (const AForja* F = Z->Oficina()) Marcar(F->Bigorna(), FLinearColor(1.f, 0.28f, 0.05f), 16.f, false);
 	if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
+	if (const ACavaleiro* D = Z->Cavaleiro(); D && D->bChamando) Marcar(D->Altar, FLinearColor(0.72f, 0.76f, 0.85f), 18.f, true);
 	for (const FVestigio& V : Z->Vestigios) if (!V.bVisto) Marcar(V.Onde, FLinearColor(0.25f, 0.65f, 1.f), 13.f, false);
 	Imagem(TEXT("seta"), CX - 12.f * S, CY - 12.f * S, 24.f * S, 24.f * S, FLinearColor::White, static_cast<float>(Eu->GetActorRotation().Yaw) + 90.f);
 	const float Aro = R * 2.f * 256.f / 220.f;
@@ -523,10 +525,11 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 {
 	const FObj V = Z->Achado;
 	const FString Inscricao = Txt(V, TEXT("inscricao")), Revelacao = Txt(V, TEXT("revelacao"));
-	const float L = 780.f * S, A = (Revelacao.IsEmpty() ? (Inscricao.IsEmpty() ? 320.f : 400.f) : 560.f) * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 40.f * S;
+	const float L = 780.f * S, A = (Revelacao.IsEmpty() ? (Txt(V, TEXT("momento")) == TEXT("paz") ? 440.f : Inscricao.IsEmpty() ? 320.f : 400.f) : 560.f) * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 40.f * S;
 	Caixa(X, Y, L, A);
 	const bool bDaMasmorra = !Txt(V, TEXT("tipo")).IsEmpty();        // o fim da masmorra usa a mesma página, mas não vai para o diário
-	Escrever(bDaMasmorra ? FString(TEXT("O depósito se cala")) : Txt(V, TEXT("nome")), W / 2.f, Y + 28.f * S, 30.f, Dourado, true);
+	const FString Momento = Txt(V, TEXT("momento"));
+	Escrever(Momento == TEXT("paz") ? FString(TEXT("A dívida está paga")) : Momento == TEXT("venceu") ? FString(TEXT("A conta se fechou")) : bDaMasmorra ? FString(TEXT("O depósito se cala")) : Txt(V, TEXT("nome")), W / 2.f, Y + 28.f * S, 30.f, Dourado, true);
 	float C = Y + 84.f * S;
 	C += Paragrafo(Txt(V, TEXT("texto")), X + M, C, L - 2.f * M, 19.f, Claro) + 22.f * S;
 	if (!Inscricao.IsEmpty())
@@ -666,6 +669,7 @@ void ACardinalHud::DrawHUD()
 		DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.62f), W / 2.f - Largo / 2.f, OY, Largo, 36.f * S);
 		Escrever(Objetivo, W / 2.f, OY + 7.f * S, 18.f, D->Rachada() ? FLinearColor(1.f, 0.6f, 0.15f) : Claro, true);
 	}
+	Divida(Z, W, H);
 	Aliados(Z);
 	Convite(Z, W);
 	Minimapa(Z, W);

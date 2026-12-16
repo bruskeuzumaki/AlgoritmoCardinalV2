@@ -35,6 +35,9 @@ public:
 
 	/** A lâmina na mão, pela vista que o servidor manda. Vazio: a espada comum. */
 	void Empunhar(const FString& Vista);
+	/** Guardada nas costas ou na mão. */
+	void Embainhar(bool bSim);
+	bool Embainhada() const { return bEmbainhada; }
 	/** A Batida: por um instante, a lâmina responde. */
 	void Pulsar() { Pulso = 1.f; }
 	/** Um ponto qualquer da lâmina que brilha; falso se ela não solta centelhas. */
@@ -65,6 +68,9 @@ private:
 	FString VistaAtual;
 	FName Encaixe;
 	FQuat GiroDaLamina = FQuat::Identity;
+	void PorNasCostas(USceneComponent* Espada_, double ParaCima);
+	bool bEmbainhada = false;
+	bool bPackParaCima = true;
 	float TamanhoDaLamina = 1.f, CaboAbaixo = -28.f, Pulso = 0.f;
 	float Passo = 0.f, AcaoAte = 0.f, Escala = 1.f, AlturaDoCorpo = 1.f, PassoDoClipe = 450.f;
 	bool bCaido = false, bConjurando = false, bNoAr = false;

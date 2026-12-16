@@ -31,7 +31,13 @@
   "golem",
   "elemental",
   "rei_golem",
-  "rei_golem_rachado"
+  "rei_golem_rachado",
+  "capela",
+  "cavaleiro_de_pe",
+  "cavaleiro_espada",
+  "cavaleiro_golpe",
+  "cavaleiro_luta",
+  "cavaleiro_ajoelhado"
  ],
  "lisas": {
   "pelo": [
@@ -78,6 +84,31 @@
    0.045,
    0.11,
    0.15
+  ],
+  "aco_gasto": [
+   0.115,
+   0.118,
+   0.125
+  ],
+  "manto": [
+   0.085,
+   0.02,
+   0.018
+  ],
+  "pele": [
+   0.42,
+   0.25,
+   0.18
+  ],
+  "grisalho": [
+   0.1,
+   0.092,
+   0.085
+  ],
+  "fio": [
+   0.42,
+   0.43,
+   0.45
   ]
  },
  "luzes": {
@@ -389,6 +420,71 @@
     "minerio",
     "nucleo",
     "ferro"
+   ]
+  },
+  "capela": {
+   "triangulos": 17212,
+   "materiais": [
+    "pedra",
+    "madeira",
+    "telhado",
+    "ferro",
+    "brasa"
+   ]
+  },
+  "cavaleiro_de_pe": {
+   "triangulos": 5684,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "pele",
+    "couro_do_punho",
+    "grisalho",
+    "fio"
+   ]
+  },
+  "cavaleiro_espada": {
+   "triangulos": 5684,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "pele",
+    "couro_do_punho",
+    "grisalho",
+    "fio"
+   ]
+  },
+  "cavaleiro_golpe": {
+   "triangulos": 5684,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "pele",
+    "couro_do_punho",
+    "grisalho",
+    "fio"
+   ]
+  },
+  "cavaleiro_luta": {
+   "triangulos": 5684,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "pele",
+    "couro_do_punho",
+    "grisalho",
+    "fio"
+   ]
+  },
+  "cavaleiro_ajoelhado": {
+   "triangulos": 5872,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "pele",
+    "couro_do_punho",
+    "grisalho",
+    "fio"
    ]
   }
  },

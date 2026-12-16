@@ -139,12 +139,13 @@ são as do combate clássico. Sem ninguém dentro, a zona dorme e as criaturas v
 | `POST /api/zona/sair` | `{token, zona_viva}` | abates na sessão e o perfil. |
 
 Entradas: `posicao {t,x,z,salto?}` (`salto` é o último `jogador.salto` recebido: o servidor ignora posições de antes de uma investida ou renascimento; `jogador.trajeto` são os pontos por onde a última investida passou, contornando obstáculos), `alvo {t,id|null}`, `habilidade {t,id,alvo}`, `cancelar {t}`, `reanimar {t,alvo}` (id
-público de um aliado caído), `renascer {t}` (caído: volta já para a vila), `usar {t,id}` (na masmorra: o sinal de uma placa ou `gongo`, a até 3 m).
+público de um aliado caído), `renascer {t}` (caído: volta já para a vila), `usar {t,id}` (na masmorra: o sinal de uma placa ou `gongo`, a até 3 m), `arma {t,guardada}` (guarda ou saca a espada; usar uma habilidade também a saca, e guardada ela não dá o golpe automático).
 
 Eventos públicos: `chegou`, `saiu`, `apareceu`, `alvo_da_criatura`, `dano` (com `de`), `acertou` (criatura acertou
 `jogador`), `monstro_conjurando`, `interrompeu`, `abatida` (para quem não participou, com `participantes`), `desistiu`,
 `voltou`, `conjurando`, `reanimando`, `reanimado`, `jogador_caiu`, `jogador_renasceu`.
-Eventos só seus: `aggro`, `ferido` (com `golpe`), `abateu` (com o seu `xp`, `drops` e `contratos`), `falhou`,
+`fugiu` e `escapou`: no campo, alguns bichos quase vencidos tentam fugir (estado `fugindo`).
+Eventos só seus: `hesitou` (o golpe de surpresa não veio), `aggro`, `ferido` (com `golpe`), `abateu` (com o seu `xp`, `drops` e `contratos`), `falhou`,
 `interrompida`, `efeito`, `derrota` (com `espera`), `renasceu`.
 
 ### A masmorra
@@ -159,6 +160,11 @@ dentro. Voltar é entrar em `campo_aberto`: o jogador sai diante da boca.
   (todos caíram: a sala do chefe volta ao começo) e `masmorra_vencida` (`texto`, `em_paz`).
 - A vida do chefe cresce com o número de pessoas. O perfil guarda `conquistas` por zona.
 
+### Encontros de uma pessoa só
+No Campo Aberto o retrato traz `cavaleiro`: `pos` (ou nulo), `postura` (o modelo `cavaleiro_<postura>`), `pode` (o que `usar` aceita agora), `marca`,
+`passou` (0 a 1), `chamando`, `capela` e `ajoelhado`. O evento `cavaleiro` (`momento`, `texto`) conta o que houve. Criatura com dono só aparece no
+retrato e nos eventos de quem é dono dela. O que leva ao encontro não se documenta aqui: está em NUCLEO, que conta os segredos.
+
 ### Apelido e grupos
 | rota | corpo | resposta |
 |---|---|---|
@@ -167,6 +173,7 @@ dentro. Voltar é entrar em `campo_aberto`: o jogador sai diante da boca.
 | `POST /api/grupo/convidar` | `{token, apelido}` | o grupo (criado na hora, se você não tinha). Convite vale 2 min. |
 | `POST /api/grupo/aceitar` | `{token, grupo}` | o grupo. Até 5 membros. |
 | `POST /api/grupo/recusar` | `{token, grupo}` | o mesmo de `/api/grupo`, já sem o convite. |
+| `POST /api/grupo/palavra` | `{token, id}` | o grupo. Oferece a palavra a um membro, ou aceita a dele. Só vale quando `grupo.palavras` é verdadeiro; cada membro traz `palavra` (`pedida`, `recebida`, `dada` ou vazia). |
 | `POST /api/grupo/sair` | `{token}` | sobrou um: o grupo se desfaz; saiu o líder: o próximo lidera. |
 
 Grupos não são salvos (duram enquanto o servidor está de pé); apelido e id público são salvos com o personagem.

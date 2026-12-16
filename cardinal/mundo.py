@@ -21,6 +21,7 @@ class Mundo:
         self.c = constituicao
         self.dia = 0
         self.recursos: dict[str, float] = {"ferro": 45.0}
+        self.juramentos_desfeitos: dict[str, int] = {}       # qual -> dia. Só acontece uma vez, e não tem volta
         self.limiar_escassez = 35.0
         self.consumo_ferro = 10.0
         self.producao_base = 3.0

@@ -108,6 +108,19 @@ O mapa atual tem 160 m e carrega inteiro. Usar o World Partition do Unreal, que 
 ### 10. Arquivos pesados fora do histórico — **proposta, antes do primeiro pacote grande de arte**
 Modelos e texturas não ficam bem no Git comum. Opções: Git LFS no GitHub, que tem cota gratuita e cobra acima dela, ou uma pasta em nuvem com a lista no repositório. Nada pago sem o sim do autor.
 
+### 11. O mundo em sete Andares, descendo — **decidido pelo autor em 16/12/2026**
+Cada Andar é uma região aberta, feita de zonas separadas (o desenho da decisão 4). O Guardião de cada um cai uma única vez e abre a descida para todos; isso fica no livro do mundo oficial. Os seres únicos atravessam os Andares e nunca são o Guardião.
+
+### 12. Visual realista, em proporção real — **direção do autor em 16/12/2026; o momento está em aberto**
+Sair do boneco de cabeça grande para pessoas de proporção humana, com casas, portas e móveis na mesma medida.
+
+- **O que já ajuda:** o servidor mede tudo em metros, e o personagem já ocupa 1,90 m. Muda o que se vê, não as regras.
+- **O que precisa mudar junto:** corpo, animações, criaturas, construções e interface. Meio realista e meio boneco fica pior do que qualquer um dos dois.
+- **Proposta:** adotar o esqueleto humano do Unreal como o esqueleto único da decisão 8. Assim servem as animações e os corpos feitos para ele, inclusive os MetaHumans, que vêm na licença do motor.
+- **A medir antes de escolher:** quantos corpos assim cabem na tela. Um MetaHuman completo pode ser pesado demais para cem pessoas juntas.
+- **Quando:** antes de construir o segundo Andar. Cada modelo novo no estilo de hoje é trabalho a refazer.
+- O Cavaleiro da Dívida já foi modelado com proporção real, como primeira amostra.
+
 ## Ordem sugerida
 
 1. Terminar a primeira versão: grupos, a primeira masmorra e o Cavaleiro da Dívida.

@@ -38,10 +38,11 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
-from .historia import (LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
+from .historia import (CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
+                       PALAVRA_QUEBRADA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import masmorra, obras, terreno, vestigios
+from . import divida as divida_, masmorra, obras, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -129,6 +130,9 @@ class Visitante:
     licoes: set[str] = field(default_factory=set)
     obras: list[dict[str, Any]] = field(default_factory=list)
     conquistas: dict[str, int] = field(default_factory=dict)      # masmorra -> quantas vezes
+    divida: dict[str, Any] = field(default_factory=divida_.nova)   # a conta com o Cavaleiro (divida.py)
+    palavra: str = ""                         # pid de quem tem a sua palavra
+    sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
@@ -141,6 +145,7 @@ _APELIDO = re.compile(r"^[0-9A-Za-zÀ-ÖØ-öø-ÿ][0-9A-Za-zÀ-ÖØ-öø-ÿ _'-
 _NOMES_PADRAO = ("Andarilho", "Forasteira", "Viajante", "Recruta", "Errante", "Aprendiz")
 TAMANHO_DO_GRUPO = 5
 VALIDADE_DO_CONVITE = 120.0   # s
+DIAS_SEM_PALAVRA = 30          # quem quebra uma palavra espera isto para dar outra
 
 
 def _novo_pid() -> str:
@@ -195,8 +200,10 @@ def _com_nascenca(obra: dict[str, Any], pid: str, token: str) -> dict[str, Any]:
 
 class Servico:
     def __init__(self, semente: int = 3, dias: int = 90, relogio: Callable[[], float] = time.monotonic,
-                 n_jogadores: int = 60, banco: Optional[Banco] = None) -> None:
+                 n_jogadores: int = 60, banco: Optional[Banco] = None, ano_da_divida: int = divida_.ANO) -> None:
         self.relogio = relogio
+        self.ano_da_divida = ano_da_divida
+        self.palavras_pedidas: dict[str, str] = {}                  # token -> token a quem ofereceu a palavra
         self.trava = threading.RLock()
         self._salvando = threading.Lock()          # um salvamento por vez: o mais novo nunca perde para o mais velho
         self.mudou = threading.Condition(self.trava)
@@ -246,7 +253,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas}
+                "conquistas": v.conquistas, "divida": v.divida, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -262,7 +269,11 @@ class Servico:
                       derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=[obras.completar(_com_nascenca(o, pid, token), p["classe"]) for o in r.get("obras", [])],
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
-                      conquistas=dict(r.get("conquistas", {})))
+                      conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
+                      palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+        if r.get("mundo_id") != self.mundo_id:
+            v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
+            v.divida["espera"] = v.sem_palavra_ate = 0
         self._pesar_a_arma(v)
         self.pids[pid] = token
         return v
@@ -845,6 +856,26 @@ class Servico:
                 self._a_lamina_viu(v, "levantou", zc["viva"])
 
         zc["viva"].ao_levantar = ao_levantar
+
+        def com_quem(pid: str) -> Optional[str]:
+            v = self.visitantes.get(self.pids.get(pid, ""))
+            return v.palavra or None if v is not None else None
+
+        zc["viva"].palavra_de = com_quem
+        if zona == "campo_aberto":
+            def ao_poupar(pid: str) -> None:
+                v = self.visitantes.get(self.pids.get(pid, ""))
+                if v is not None:
+                    divida_.anotar(v.divida, "poupou")
+
+            def ao_usar(j: zv.Jogador, oque: str) -> Optional[str]:
+                enc = next((s["encontro"] for s in self.zonas_vivas.values() if s["pid"] == j.pid and s.get("encontro")), None)
+                return enc.usar(zc["viva"], j, oque, self.ciclo.dia) if enc else "não há nada assim aqui"
+
+            zc["viva"].fogem, zc["viva"].ao_poupar, zc["viva"].ao_usar = True, ao_poupar, ao_usar
+            for c in zc["viva"].criaturas:
+                if c.viva:
+                    c.foge = 0.0 < c.monstro.perigo <= 0.35 and zc["viva"].rng_do_medo.random() < zv.CHANCE_DE_FUGIR
         self.zonas_compartilhadas[chave] = zc
         return zc
 
@@ -878,7 +909,8 @@ class Servico:
             agora = self.relogio()
             sessao = {"id": zid, "token": token, "zona": chave, "lugar": lugar, "pid": v.pid, "inicio": agora,
                       "offset": agora - zc["inicio"], "contato": agora, "abates": 0,
-                      "desde_min": desde_min}
+                      "desde_min": desde_min,
+                      "encontro": divida_.Encontro(v.divida, self.ano_da_divida, self._saldou) if lugar == "campo_aberto" else None}
             self.zonas_vivas[zid] = sessao
             self._varrer()
             return {"zona_viva": zid, "zona": zona, "nome": NOMES.get(zona, zona), "id": v.pid, "apelido": v.apelido,
@@ -890,6 +922,93 @@ class Servico:
                                "tempo_de_reanimar": zv.TEMPO_DE_REANIMAR, "alcance_de_reanimar": zv.ALCANCE_DE_REANIMAR},
                     **({"planta": masmorra.planta_publica()} if lugar == "dungeon" else {}),
                     "retrato": self._retrato_da_sessao(sessao, 0)}
+
+    def _saldou(self, pid: str, como: str) -> str:
+        """A conta com o Cavaleiro se fechou. Na paz, o primeiro muda o mundo; os outros vivem a lembrança."""
+        v = self.visitantes[self.pids[pid]]
+        feito = {"paz": "divida_em_paz", "venceu": "divida_na_espada"}.get(como)
+        if feito is None:
+            return ""
+        v.conquistas[feito] = v.conquistas.get(feito, 0) + 1
+        if como != "paz":
+            return ""
+        desfeitos = self.ciclo.mundo.juramentos_desfeitos
+        primeiro = "divida" not in desfeitos
+        if primeiro:
+            desfeitos["divida"] = self.ciclo.dia
+            self._registrar_evento("juramento", NOTICIA_DIVIDA)
+        if primeiro or v.conquistas[feito] == 1:
+            obra = {"id": len(v.obras) + 1, "entregue": False, "receita": "espada_curta", "titulo": "Espada do Cavaleiro", "material": "aco",
+                    "nota": 88 if primeiro else 70, "qualidade": "Obra-prima" if primeiro else "Excelente", "trincou": False, "autor": "cavaleiro",
+                    "nascenca": secrets.randbits(32), "nome": ESPADA_DO_CAVALEIRO if primeiro else LEMBRANCA_DO_CAVALEIRO,
+                    "raridade": "epica" if primeiro else "incomum", "palavras": ["ANDRO"]}
+            v.obras.append(obras.completar(obra, PRESETS[v.preset]["classe"]))
+        return CAVALEIRO_PRIMEIRA if primeiro else CAVALEIRO_ECO
+
+    # --- a palavra entre jogadores: só existe num mundo em que a dívida foi paga ------------------------------
+    def _laco(self, v: Visitante, o: Visitante) -> str:
+        if v.palavra == o.pid:
+            return "dada"
+        if self.palavras_pedidas.get(v.token) == o.token:
+            return "pedida"
+        return "recebida" if self.palavras_pedidas.get(o.token) == v.token else ""
+
+    def dar_palavra(self, token: Any, pid: Any) -> dict[str, Any]:
+        """Os dois precisam querer. Cada pessoa só tem uma palavra para dar."""
+        with self.trava:
+            v = self._visitante(token)
+            o = self.visitantes.get(self.pids.get(pid, "")) if isinstance(pid, str) else None
+            if "divida" not in self.ciclo.mundo.juramentos_desfeitos:
+                raise ErroDoServico("palavra, hoje, é só palavra")
+            if o is None or o is v or self.grupo_de_token.get(token) is None or self.grupo_de_token.get(o.token) != self.grupo_de_token[token]:
+                raise ErroDoServico("só se dá a palavra a alguém do grupo")
+            if v.palavra or o.palavra:
+                raise ErroDoServico("a sua palavra já está dada" if v.palavra else f"{o.apelido} já deu a palavra a alguém")
+            for q, nome in ((v, "você quebrou"), (o, f"{o.apelido} quebrou")):
+                if self.ciclo.dia < q.sem_palavra_ate:
+                    raise ErroDoServico(f"{nome} uma palavra há pouco tempo. Ninguém aceita outra ainda")
+            if self.palavras_pedidas.get(o.token) == token:
+                del self.palavras_pedidas[o.token]
+                self.palavras_pedidas.pop(token, None)
+                v.palavra, o.palavra = o.pid, v.pid
+                self._avisar(v, "palavra", momento="dada", com=o.apelido, texto=PALAVRA_DADA)
+                self._avisar(o, "palavra", momento="dada", com=v.apelido, texto=PALAVRA_DADA)
+            else:
+                self.palavras_pedidas[token] = o.token
+                self._avisar(o, "palavra", momento="recebida", com=v.apelido, texto="")
+            return self.grupo(token)
+
+    def _avisar(self, v: Visitante, tipo: str, **k: Any) -> None:
+        for zc in self.zonas_compartilhadas.values():
+            if v.pid in zc["viva"].jogadores:
+                zc["viva"]._ev(tipo, para=v.pid, **k)
+
+    def _quebrar_palavra(self, v: Visitante) -> None:
+        """Deixou para trás, caído, quem tinha a sua palavra. Quem ficou não perde nada."""
+        o = self.visitantes.get(self.pids.get(v.palavra, ""))
+        v.palavra, v.sem_palavra_ate = "", self.ciclo.dia + DIAS_SEM_PALAVRA
+        for q, com in ((v, o), (o, v)):
+            if q is not None:
+                q.palavra = ""
+                self._avisar(q, "palavra", momento="quebrada", com=com.apelido if com else "", texto=PALAVRA_QUEBRADA)
+
+    def _soltar_palavra(self, v: Visitante) -> None:
+        """O grupo acabou sem ninguém caído: a palavra se devolve, sem mancha."""
+        o = self.visitantes.get(self.pids.get(v.palavra, ""))
+        v.palavra = ""
+        if o is not None:
+            o.palavra = ""
+
+    def _conferir_palavra(self, token: str) -> None:
+        """Esta pessoa vai embora (da zona ou do grupo). Se quem tem a palavra dela está caído ali, é abandono."""
+        v = self.visitantes.get(token)
+        if v is None or not v.palavra:
+            return
+        for zc in self.zonas_compartilhadas.values():
+            viva = zc["viva"]
+            eu, ela = viva.jogadores.get(v.pid), viva.jogadores.get(v.palavra)
+            if eu is not None and ela is not None and ela.caido(viva.t) and not eu.caido(viva.t):
+                return self._quebrar_palavra(v)
 
     def _retrato_da_sessao(self, ses: dict[str, Any], desde: int) -> dict[str, Any]:
         """O retrato da zona no relógio do cliente (t a partir da entrada dele)."""
@@ -912,6 +1031,9 @@ class Servico:
                     e[k] = rel(e[k])
             eventos.append(e)
         r["eventos"] = eventos
+        enc = ses.get("encontro")
+        if enc is not None:
+            r["cavaleiro"] = enc.retrato(viva, viva.jogadores[ses["pid"]], self.ciclo.dia)
         r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
         return r
 
@@ -1036,6 +1158,7 @@ class Servico:
             if pid not in v.aceitos:
                 raise ErroDoServico("pedido não aceito", HTTPStatus.NOT_FOUND)
             del v.aceitos[pid]
+            divida_.anotar(v.divida, "cumpriu", False)
             p = self._pedido_do_mundo(pid)
             if p is not None and p.estado == "com_visitante":
                 p.estado = "aberto"                        # volta ao quadro
@@ -1070,6 +1193,7 @@ class Servico:
                 obra["entregue"] = True
             del v.aceitos[pid]
             v.moedas += a["recompensa"]
+            divida_.anotar(v.divida, "cumpriu")
             mudanca = ""
             p = self._pedido_do_mundo(pid)
             if p is not None:
@@ -1133,6 +1257,9 @@ class Servico:
             j = viva.jogadores.get(z["pid"])
             if j is not None:
                 self.visitantes[token].combatente.calor = max(0.0, j.calor)
+                if z.get("encontro") is not None:
+                    z["encontro"].passar(viva, j, self.ciclo.dia)
+                    (viva.avisados.add if self.visitantes[token].divida["fase"] in ("devida", "cobranca") else viva.avisados.discard)(j.pid)
             d = desde if isinstance(desde, int) and not isinstance(desde, bool) else 0
             return self._retrato_da_sessao(z, d)
 
@@ -1152,6 +1279,10 @@ class Servico:
             return
         viva: zv.ZonaViva = zc["viva"]
         viva.avancar(max(viva.t, self._agora_da_zona(zc)))
+        self._conferir_palavra(z["token"])
+        if z.get("encontro") is not None:
+            z["encontro"].sair(viva, z["pid"])
+        viva.avisados.discard(z["pid"])
         j = viva.sair(z["pid"])
         if j is not None and z["token"] in self.visitantes:
             self.visitantes[z["token"]].combatente.calor = max(0.0, j.calor)
@@ -1182,10 +1313,10 @@ class Servico:
                     return o
         raise ErroDoServico("ninguém com esse apelido está no mundo agora", HTTPStatus.NOT_FOUND)
 
-    def _membro_publico(self, token: str, lider: str) -> dict[str, Any]:
+    def _membro_publico(self, token: str, lider: str, quem_ve: Visitante) -> dict[str, Any]:
         o = self.visitantes[token]
         zona = next((z["lugar"] for z in self.zonas_vivas.values() if z["token"] == token), "")
-        return {"id": o.pid, "apelido": o.apelido, "lider": token == lider, "zona": zona}
+        return {"id": o.pid, "apelido": o.apelido, "lider": token == lider, "zona": zona, "palavra": self._laco(quem_ve, o) if o is not quem_ve else ""}
 
     def grupo(self, token: Any) -> dict[str, Any]:
         with self.trava:
@@ -1200,8 +1331,9 @@ class Servico:
             if gid is None:
                 return {"grupo": None, "convites": convites}
             g = self.grupos[gid]
-            return {"grupo": {"id": gid, "membros": [self._membro_publico(t, g["lider"]) for t in g["membros"]],
-                              "voce_lidera": g["lider"] == token, "maximo": TAMANHO_DO_GRUPO},
+            return {"grupo": {"id": gid, "membros": [self._membro_publico(t, g["lider"], v) for t in g["membros"]],
+                              "voce_lidera": g["lider"] == token, "maximo": TAMANHO_DO_GRUPO,
+                              "palavras": "divida" in self.ciclo.mundo.juramentos_desfeitos},
                     "convites": convites}
 
     def convidar(self, token: Any, apelido: Any) -> dict[str, Any]:
@@ -1247,10 +1379,14 @@ class Servico:
 
     def sair_do_grupo(self, token: Any) -> dict[str, Any]:
         with self.trava:
-            self._visitante(token)
+            v = self._visitante(token)
+            self._conferir_palavra(token)
             gid = self.grupo_de_token.pop(token, None)
             if gid is not None:
                 g = self.grupos[gid]
+                if v.palavra:
+                    self._soltar_palavra(v)
+                self.palavras_pedidas = {a: b for a, b in self.palavras_pedidas.items() if token not in (a, b)}
                 g["membros"].remove(token)
                 if len(g["membros"]) <= 1:            # grupo de um não é grupo
                     for t in g["membros"]:
@@ -1467,6 +1603,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.aceitar_convite(d.get("token"), d.get("grupo")))
                 if r == "/api/grupo/recusar":
                     return self._json(servico.recusar_convite(d.get("token"), d.get("grupo")))
+                if r == "/api/grupo/palavra":
+                    return self._json(servico.dar_palavra(d.get("token"), d.get("id")))
                 if r == "/api/grupo/sair":
                     return self._json(servico.sair_do_grupo(d.get("token")))
                 if r == "/api/classico/iniciar":

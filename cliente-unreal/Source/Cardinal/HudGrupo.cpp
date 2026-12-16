@@ -76,6 +76,15 @@ void ACardinalHud::Grupo(ACardinalZona* Z, float W, float H)
 			++Quantos;
 			Escrever(Txt(U, TEXT("apelido")) + (Id == Z->MeuIdPublico() ? TEXT("  (você)") : TEXT("")), X + M, C, 19.f, DoGrupo);
 			if (Sim(U, TEXT("lider"))) Escrever(TEXT("líder"), X + M + 320.f * S, C + 3.f * S, 15.f, Fraco);
+			if (Sim(G, TEXT("palavras")) && Id != Z->MeuIdPublico())
+			{
+				// só existe depois que alguém, em algum lugar, pagou uma dívida de verdade
+				const FString Laco = Txt(U, TEXT("palavra"));
+				const float BX = X + L - M - 190.f * S;
+				if (Laco == TEXT("dada")) Escrever(TEXT("palavra dada"), BX + 20.f * S, C + 3.f * S, 15.f, FLinearColor(1.f, 0.72f, 0.3f));
+				else if (Laco == TEXT("pedida")) Escrever(TEXT("esperando resposta"), BX + 20.f * S, C + 3.f * S, 15.f, Fraco);
+				else Botao(Laco == TEXT("recebida") ? TEXT("Aceitar a palavra") : TEXT("Dar a palavra"), BX, C - 4.f * S, 190.f * S, 30.f * S, Laco == TEXT("recebida"), [Z, Id]() { Z->NoGrupo(TEXT("palavra"), Id); });
+			}
 			C += 32.f * S;
 		}
 		C += 14.f * S;

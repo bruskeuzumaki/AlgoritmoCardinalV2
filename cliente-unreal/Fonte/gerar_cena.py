@@ -785,6 +785,138 @@ def pecas_da_masmorra(pedra_, ferro, madeira, brasa, minerio):
             peca("rei_golem", [pedra_, minerio, brasa, ferro], rei(True)), peca("rei_golem_rachado", [pedra_, minerio, brasa, ferro], rei(False))]
 
 
+# ---------------------------------------------------------------- a capela sem porta e o cavaleiro
+CAPELA = (-20.3, -26.0, .62)                             # centro em metros do servidor; altura do piso (o terreno ali é quase plano)
+
+
+def capela(mats):
+    """No próprio lugar: x = leste, y = norte, z absoluto. 0 pedra, 1 madeira, 2 telhado, 3 ferro, 4 brasa. A abertura dá para o leste."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from cardinal.divida import PAREDES
+    m = Malha(); cx, cy, piso = CAPELA; caixas = [(a - cx, b - cy, c - cx, d - cy) for a, b, c, d in PAREDES]
+    for i in range(8):                                   # lajes do piso, sobre um alicerce fundo
+        for j in range(6): bloco(m, (-3.75 + i * 1.07, -2.75 + j * 1.1, piso - .2 + rng.uniform(-.012, .012)), (1.05, 1.08, .4), None, 0, chanfro=.04, torto=.006)
+    bloco(m, (0, 0, piso - .75), (9.0, 7.4, .75), None, 0, torto=0)
+    for k in range(2): bloco(m, (4.65 + k * .42, 0, piso - .22 - k * .2), (.5, 2.9, .42), None, 0)
+    def parede(a, b, c, d, alto):
+        eixo = 0 if c - a > d - b else 1; l = (c - a, d - b)[eixo]; n = max(1, round(l / 1.05))
+        for k in range(int(math.ceil(alto / .62))):
+            for i in range(n + (k % 2)):
+                q0, q1 = (max(0, (i - .5 * (k % 2)) / n), min(1, (i + 1 - .5 * (k % 2)) / n))
+                if k * .62 > alto - .7 and rng.random() < .12: continue       # o tempo levou umas pedras
+                q, t = ((q0 + q1) / 2, (q1 - q0) * l - .015)
+                p = ((a + (c - a) * q, (b + d) / 2) if eixo == 0 else ((a + c) / 2, b + (d - b) * q)); e = .62 + rng.uniform(0, .07)
+                bloco(m, (*p, piso - .05 + (k + .5) * .62), (t, e, .61) if eixo == 0 else (e, t, .61), None, 0, chanfro=.05, torto=.014)
+    parede(*caixas[0], 3.7)
+    for c in caixas[1:3]: parede(*c, 3.1)
+    for c in caixas[3:5]: parede(*c, 3.7)
+    bloco(m, (4.0, 0, piso + 3.35), (.85, 3.5, .62), None, 0)                 # verga: nunca houve folha aqui
+    for x in (-4.0, 4.0):                                # empenas
+        for k in range(4): bloco(m, (x, 0, piso + 3.95 + k * .5), (.66, 5.6 - k * 1.6, .5), None, 0, chanfro=.06)
+    tubo(m, [(-4.4, 0, piso + 5.75), (4.4, 0, piso + 5.75)], [.11, .11], 8, 1)
+    for i in range(7):
+        x = -3.6 + i * 1.2
+        for s in (-1, 1): tubo(m, [(x, 0, piso + 5.7), (x, s * 3.75, piso + 3.0)], [.07, .07], 6, 1)
+    for i in range(8):                                   # telhado de tábuas, com um rombo sobre o altar
+        for s in (-1, 1):
+            for k in range(6):
+                if i in (1, 2) and s == 1 and k in (0, 1, 2) or rng.random() < .05: continue
+                f = (k + .5) / 6; bloco(m, (-4.0 + i * 1.14, s * 3.95 * f, piso + 5.86 - 2.85 * f), (1.13, .86, .06), rot(0, 0, -s * .625), 2, chanfro=.015, torto=.01)
+    bloco(m, (-2.65, 0, piso + .5), (.8, 1.7, 1.0), None, 0); bloco(m, (-2.65, 0, piso + 1.08), (1.02, 1.95, .2), None, 0)       # altar, sem santo
+    for y, h in ((-.7, .16), (-.52, .10), (.6, .20), (.78, .12)):
+        tubo(m, [(-2.65, y, piso + 1.17), (-2.65, y, piso + 1.17 + h)], [.035, .032], 7, 3); bola(m, (-2.65, y, piso + 1.2 + h), (.014, .014, .032), 4, sub=1)
+    for y in (-1.9, 1.9):                                # bancos: um de pé, um caído
+        bloco(m, (1.9, y, piso + (.45 if y < 0 else .22)), (.42, 1.7, .08), rot(0, 0 if y < 0 else 1.2), 1, chanfro=.02)
+        if y < 0:
+            for s in (-.65, .65): bloco(m, (1.9, y + s, piso + .2), (.34, .08, .42), None, 1, chanfro=.01)
+    for s in (-1, 1): bola(m, (-1.1 + .12, s * .17, piso + .004), (.16, .09, .012), 3, sub=1)        # duas marcas de joelho
+    for f in range(3):                                   # fileiras de riscos na parede norte
+        for i in range(26):
+            if rng.random() < .96: bloco(m, (.3 + i * .062, 2.86, piso + 1.25 + f * .22), (.012, .05, .13 if i < 25 else .2), rot(0, rng.normal(0, .05)), 3, chanfro=.002, torto=.001)
+    return m.objeto("capela", mats, suave=False)
+
+
+def vestido(m, aneis, mat, lados=18):
+    """Anéis elípticos empilhados: (centro, raio para o lado, raio para a frente, vetor do lado, vetor da frente)."""
+    a = np.linspace(0, 2 * np.pi, lados, endpoint=False); v = []
+    for c, rx, ry, ex, ey in aneis: v.append(np.array(c) + np.cos(a)[:, None] * rx * np.array(ex) + np.sin(a)[:, None] * ry * np.array(ey))
+    n = len(aneis); v = np.concatenate(v); f, uv = [], []
+    for i in range(n - 1):
+        for j in range(lados):
+            k = (j + 1) % lados; f.append((i * lados + j, i * lados + k, (i + 1) * lados + k, (i + 1) * lados + j))
+            uv.append([(j / 6, i / 3), ((j + 1) / 6, i / 3), ((j + 1) / 6, (i + 1) / 3), (j / 6, (i + 1) / 3)])
+    m.add(v, f, uv, mat)
+
+
+def cavaleiro_da_divida(mats):
+    """Um homem de proporção real (sete cabeças e meia), de frente para -Y, em cinco poses da mesma armadura.
+    0 aço, 1 manto, 2 pele, 3 couro, 4 cabelo, 5 fio da espada."""
+    J = {
+        "de_pe": dict(bacia=(0, 0, .98), peito=(0, 0, 1.36), pescoco=(0, -.01, 1.55), cabeca=(0, -.035, 1.69), ombro=(.205, .01, 1.46), cotovelo=((-.27, .04, 1.17), (.27, .04, 1.17)),
+                      mao=((-.27, -.09, .93), (.27, -.09, .93)), quadril=(.10, 0, .93), joelho=((-.12, -.03, .50), (.12, -.03, .50)), pe=((-.13, .02, .08), (.14, .02, .08)), espada=((.27, -.09, .95), (.05, .42, -.9)), elmo=True),
+        "espada": dict(bacia=(0, 0, .98), peito=(0, -.01, 1.36), pescoco=(0, -.03, 1.55), cabeca=(0, -.07, 1.68), ombro=(.20, -.01, 1.45), cotovelo=((-.30, -.08, 1.20), (.30, -.08, 1.20)),
+                       mao=((-.035, -.33, 1.10), (.035, -.33, 1.05)), quadril=(.10, 0, .93), joelho=((-.15, -.03, .50), (.15, -.03, .50)), pe=((-.19, .02, .08), (.19, .02, .08)), espada=((0, -.34, 1.12), (0, -.01, -1)), elmo=True),
+        "golpe": dict(bacia=(0, .02, .95), peito=(0, .05, 1.33), pescoco=(0, .02, 1.52), cabeca=(0, -.03, 1.66), ombro=(.20, .05, 1.47), cotovelo=((-.25, -.14, 1.70), (.25, -.10, 1.72)),
+                      mao=((-.05, .06, 1.96), (.05, .10, 2.0)), quadril=(.10, .02, .91), joelho=((-.15, -.24, .50), (.16, .12, .49)), pe=((-.16, -.26, .08), (.19, .34, .08)), espada=((0, .06, 1.97), (0, .62, .55)), elmo=True),
+        "luta": dict(bacia=(0, .03, .92), peito=(.02, -.02, 1.29), pescoco=(.02, -.07, 1.48), cabeca=(.02, -.12, 1.61), ombro=(.20, -.01, 1.40), cotovelo=((-.27, -.14, 1.13), (.29, -.06, 1.12)),
+                     mao=((.04, -.37, 1.14), (.12, -.32, 1.06)), quadril=(.10, .03, .88), joelho=((-.16, -.27, .50), (.19, .10, .48)), pe=((-.17, -.28, .08), (.23, .36, .08)), espada=((.10, -.33, 1.09), (-.18, -.55, .82)), elmo=True),
+        "ajoelhado": dict(bacia=(0, .13, .47), peito=(0, -.06, .80), pescoco=(0, -.18, .95), cabeca=(0, -.30, .99), ombro=(.20, -.09, .88), cotovelo=((-.27, -.13, .60), (.27, -.13, .60)),
+                          mao=((-.15, -.26, .36), (.15, -.26, .36)), quadril=(.11, .10, .43), joelho=((-.16, -.28, .10), (.16, -.28, .10)), pe=((-.15, .20, .08), (.15, .20, .08)), espada=((-.52, -.66, .035), (1, .03, 0)), elmo=False)}
+    U = lambda v: np.array(v, float) / max(1e-9, np.linalg.norm(v))
+    def membro(m, a, b, perfil, mat=0, lados=14):
+        a, b = np.array(a, float), np.array(b, float); tubo(m, [a + (b - a) * t for t, _ in perfil], [r for _, r in perfil], lados, mat)
+    def corpo(nome, j):
+        m = Malha(); B, P, N, C = (np.array(j[k], float) for k in ("bacia", "peito", "pescoco", "cabeca")); ex = np.array([1., 0, 0])
+        def anel_(t, rx, ry, de=B, ate=N):
+            c = de + (ate - de) * t; f = U(np.cross(U(ate - de), ex)); return (c, rx, ry, ex, f)
+        vestido(m, [anel_(t, rx, ry) for t, rx, ry in ((-.12, .05, .04), (-.10, .165, .12), (.04, .168, .122), (.22, .142, .105), (.36, .150, .112), (.55, .185, .135), (.72, .196, .138), (.85, .165, .115), (.95, .085, .075), (1.0, .065, .065))], 0)       # couraça
+        vestido(m, [anel_(t, rx, ry) for t, rx, ry in ((.17, .150, .113), (.20, .156, .118), (.25, .156, .118), (.28, .150, .113))], 3)        # cinto
+        for k in range(3):                               # escarcela: três lâminas que se sobrepõem
+            vestido(m, [anel_(t, rx, ry) for t, rx, ry in ((.10 - k * .07, .168 + k * .006, .124 + k * .006), (.03 - k * .07, .182 + k * .008, .136 + k * .008))], 0)
+        vestido(m, [anel_(t, rx, ry) for t, rx, ry in ((.88, .12, .10), (.94, .115, .10), (1.04, .078, .078), (1.07, .080, .080))], 0)          # gorjal
+        membro(m, P + (N - P) * .8, C, ((0, .052), (1, .050)), 2)
+        up = U(C - N) * .5 + np.array([0, 0, .5]); up = U(up); fr = U(np.cross(up, ex)); fr = fr if fr[1] < 0 else -fr
+        R = np.stack([ex, -fr, up], 1)
+        if j["elmo"]:
+            vestido(m, [(C + up * h, rx, ry, ex, fr) for h, rx, ry in ((-.125, .078, .095), (-.09, .088, .108), (0, .094, .115), (.06, .092, .112), (.11, .072, .088), (.14, .036, .044), (.15, .002, .002))], 0)
+            bloco(m, C + fr * .114 + up * .022, (.135, .02, .014), R, 4, chanfro=.003, torto=0); bloco(m, C + fr * .117 - up * .05, (.014, .02, .10), R, 0, chanfro=.003, torto=0)
+            for i in range(4):
+                for s in (-1, 1): bloco(m, C + fr * .100 - up * (.04 + i * .02) + ex * s * .035, (.03, .02, .005), R, 4, chanfro=.001, torto=0)
+        else:
+            bola(m, C + up * .012, (.076, .094, .112), 2, R, sub=3); bola(m, C - up * .07 + fr * .030, (.052, .052, .048), 2, R); bola(m, C + fr * .096 - up * .008, (.012, .018, .026), 2, R, sub=1)
+            bola(m, C + up * .040 - fr * .018, (.084, .094, .098), 4, R, sub=3); bola(m, C - up * .085 + fr * .040, (.050, .044, .040), 4, R)        # cabelo grisalho e barba curta; a nuca fica à mostra
+            for s in (-1, 1): bola(m, C + ex * s * .077 - up * .005, (.010, .018, .028), 2, R, sub=1); bola(m, C + fr * .086 + up * .016 + ex * s * .030, (.010, .007, .006), 4, R, sub=1)
+        for i, s in enumerate((-1, 1)):
+            O = np.array(j["ombro"]) * (s, 1, 1); E_, M_ = np.array(j["cotovelo"][i]), np.array(j["mao"][i]); Q, G, F_ = np.array(j["quadril"]) * (s, 1, 1), np.array(j["joelho"][i]), np.array(j["pe"][i])
+            for k in range(3):                           # ombreira em três lâminas
+                c = O + (E_ - O) * (.02 + k * .13) + np.array([s * .012, 0, .022 - k * .006]); bola(m, c, (.088 - k * .008, .094 - k * .007, .060), 0, rot(0, s * .5), sub=3)
+            membro(m, O, E_, ((0, .062), (.3, .060), (.7, .052), (1, .047))); bola(m, E_, (.058, .058, .058), 0)
+            membro(m, E_, M_, ((0, .046), (.12, .056), (.4, .054), (.8, .040), (.86, .050), (1.0, .046))); d = U(M_ - E_); bola(m, M_ + d * .035, (.040, .046, .050), 3)
+            membro(m, Q, G, ((0, .088), (.25, .090), (.7, .070), (1, .060))); bola(m, G, (.066, .070, .072), 0); fj = np.array([0, -1., 0]); cone(m, G + fj * .05, G + fj * .095, .035, 0)
+            T = F_ + np.array([0, 0, .03]); membro(m, G, T, ((0, .058), (.15, .066), (.45, .064), (.85, .044), (1, .048)))
+            if nome == "ajoelhado": membro(m, F_, F_ + (0, .17, -.02), ((0, .046), (.6, .042), (1, .018)), 0)
+            else: membro(m, F_ + (0, .06, -.02), F_ + (s * .02, -.20, -.045), ((0, .040), (.3, .052), (.7, .046), (1, .014)), 0)
+        # manto gasto, preso nos ombros
+        O = np.array(j["ombro"]); chao = .04 if nome != "ajoelhado" else .03; nu, nv = 17, 12; v = []
+        for q in range(nv):
+            t = q / (nv - 1)
+            for p_ in range(nu):
+                u = p_ / (nu - 1) * 2 - 1; topo = np.array([u * .19, O[1] + .085 - .05 * u * u, O[2] + .02])
+                cai = np.array([u * (.27 + .05 * math.sin(p_ * 2.1)), B[1] + (.24 if nome != "ajoelhado" else .52) - .10 * u * u + .035 * math.cos(p_ * 1.7), chao + (.06 * abs(math.sin(p_ * 3.3)))])
+                k = t ** (1.15 if nome != "ajoelhado" else .8); b = topo * (1 - k) + cai * k; b[1] += .05 * math.sin(math.pi * t) + .018 * math.sin(p_ * 1.9 + t * 3) * t; v.append(b)
+        v = np.array(v); f = [(q * nu + p_, q * nu + p_ + 1, (q + 1) * nu + p_ + 1, (q + 1) * nu + p_) for q in range(nv - 1) for p_ in range(nu - 1)]
+        uv = [[(a % nu / 8, a // nu / 6) for a in g] for g in f]; m.add(v, f, uv, 1); m.add(v + (0, .012, 0), [g[::-1] for g in f], uv, 1)
+        # espada de duas mãos, sem enfeite
+        h, d = np.array(j["espada"][0], float), U(j["espada"][1]); lado = U(np.cross(d, (0, 1, 0) if abs(d[1]) < .8 else (1, 0, 0))); chato = U(np.cross(d, lado)); R = np.stack([lado, chato, d], 1)
+        comp = min(1.02, (h[2] - .03) / -d[2] - .17) if d[2] < -.5 else 1.02
+        tubo(m, [h - d * .14, h, h + d * .14], [.016, .018, .016], 9, 3); bola(m, h - d * .165, (.030, .030, .030), 0); bloco(m, h + d * .155, (.27, .032, .030), R, 0, chanfro=.008, torto=0)
+        for (t0, l0), (t1, l1) in (((.17, .054), (.17 + comp * .9, .038)), ((.17 + comp * .9, .038), (.17 + comp, .002))):
+            w = [h + d * t + lado * s * l / 2 for t, l in ((t0, l0), (t1, l1)) for s in (-1, 1)] + [h + d * t + chato * s * .007 * (1 if l > .01 else .1) for t, l in ((t0, l0), (t1, l1)) for s in (-1, 1)]
+            f = [(0, 2, 6, 4), (4, 6, 3, 1), (1, 3, 7, 5), (5, 7, 2, 0)]; w = np.array(w); m.add(w, f, uv_caixa(w, np.array(f), 1.0), 5)
+        return m.objeto("cavaleiro_" + nome, mats)
+    return [corpo(n, j) for n, j in J.items()]
+
+
 def anel(mat):
     m = Malha(); a = np.linspace(0, 2 * np.pi, 49)
     tubo(m, np.stack([1.05 * np.cos(a), 1.05 * np.sin(a), np.full(49, .07)], 1), np.full(49, .035), 6)
@@ -826,7 +958,10 @@ def principal():
               quadro([M["madeira"], cor_lisa("papel", .86, .77, .58), M["ferro"], M["telhado"]]), oficina([M["pedra"], M["ferro"], M["madeira"], M["brasa"], M["telhado"]]),
               *laminas(material("lamina", (.55, .57, .62, 0), .3), cor_lisa("couro_do_punho", .075, .032, .018), material("guarnicao", (.5, .33, .1, 0), .35), material("runa", (.4, .7, 1, 9))),
               *masmorra([M["pedra"], M["ferro"], M["madeira"], M["brasa"], cor_lisa("minerio", .045, .11, .15)], [M["pedra"], M["madeira"]]),
-              *pecas_da_masmorra(M["pedra"], M["ferro"], M["madeira"], luz_lisa("nucleo", 1, .30, .05, 3.5), M["minerio"])]
+              *pecas_da_masmorra(M["pedra"], M["ferro"], M["madeira"], luz_lisa("nucleo", 1, .30, .05, 3.5), M["minerio"]),
+              capela([M["pedra"], M["madeira"], M["telhado"], M["ferro"], M["brasa"]]),
+              *cavaleiro_da_divida([cor_lisa("aco_gasto", .115, .118, .125), cor_lisa("manto", .085, .020, .018), cor_lisa("pele", .42, .25, .18), M["couro_do_punho"] if "couro_do_punho" in M else cor_lisa("couro_do_punho", .075, .032, .018),
+                                    cor_lisa("grisalho", .10, .092, .085), cor_lisa("fio", .42, .43, .45)])]
     objs += soltos
     info = {}
     for o in objs:
@@ -866,6 +1001,18 @@ def principal():
         por("boca", 60, 0); por("rei_golem_rachado", 66, 0); por("placa", 69, -1); por("golem", 71, 0)
         vista = sys.argv[sys.argv.index("--masmorra") + 1]
         cena.update(dict(salao=dict(camera=[2.5, 69.5, 3.2], olhar=[-.5, 86, 2.4]), minerio=dict(camera=[3, 17.5, 3.4], olhar=[-2, 32, 1.2]), fora=dict(camera=[65, -11, 3], olhar=[65, 0, 2]))[vista], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
+    if "--capela" in sys.argv:                           # as poses lado a lado, ou a capela por dentro e por fora
+        nomes = {o.name: o for o in soltos}; vista = sys.argv[sys.argv.index("--capela") + 1]; cx, cy, piso = CAPELA
+        for o in list(bpy.data.objects): o.hide_render = not (vista != "poses" and o.name in ("terreno", "capim", "flores", "troncos", "copas", "pedras"))
+        def por(nome, x, y, z=0.0, g=0.0):
+            o = nomes[nome].copy(); bpy.context.collection.objects.link(o); o.hide_render = False; o.location = (x, y, z); o.rotation_euler = (0, 0, g)
+        if vista == "poses":
+            k = Malha(); bloco(k, (2, 1, -.1), (12, 8, .2), torto=0); k.objeto("chao", [M["pedra"]])
+            for i, n in enumerate(("de_pe", "espada", "golpe", "luta", "ajoelhado")): por("cavaleiro_" + n, i * 1.15, 0, 0, .35)
+            cena.update(camera=[2.3, -4.6, 1.5], olhar=[2.3, 0, 1.0], fresta=[0, 0, -90], lampiao=[2.3, -3, 3], janela=[0, 0, -90])
+        else:
+            por("capela", cx, cy - 40); por("cavaleiro_ajoelhado" if vista == "dentro" else "cavaleiro_espada", cx - 1.1, cy - 40, piso, math.pi / 2)
+            cena.update(camera=[cx + 2.9, cy - 41.2, piso + 1.75] if vista == "dentro" else [cx + 11, cy - 47, piso + 2.4], olhar=[cx - 1.6, cy - 40, piso + (.8 if vista == "dentro" else 1.9)], fresta=[0, 0, -90], lampiao=[cx - 2.4, cy - 40, piso + 1.6], janela=[0, 0, -90])
     if "--laminas" in sys.argv:                          # mostruário: 5 combinações lado a lado
         por_nome = {o.name: o for o in soltos}
         for o in list(bpy.data.objects): o.hide_render = True
@@ -933,7 +1080,8 @@ def caminhos(arquivo, imagem=None):
         for dj in range(-k, k + 1):
             if di * di + dj * dj <= k * k: gordo |= np.roll(np.roll(fino, di, 0), dj, 1)
     livre &= ~gordo[2::4, 2::4]
-    for x0, z0, x1, z1 in OFICINA:                     # a oficina é posta pelo jogo, não pela cena
+    from cardinal.divida import PAREDES                  # capela() já pôs a raiz do repositório no caminho
+    for x0, z0, x1, z1 in (*OFICINA, *PAREDES):         # a oficina é posta pelo jogo, não pela cena
         livre[(Y + RECUO > z0) & (Y + RECUO < z1) & (X > x0) & (X < x1)] = False
     for e in (0, 1):                                   # degrau alto demais ou encosta íngreme
         d = np.abs(np.diff(H, axis=e)) > .62

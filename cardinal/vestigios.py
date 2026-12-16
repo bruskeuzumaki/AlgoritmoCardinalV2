@@ -47,6 +47,12 @@ VESTIGIOS = (
     Vestigio("soleira", "campo_aberto", "A soleira das ruínas", (6.0, 76.2),
              "As folhas de pedra não encostam uma na outra. Pela fresta passa luz e passa calor, mas não passa vento. No alto "
              "do arco, cada palavra tem a altura de um homem.", "VEL KAR · VEL ANDRO · AL DRAVA", "drava", ""),
+    Vestigio("batente", "campo_aberto", "A pedra do batente", (-15.5, -23.2),
+             "A capela nunca teve folha para fechar, e não é por abandono: o batente é liso, sem furo de dobradiça. Na altura da mão, alguém "
+             "gravou um conselho na língua comum: entra quem confia, e quem confia entra de mãos vazias."),
+    Vestigio("riscos", "campo_aberto", "Os riscos na parede", (-18.6, -23.7),
+             "Riscos de faca, um por dia, em fileiras certinhas. São muitas mãos diferentes e muitos anos diferentes. Em todas as "
+             "fileiras o último risco é o mais fundo. Embaixo de uma delas, com letra firme: devolvido com juros."),
     Vestigio("escala", "dungeon", "A escala do turno", (-4.4, 2.0),
              "Três colunas gravadas na parede: quem carrega, quem pesa, quem descansa. A última está gasta de tanto dedo. "
              "Embaixo, em letra miúda e apressada: ele só escuta o gongo, e só se vier como vem no portão."),

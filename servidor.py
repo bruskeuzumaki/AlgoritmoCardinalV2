@@ -26,12 +26,15 @@ ap.add_argument("--porta", type=int, default=8765)
 ap.add_argument("--dias", type=int, default=90, help="dias simulados antes de abrir um mundo novo")
 ap.add_argument("--semente", type=int, default=3)
 ap.add_argument("--dia-em", type=float, default=None, help="segundos por dia do mundo (teste: 8; oficial: 3600)")
+ap.add_argument("--divida-em", type=int, default=None, metavar="DIAS", help="só para testar a história: quantos dias do mundo dura um ano")
 ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
 ap.add_argument("--banco", default=None, help="arquivo SQLite onde personagens e mundo são salvos")
 ap.add_argument("--sem-banco", action="store_true", help="não salvar nada (tudo some ao fechar)")
 ap.add_argument("--copias", action="store_true", help="listar as cópias de segurança e sair")
 ap.add_argument("--restaurar", type=int, metavar="N", help="voltar o mundo para a cópia N e sair")
 a = ap.parse_args()
+if a.oficial and a.divida_em is not None:
+    ap.error("no mundo oficial um ano é um ano")
 if a.oficial and a.sem_banco:
     ap.error("um mundo oficial precisa de banco")
 caminho = a.banco or ("dados/veldrava.db" if a.oficial else "dados/cardinal.db")
@@ -54,7 +57,7 @@ try:
         sys.exit(0)
     if banco:
         print(f"Banco: {caminho} ({'OFICIAL' if oficial else 'teste'}, {banco.quantos_personagens()} personagens salvos)")
-    s = Servico(semente=a.semente, dias=a.dias, banco=banco)
+    s = Servico(semente=a.semente, dias=a.dias, banco=banco, **({"ano_da_divida": a.divida_em} if a.divida_em else {}))
 except ErroDoMundo as e:
     print(f"\nO mundo oficial não abriu, e nada foi alterado.\nMotivo: {e}\n"
           "Volte à versão anterior do código, ou veja as cópias com --copias.")

@@ -127,6 +127,7 @@ void UFigura::Espada()
 	// As lâminas forjadas seguem o mesmo encaixe. A espada do pacote diz para que lado aponta, onde fica a face e onde acaba o cabo.
 	const FBoxSphereBounds B = M->GetBounds();
 	const bool bParaCima = B.Origin.Z >= 0.0;
+	bPackParaCima = bParaCima;
 	Encaixe = Mao;
 	TamanhoDaLamina = 1.12f * AlturaDoCorpo / 1.9f;
 	GiroDaLamina = FRotator(0.f, 0.f, -90.f).Quaternion() * FQuat(FVector(1.0, 0.0, 0.0), bParaCima ? 0.0 : UE_DOUBLE_PI) * FQuat(FVector(0.0, 0.0, 1.0), B.BoxExtent.X >= B.BoxExtent.Y ? 0.0 : UE_DOUBLE_PI / 2.0);
@@ -233,7 +234,42 @@ void UFigura::Empunhar(const FString& Vista)
 		Halo->SetIntensity(350.f * static_cast<float>(Lamina.Raridade));
 		Halo->SetVisibility(true);
 	}
+	if (bEmbainhada) PorNasCostas(Eixo, 1.0);
 	Pulso = 0.6f;                                               // ao ser empunhada, ela se mostra
+}
+
+void UFigura::PorNasCostas(USceneComponent* Espada_, double ParaCima)
+{
+	// Não dependo de como os ossos do pacote estão virados: calculo o lugar no mundo, pelas costas de quem veste, e prendo ali.
+	const FName Peito_ = DoesSocketExist(FName("chest")) ? FName("chest") : DoesSocketExist(FName("spine")) ? FName("spine") : NAME_None;
+	if (!Espada_ || !GetOwner() || Peito_.IsNone()) return;
+	const FVector Frente = GetOwner()->GetActorForwardVector(), Lado = GetOwner()->GetActorRightVector(), Alto(0.0, 0.0, 1.0);
+	const double H = AlturaDoCorpo * 100.0;
+	const FVector Punho = GetSocketLocation(Peito_) - Frente * H * 0.17 + Lado * H * 0.16 + Alto * H * 0.17;
+	const FVector Ponta = (-Alto * 0.82 - Lado * 0.57).GetSafeNormal();
+	const FQuat Giro = FRotationMatrix::MakeFromZX(Ponta * ParaCima, Frente ^ Ponta).ToQuat();
+	Espada_->AttachToComponent(this, FAttachmentTransformRules::KeepWorldTransform, Peito_);
+	Espada_->SetWorldLocationAndRotation(Punho, Giro);
+}
+
+void UFigura::Embainhar(bool bSim)
+{
+	if (bSim == bEmbainhada || Encaixe.IsNone()) return;
+	bEmbainhada = bSim;
+	if (bSim)
+	{
+		PorNasCostas(NaMao, bPackParaCima ? 1.0 : -1.0);
+		PorNasCostas(Eixo, 1.0);
+		return;
+	}
+	const auto NaMaoDeNovo = [this](USceneComponent* C, const FQuat& Giro)
+	{
+		if (!C) return;
+		C->AttachToComponent(this, FAttachmentTransformRules::KeepWorldTransform, Encaixe);
+		C->SetRelativeLocationAndRotation(FVector::ZeroVector, Giro);
+	};
+	NaMaoDeNovo(NaMao, FRotator(0.f, 0.f, -90.f).Quaternion());
+	NaMaoDeNovo(Eixo, GiroDaLamina);
 }
 
 bool UFigura::Centelha(FVector& Onde, FString& Encanto) const

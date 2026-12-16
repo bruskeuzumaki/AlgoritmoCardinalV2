@@ -1,5 +1,6 @@
 #include "Zona.h"
 #include "CardinalHud.h"
+#include "Cavaleiro.h"
 #include "Criatura.h"
 #include "Efeitos.h"
 #include "Figura.h"
@@ -66,6 +67,7 @@ void ACardinalZona::BeginPlay()
 	if (Forja) Forja->Zona = this;
 	Mundo::Desvio = 0.0;
 	Masmorra = GetWorld()->SpawnActor<AMasmorra>(AMasmorra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	Devedor = GetWorld()->SpawnActor<ACavaleiro>(ACavaleiro::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	FOpcoes::Minhas() = FOpcoes();
 	FOpcoes::Minhas().Volume = FMath::Clamp(Volume, 0.f, 1.f);
 	FOpcoes::Minhas().Ler();
@@ -326,6 +328,8 @@ void ACardinalZona::Receber(const FObj& R)
 		Eu->bMaosOcupadas = Forja && Forja->Aberta();
 		Eu->Figura->Caido(bCaido);
 		Eu->Figura->Empunhar(Txt(J, TEXT("arma")));
+		bEmbainhada = Sim(J, TEXT("embainhada"));
+		Eu->Figura->Embainhar(bEmbainhada);
 		Eu->Figura->Conjurar(!ConjurandoId.IsEmpty());
 		const FVector Onde = Posicao(J, TEXT("pos"));
 		// Investida ou renascimento: o servidor mudou você de lugar, vai direto para lá.
@@ -347,6 +351,12 @@ void ACardinalZona::Receber(const FObj& R)
 			else Eu->Corrigir(Onde);
 			UltimaPosicao = Mundo::ParaServidor(Onde);
 		}
+	}
+	if (Devedor)
+	{
+		Devedor->Olhando = Eu.Get();
+		Devedor->Receber(Sub(R, TEXT("cavaleiro")));
+		if (Devedor->Pode != TEXT("golpear")) ErgueuEm = -1.f;
 	}
 	if (Masmorra) Masmorra->Receber(Sub(R, TEXT("masmorra")));
 	ReceberJogadores(R);
@@ -384,6 +394,7 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		const FVector Onde = Posicao(D, TEXT("pos"));
 		FString Traje = Txt(D, TEXT("monstro"));
 		if (Traje == TEXT("rei_golem") && Masmorra && Masmorra->Rachada()) Traje = TEXT("rei_golem_rachado");
+		if (Traje == TEXT("cavaleiro_da_divida")) Traje = Num(D, TEXT("golpe_pesado")) > 0.0 ? TEXT("cavaleiro_golpe") : TEXT("cavaleiro_luta");
 		const bool bMorta = Estado == TEXT("morta");
 		ACriatura* C = Criatura(Id);
 		if (!C)
@@ -449,6 +460,7 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		O->bReanimando = Txt(D, TEXT("conjurando")) == TEXT("reanimar");
 		O->Figura->Caido(O->bCaido);
 		O->Figura->Empunhar(Txt(D, TEXT("arma")));
+		O->Figura->Embainhar(Sim(D, TEXT("embainhada")));
 		O->Figura->Conjurar(!Txt(D, TEXT("conjurando")).IsEmpty());
 		O->IrPara(Onde);
 	}
@@ -565,7 +577,14 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
-	else if (EventoDaMasmorra(Tipo, E)) return;
+	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E)) return;
+	else if (Tipo == TEXT("fugiu"))
+	{
+		Flutuar(TEXT("Foge!"), OndeEsta(Quem), Azul, 22.f);
+		Registrar(NomeDela + TEXT(" não quer mais lutar e foge, mancando."), Areia);
+	}
+	else if (Tipo == TEXT("escapou")) Registrar(NomeDela + TEXT(" olhou para trás uma vez, e sumiu no mato."), Areia);
+	else if (Tipo == TEXT("hesitou")) Flutuar(TEXT("Hesitou"), OndeEsta(Quem), Azul, 20.f);
 	else if (Tipo == TEXT("lamina"))
 	{
 		Registrar(Txt(E, TEXT("nome")) + TEXT(": ") + Txt(E, TEXT("texto")), FLinearColor(0.5f, 0.8f, 1.f));
@@ -671,6 +690,8 @@ void ACardinalZona::Teclas()
 	if (C->WasInputKeyJustPressed(EKeys::K)) AbrirArmas();
 	if (C->WasInputKeyJustPressed(EKeys::O)) AbrirOpcoes();
 	if (C->WasInputKeyJustPressed(EKeys::G)) AbrirGrupo();
+	if (C->WasInputKeyJustPressed(EKeys::X)) GuardarOuSacar();
+	if (TeclasDoCavaleiro(C)) return;
 	if (bCaido && C->WasInputKeyJustPressed(EKeys::R)) VoltarAVila();
 	const TArray<FObj> Convites = Lista(MeuGrupo, TEXT("convites"));
 	if (Convites.Num() > 0 && !Sub(MeuGrupo, TEXT("grupo")).IsValid())
@@ -880,7 +901,7 @@ void ACardinalZona::ObraPronta(const FString& Titulo, const FObj& Fim)
 // Uma dica por vez, só quando ela serve, e nunca mais depois que você fez aquilo uma vez.
 void ACardinalZona::Dicas(float DeltaSeconds)
 {
-	enum : int32 { Andou = 1, Girou = 2, Falou = 4, Mirou = 8, Bateu = 16, Examinou = 32, Forjou = 64, Agrupou = 128, Empunhou = 256 };
+	enum : int32 { Andou = 1, Girou = 2, Falou = 4, Mirou = 8, Bateu = 16, Examinou = 32, Forjou = 64, Agrupou = 128, Empunhou = 256, Guardou = 512 };
 	FOpcoes& O = FOpcoes::Minhas();
 	const int32 Antes = O.DicasVistas;
 	if (!Eu) return;
@@ -896,6 +917,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	if (Forja && Forja->Estado == EForja::Bancada) O.DicasVistas |= Forjou;
 	if (Painel == EPainel::Grupo || Sub(MeuGrupo, TEXT("grupo")).IsValid()) O.DicasVistas |= Agrupou;
 	if (Int(Perfil, TEXT("empunhada")) > 0) O.DicasVistas |= Empunhou;
+	if (bEmbainhada) O.DicasVistas |= Guardou;
 	if (O.DicasVistas != Antes) O.Guardar();
 
 	const int32 V = O.DicasVistas;
@@ -910,7 +932,12 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	}
 	if (Painel != EPainel::Nenhum) return;
 	// o que está ao alcance da mão sempre aparece
-	if (PertoDaMestra()) Dica = TEXT("E   falar com a Mestra da Guilda");
+	const FString DoCavaleiro = Devedor ? Devedor->Pode : FString();
+	if (Devedor && Devedor->bAjoelhado) Dica = TEXT("Não se mexa");
+	else if (DoCavaleiro == TEXT("golpear")) Dica = Erguida() >= 0.f ? TEXT("Solte E para golpear") : TEXT("Segure E para erguer a espada. Quanto mais alto, mais forte. Ou vá embora");
+	else if (DoCavaleiro == TEXT("ajoelhar")) Dica = TEXT("E   ajoelhar diante dele");
+	else if (DoCavaleiro == TEXT("desafiar")) Dica = TEXT("E   cruzar espadas com ele");
+	else if (PertoDaMestra()) Dica = TEXT("E   falar com a Mestra da Guilda");
 	else if (PertoDaForja()) Dica = TEXT("E   usar a bigorna");
 	else if (Masmorra && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty())
 		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
@@ -927,6 +954,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (!(V & Examinou) && bAlgoBrilha) Dica = TEXT("Alguma coisa brilha em azul aqui perto. Vá olhar");
 	else if (!(V & Falou)) Dica = TEXT("A Mestra da Guilda, ao lado do quadro de avisos, tem trabalho para você");
 	else if (Masmorra && Masmorra->Dentro()) return;
+	else if (!(V & Guardou) && !bCriaturaPerto && (V & Bateu)) Dica = TEXT("X guarda e saca a espada. Nem todo lugar pede uma na mão");
 	else if (!(V & Forjou) && FVector::Dist2D(Eu->GetActorLocation(), Forja ? Forja->Bigorna() : FVector::ZeroVector) < 1800.0) Dica = TEXT("A oficina da vila está aberta. O fogo é de quem quiser usar");
 }
 

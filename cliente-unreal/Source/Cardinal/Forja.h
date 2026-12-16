@@ -64,7 +64,12 @@ public:
 	static constexpr float Alcance = 330.f;
 
 	// geometria da bancada.png, em pixels da imagem (1400 x 600)
-	static constexpr float PX0 = 400.f, PX1 = 1000.f, PTopo = 340.f, PAltura = 90.f, PCurso = 330.f;
+	// (uma por linha: o compilador da Microsoft recusa várias na mesma declaração em classe exportada)
+	static constexpr float PX0 = 400.f;
+	static constexpr float PX1 = 1000.f;
+	static constexpr float PTopo = 340.f;
+	static constexpr float PAltura = 90.f;
+	static constexpr float PCurso = 330.f;
 
 	EForja Estado = EForja::Fechada;
 	FString QualReceita = TEXT("ferradura"), QualMaterial = TEXT("ferro_refinado"), Titulo, Problema;

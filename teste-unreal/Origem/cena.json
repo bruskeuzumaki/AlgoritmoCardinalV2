@@ -1,0 +1,116 @@
+{
+ "pecas": {
+  "terreno": {
+   "triangulos": 96800,
+   "materiais": [
+    "terreno"
+   ]
+  },
+  "troncos": {
+   "triangulos": 37152,
+   "materiais": [
+    "casca"
+   ]
+  },
+  "copas": {
+   "triangulos": 315240,
+   "materiais": [
+    "folhas"
+   ]
+  },
+  "capim": {
+   "triangulos": 270000,
+   "materiais": [
+    "capim"
+   ]
+  },
+  "flores": {
+   "triangulos": 1830,
+   "materiais": [
+    "flores"
+   ]
+  },
+  "ruina": {
+   "triangulos": 10604,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "argolas": {
+   "triangulos": 972,
+   "materiais": [
+    "ferro"
+   ]
+  },
+  "brasas": {
+   "triangulos": 1362,
+   "materiais": [
+    "brasa"
+   ]
+  },
+  "pedras": {
+   "triangulos": 28800,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "casa": {
+   "triangulos": 5182,
+   "materiais": [
+    "pedra",
+    "reboco",
+    "madeira",
+    "telhado",
+    "janela"
+   ]
+  },
+  "marcador": {
+   "triangulos": 44,
+   "materiais": [
+    "pedra"
+   ]
+  }
+ },
+ "marcador": [
+  30,
+  7,
+  2
+ ],
+ "lampiao": [
+  10.604038968628437,
+  -14.0,
+  2.5724757259369304
+ ],
+ "janela": [
+  -11.5,
+  -11.2,
+  2.4
+ ],
+ "fresta": [
+  6.0,
+  38.6,
+  5.0
+ ],
+ "camera": [
+  2.2,
+  -37.5,
+  1.7901612668614997
+ ],
+ "olhar": [
+  2.6,
+  30,
+  5.2
+ ],
+ "lobo": [
+  6.8,
+  -12.0,
+  -0.22317830747817052
+ ],
+ "lobo_altura": 1.1,
+ "cavaleiro": [
+  6.331473364243511,
+  -25.0,
+  0.02972575312722922
+ ],
+ "cavaleiro_altura": 1.9
+}

@@ -40,6 +40,7 @@ bool UFigura::Vestir(const TCHAR* Malha, const TCHAR* Material, float AlturaEmMe
 	if (UMaterialInterface* Pele = Carregar<UMaterialInterface>(Material))
 		for (int32 i = 0; i < GetNumMaterials(); ++i) SetMaterial(i, Pele);
 	const FBoxSphereBounds B = M->GetBounds();
+	AlturaDoCorpo = AlturaEmMetros;
 	Escala = AlturaEmMetros * 100.f / FMath::Max(1.f, static_cast<float>(B.BoxExtent.Z) * 2.f);
 	SetRelativeScale3D(FVector(Escala));
 	SetRelativeRotation(FRotator(0.f, Giro, 0.f));
@@ -99,10 +100,14 @@ void UFigura::Espada()
 	NaMao->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	NaMao->SetupAttachment(this, Mao);
 	NaMao->RegisterComponent();
-	// os ossos do KayKit chegam com escala 100: a da espada não pode vir deles
+	// A escala do corpo não serve para a espada: cada FBX chega na sua unidade. Vale a proporção entre os dois
+	// modelos do KayKit: espada de 1,775 para um cavaleiro de 2,543 de altura.
+	const float Comprimento = AlturaDoCorpo * 100.f * 1.775f / 2.543f;
+	const float Tamanho = Comprimento / FMath::Max(0.001f, static_cast<float>(M->GetBounds().BoxExtent.Z) * 2.f);
 	NaMao->SetAbsolute(false, false, true);
 	NaMao->SetRelativeRotation(FRotator(0.f, 0.f, -90.f));
-	NaMao->SetWorldScale3D(FVector(Escala));
+	NaMao->SetWorldScale3D(FVector(Tamanho));
+	UE_LOG(LogTemp, Display, TEXT("Cardinal: cavaleiro em escala %.3f, espada em escala %.3f"), Escala, Tamanho);
 }
 
 UBonecoAnim* UFigura::Anim() const

@@ -15,6 +15,10 @@ O cliente do jogo no Unreal 5.9. O servidor (`servidor.py`) continua decidindo t
 
 O lobo e o cavaleiro vêm de `cliente-unity/Assets/Artes`. Mantenha essa pasta no lugar.
 
+## Depois de cada `git pull`
+
+Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila e abre o projeto. Abrir direto o `.uproject` usaria a versão antiga do código.
+
 ## Jogar
 
 1. Num terminal, na pasta do projeto: `py servidor.py`

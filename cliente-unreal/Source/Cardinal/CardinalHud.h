@@ -7,6 +7,7 @@
 
 class ACardinalZona;
 class ACriatura;
+class UFont;
 
 UCLASS()
 class CARDINAL_API ACardinalHud : public AHUD
@@ -22,6 +23,8 @@ private:
 	void Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo);
 	ACardinalZona* Zona();
 
+	/** O texto do Canvas só aparece com uma fonte que seja arquivo do motor ou do projeto. */
+	UPROPERTY(Transient) TObjectPtr<UFont> Fonte;
 	TWeakObjectPtr<ACardinalZona> Guardada;
 	float S = 1.f;            // escala: 1 em 1080p
 };

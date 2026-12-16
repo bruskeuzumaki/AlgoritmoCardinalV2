@@ -40,6 +40,6 @@ private:
 
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAnimSequence>> Clipes;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> NaMao;
-	float Passo = 0.f, AcaoAte = 0.f, Escala = 1.f, PassoDoClipe = 450.f;
+	float Passo = 0.f, AcaoAte = 0.f, Escala = 1.f, AlturaDoCorpo = 1.f, PassoDoClipe = 450.f;
 	bool bCaido = false, bConjurando = false, bNoAr = false;
 };

@@ -95,6 +95,12 @@ void ACardinalZona::BeginPlay()
 		C->SetInputMode(Modo);
 		C->bShowMouseCursor = true;
 	}
+	if (!Servidor.StartsWith(TEXT("http://")) || Servidor.Len() < 10)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Cardinal: endereço do servidor inválido (%s); usando o padrão. Ele precisa de aspas em DefaultGame.ini."), *Servidor);
+		Servidor = TEXT("http://127.0.0.1:8765");
+	}
+	UE_LOG(LogTemp, Display, TEXT("Cardinal: servidor em %s"), *Servidor);
 	Inicio = FPlatformTime::Seconds();
 	Entrar();
 }

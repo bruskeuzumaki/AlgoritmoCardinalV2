@@ -307,9 +307,10 @@ def na_mao(c, material):
     m.set_material(0, material)
     regra = unreal.AttachmentRule
     m.attach_to_component(c, mao, regra.SNAP_TO_TARGET, regra.SNAP_TO_TARGET, regra.SNAP_TO_TARGET, False)
-    # os ossos do KayKit chegam com escala 100: a da espada vem do corpo do cavaleiro
+    # cada FBX chega na sua unidade: vale a proporção entre os modelos (espada 1,775; cavaleiro 2,543 de altura, aqui com 1,9 m)
     m.set_absolute(False, False, True)
-    m.set_world_scale3d(c.get_world_scale())
+    e = 190 * 1.775 / 2.543 / max(espada.get_bounds().get_editor_property("box_extent").z * 2, 1e-3)
+    m.set_world_scale3d(unreal.Vector(e, e, e))
     r, p, y = GIRO_DA_ESPADA
     m.set_relative_rotation(unreal.Rotator(roll=r, pitch=p, yaw=y), False, False)
 

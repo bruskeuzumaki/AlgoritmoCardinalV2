@@ -3,9 +3,12 @@
 #include "Zona.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Styling/CoreStyle.h"
+#include "Fonts/SlateFontInfo.h"
+#include "UObject/UObjectGlobals.h"
 
 namespace
 {
@@ -21,7 +24,17 @@ ACardinalZona* ACardinalHud::Zona()
 
 void ACardinalHud::Escrever(const FString& Texto, float X, float Y, float Tamanho, const FLinearColor& Cor, bool bCentro)
 {
-	FCanvasTextItem T(FVector2D(X, Y), FText::FromString(Texto), FCoreStyle::GetDefaultFontStyle("Bold", FMath::Max(6.f, Tamanho * S * 0.75f)), Cor);
+	if (!Fonte) Fonte = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Fonte)
+	{
+		// sem a Roboto: a fonte de sistema do motor, menos bonita, mas sempre presente
+		FCanvasTextItem Reserva(FVector2D(X, Y), FText::FromString(Texto), GEngine->GetMediumFont(), Cor);
+		Reserva.bCentreX = bCentro;
+		Reserva.Scale = FVector2D(Tamanho * S / 16.0);
+		Canvas->DrawItem(Reserva);
+		return;
+	}
+	FCanvasTextItem T(FVector2D(X, Y), FText::FromString(Texto), FSlateFontInfo(Fonte.Get(), FMath::Max(6.f, Tamanho * S * 0.75f), FName("Bold")), Cor);
 	T.bCentreX = bCentro;
 	T.EnableShadow(FLinearColor(0.f, 0.f, 0.f, Cor.A), FVector2D(1.5, 1.5));
 	Canvas->DrawItem(T);

@@ -9,6 +9,7 @@
 class ACriatura;
 class AEfeitos;
 class AForja;
+class AMasmorra;
 class AJogador;
 class AMestra;
 class FJsonObject;
@@ -82,6 +83,10 @@ public:
 	void AbrirGuilda();
 	void AbrirDiario();
 	void AbrirOpcoes();
+	// --- outra zona ---
+	AMasmorra* Deposito() const { return Masmorra; }
+	void IrPara(const FString& Onde);
+	void Tocar(const FString& Oque);
 	// --- a lâmina ---
 	void AbrirArmas();
 	/** 0 guarda a lâmina e volta à espada comum. */
@@ -136,6 +141,8 @@ private:
 	void ReceberCriaturas(const TSharedPtr<FJsonObject>& Retrato);
 	void ReceberJogadores(const TSharedPtr<FJsonObject>& Retrato);
 	void Evento(const TSharedPtr<FJsonObject>& E);
+	/** Verdadeiro se o evento era da masmorra. */
+	bool EventoDaMasmorra(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	void EventoDoGrupo(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	FString NomeDe(const FString& Id) const;
 
@@ -162,9 +169,11 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AEfeitos> Efeitos;
 	UPROPERTY(Transient) TObjectPtr<AMestra> Mestra;
 	UPROPERTY(Transient) TObjectPtr<AForja> Forja;
+	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;
 
 	TArray<FString> Fila;
-	FString Chave, MeuId, ZonaViva;
+	FString Chave, MeuId, ZonaViva, Lugar = TEXT("campo_aberto");
+	bool bTrocando = false;
 	double Inicio = 0.0;
 	float ProximoEnvio = 0.f, ProximoMundo = 0.f, ProximoGrupo = 0.f;
 	FString ConviteVisto;

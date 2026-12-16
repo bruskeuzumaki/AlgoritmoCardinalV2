@@ -12,12 +12,16 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 6. Criatura respeita o terreno e desiste a 35 m do seu canto.
 7. O servidor recusa o impossível: velocidade, intervalo, alcance e entrada do futuro.
 
+8. Masmorra é uma cópia por grupo, e chefe se vence entendendo a sala, não só batendo. A sala mostra como; o texto não explica.
+9. Todos caíram: só a luta do chefe recomeça. As portas abertas ficam abertas.
+
 ## Como acrescentar
 
 - Habilidade nova: `habilidades.py` e a técnica em `combate_classico.py`; ícone e som no cliente; teste de alcance, recarga e interrupção.
 - Criatura nova: ver o módulo mundo.
+- Masmorra nova: a planta mora no servidor (`masmorra.py`) e o cliente monta o que recebe; modelos em `gerar_cena.py --masmorra`.
 - Regra nova: escreva primeiro o teste com a zona parada e o relógio na mão.
 
 ## O que falta
 
-- A posição é plana: o servidor não conhece altura. Basta para o campo, não para uma masmorra de vários andares.
+- A posição é plana: o servidor não conhece altura. Basta para o campo e para a primeira masmorra, que é de um piso só.

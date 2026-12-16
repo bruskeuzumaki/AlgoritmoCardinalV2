@@ -429,6 +429,7 @@ def _montar():
         barra.enter_progress_frame(1, "Texturas e materiais")
         mats = {"janela": material_luz("janela", 1, .5, .15, 14), "brasa": material_luz("brasa", 1, .22, .03, 45), "anel_de_alvo": material_luz("anel_de_alvo", 1, .6, .12, 9)}
         mats.update(tintas_de_lamina())
+        mats.update({n: material_luz(n, *c) for n, c in cena["luzes"].items()})
         for nome, (r, g, b) in cena["lisas"].items():
             mats[nome] = material_liso(nome, r, g, b)
         grao = do_tipo(importar(ORIGEM / "Texturas" / "detalhe.png", f"{PASTA}/Texturas"), unreal.Texture2D)[0]
@@ -559,7 +560,7 @@ def modelo_solto(nome, cena):
         if m in mats:
             continue
         caminho = f"{PASTA}/Materiais/M_{m}"
-        mats[m] = unreal.load_asset(caminho) if biblio.does_asset_exist(caminho) else material_liso(m, *cena["lisas"][m])
+        mats[m] = unreal.load_asset(caminho) if biblio.does_asset_exist(caminho) else material_luz(m, *cena["luzes"][m]) if m in cena["luzes"] else material_liso(m, *cena["lisas"][m])
     malha = do_tipo(importar(ORIGEM / "Modelos" / f"{nome}.fbx", f"{PASTA}/Modelos", opcoes_malha()), unreal.StaticMesh)
     if not malha:
         raise RuntimeError(f"o modelo {nome}.fbx não entrou")

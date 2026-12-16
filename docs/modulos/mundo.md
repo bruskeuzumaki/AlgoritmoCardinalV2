@@ -19,4 +19,4 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 
 ## O que falta
 
-- Só o Campo Aberto existe como lugar; as outras zonas são simulação.
+- Só o Campo Aberto e a masmorra do Rei Golem existem como lugar; as outras zonas são simulação.

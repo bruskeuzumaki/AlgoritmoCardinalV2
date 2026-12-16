@@ -6,6 +6,7 @@
 #include "Forja.h"
 #include "Jogador.h"
 #include "Leitura.h"
+#include "Masmorra.h"
 #include "Mestra.h"
 #include "Mundo.h"
 #include "Opcoes.h"
@@ -63,6 +64,8 @@ void ACardinalZona::BeginPlay()
 	Mestra = GetWorld()->SpawnActor<AMestra>(AMestra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Forja = GetWorld()->SpawnActor<AForja>(AForja::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	if (Forja) Forja->Zona = this;
+	Mundo::Desvio = 0.0;
+	Masmorra = GetWorld()->SpawnActor<AMasmorra>(AMasmorra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	FOpcoes::Minhas() = FOpcoes();
 	FOpcoes::Minhas().Volume = FMath::Clamp(Volume, 0.f, 1.f);
 	FOpcoes::Minhas().Ler();
@@ -171,9 +174,19 @@ void ACardinalZona::EntrarNaZona()
 {
 	const auto Vai = [this]()
 	{
-		Pedir(TEXT("/api/zona/entrar"), TEXT("{\"token\":") + Aspas(Chave) + TEXT(",\"zona\":\"campo_aberto\"}"),
+		Pedir(TEXT("/api/zona/entrar"), TEXT("{\"token\":") + Aspas(Chave) + TEXT(",\"zona\":") + Aspas(Lugar) + TEXT("}"),
 			[this](const FObj& I) { Comecar(I); },
-			[this](const FString& Motivo) { SemServidor(Motivo); });
+			[this](const FString& Motivo)
+			{
+				bTrocando = false;
+				if (Lugar != TEXT("campo_aberto") && Motivo != TEXT("sem resposta"))
+				{
+					// a masmorra não existe mais (o servidor reiniciou): volta para o campo
+					Lugar = TEXT("campo_aberto");
+					EntrarNaZona();
+				}
+				else SemServidor(Motivo);
+			});
 	};
 	const FString Nome = Apelido.TrimStartAndEnd();
 	if (Nome.IsEmpty())
@@ -191,7 +204,9 @@ void ACardinalZona::Comecar(const FObj& I)
 	Inicio = FPlatformTime::Seconds();
 	bOcupado = false;
 	bEnviando = false;
+	bTrocando = false;
 	bAtivo = true;
+	Painel = EPainel::Nenhum;
 	Aviso.Empty();
 	Desde = 0;
 	Alvo.Empty();
@@ -205,6 +220,17 @@ void ACardinalZona::Comecar(const FObj& I)
 	Criaturas.Empty();
 	Jogadores.Empty();
 
+	const bool bMudouDeLugar = ZonaViva.Len() > 0 && (Sub(I, TEXT("planta")).IsValid() != (Mundo::Desvio > 0.0));
+	Lugar = Txt(I, TEXT("zona"));
+	const FObj Planta = Sub(I, TEXT("planta"));
+	Mundo::Desvio = Planta.IsValid() ? AMasmorra::Longe : 0.0;
+	if (Masmorra)
+	{
+		Masmorra->Abrir(Planta);
+		const FObj Regras = Sub(I, TEXT("regras"));
+		const TArray<TSharedPtr<FJsonValue>>* Boca = nullptr;
+		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("boca"), Boca) && Boca && Boca->Num() >= 2) Masmorra->PorABoca(Posicao(Regras, TEXT("boca")));
+	}
 	MeuId = Txt(I, TEXT("id"));
 	MeuApelido = Txt(I, TEXT("apelido"));
 	ZonaViva = Txt(I, TEXT("zona_viva"));
@@ -234,6 +260,7 @@ void ACardinalZona::Comecar(const FObj& I)
 		const FVector Onde = Posicao(Sub(R, TEXT("jogador")), TEXT("pos"));
 		Eu->SetActorLocation(Mundo::NoChao(GetWorld(), Onde) + FVector(0.0, 0.0, 100.0), false, nullptr, ETeleportType::TeleportPhysics);
 		UltimaPosicao = Mundo::ParaServidor(Eu->GetActorLocation());
+		if (bMudouDeLugar) Eu->Virar(Planta.IsValid() ? -90.f : 180.f);          // para dentro; ou para a vila
 	}
 	Registrar(TEXT("Você entrou em ") + NomeDaZona + TEXT("."), Ouro);
 	Receber(R);
@@ -250,10 +277,17 @@ void ACardinalZona::Enviar()
 	const FString Corpo = TEXT("{\"token\":") + Aspas(Chave) + TEXT(",\"zona_viva\":") + Aspas(ZonaViva) +
 		FString::Printf(TEXT(",\"desde\":%d,\"entradas\":["), Desde) + FString::Join(Fila, TEXT(",")) + TEXT("]}");
 	Fila.Empty();
+	const FString Sessao = ZonaViva;
 	Pedir(TEXT("/api/zona/entradas"), Corpo,
-		[this](const FObj& R) { bEnviando = false; Receber(R); },
-		[this](const FString& Motivo)
+		[this, Sessao](const FObj& R)
 		{
+			if (bTrocando || Sessao != ZonaViva) return;            // resposta da zona de onde você já saiu
+			bEnviando = false;
+			Receber(R);
+		},
+		[this, Sessao](const FString& Motivo)
+		{
+			if (bTrocando || Sessao != ZonaViva) return;
 			bEnviando = false;
 			if (Motivo.Contains(TEXT("desconhecid")))
 			{
@@ -314,6 +348,7 @@ void ACardinalZona::Receber(const FObj& R)
 			UltimaPosicao = Mundo::ParaServidor(Onde);
 		}
 	}
+	if (Masmorra) Masmorra->Receber(Sub(R, TEXT("masmorra")));
 	ReceberJogadores(R);
 	ReceberCriaturas(R);
 	Vestigios.Reset();
@@ -347,6 +382,8 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 	{
 		const FString Id = Txt(D, TEXT("id")), Estado = Txt(D, TEXT("estado"));
 		const FVector Onde = Posicao(D, TEXT("pos"));
+		FString Traje = Txt(D, TEXT("monstro"));
+		if (Traje == TEXT("rei_golem") && Masmorra && Masmorra->Rachada()) Traje = TEXT("rei_golem_rachado");
 		const bool bMorta = Estado == TEXT("morta");
 		ACriatura* C = Criatura(Id);
 		if (!C)
@@ -356,7 +393,7 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 			if (!C) continue;
 			C->Id = Id;
 			Criaturas.Add(Id, C);
-			C->Vestir(Txt(D, TEXT("monstro")));
+			C->Vestir(Traje);
 			C->Aparecer(Onde);
 		}
 		if (bMorta)
@@ -366,9 +403,10 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		}
 		if (C->Morta())
 		{
-			C->Vestir(Txt(D, TEXT("monstro")));
+			C->Vestir(Traje);
 			C->Aparecer(Onde);
 		}
+		C->Vestir(Traje);
 		C->Nome = Txt(D, TEXT("nome"));
 		C->Vida = static_cast<float>(Num(D, TEXT("vida")));
 		C->GolpePesado = static_cast<float>(Num(D, TEXT("golpe_pesado")));
@@ -527,6 +565,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
+	else if (EventoDaMasmorra(Tipo, E)) return;
 	else if (Tipo == TEXT("lamina"))
 	{
 		Registrar(Txt(E, TEXT("nome")) + TEXT(": ") + Txt(E, TEXT("texto")), FLinearColor(0.5f, 0.8f, 1.f));
@@ -589,7 +628,7 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		for (const FVestigio& V : Vestigios) if (!V.bVisto) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
 	}
 	if (bAtivo) Dicas(DeltaSeconds);
-	if (!bAtivo || bEnviando || Agora() < ProximoEnvio) return;
+	if (!bAtivo || bTrocando || bEnviando || Agora() < ProximoEnvio) return;
 	if (Eu && !Eu->Deslizando() && !bCaido)
 	{
 		const FVector2D P = Mundo::ParaServidor(Eu->GetActorLocation());
@@ -647,7 +686,10 @@ void ACardinalZona::Teclas()
 		else if (Painel != EPainel::Nenhum) Fechar();
 		else if (PertoDaMestra()) AbrirGuilda();
 		else if (PertoDaForja()) Forja->Abrir();
+		else if (Masmorra && Eu && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Masmorra->AoAlcance(Eu->GetActorLocation()));
 		else if (V) Examinar(V->Id);
+		else if (Masmorra && Eu && Masmorra->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
+		else if (Masmorra && Eu && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) IrPara(TEXT("dungeon"));
 	}
 	const FKey Numeros[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero};
 	for (int32 i = 0; i < 10; ++i)
@@ -870,7 +912,11 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	// o que está ao alcance da mão sempre aparece
 	if (PertoDaMestra()) Dica = TEXT("E   falar com a Mestra da Guilda");
 	else if (PertoDaForja()) Dica = TEXT("E   usar a bigorna");
+	else if (Masmorra && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty())
+		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
 	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;
+	else if (Masmorra && Masmorra->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   voltar ao Campo Aberto");
+	else if (Masmorra && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) Dica = TEXT("E   descer ao Depósito do Rei Golem");
 	else if (!O.bDicas) return;
 	else if (!(V & Andou)) Dica = TEXT("W A S D para andar");
 	else if (!(V & Girou)) Dica = TEXT("Segure o botão direito e mova o mouse para olhar em volta");
@@ -880,12 +926,88 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (!(V & Agrupou) && Jogadores.Num() > 0) Dica = TEXT("Tem mais gente no campo. G mostra quem está por perto e convida para um grupo");
 	else if (!(V & Examinou) && bAlgoBrilha) Dica = TEXT("Alguma coisa brilha em azul aqui perto. Vá olhar");
 	else if (!(V & Falou)) Dica = TEXT("A Mestra da Guilda, ao lado do quadro de avisos, tem trabalho para você");
+	else if (Masmorra && Masmorra->Dentro()) return;
 	else if (!(V & Forjou) && FVector::Dist2D(Eu->GetActorLocation(), Forja ? Forja->Bigorna() : FVector::ZeroVector) < 1800.0) Dica = TEXT("A oficina da vila está aberta. O fogo é de quem quiser usar");
 }
 
 void ACardinalZona::PedirComChave(const FString& Rota, const FString& Campos, FResposta Ok, FFalha Falhou)
 {
 	Pedir(Rota, TEXT("{\"token\":") + Aspas(Chave) + Campos + TEXT("}"), MoveTemp(Ok), MoveTemp(Falhou));
+}
+
+void ACardinalZona::IrPara(const FString& Onde)
+{
+	if (bTrocando || bCaido) return;
+	bTrocando = true;
+	SomDaTela(TEXT("batida"), 1.3f);
+	Pedir(TEXT("/api/zona/entrar"), TEXT("{\"token\":") + Aspas(Chave) + TEXT(",\"zona\":") + Aspas(Onde) + TEXT("}"),
+		[this](const FObj& I) { Comecar(I); },
+		[this](const FString& Motivo)
+		{
+			bTrocando = false;
+			bEnviando = false;
+			MostrarErro(Motivo);
+		});
+}
+
+void ACardinalZona::Tocar(const FString& Oque)
+{
+	Fila.Add(FString::Printf(TEXT("{\"tipo\":\"usar\",\"t\":%.3f,\"id\":\"%s\"}"), Agora(), *Oque));
+}
+
+bool ACardinalZona::EventoDaMasmorra(const FString& Tipo, const FObj& E)
+{
+	const FLinearColor Aviso_(1.f, 0.72f, 0.3f);
+	if (Tipo == TEXT("porta"))
+	{
+		Registrar(TEXT("Pedra arrasta em pedra. Uma porta se abriu."), Ouro);
+		SomDaTela(TEXT("desaba"), 0.75f);
+		if (Eu) Eu->Tremer(6.f);
+	}
+	else if (Tipo == TEXT("placa"))
+	{
+		const bool bCerta = Sim(E, TEXT("certa"));
+		SomDaTela(bCerta ? TEXT("bigorna") : TEXT("erro"), bCerta ? 1.3f : 0.6f);
+		if (!bCerta) Registrar(TEXT("As placas se apagam. Alguma coisa quente acordou."), Rubro);
+	}
+	else if (Tipo == TEXT("gongo"))
+	{
+		if (Masmorra) Masmorra->Balancar();
+		if (Efeitos) Efeitos->Som(TEXT("gongo"), Posicao(E, TEXT("pos")) + FVector(0.0, 0.0, 170.0));
+	}
+	else if (Tipo == TEXT("pancada"))
+	{
+		if (Efeitos) Efeitos->SomDaTela(TEXT("aviso"), 0.7f);
+	}
+	else if (Tipo == TEXT("pancada_caiu"))
+	{
+		const FVector Onde = Posicao(E, TEXT("pos"));
+		if (Efeitos)
+		{
+			Efeitos->Som(TEXT("batida"), Onde, 1.2f);
+			Efeitos->Faiscas(Onde + FVector(0.0, 0.0, 20.0), ETipoDeFaisca::Fogo, 60, 1.5f);
+		}
+		if (Eu) Eu->Tremer(FVector::Dist2D(Eu->GetActorLocation(), Onde) < 1200.0 ? 16.f : 7.f);
+	}
+	else if (Tipo == TEXT("coluna"))
+	{
+		Registrar(TEXT("A coluna desabou sobre o capataz. A couraça rachou!"), Aviso_);
+		SomDaTela(TEXT("desaba"));
+		if (Eu) Eu->Tremer(18.f);
+	}
+	else if (Tipo == TEXT("chamado")) Registrar(TEXT("O capataz bate no peito, e um trabalhador larga a carga e vem."), Rubro);
+	else if (Tipo == TEXT("refez")) Registrar(TEXT("O capataz ergue as colunas de volta, uma por uma, e retoma o trabalho."), Areia);
+	else if (Tipo == TEXT("masmorra_vencida"))
+	{
+		if (Sim(E, TEXT("em_paz")))
+			for (const auto& Par : Criaturas) if (Par.Value && Par.Value->Monstro.StartsWith(TEXT("rei_golem"))) Par.Value->Adormecer();
+		Achado = E;
+		Painel = EPainel::Vestigio;
+		SomDaTela(TEXT("gongo"), 0.7f);
+		BuscarPerfil();
+	}
+	else return false;
+	return true;
 }
 
 void ACardinalZona::AbrirArmas()

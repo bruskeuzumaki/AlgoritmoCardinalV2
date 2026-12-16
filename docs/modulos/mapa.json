@@ -21,7 +21,7 @@
   },
   "combate": {
     "doc": "combate.md",
-    "arquivos": ["combate", "combate_classico", "combate_gestos", "protocolo", "zona_viva"],
+    "arquivos": ["combate", "combate_classico", "combate_gestos", "protocolo", "zona_viva", "masmorra"],
     "usa": ["base", "personagem", "mundo"]
   },
   "mundo": {

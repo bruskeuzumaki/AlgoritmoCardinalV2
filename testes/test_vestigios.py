@@ -6,6 +6,7 @@ import unittest
 from cardinal import historia as h
 from cardinal import vestigios as ve
 from cardinal.rumores import NOMES
+from cardinal.masmorra import CHEGADA, terreno_da_planta
 from cardinal.servico import ErroDoServico, Servico
 from cardinal.terreno import da_zona
 from cardinal.zona_viva import INICIO_DO_JOGADOR
@@ -44,10 +45,10 @@ class TestTextos(unittest.TestCase):
 class TestLugares(unittest.TestCase):
     def test_da_para_chegar_a_pe_em_todos(self):
         for v in ve.VESTIGIOS:
-            t = da_zona(v.zona)
+            t, inicio = (terreno_da_planta(), CHEGADA) if v.zona == "dungeon" else (da_zona(v.zona), INICIO_DO_JOGADOR)
             p = t.livre_perto(v.pos, ve.ALCANCE - 0.5)
             self.assertIsNotNone(p, v.id)
-            self.assertIsNotNone(t.caminho(INICIO_DO_JOGADOR, p), v.id)
+            self.assertIsNotNone(t.caminho(inicio, p), v.id)
 
     def test_so_a_soleira_fecha_a_frase_e_so_com_todas(self):
         vistos = []

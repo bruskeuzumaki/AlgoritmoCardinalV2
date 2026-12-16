@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from cardinal import terreno
+from cardinal import masmorra, terreno
 
 NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto"]
 PASSO = 0.15
@@ -67,6 +67,13 @@ def andar(chao, pos, ate, parar_a):
     return [pos[k] + (rumo[k] - pos[k]) * passo / trecho for k in (0, 1)] if trecho > 0.01 and passo > 0 else pos
 
 
+def fugir(chao, pos, de):
+    """Para longe do centro da pancada, por onde houver chão."""
+    a = math.atan2(pos[1] - de[1], pos[0] - de[0])
+    saidas = [[pos[0] + 6.0 * math.cos(a + k), pos[1] + 6.0 * math.sin(a + k)] for k in (0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2)]
+    return next((s for s in saidas if not chao or chao.livre(tuple(s))), pos)
+
+
 def personagem(servidor, nome, preset):
     """O mesmo companheiro volta a cada execução: a chave dele fica em dados/companheiros.json."""
     chave = f"{servidor}|{preset}|{nome}"
@@ -113,13 +120,29 @@ def jogar(servidor, nome, preset, parar, limite=None):
                 if g["grupo"] is None and g["convites"]:
                     print(f"{nome} aceitou o convite de {g['convites'][0]['de']}.")
                     g = post(servidor, "/api/grupo/aceitar", {"token": token, "grupo": g["convites"][0]["grupo"]})
-                lider = next((m["id"] for m in g["grupo"]["membros"] if m["lider"]), None) if g["grupo"] else None
-                lider = None if lider == j["id"] else lider
+                quem = next((m for m in g["grupo"]["membros"] if m["lider"]), None) if g["grupo"] else None
+                lider = quem["id"] if quem and quem["id"] != j["id"] else None
+                if lider and quem["zona"] in ("campo_aberto", "dungeon") and quem["zona"] != z["zona"]:
+                    try:                                  # o líder desceu à masmorra, ou voltou dela: vai atrás
+                        z = post(servidor, "/api/zona/entrar", {"token": token, "zona": quem["zona"]})
+                    except urllib.error.HTTPError as e:
+                        print(f"{nome} não conseguiu acompanhar ({motivo(e)}).")
+                    else:
+                        print(f"{z['apelido']} foi para o {z['nome']}.")
+                        inicio, chao = time.monotonic(), masmorra.terreno_da_planta() if z["zona"] == "dungeon" else terreno.da_zona(z["zona"])
+                        limite = None if limite is None else max(0.0, limite - t)
+                        r, desde, alvo, descanso, ver_grupo = z["retrato"], 0, None, 0.0, 1.5
+                        pos = list(r["jogador"]["pos"])
+                        continue
             if math.dist(pos, j["pos"]) > 1.5:
                 pos = list(j["pos"])                      # o servidor manda: renasceu, investiu ou ficou para trás
             caido = min((o for o in r["outros"] if o["grupo"] and o["caido"]), key=lambda o: math.dist(pos, o["pos"]), default=None)
             chefe = next((o for o in r["outros"] if o["id"] == lider), None)
-            if not j["caido"] and caido is not None:
+            perigo = next((p for p in r.get("masmorra", {}).get("pancadas", []) if math.dist(p["pos"], pos) < p["raio"] + 0.6), None)
+            if not j["caido"] and perigo:
+                pos = andar(chao, pos, fugir(chao, pos, perigo["pos"]), 0.0)
+                entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
+            elif not j["caido"] and caido is not None:
                 alvo = None                               # ninguém do grupo fica no chão
                 if math.dist(pos, caido["pos"]) > 2.5:
                     pos = andar(chao, pos, caido["pos"], 2.0)

@@ -139,13 +139,25 @@ são as do combate clássico. Sem ninguém dentro, a zona dorme e as criaturas v
 | `POST /api/zona/sair` | `{token, zona_viva}` | abates na sessão e o perfil. |
 
 Entradas: `posicao {t,x,z,salto?}` (`salto` é o último `jogador.salto` recebido: o servidor ignora posições de antes de uma investida ou renascimento; `jogador.trajeto` são os pontos por onde a última investida passou, contornando obstáculos), `alvo {t,id|null}`, `habilidade {t,id,alvo}`, `cancelar {t}`, `reanimar {t,alvo}` (id
-público de um aliado caído), `renascer {t}` (caído: volta já para a vila).
+público de um aliado caído), `renascer {t}` (caído: volta já para a vila), `usar {t,id}` (na masmorra: o sinal de uma placa ou `gongo`, a até 3 m).
 
 Eventos públicos: `chegou`, `saiu`, `apareceu`, `alvo_da_criatura`, `dano` (com `de`), `acertou` (criatura acertou
 `jogador`), `monstro_conjurando`, `interrompeu`, `abatida` (para quem não participou, com `participantes`), `desistiu`,
 `voltou`, `conjurando`, `reanimando`, `reanimado`, `jogador_caiu`, `jogador_renasceu`.
 Eventos só seus: `aggro`, `ferido` (com `golpe`), `abateu` (com o seu `xp`, `drops` e `contratos`), `falhou`,
 `interrompida`, `efeito`, `derrota` (com `espera`), `renasceu`.
+
+### A masmorra
+Implementação: `cardinal/masmorra.py`. `POST /api/zona/entrar` com `zona: "dungeon"` abre o Depósito do Rei Golem: **uma cópia por grupo**
+(ou por pessoa sozinha), que fecha quando fica vazia. Só entra quem está a até 8 m de `regras.boca` no Campo Aberto, ou quem tem o grupo lá
+dentro. Voltar é entrar em `campo_aberto`: o jogador sai diante da boca.
+
+- **Resposta da entrada:** traz `planta` (`salas` em `[x0, z0, x1, z1]`, `colunas`, `portas`, `gongo`, `saida`, `fundo`, `luzes`), em metros próprios da masmorra.
+- **Retrato:** traz `masmorra`: `portas` (`id`, `aberta`), `inscricao`, `placas` (`palavra`, `pos`, `acesa`), `colunas` (inteira ou não), `rachada`
+  (segundos que faltam para a couraça fechar), `pancadas` (`pos`, `raio`, `resta`, `total`), `vencida` e `restam` (trabalhadores de pé).
+- **Eventos:** `porta`, `placa` (`certa`), `gongo`, `pancada` (o aviso), `pancada_caiu`, `coluna` (desabou sobre o chefe), `chamado`, `refez`
+  (todos caíram: a sala do chefe volta ao começo) e `masmorra_vencida` (`texto`, `em_paz`).
+- A vida do chefe cresce com o número de pessoas. O perfil guarda `conquistas` por zona.
 
 ### Apelido e grupos
 | rota | corpo | resposta |
@@ -194,7 +206,7 @@ Nos `eventos` de `/api/mundo`, `batida: true` marca a notícia em que o chão tr
 
 ## Obras e a lâmina na mão
 Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um número que nunca muda), `nome`, `raridade`,
-`encanto` (o núcleo que recebeu), `vividos` e `palavras`. Nada disso dá poder.
+`encanto` (o núcleo que recebeu), `vividos` e `palavras`. Só a nota pesa na luta: de 0 a 8% de poder, da nota 40 à 100 (`ganho`, em %). O resto é aparência.
 
 | rota | corpo | resposta |
 |---|---|---|

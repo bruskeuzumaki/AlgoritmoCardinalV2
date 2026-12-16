@@ -19,6 +19,7 @@ O jogo não explica. Ele deixa coisas para examinar, e quem junta as pontas é o
 - **Trabalhar para a Guilda:** contratos de caça, encomendas, venda do saque. Os pedidos nascem das necessidades reais da vila, e deixá-los de lado muda o mundo.
 - **Forjar com as próprias mãos:** esquentar, soprar o fole, martelar, temperar, revenir e lixar. A nota vem da técnica, não de um menu.
 - **Ter uma lâmina só sua:** o que você forja aparece na sua mão. Metal, capricho, raridade e o que vocês viveram mudam a forma, o brilho e as inscrições.
+- **Descer ao Depósito do Rei Golem:** a primeira masmorra, sozinho ou em grupo, com portas que pedem atenção e um capataz de pedra que nunca recebeu a ordem de parar.
 - **Investigar:** vestígios espalhados, uma língua esquecida e um diário que guarda os seus palpites.
 - **Jogar do seu jeito:** volume, câmera, tamanho da interface, tremor e dicas que somem quando já não servem.
 
@@ -88,11 +89,11 @@ Atenção: **Núcleo** conta segredos do jogo, como as regras das classes oculta
 python3 -m unittest discover -s testes -t .
 ```
 
-São quase 700 e levam de 2 a 3 minutos. Eles cobrem o núcleo e o servidor. O cliente do Unreal é conferido jogando.
+São mais de 700 e levam de 2 a 3 minutos. Eles cobrem o núcleo e o servidor. O cliente do Unreal é conferido jogando.
 
 ## O que vem depois
 
-1. A primeira masmorra.
+1. O Cavaleiro da Dívida, o primeiro encontro que muda o mundo.
 2. Um mundo que guarda para sempre o que os jogadores mudaram nele.
 3. Novas raças, com a língua comum entre elas.
 4. Mais zonas e, quando o resto estiver firme, o VR.

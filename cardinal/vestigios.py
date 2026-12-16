@@ -47,6 +47,12 @@ VESTIGIOS = (
     Vestigio("soleira", "campo_aberto", "A soleira das ruínas", (6.0, 76.2),
              "As folhas de pedra não encostam uma na outra. Pela fresta passa luz e passa calor, mas não passa vento. No alto "
              "do arco, cada palavra tem a altura de um homem.", "VEL KAR · VEL ANDRO · AL DRAVA", "drava", ""),
+    Vestigio("escala", "dungeon", "A escala do turno", (-4.4, 2.0),
+             "Três colunas gravadas na parede: quem carrega, quem pesa, quem descansa. A última está gasta de tanto dedo. "
+             "Embaixo, em letra miúda e apressada: ele só escuta o gongo, e só se vier como vem no portão."),
+    Vestigio("mesa", "dungeon", "A mesa do turno da noite", (8.2, 45.0),
+             "Canecas de pedra, uma para cada trabalhador, viradas para baixo. A do capataz é maior e está de pé, seca. Pelo "
+             "pó, faz muito tempo que ele espera alguém vir dizer que podem parar."),
 )
 
 PALAVRAS = tuple(v.palavra for v in VESTIGIOS if v.palavra)

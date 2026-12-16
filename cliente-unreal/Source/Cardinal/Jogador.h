@@ -26,6 +26,8 @@ public:
 	void Percorrer(const TArray<FVector>& Pontos);
 	bool Deslizando() const { return DeslizeHa < DuracaoDoDeslize; }
 	void Olhar(const FVector& Ponto);
+	/** Vira a câmera para um rumo, em graus do Unreal. */
+	void Virar(float Rumo);
 
 	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<UFigura> Figura;
 	UPROPERTY(VisibleAnywhere, Category = "Cardinal") TObjectPtr<USpringArmComponent> Braco;

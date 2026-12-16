@@ -650,6 +650,141 @@ def laminas(aco, couro, metal, runa):
     return saida
 
 
+# ---------------------------------------------------------------- o Depósito do Rei Golem
+def planta():
+    """A mesma planta que o servidor usa (cardinal/masmorra.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from cardinal import masmorra
+    return masmorra
+
+
+def masmorra(mats, mats_teto):
+    """Piso, paredes e enfeites; Y = para dentro. 0 pedra, 1 ferro, 2 madeira, 3 brasa, 4 minério. O teto vai à parte: a câmera o atravessa."""
+    P = planta(); m, t = Malha(), Malha()
+    dentro = lambda x, y: any(a < x < c and b < y < d for a, b, c, d in P.SALAS)
+    alto = lambda y: 7.5 if y > 66 else 5.2
+    for a, b, c, d in P.SALAS:
+        nx, ny = max(1, round((c - a) / 2)), max(1, round((d - b) / 2))
+        lx, ly = (c - a) / nx, (d - b) / ny
+        for i in range(nx):
+            for j in range(ny):
+                bloco(m, (a + (i + .5) * lx, b + (j + .5) * ly, -.2 + rng.uniform(-.012, .012)), (lx - .03, ly - .03, .4), None, 0, chanfro=.04, torto=.006)
+        for j in range(round((d - b) / 4)):              # vigas do teto
+            y = b + (j + .5) * (d - b) / round((d - b) / 4)
+            bloco(t, ((a + c) / 2, y, alto((b + d) / 2) - .35), (c - a, .5, .5), None, 1, chanfro=.05)
+        bloco(m, ((a + c) / 2, (b + d) / 2, -.5), (c - a + 2, d - b + 2, .2), None, 0, chanfro=.005, torto=0)        # nenhuma fresta deixa passar o sol
+        bloco(t, ((a + c) / 2, (b + d) / 2, alto((b + d) / 2) + .2), (c - a + 2, d - b + 2, .4), None, 0, chanfro=.005, torto=0)
+    # paredes: onde uma célula de dentro encosta numa de fora
+    passo = 2.0
+    for a, b, c, d in P.SALAS:
+        for eixo, fixo, ini, fim, sinal in (("x", a, b, d, -1), ("x", c, b, d, 1), ("y", b, a, c, -1), ("y", d, a, c, 1)):
+            n = max(1, round((fim - ini) / passo)); l = (fim - ini) / n
+            for i in range(n):
+                q = ini + (i + .5) * l; fora = fixo + sinal * .3
+                px, py = (fora, q) if eixo == "x" else (q, fora)
+                h = alto((b + d) / 2)
+                aberto = dentro(px, py)
+                z0 = 4.2 if aberto else -.6; f2 = fixo + sinal * .72
+                bloco(m, ((f2, q, (z0 + h + .4) / 2) if eixo == "x" else (q, f2, (z0 + h + .4) / 2)), ((.2, l + .3, h + .4 - z0) if eixo == "x" else (l + .3, .2, h + .4 - z0)), None, 0, chanfro=.005, torto=0)
+                for k in range(int(h / 1.3) + 1):
+                    z = .65 + k * 1.3
+                    if aberto and z < 4.2: continue     # passagem: só o que fica acima do vão
+                    desl = (k % 2) * .25 * l * (0 if aberto else 1)
+                    tam = (.6 + rng.uniform(0, .12), l - .02, 1.28) if eixo == "x" else (l - .02, .6 + rng.uniform(0, .12), 1.28)
+                    bloco(m, (px + (0 if eixo == "x" else desl * .0), py, z), tam, None, 0, chanfro=.07, torto=.02)
+    for a, b, c, d in P.SALAS:                           # quinas: fecham a fresta entre duas paredes
+        h = alto((b + d) / 2)
+        for x, y in ((a - .5, b - .5), (a - .5, d + .5), (c + .5, b - .5), (c + .5, d + .5)):
+            if not dentro(x, y): bloco(m, (x, y, h / 2 - .1), (.98, .98, h + 1), None, 0, chanfro=.04, torto=0)
+    def braseiro(x, y):
+        tubo(m, [(x, y, 0), (x, y, .9)], [.09, .07], 7, 1); tubo(m, [(x, y, .85), (x, y, 1.0), (x, y, 1.2)], [.12, .30, .38], 10, 1)
+        for _ in range(6): bola(m, (x + rng.uniform(-.2, .2), y + rng.uniform(-.2, .2), 1.2), np.full(3, rng.uniform(.08, .13)), 3, sub=1)
+    for x, y in P.LUZES: braseiro(x, y)
+    for a, b, c, d in P.ENTULHO:                         # carrinhos tombados e montes de minério
+        for _ in range(13):
+            r = rng.uniform(.35, .75); pedra(m, (rng.uniform(a + r, c - r), rng.uniform(b + r, d - r), r * .55 + rng.uniform(0, .5)), (r, r, r * .85), 4 if rng.random() < .45 else 0)
+    for i in range(12):                                  # trilhos até o fundo da sala do minério
+        bloco(m, (0, 17 + i * 1.8, .03), (1.7, .22, .07), None, 2, chanfro=.01)
+    for s in (-1, 1): bloco(m, (s * .6, 27, .08), (.08, 21, .07), None, 1, chanfro=.01)
+    bloco(m, (6.9, 45, .42), (1.0, 3.2, .16), None, 0); bloco(m, (6.9, 44, .18), (.7, .4, .36), None, 0); bloco(m, (6.9, 46, .18), (.7, .4, .36), None, 0)     # a mesa do turno
+    for i in range(6): tubo(m, [(6.6 + .5 * (i % 2), 43.8 + i * .38, .5), (6.6 + .5 * (i % 2), 43.8 + i * .38, .66)], [.08, .07], 8, 0)
+    tubo(m, [(6.8, 46.35, .5), (6.8, 46.35, .9)], [.13, .16], 9, 0)
+    for k, x in enumerate((-.7, 0, .7)):                 # a escala do turno, na parede da entrada
+        bloco(m, (-4.92, 2 + x, 1.9), (.12, .55, 1.6), None, 4 if k == 2 else 0, chanfro=.02)
+    return m.objeto("masmorra", mats, suave=False), t.objeto("masmorra_teto", mats_teto, suave=False)
+
+
+
+
+def pecas_da_masmorra(pedra_, ferro, madeira, brasa, minerio):
+    def peca(nome, mats, f, **k):
+        m = Malha(); f(m); return m.objeto(nome, mats, suave=False, **k)
+    def porta(m):
+        for i in range(3):
+            for k in range(3): bloco(m, (-1.35 + i * 1.35, 0, .68 + k * 1.36), (1.33, .55, 1.34), None, 0, torto=.015)
+        for z in (.9, 3.2): bloco(m, (0, -.3, z), (4.0, .1, .28), None, 1, chanfro=.02)
+    def coluna(m):
+        for k in range(6): bloco(m, (0, 0, .62 + k * 1.22), (1.75 - .1 * (k % 2), 1.75 - .1 * (k % 2), 1.2), rot(k * .35 + rng.normal(0, .05)), 0, chanfro=.2)
+        for _ in range(16):
+            a, z = rng.uniform(0, 6.283), rng.uniform(.4, 6.6); pedra(m, (.85 * math.cos(a), .85 * math.sin(a), z), np.full(3, rng.uniform(.12, .28)), 1)
+    def escombro(m):
+        for _ in range(26):
+            a, r, l = rng.uniform(0, 6.283), rng.uniform(0, 1.5), rng.uniform(.22, .6); pedra(m, (r * math.cos(a), r * math.sin(a), l * .5), (l, l, l * .8), int(rng.random() < .3))
+    def placa(m):
+        bloco(m, (0, 0, .22), (1.1, 1.1, .45), None, 0); bloco(m, (0, 0, .62), (.8, .8, .45), None, 0); bloco(m, (0, -.06, 1.0), (1.0, .9, .22), rot(0, 0, .45), 0, chanfro=.05)
+    def gongo(m):
+        for s in (-1, 1): bloco(m, (s * 1.45, 0, 1.6), (.28, .34, 3.2), None, 1); bloco(m, (s * 1.45, 0, .12), (.6, .8, .26), None, 2)
+        bloco(m, (0, 0, 3.2), (3.5, .34, .3), None, 1); bola(m, (0, 0, 1.75), (1.05, .10, 1.05), 0, sub=3); bola(m, (0, -.1, 1.75), (.34, .09, .34), 0)
+        tubo(m, np.stack([1.02 * np.cos(np.linspace(0, 6.283, 25)), np.zeros(25), 1.75 + 1.02 * np.sin(np.linspace(0, 6.283, 25))], 1), np.full(25, .09), 6, 0)
+        for s in (-1, 1): tubo(m, [(s * .5, 0, 3.1), (s * .5, 0, 2.65)], [.03, .03], 5, 0)
+    def boca(m):
+        for s in (-1, 1):
+            for k in range(3): bloco(m, (s * 2.5, .5, .55 + k * 1.2), (1.5, 1.6, 1.18), rot(rng.normal(0, .04)), 0)
+        bloco(m, (0, .4, 4.0), (6.8, 1.7, 1.0), rot(0, .01), 0); bloco(m, (0, .1, 4.8), (3.4, 1.2, .7), None, 0)
+        for _ in range(34):                              # o morro em volta
+            a = rng.uniform(0, 3.1416); r = rng.uniform(2.2, 3.4); l = rng.uniform(.9, 1.7)
+            pedra(m, (r * math.cos(a), 2.4 + 1.7 * math.sin(a), rng.uniform(.2, 3.6)), (l, l, l), 0)
+        bloco(m, (0, 1.9, 1.6), (3.6, .2, 3.6), None, 4, torto=0)        # escuro lá dentro
+        for s in (-1, 1): bloco(m, (s * 1.62, -.1, 1.8), (.22, .22, 3.6), None, 2)
+        bloco(m, (0, -.1, 3.55), (3.7, .26, .26), None, 2)
+        for s in (-1, 1):
+            tubo(m, [(s * 1.62, -.25, 2.5), (s * 1.62, -.5, 2.7)], [.04, .04], 5, 1); bola(m, (s * 1.62, -.5, 2.82), (.13, .13, .17), 3, sub=1)
+        for i in range(6): bloco(m, (0, -2.4 + i * .75, .0), (1.7, .22, .1), None, 2, chanfro=.01)
+        for s in (-1, 1): bloco(m, (s * .6, -.6, .07), (.08, 4.6, .08), None, 1, chanfro=.01)
+    def golem(m):
+        pedra(m, (0, .05, 1.25), (.62, .48, .62)); pedra(m, (0, -.1, 1.98), (.28, .28, .24)); bola(m, (0, -.40, 1.32), (.15, .10, .15), 2)
+        for s in (-1, 1):
+            bola(m, (s * .10, -.36, 2.0), (.04, .03, .04), 2, sub=1); pedra(m, (s * .74, 0, 1.62), (.30, .30, .28)); pedra(m, (s * .86, -.08, 1.12), (.20, .20, .36)); pedra(m, (s * .88, -.2, .62), (.27, .27, .25), 1)
+            pedra(m, (s * .30, .05, .62), (.24, .26, .34)); pedra(m, (s * .32, -.05, .18), (.27, .34, .18))
+        for _ in range(5): pedra(m, (rng.uniform(-.35, .35), .42, rng.uniform(1.1, 1.8)), np.full(3, rng.uniform(.12, .2)), 1)
+    def elemental(m):
+        pedra(m, (0, 0, 1.2), (.40, .36, .42)); bola(m, (0, -.05, 1.2), (.36, .37, .37), 1)
+        for i in range(9):
+            a = i * .698; cone(m, (.26 * math.cos(a), .26 * math.sin(a), 1.35), (.42 * math.cos(a), .42 * math.sin(a) + .12, 2.0 + .25 * (i % 3)), .10, 1)
+            pedra(m, (.62 * math.cos(a), .62 * math.sin(a), .95 + .3 * (i % 2)), np.full(3, .13))
+        cone(m, (0, .05, .95), (0, .1, .25), .22, 1)
+        for s in (-1, 1): bola(m, (s * .13, -.37, 1.30), (.05, .03, .06), 2, sub=1)
+    def rei(couraca):
+        def f(m):
+            pedra(m, (0, .1, 2.55), (1.25, .95, 1.15)); pedra(m, (0, -.25, 3.95), (.50, .50, .46)); bola(m, (0, -.85, 2.6), (.34, .22, .34) if couraca else (.62, .36, .62), 2)
+            for s in (-1, 1):
+                bola(m, (s * .19, -.72, 4.0), (.075, .05, .06), 2, sub=1); pedra(m, (s * 1.5, 0, 3.3), (.58, .58, .52)); pedra(m, (s * 1.75, -.15, 2.3), (.38, .40, .70)); pedra(m, (s * 1.80, -.4, 1.25), (.56, .56, .52), 1)
+                pedra(m, (s * .62, .1, 1.25), (.48, .52, .66)); pedra(m, (s * .66, -.1, .36), (.54, .70, .36))
+            for i in range(7):
+                a = -2.6 + i * .34 + .52; cone(m, (.42 * math.cos(a), -.22 + .42 * math.sin(a) * -1, 4.28), (.56 * math.cos(a), -.22 + .56 * math.sin(a) * -1, 4.85 + .16 * (i % 2)), .12, 1)
+            for _ in range(14): pedra(m, (rng.uniform(-.75, .75), 1.0 + rng.uniform(0, .3), rng.uniform(2.1, 3.9)), np.full(3, rng.uniform(.2, .4)), 1 if rng.random() < .5 else 0)     # a carga que ele nunca largou
+            if couraca:
+                for s in (-1, 1):
+                    bloco(m, (s * .52, -.92, 2.75), (.86, .16, 1.15), rot(s * -.25, 0, 0), 3, chanfro=.06); bloco(m, (s * 1.55, -.1, 3.72), (1.0, 1.0, .18), rot(0, s * .35), 3, chanfro=.05)
+                bloco(m, (0, -.95, 1.85), (1.3, .16, .6), None, 3, chanfro=.06)
+            else:
+                for _ in range(9): bola(m, (rng.uniform(-.9, .9), -.75 + rng.uniform(-.1, .2), rng.uniform(1.8, 3.4)), (.05, .05, rng.uniform(.15, .34)), 2, rot(0, rng.uniform(-1, 1)), sub=1)
+        return f
+    return [peca("porta_de_pedra", [pedra_, ferro], porta), peca("coluna_de_minerio", [pedra_, minerio], coluna), peca("escombro", [pedra_, minerio], escombro), peca("placa", [pedra_], placa),
+            peca("gongo", [ferro, madeira, pedra_], gongo), peca("boca", [pedra_, ferro, madeira, brasa, minerio], boca), peca("golem", [pedra_, minerio, brasa], golem), peca("elemental", [minerio, brasa, pedra_], elemental),
+            peca("rei_golem", [pedra_, minerio, brasa, ferro], rei(True)), peca("rei_golem_rachado", [pedra_, minerio, brasa, ferro], rei(False))]
+
+
 def anel(mat):
     m = Malha(); a = np.linspace(0, 2 * np.pi, 49)
     tubo(m, np.stack([1.05 * np.cos(a), 1.05 * np.sin(a), np.full(49, .07)], 1), np.full(49, .035), 6)
@@ -684,11 +819,14 @@ def principal():
     c, lampiao = casa([M["pedra"], M["reboco"], M["madeira"], M["telhado"], M["janela"]]); objs.append(c)
     k = Malha(); bloco(k, (30, 7, 2), (1, 1, 1), torto=0); marca = k.objeto("marcador", [M["pedra"]]); objs.append(marca)
     cor_lisa = lambda n, *c: (M.setdefault(n, material(n, (*c, 0))), LISAS.__setitem__(n, list(c)))[0]
-    LISAS = {}
+    LISAS, LUZES = {}, {}
+    luz_lisa = lambda n, *c: (M.setdefault(n, material(n, c)), LUZES.__setitem__(n, list(c)))[0]
     soltos = [coelho([cor_lisa("pelo", .42, .30, .19), cor_lisa("pelo_claro", .80, .70, .56), cor_lisa("chifre", .85, .74, .48), cor_lisa("olho", .015, .012, .012)]),
               javali([cor_lisa("couro", .17, .10, .07), M["ferro"], M["chifre"], cor_lisa("olho_rubro", .8, .06, .02)]), anel([material("anel_de_alvo", (1, .7, .2, 8))]),
               quadro([M["madeira"], cor_lisa("papel", .86, .77, .58), M["ferro"], M["telhado"]]), oficina([M["pedra"], M["ferro"], M["madeira"], M["brasa"], M["telhado"]]),
-              *laminas(material("lamina", (.55, .57, .62, 0), .3), cor_lisa("couro_do_punho", .075, .032, .018), material("guarnicao", (.5, .33, .1, 0), .35), material("runa", (.4, .7, 1, 9)))]
+              *laminas(material("lamina", (.55, .57, .62, 0), .3), cor_lisa("couro_do_punho", .075, .032, .018), material("guarnicao", (.5, .33, .1, 0), .35), material("runa", (.4, .7, 1, 9))),
+              *masmorra([M["pedra"], M["ferro"], M["madeira"], M["brasa"], cor_lisa("minerio", .045, .11, .15)], [M["pedra"], M["madeira"]]),
+              *pecas_da_masmorra(M["pedra"], M["ferro"], M["madeira"], luz_lisa("nucleo", 1, .30, .05, 3.5), M["minerio"])]
     objs += soltos
     info = {}
     for o in objs:
@@ -696,7 +834,7 @@ def principal():
         bpy.ops.export_scene.fbx(filepath=str(SAIDA / "Modelos" / f"{o.name}.fbx"), use_selection=True, object_types={"MESH"},
                                  mesh_smooth_type="OFF", add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
         info[o.name] = {"triangulos": sum(len(p.vertices) - 2 for p in o.data.polygons), "materiais": [m.name for m in o.data.materials]}
-    cena = {"soltos": [o.name for o in soltos], "lisas": LISAS, "pecas": info, "marcador": [30, 7, 2], "lampiao": lampiao, "janela": [float(CASA[0] + 2), float(CASA[1] - 4.2), 2.4],
+    cena = {"soltos": [o.name for o in soltos], "lisas": LISAS, "luzes": LUZES, "pecas": info, "marcador": [30, 7, 2], "lampiao": lampiao, "janela": [float(CASA[0] + 2), float(CASA[1] - 4.2), 2.4],
             "fresta": [float(RUINA[0]), float(RUINA[1] + .6), 5.0], "camera": [2.2, -37.5, float(altura(2.2, -37.5)) + 2.3], "olhar": [2.6, 30, 5.2],
             "lobo": [6.8, -12.0, float(altura(6.8, -12.0))], "lobo_altura": 1.1,
             "cavaleiro": [float(caminho_x(-25)), -25.0, float(altura(caminho_x(-25), -25.0))], "cavaleiro_altura": 1.9}
@@ -715,6 +853,19 @@ def principal():
             if o not in soltos: bpy.data.objects.remove(o, do_unlink=True)
         soltos[1].location.x = 1.7; soltos[2].location.x = 1.7; soltos[3].location = (4.2, 1, 0); soltos[4].location = (8.5, 2, 0)
         cena.update(camera=[3.6, -8.6, 2.2], olhar=[4.6, 0, 1.2], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
+    if "--masmorra" in sys.argv:                         # salão do capataz, ou as criaturas lado a lado
+        P = planta(); nomes = {o.name: o for o in soltos}
+        for o in list(bpy.data.objects): o.hide_render = True
+        def por(nome, x, y, z=0.0, g=0.0):
+            o = nomes[nome].copy(); bpy.context.collection.objects.link(o); o.hide_render = False; o.location = (x, y, z); o.rotation_euler = (0, 0, g)
+        por("masmorra", 0, 0); por("masmorra_teto", 0, 0); por("gongo", *P.GONGO)
+        for x, y in P.COLUNAS[1:]: por("coluna_de_minerio", x, y)
+        por("escombro", *P.COLUNAS[0]); por("rei_golem", 0, 84); por("golem", -4.5, 79, 0, -.5); por("elemental", 4.5, 78, 0, .4); por("porta_de_pedra", 0, 62)
+        for x, y in P.LUZES:
+            l = bpy.data.lights.new("b", "POINT"); l.energy = 1500; l.color = (1, .45, .15); l.shadow_soft_size = .3; q = bpy.data.objects.new("b", l); q.location = (x, y, 1.9); bpy.context.collection.objects.link(q)
+        por("boca", 60, 0); por("rei_golem_rachado", 66, 0); por("placa", 69, -1); por("golem", 71, 0)
+        vista = sys.argv[sys.argv.index("--masmorra") + 1]
+        cena.update(dict(salao=dict(camera=[2.5, 69.5, 3.2], olhar=[-.5, 86, 2.4]), minerio=dict(camera=[3, 17.5, 3.4], olhar=[-2, 32, 1.2]), fora=dict(camera=[65, -11, 3], olhar=[65, 0, 2]))[vista], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
     if "--laminas" in sys.argv:                          # mostruário: 5 combinações lado a lado
         por_nome = {o.name: o for o in soltos}
         for o in list(bpy.data.objects): o.hide_render = True
@@ -728,7 +879,8 @@ def principal():
         previa(sys.argv[sys.argv.index("--previa") + 1], cena)
 
 
-OFICINA = ((8.0, 4.2, 10.4, 6.0), (6.1, 4.3, 8.0, 5.0))            # fornalha; bigorna e balde, em metros do servidor
+OFICINA = ((8.0, 4.2, 10.4, 6.0), (6.1, 4.3, 8.0, 5.0),            # fornalha; bigorna e balde, em metros do servidor
+           (22.8, -2.6, 28.0, 4.6))                                # a boca do depósito
 
 
 def caminhos(arquivo, imagem=None):

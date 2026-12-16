@@ -182,17 +182,38 @@ class ZonaViva:
         self.rng = random.Random(semente)
         self.t = 0.0
         self.jogadores: dict[str, Jogador] = {}
-        self.criaturas = [Criatura(f"c{i + 1}", p) for i, p in enumerate(pontos_de_origem(semente, terreno=terreno))]
+        self.chegada, self.ponto_de_renascer = INICIO_DO_JOGADOR, PONTO_DE_RENASCER
+        self.criaturas = self._criar_criaturas(semente)
         self.eventos: list[dict[str, Any]] = []
         self._prox_evento = 1
         for c in self.criaturas:
             self._povoar(c)
 
+    # --- o que uma masmorra faz diferente ------------------------------------------------------
+    def _criar_criaturas(self, semente: int) -> list[Criatura]:
+        return [Criatura(f"c{i + 1}", p) for i, p in enumerate(pontos_de_origem(semente, terreno=self.terreno))]
+
+    def _raio(self, c: Criatura) -> float:
+        return raio_de_aggro(c.monstro)
+
+    def _renascimento(self, c: Criatura) -> float:
+        return RENASCIMENTO
+
+    def _golpe_especial(self, c: Criatura, j: Jogador) -> bool:
+        """No lugar do golpe pesado; verdadeiro se a zona cuidou dele."""
+        return False
+
+    def _forca(self, c: Criatura) -> float:
+        return 1.0
+
+    def usar(self, j: Jogador, oque: str) -> None:
+        self._ev("falhou", para=j.pid, id="usar", motivo="não há nada assim aqui")
+
     # --- jogadores entram e saem -------------------------------------------------------------
     def entrar(self, pid: str, cb: Combatente, apelido: str = "", ritmo: Ritmo = NORMAL) -> Jogador:
         if len(self.jogadores) >= MAX_JOGADORES and pid not in self.jogadores:
             raise ValueError("a zona está cheia")
-        j = Jogador(pid, apelido or pid, cb, ritmo, calor=cb.calor)
+        j = Jogador(pid, apelido or pid, cb, ritmo, pos=self.chegada, desejado=self.chegada, calor=cb.calor)
         j.passivo = sum(h.potencia for h in cb.habilidades if h.gesto is None and _aplicavel(h, cb.arma, cb.calor))
         self.jogadores[pid] = j
         self._ev("chegou", jogador=pid, apelido=j.apelido)
@@ -237,8 +258,14 @@ class ZonaViva:
         if esc is None:
             c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
             return
-        c.monstro, c.patamar, c.errante = esc
-        c.vida_total = VIDA_DO_MONSTRO * self._M(c)
+        self._vestir_criatura(c, *esc)
+
+    def _vida_de(self, c: Criatura) -> float:
+        return VIDA_DO_MONSTRO * self._M(c)
+
+    def _vestir_criatura(self, c: Criatura, monstro: Monstro, patamar: float, errante: bool) -> None:
+        c.monstro, c.patamar, c.errante = monstro, patamar, errante
+        c.vida_total = self._vida_de(c)
         c.vida = c.vida_total
         c.pos = c.destino = c.ponto
         c.estado = "ociosa"
@@ -286,6 +313,8 @@ class ZonaViva:
             self._tentar(j, HABILIDADES[e["id"]], e.get("alvo") or j.alvo)
         elif e["tipo"] == "reanimar":
             self._tentar_reanimar(j, e.get("alvo"))
+        elif e["tipo"] == "usar":
+            self.usar(j, e["id"])
         elif e["tipo"] == "renascer":
             if j.caido(self.t):
                 self._renascer(j)
@@ -391,7 +420,7 @@ class ZonaViva:
         self._provocar(c, j.pid, valor)
         self._ev("dano", criatura=c.id, fonte=fonte, valor=round(valor, 1), de=j.pid)
         if c.vida <= 0:
-            c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
+            c.estado, c.renasce_em = "morta", self.t + self._renascimento(c)
             pids = sorted(p for p in c.participantes if p in self.jogadores)
             recompensas = self.ao_abater(c, pids)
             base = {"criatura": c.id, "monstro": c.monstro.id, "nome": c.monstro.nome, "participantes": pids,
@@ -430,7 +459,7 @@ class ZonaViva:
     def _renascer(self, j: Jogador) -> None:
         j.caido_ate = -1.0
         j.hp = HP_DO_JOGADOR
-        self._levar(j, PONTO_DE_RENASCER)
+        self._levar(j, self.ponto_de_renascer)
         self._ev("renasceu", para=j.pid, jogador=j.pid)
         self._ev("jogador_renasceu", fora=[j.pid], jogador=j.pid)
 
@@ -526,7 +555,7 @@ class ZonaViva:
                     c.destino = d                             # passeia só por onde enxerga o caminho
                 c.proxima_vagada = t + self.rng.uniform(3.0, 7.0)
             c.pos = _rumo(c.pos, c.destino, VAGAR * PASSO)
-            raio = raio_de_aggro(m)
+            raio = self._raio(c)
             if raio > 0:
                 perto = [(_dist(c.pos, j.pos), j.pid) for j in self.jogadores.values() if not j.caido(t)]
                 perto = [x for x in perto if x[0] <= raio]
@@ -569,6 +598,8 @@ class ZonaViva:
         if j.ritmo.atacar and t >= c.proximo_ataque and d <= ALCANCE_DO_MONSTRO + 0.5:
             c.ataques += 1
             if m.perigo >= 0.2 and c.ataques % 3 == 0:
+                if self._golpe_especial(c, j):
+                    return
                 c.pesado_ate = t + TEMPO_DO_GOLPE_PESADO
                 self._ev("monstro_conjurando", criatura=c.id, nome="Golpe pesado", fim=round(c.pesado_ate, 3), jogador=j.pid)
                 return
@@ -580,7 +611,7 @@ class ZonaViva:
 
     def _acertar(self, c: Criatura, j: Jogador, fator: float, tipo: str) -> None:
         dano = (DANO_DO_MONSTRO * self._M(c) / math.sqrt(max(0.5, j.cb.poder)) * j.ritmo.dano
-                * FATOR_DE_DANO_DO_MONSTRO * fator)
+                * FATOR_DE_DANO_DO_MONSTRO * fator * self._forca(c))
         if self.t < j.defesa_ate:
             dano *= 1.0 - REDUCAO_DA_COURACA
         j.hp -= dano
@@ -655,7 +686,7 @@ def _num(v: Any, nome: str) -> float:
 
 
 def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
-    """posicao {t,x,z,salto?} · alvo {t,id|null} · habilidade {t,id,alvo?} · cancelar {t} · reanimar {t,alvo} · renascer {t}.
+    """posicao {t,x,z,salto?} · alvo {t,id|null} · habilidade {t,id,alvo?} · cancelar {t} · reanimar {t,alvo} · renascer {t} · usar {t,id}.
     Ordenadas no tempo."""
     if not isinstance(entradas, list) or len(entradas) > MAX_ENTRADAS_POR_LOTE:
         raise ErroDaZona("entradas malformadas")
@@ -691,6 +722,10 @@ def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
             if alvo is None:
                 raise ErroDaZona("reanimar quem?")
             out.append({"t": t, "tipo": "reanimar", "alvo": alvo})
+        elif tipo == "usar":
+            if not (isinstance(e.get("id"), str) and 0 < len(e["id"]) <= 12):
+                raise ErroDaZona("usar o quê?")
+            out.append({"t": t, "tipo": "usar", "id": e["id"]})
         elif tipo in ("cancelar", "renascer"):
             out.append({"t": t, "tipo": tipo})
         else:

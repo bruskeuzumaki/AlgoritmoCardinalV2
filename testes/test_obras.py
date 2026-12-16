@@ -74,11 +74,18 @@ class TestNaMao(unittest.TestCase):
             with self.assertRaises(ErroDoServico):
                 self.s.empunhar(self.a, ruim)
 
-    def test_aparencia_nao_da_poder(self):
-        antes = self.s.perfil(self.a)["poder"]
+    def test_so_a_tecnica_da_poder_e_pouco(self):
+        antes = self.s.visitantes[self.a].combatente.poder
+        com = self.s.empunhar(self.a, 1) and self.v.combatente.poder
+        self.assertAlmostEqual(com / antes, 1.0 + obras.GANHO_MAXIMO * 40 / 60)
         self.v.inventario.append(("nucleo_de_brasa", "rara"))
         self.s.engastar(self.a, 1, "nucleo_de_brasa", "rara")
-        self.assertEqual(self.s.empunhar(self.a, 1)["poder"], antes)
+        self.assertEqual(self.v.combatente.poder, com)                  # o núcleo é só beleza
+        self.v.obras[0]["nota"] = 12.0
+        self.s.empunhar(self.a, 1)
+        self.assertEqual(self.v.combatente.poder, antes)                # nota baixa não atrapalha
+        self.s.empunhar(self.a, 0)
+        self.assertEqual(self.v.combatente.poder, antes)
 
     def test_engastar_gasta_o_nucleo_so_se_der_certo(self):
         self.v.inventario += [("presa_afiada", "normal"), ("presa_afiada", "incomum")]

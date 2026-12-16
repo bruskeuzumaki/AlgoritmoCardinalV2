@@ -80,6 +80,13 @@ void AJogador::Percorrer(const TArray<FVector>& Pontos)
 	DuracaoDoDeslize = FMath::Clamp(static_cast<float>(Total) / 3400.f, 0.1f, 0.9f);
 }
 
+void AJogador::Virar(float Rumo)
+{
+	Vista.Yaw = Rumo;
+	Braco->SetWorldRotation(Vista);
+	SetActorRotation(FRotator(0.f, Rumo, 0.f));
+}
+
 void AJogador::Tremer(float Forca)
 {
 	if (FOpcoes::Minhas().bTremor) Tremor = FMath::Max(Tremor, Forca);

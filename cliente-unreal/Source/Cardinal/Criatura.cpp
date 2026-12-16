@@ -49,7 +49,12 @@ void ACriatura::Vestir(const FString& Qual)
 	if (bJogador) { Altura = 1.9f; bFigura = Figura->VestirCavaleiro(Altura); }
 	else if (Qual == TEXT("lobo_cinzento")) { Altura = 1.1f; bFigura = Figura->VestirLobo(Altura); }
 	else if (Qual == TEXT("coelho_chifrudo")) { Altura = 0.75f; Malha = TEXT("/Game/Cena/Modelos/coelho.coelho"); }
+	else if (Qual == TEXT("golem_de_minerio")) { Altura = 2.2f; Malha = TEXT("/Game/Cena/Modelos/golem.golem"); }
+	else if (Qual == TEXT("elemental_de_brasa")) { Altura = 2.4f; Malha = TEXT("/Game/Cena/Modelos/elemental.elemental"); }
+	else if (Qual == TEXT("rei_golem")) { Altura = 4.8f; Malha = TEXT("/Game/Cena/Modelos/rei_golem.rei_golem"); }
+	else if (Qual == TEXT("rei_golem_rachado")) { Altura = 4.8f; Malha = TEXT("/Game/Cena/Modelos/rei_golem_rachado.rei_golem_rachado"); }
 	else { Altura = 1.15f; Malha = TEXT("/Game/Cena/Modelos/javali.javali"); }
+	Largura = Altura > 4.f ? 2.3f : Altura > 2.f && !bJogador ? 1.2f : 1.f;
 	Figura->SetVisibility(bFigura, true);
 	Simples->SetVisibility(!bFigura);
 	if (!bFigura) Simples->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Malha ? Malha : TEXT("/Engine/BasicShapes/Sphere.Sphere")));
@@ -65,6 +70,7 @@ void ACriatura::IrPara(const FVector& Onde)
 void ACriatura::Aparecer(const FVector& Onde)
 {
 	MorteHa = -1.f;
+	bDormindo = false;
 	Corpo->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
 	SetActorHiddenInGame(false);
 	Destino = Onde;
@@ -73,10 +79,23 @@ void ACriatura::Aparecer(const FVector& Onde)
 
 void ACriatura::Morrer()
 {
+	if (bDormindo) return;
 	if (MorteHa < 0.f) MorteHa = 0.f;
 	Anel->SetVisibility(false);
 	Ameaca->SetVisibility(false);
 	GolpePesado = 0.f;
+}
+
+void ACriatura::Adormecer()
+{
+	bDormindo = true;
+	MorteHa = -1.f;
+	Nome = TEXT("O capataz descansa");
+	SetActorHiddenInGame(false);
+	Anel->SetVisibility(false);
+	Ameaca->SetVisibility(false);
+	GolpePesado = 0.f;
+	Corpo->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -95.f), FRotator(-13.f, 0.f, 0.f));
 }
 
 UMeshComponent* ACriatura::CorpoVisivel() const
@@ -98,6 +117,7 @@ FVector ACriatura::Topo() const
 void ACriatura::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bDormindo) return;
 	if (MorteHa >= 0.f)
 	{
 		MorteHa += DeltaSeconds;
@@ -124,12 +144,12 @@ void ACriatura::Tick(float DeltaSeconds)
 	Figura->Andando(Velocidade);
 	BoteAte = FMath::Max(0.f, BoteAte - DeltaSeconds);
 	const float Salto = BoteAte > 0.f ? FMath::Sin((1.f - BoteAte / 0.35f) * PI) : 0.f;
-	Balanco = Velocidade > 20.f ? Balanco + DeltaSeconds * 11.f : 0.f;
+	Balanco = Velocidade > 20.f ? Balanco + DeltaSeconds * (Altura > 2.f ? 6.5f : 11.f) : 0.f;       // o que é grande pisa devagar
 	const float Pulinho = Simples->IsVisible() ? FMath::Abs(FMath::Sin(Balanco)) * 14.f : 0.f;       // sem esqueleto, anda aos pulinhos
 	Corpo->SetRelativeLocation(FVector(Salto * 70.f, 0.f, Salto * 18.f + Pulinho));
 	Corpo->SetRelativeRotation(FRotator(-14.f * Salto, 0.f, 0.f));
 	GolpePesado = FMath::Max(0.f, GolpePesado - DeltaSeconds);       // o servidor corrige dez vezes por segundo
 	Ameaca->SetVisibility(GolpePesado > 0.f);
-	if (GolpePesado > 0.f) Ameaca->SetRelativeScale3D(FVector(1.f + 1.6f * FMath::Min(1.f, GolpePesado / DuracaoDoPesado)));
-	if (Anel->IsVisible()) Anel->SetRelativeScale3D(FVector(1.f + 0.06f * FMath::Sin(GetWorld()->GetTimeSeconds() * 6.f)));
+	if (GolpePesado > 0.f) Ameaca->SetRelativeScale3D(FVector(Largura) * (1.f + 1.6f * FMath::Min(1.f, GolpePesado / DuracaoDoPesado)));
+	if (Anel->IsVisible()) Anel->SetRelativeScale3D(FVector(Largura) * (1.f + 0.06f * FMath::Sin(GetWorld()->GetTimeSeconds() * 6.f)));
 }

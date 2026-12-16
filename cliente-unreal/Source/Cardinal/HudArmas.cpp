@@ -46,7 +46,7 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 	Escrever(Txt(Vista, TEXT("nome")), X + M, C, 25.f, FLamina::CorDaRaridade(FLamina::QualRaridade(Txt(Vista, TEXT("raridade")))));
 	C += 34.f * S;
 	Escrever(Txt(Vista, TEXT("titulo")) + TEXT(" de ") + Dito(Txt(Vista, TEXT("material"))) + TEXT("  ·  ") + Dito(Txt(Vista, TEXT("raridade"))) + TEXT("  ·  ") + Txt(Vista, TEXT("qualidade")) +
-		FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(Vista, TEXT("nota")))), X + M, C, 15.f, Fraco);
+		FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(Vista, TEXT("nota")))) + (Num(Vista, TEXT("ganho")) > 0.0 ? FString::Printf(TEXT("  ·  +%.1f%% de poder"), Num(Vista, TEXT("ganho"))) : FString()), X + M, C, 15.f, Fraco);
 	C += 28.f * S;
 	const FObj Vividos = Sub(Vista, TEXT("vividos"));
 	FString Historia = FString::Printf(TEXT("%d abates"), Int(Vividos, TEXT("abates")));

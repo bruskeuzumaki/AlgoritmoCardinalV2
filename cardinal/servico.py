@@ -38,10 +38,10 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
-from .historia import LAMINA_PALAVRA, descrever, e_batida, eco_da_forja, fala_da_mestra
+from .historia import (LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import obras, terreno, vestigios
+from . import masmorra, obras, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -128,6 +128,7 @@ class Visitante:
     derrotas: int = 0
     licoes: set[str] = field(default_factory=set)
     obras: list[dict[str, Any]] = field(default_factory=list)
+    conquistas: dict[str, int] = field(default_factory=dict)      # masmorra -> quantas vezes
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
@@ -244,7 +245,8 @@ class Servico:
         return {"versao": 1, "preset": v.preset, "xp": v.xp, "inventario": [list(d) for d in v.inventario],
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
-                "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada}
+                "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
+                "conquistas": v.conquistas}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -259,7 +261,9 @@ class Servico:
                       inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
                       derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=[obras.completar(_com_nascenca(o, pid, token), p["classe"]) for o in r.get("obras", [])],
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
-                      vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)))
+                      vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
+                      conquistas=dict(r.get("conquistas", {})))
+        self._pesar_a_arma(v)
         self.pids[pid] = token
         return v
 
@@ -396,7 +400,8 @@ class Servico:
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
-                "obras": v.obras[-8:], "armas": self._armas(v), "empunhada": v.empunhada, "moedas": v.moedas, "diario": vestigios.diario(v.vestigios),
+                "obras": v.obras[-8:], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": v.conquistas,
+                "moedas": v.moedas, "diario": vestigios.diario(v.vestigios),
                 "inventario": [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r), **descrever(m)} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
@@ -410,10 +415,15 @@ class Servico:
         boas = [o for o in v.obras if obras.pode_empunhar(o)]
         mostra = [o for o in boas if o["id"] == v.empunhada or o in boas[-9:]]
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
-                | {"na_mao": o["id"] == v.empunhada, "vista": obras.vista(o),
+                | {"na_mao": o["id"] == v.empunhada, "ganho": round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else ""} for o in reversed(mostra)]
 
+    def _pesar_a_arma(self, v: Visitante) -> None:
+        p = PRESETS[v.preset]
+        v.combatente.poder = poder_base(p["classe"], p["arma"], p["nivel"]) * (1.0 + obras.ganho_da_nota(self._na_mao(v)))
+
     def _mostrar_arma(self, v: Visitante) -> None:
+        self._pesar_a_arma(v)
         for zc in self.zonas_compartilhadas.values():
             j = zc["viva"].jogadores.get(v.pid)
             if j is not None:
@@ -737,8 +747,19 @@ class Servico:
     # --- zona viva compartilhada (várias criaturas, vários jogadores; cliente Unity) ------------------
     # Uma simulação por zona, com o relógio próprio; cada visitante entra com uma sessão (zid) que guarda o
     # deslocamento entre o relógio dele (t das entradas, a partir da entrada) e o da zona.
-    def _zona_compartilhada(self, zona: str) -> dict[str, Any]:
-        zc = self.zonas_compartilhadas.get(zona)
+    def _porta_da_masmorra(self, token: str, antes: Optional[dict[str, Any]]) -> str:
+        """Em que masmorra esta pessoa entra: a do grupo, ou uma só dela. Entra quem está na boca, ou quem o grupo já espera lá."""
+        gid = self.grupo_de_token.get(token)
+        chave = f"dungeon:{gid or token}"
+        if chave in self.zonas_compartilhadas:
+            return chave
+        j = self.zonas_compartilhadas[antes["zona"]]["viva"].jogadores.get(antes["pid"]) if antes else None
+        if antes is None or antes["lugar"] != "campo_aberto" or j is None or math.dist(j.pos, masmorra.BOCA) > 8.0:
+            raise ErroDoServico("a entrada fica no Campo Aberto, a leste da vila")
+        return chave
+
+    def _zona_compartilhada(self, chave: str, zona: str) -> dict[str, Any]:
+        zc = self.zonas_compartilhadas.get(chave)
         if zc is not None:
             return zc
         ab = self.ciclo.aberto
@@ -800,8 +821,23 @@ class Servico:
         def grupo_de(pid: str) -> Optional[str]:
             return self.grupo_de_token.get(self.pids.get(pid, ""))
 
-        zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
-                                  terreno.da_zona(zona))
+        def ao_vencer(pids: list[str], em_paz: bool) -> dict[str, dict[str, Any]]:
+            texto = MASMORRA_EM_PAZ if em_paz else self.rng.choice(MASMORRA_VENCIDA)
+            rei = zc["viva"].criatura(masmorra.REI)
+            ganhos = ao_abater(rei, pids) if em_paz else {}        # vencido na luta, o abate já rendeu
+            for pid in pids:
+                v = self.visitantes.get(self.pids.get(pid, ""))
+                if v is not None:
+                    qual = "dungeon_em_paz" if em_paz else "dungeon"
+                    v.conquistas[qual] = v.conquistas.get(qual, 0) + 1
+            self._registrar_evento("conquista", NOTICIA_EM_PAZ if em_paz else NOTICIA_VENCIDA)
+            return {pid: {"texto": texto, **ganhos.get(pid, {})} for pid in zc["viva"].jogadores}
+
+        if zona == "dungeon":
+            zc["viva"] = masmorra.Masmorra(self.rng.randrange(1, 2 ** 31), ao_abater, ao_cair, grupo_de, ao_vencer)
+        else:
+            zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
+                                     terreno.da_zona(zona))
 
         def ao_levantar(pid: str) -> None:
             v = self.visitantes.get(self.pids.get(pid, ""))
@@ -809,7 +845,7 @@ class Servico:
                 self._a_lamina_viu(v, "levantou", zc["viva"])
 
         zc["viva"].ao_levantar = ao_levantar
-        self.zonas_compartilhadas[zona] = zc
+        self.zonas_compartilhadas[chave] = zc
         return zc
 
     def _agora_da_zona(self, zc: dict[str, Any]) -> float:
@@ -820,9 +856,14 @@ class Servico:
             v = self._visitante(token)
             if zona not in ZONAS:
                 raise ErroDoServico("zona desconhecida")
+            antes = next((z for z in self.zonas_vivas.values() if z["token"] == token), None)
+            lugar, chave = zona, zona
+            if zona == "dungeon":
+                chave = self._porta_da_masmorra(token, antes)
+            volta = antes is not None and antes["lugar"] == "dungeon" and zona == "campo_aberto"
             for k in [k for k, z in self.zonas_vivas.items() if z["token"] == token]:
                 self._fechar_zona(k)
-            zc = self._zona_compartilhada(zona)
+            zc = self._zona_compartilhada(chave, lugar)
             viva: zv.ZonaViva = zc["viva"]
             viva.avancar(self._agora_da_zona(zc))
             desde_min = viva._prox_evento - 1         # o histórico de antes da chegada não é reenviado
@@ -830,21 +871,24 @@ class Servico:
                 viva.entrar(v.pid, v.combatente, v.apelido, ritmo_do_aprendiz(v.vitorias + v.derrotas))
             except ValueError as e:
                 raise ErroDoServico(str(e), HTTPStatus.SERVICE_UNAVAILABLE)
+            if volta:
+                viva.jogadores[v.pid].pos = viva.jogadores[v.pid].desejado = masmorra.DIANTE_DA_BOCA
             self._mostrar_arma(v)
             zid = secrets.token_hex(6)
             agora = self.relogio()
-            sessao = {"id": zid, "token": token, "zona": zona, "pid": v.pid, "inicio": agora,
+            sessao = {"id": zid, "token": token, "zona": chave, "lugar": lugar, "pid": v.pid, "inicio": agora,
                       "offset": agora - zc["inicio"], "contato": agora, "abates": 0,
                       "desde_min": desde_min}
             self.zonas_vivas[zid] = sessao
             self._varrer()
             return {"zona_viva": zid, "zona": zona, "nome": NOMES.get(zona, zona), "id": v.pid, "apelido": v.apelido,
                     "barra": classico.barra_de_habilidades(v.combatente),
-                    "regras": {**classico.regras_publicas(), "ponto_de_renascer": list(zv.PONTO_DE_RENASCER),
+                    "regras": {**classico.regras_publicas(), "ponto_de_renascer": list(viva.ponto_de_renascer),
                                "coleira": zv.COLEIRA, "renascimento": zv.RENASCIMENTO,
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),
-                               "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX,
+                               "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX, "boca": list(masmorra.BOCA) if lugar == "campo_aberto" else [],
                                "tempo_de_reanimar": zv.TEMPO_DE_REANIMAR, "alcance_de_reanimar": zv.ALCANCE_DE_REANIMAR},
+                    **({"planta": masmorra.planta_publica()} if lugar == "dungeon" else {}),
                     "retrato": self._retrato_da_sessao(sessao, 0)}
 
     def _retrato_da_sessao(self, ses: dict[str, Any], desde: int) -> dict[str, Any]:
@@ -868,7 +912,7 @@ class Servico:
                     e[k] = rel(e[k])
             eventos.append(e)
         r["eventos"] = eventos
-        r["vestigios"] = vestigios.perto(ses["zona"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
+        r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
         return r
 
     def examinar(self, zid: Any, token: Any, vestigio: Any) -> dict[str, Any]:
@@ -878,7 +922,7 @@ class Servico:
             j = self.zonas_compartilhadas[z["zona"]]["viva"].jogadores[z["pid"]]
             v = self._visitante(token)
             achado = None if j.caido(self.zonas_compartilhadas[z["zona"]]["viva"].t) else \
-                vestigios.examinar(vestigio, z["zona"], j.pos, v.vestigios)
+                vestigios.examinar(vestigio, z["lugar"], j.pos, v.vestigios)
             if achado is None:
                 raise ErroDoServico("não há nada assim aqui perto")
             return {**achado, "diario": vestigios.diario(v.vestigios)}
@@ -1140,7 +1184,7 @@ class Servico:
 
     def _membro_publico(self, token: str, lider: str) -> dict[str, Any]:
         o = self.visitantes[token]
-        zona = next((z["zona"] for z in self.zonas_vivas.values() if z["token"] == token), "")
+        zona = next((z["lugar"] for z in self.zonas_vivas.values() if z["token"] == token), "")
         return {"id": o.pid, "apelido": o.apelido, "lider": token == lider, "zona": zona}
 
     def grupo(self, token: Any) -> dict[str, Any]:

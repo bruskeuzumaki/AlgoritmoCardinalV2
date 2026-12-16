@@ -3,7 +3,8 @@
 Uma obra guarda o que ela É (receita, metal, nota, quem fez, número de nascença), o núcleo que recebeu e o que VIVEU na
 mão de quem a empunha. O cliente transforma isso em forma, cor, brilho e inscrições, sempre as mesmas para todos.
 
-Nada aqui dá poder. A raridade segue a regra do equipamento: o metal e o núcleo a elevam, e a classe de quem forja é o
+A aparência, o núcleo e as palavras não dão poder. Só a TÉCNICA dá, e pouco: a nota acima de 40 soma até 8% ao poder de quem
+empunha, para a mão do ferreiro valer sem obrigar ninguém a forjar. A raridade segue a regra do equipamento: o metal e o núcleo a elevam, e a classe de quem forja é o
 teto. Peça normal não brilha.
 
 As palavras: uma lâmina vivida ganha inscrições que ninguém gravou. Cada uma nasce de um jeito de viver (lutar, lutar
@@ -24,6 +25,8 @@ ENCANTOS = {"presa_afiada": "uivo", "nucleo_de_ferro_selvagem": "furia", "nucleo
             "nucleo_de_runa": "runa", "nucleo_do_abismo": "abismo", "nucleo_primordial": "primordial"}
 # palavra -> (o que conta, quantas vezes)
 PALAVRAS = {"ANDRO": ("levantou", 1), "KAR": ("juntos", 10), "VEL": ("abates", 25)}
+NOTA_QUE_PESA = 40.0
+GANHO_MAXIMO = 0.08
 FEITOS = tuple(f for f, _ in PALAVRAS.values())
 
 
@@ -46,6 +49,13 @@ def pode_empunhar(obra: dict[str, Any]) -> bool:
 
 def serve_de_nucleo(material: str, raridade: str) -> bool:
     return material in ENCANTOS and indice(raridade) >= 1
+
+
+def ganho_da_nota(obra: Optional[dict[str, Any]]) -> float:
+    """Fração somada ao poder de quem empunha. Nota baixa nunca atrapalha."""
+    if obra is None:
+        return 0.0
+    return GANHO_MAXIMO * max(0.0, min(100.0, obra["nota"]) - NOTA_QUE_PESA) / (100.0 - NOTA_QUE_PESA)
 
 
 def vista(obra: Optional[dict[str, Any]]) -> str:

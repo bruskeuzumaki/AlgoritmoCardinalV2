@@ -3,7 +3,9 @@
 #include "Forja.h"
 #include "Jogador.h"
 #include "Leitura.h"
+#include "Masmorra.h"
 #include "Mestra.h"
+#include "Mundo.h"
 #include "Opcoes.h"
 #include "Zona.h"
 #include "CanvasItem.h"
@@ -239,15 +241,32 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	// a imagem cobre os 160 m do terreno, com o norte para cima (Y do Unreal cresce para o sul)
 	const auto Uv = [&Aqui](double MX, double MY) { return FVector2D((Aqui.X / 100.0 + MX + 80.0) / 160.0, (Aqui.Y / 100.0 + MY + 80.0) / 160.0); };
 	UTexture2D* T = Textura(TEXT("mapa"));
+	const AMasmorra* Fundo_ = Z->Deposito();
+	const bool bMasmorra = Fundo_ && Fundo_->Dentro();
 	constexpr int32 Fatias = 40;
 	for (int32 i = 0; i < Fatias; ++i)
 	{
 		const float A0 = 2.f * PI * i / Fatias, A1 = 2.f * PI * (i + 1) / Fatias;
 		const FVector2D D0(FMath::Cos(A0), FMath::Sin(A0)), D1(FMath::Cos(A1), FMath::Sin(A1)), Centro(CX, CY);
-		if (T && T->GetResource())
+		if (!bMasmorra && T && T->GetResource())
 		{
 			FCanvasTriangleItem Fatia(Centro, Centro + D0 * R, Centro + D1 * R, Uv(0.0, 0.0), Uv(D0.X * Metros, D0.Y * Metros), Uv(D1.X * Metros, D1.Y * Metros), T->GetResource());
 			Canvas->DrawItem(Fatia);
+		}
+	}
+	if (bMasmorra)
+	{
+		Imagem(TEXT("ponto"), CX - R, CY - R, 2.f * R, 2.f * R, FLinearColor(0.012f, 0.010f, 0.010f));
+		// lá embaixo o mapa é a planta: cada sala cortada no quadrado que cabe no círculo
+		const FVector2D Meu = Mundo::ParaServidor(Aqui);
+		const double Cabe = Metros * 0.70;
+		for (const FVector4& Sala : Fundo_->Salas)
+		{
+			const double X0 = FMath::Clamp(Sala.X - Meu.X, -Cabe, Cabe), X1 = FMath::Clamp(Sala.Z - Meu.X, -Cabe, Cabe);
+			const double Z0 = FMath::Clamp(Sala.Y - Meu.Y, -Cabe, Cabe), Z1 = FMath::Clamp(Sala.W - Meu.Y, -Cabe, Cabe);
+			if (X1 - X0 < 0.05 || Z1 - Z0 < 0.05) continue;
+			const float K = R / Metros;
+			DrawRect(FLinearColor(0.16f, 0.12f, 0.09f), CX + static_cast<float>(X0) * K, CY - static_cast<float>(Z1) * K, static_cast<float>(X1 - X0) * K, static_cast<float>(Z1 - Z0) * K);
 		}
 	}
 	const auto Marcar = [&](const FVector& Onde, const FLinearColor& Cor, float Tamanho, bool bNaBorda)
@@ -266,6 +285,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	for (const auto& Par : Z->Outros()) if (Par.Value) Marcar(Par.Value->GetActorLocation(), Par.Value->bCaido && Par.Value->bDoGrupo ? FLinearColor(1.f, 0.2f, 0.1f) : Par.Value->bDoGrupo ? Verdinho : Celeste, 16.f, Par.Value->bDoGrupo);
 	if (const AMestra* M = Z->QuemAtende()) Marcar(M->GetActorLocation(), FLinearColor(1.f, 0.75f, 0.08f), 18.f, true);
 	if (const AForja* F = Z->Oficina()) Marcar(F->Bigorna(), FLinearColor(1.f, 0.28f, 0.05f), 16.f, false);
+	if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	for (const FVestigio& V : Z->Vestigios) if (!V.bVisto) Marcar(V.Onde, FLinearColor(0.25f, 0.65f, 1.f), 13.f, false);
 	Imagem(TEXT("seta"), CX - 12.f * S, CY - 12.f * S, 24.f * S, 24.f * S, FLinearColor::White, static_cast<float>(Eu->GetActorRotation().Yaw) + 90.f);
 	const float Aro = R * 2.f * 256.f / 220.f;
@@ -505,7 +525,8 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 	const FString Inscricao = Txt(V, TEXT("inscricao")), Revelacao = Txt(V, TEXT("revelacao"));
 	const float L = 780.f * S, A = (Revelacao.IsEmpty() ? (Inscricao.IsEmpty() ? 320.f : 400.f) : 560.f) * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 40.f * S;
 	Caixa(X, Y, L, A);
-	Escrever(Txt(V, TEXT("nome")), W / 2.f, Y + 28.f * S, 30.f, Dourado, true);
+	const bool bDaMasmorra = !Txt(V, TEXT("tipo")).IsEmpty();        // o fim da masmorra usa a mesma página, mas não vai para o diário
+	Escrever(bDaMasmorra ? FString(TEXT("O depósito se cala")) : Txt(V, TEXT("nome")), W / 2.f, Y + 28.f * S, 30.f, Dourado, true);
 	float C = Y + 84.f * S;
 	C += Paragrafo(Txt(V, TEXT("texto")), X + M, C, L - 2.f * M, 19.f, Claro) + 22.f * S;
 	if (!Inscricao.IsEmpty())
@@ -516,7 +537,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 		C += 88.f * S;
 	}
 	if (!Revelacao.IsEmpty()) Paragrafo(Revelacao, X + M, C, L - 2.f * M, 19.f, FLinearColor(1.f, 0.8f, 0.52f));
-	Escrever(TEXT("Está no seu diário (J)"), X + M, Y + A - 44.f * S, 14.f, Suave);
+	if (!bDaMasmorra) Escrever(TEXT("Está no seu diário (J)"), X + M, Y + A - 44.f * S, 14.f, Suave);
 	Botao(TEXT("Fechar (E)"), X + L - M - 120.f * S, Y + A - 54.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
 }
 
@@ -638,6 +659,13 @@ void ACardinalHud::DrawHUD()
 		}
 	}
 
+	if (const AMasmorra* D = Z->Deposito(); D && D->Dentro())
+	{
+		const FString Objetivo = D->Objetivo();
+		const float Largo = (Objetivo.Len() * 10.6f + 50.f) * S, OY = 158.f * S;
+		DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.62f), W / 2.f - Largo / 2.f, OY, Largo, 36.f * S);
+		Escrever(Objetivo, W / 2.f, OY + 7.f * S, 18.f, D->Rachada() ? FLinearColor(1.f, 0.6f, 0.15f) : Claro, true);
+	}
 	Aliados(Z);
 	Convite(Z, W);
 	Minimapa(Z, W);

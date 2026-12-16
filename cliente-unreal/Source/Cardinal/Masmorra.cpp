@@ -1,0 +1,267 @@
+#include "Masmorra.h"
+#include "Leitura.h"
+#include "Mundo.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/UObjectGlobals.h"
+
+using namespace Leitura;
+
+namespace
+{
+	/** [x, z] da planta -> o lugar dela no Unreal. */
+	FVector Ponto(const TSharedPtr<FJsonValue>& V)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* P = nullptr;
+		if (!V.IsValid() || !V->TryGetArray(P) || !P || P->Num() < 2) return FVector::ZeroVector;
+		return Mundo::DoServidor((*P)[0]->AsNumber(), (*P)[1]->AsNumber());
+	}
+
+	TArray<TSharedPtr<FJsonValue>> Valores(const FObj& O, const TCHAR* Campo)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* V = nullptr;
+		return O.IsValid() && O->TryGetArrayField(Campo, V) && V ? *V : TArray<TSharedPtr<FJsonValue>>();
+	}
+
+	FVector PontoDe(const FObj& O, const TCHAR* Campo)
+	{
+		const TArray<TSharedPtr<FJsonValue>> V = Valores(O, Campo);
+		return V.Num() >= 2 ? Mundo::DoServidor(V[0]->AsNumber(), V[1]->AsNumber()) : FVector::ZeroVector;
+	}
+}
+
+AMasmorra::AMasmorra()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Raiz = CreateDefaultSubobject<USceneComponent>(TEXT("Raiz"));
+	SetRootComponent(Raiz);
+}
+
+void AMasmorra::BeginPlay()
+{
+	Super::BeginPlay();
+}
+
+UStaticMeshComponent* AMasmorra::Peca(const TCHAR* Modelo, const FVector& Onde, bool bSolida)
+{
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Cena/Modelos/%s.%s"), Modelo, Modelo), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!M) UE_LOG(LogTemp, Warning, TEXT("Cardinal: não achei o modelo %s. Feche e abra o projeto pelo atualizar.bat."), Modelo);
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+	C->SetStaticMesh(M);
+	C->SetupAttachment(Raiz);
+	C->RegisterComponent();
+	C->SetWorldLocation(Onde);
+	if (bSolida) Mundo::Solidificar(C);
+	else C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	return C;
+}
+
+void AMasmorra::PorABoca(const FVector& Onde)
+{
+	bTemBoca = true;
+	Entrada = Onde;
+	if (Boca) return;
+	// o modelo abre para o sul; aqui ele olha para o oeste, de onde vem quem sai da vila
+	Boca = Peca(TEXT("boca"), Mundo::NoChao(GetWorld(), Onde + FVector(130.0, 0.0, 0.0)) - FVector(0.0, 0.0, 15.0), true);
+	Boca->SetWorldRotation(FRotator(0.f, 90.f, 0.f));
+	UPointLightComponent* L = NewObject<UPointLightComponent>(this);
+	L->SetupAttachment(Raiz);
+	L->RegisterComponent();
+	L->SetWorldLocation(Boca->GetComponentLocation() + FVector(-90.0, 0.0, 290.0));
+	L->SetLightColor(FLinearColor(1.f, 0.42f, 0.12f));
+	L->SetAttenuationRadius(900.f);
+	L->SetIntensity(5000.f);
+	L->SetCastShadows(false);
+}
+
+void AMasmorra::Abrir(const FObj& Planta)
+{
+	bDentro = Planta.IsValid();
+	if (bDentro && !bMontada)
+	{
+		bMontada = true;
+		const FVector Centro = Mundo::DoServidor(0.0, 0.0);
+		UStaticMeshComponent* Casca = Peca(TEXT("masmorra"), Centro, true);
+		Casca->bCastShadowAsTwoSided = true;
+		Casca->MarkRenderStateDirty();
+		Pecas.Add(Casca);
+		UStaticMeshComponent* Teto = Peca(TEXT("masmorra_teto"), Centro, false);
+		Teto->bCastShadowAsTwoSided = true;
+		Teto->MarkRenderStateDirty();
+		Pecas.Add(Teto);
+		for (const TSharedPtr<FJsonValue>& V : Valores(Planta, TEXT("salas")))
+		{
+			const TArray<TSharedPtr<FJsonValue>>* P = nullptr;
+			if (V->TryGetArray(P) && P && P->Num() == 4) Salas.Add(FVector4((*P)[0]->AsNumber(), (*P)[1]->AsNumber(), (*P)[2]->AsNumber(), (*P)[3]->AsNumber()));
+		}
+		for (const TSharedPtr<FJsonValue>& V : Valores(Planta, TEXT("portas")))
+		{
+			Portas.Add(Peca(TEXT("porta_de_pedra"), Ponto(V), true));
+			Abertura.Add(0.f);
+		}
+		for (const TSharedPtr<FJsonValue>& V : Valores(Planta, TEXT("colunas")))
+		{
+			Colunas.Add(Peca(TEXT("coluna_de_minerio"), Ponto(V), true));
+			Escombros.Add(Peca(TEXT("escombro"), Ponto(V), false));
+		}
+		for (const TSharedPtr<FJsonValue>& V : Valores(Planta, TEXT("luzes")))
+		{
+			UPointLightComponent* L = NewObject<UPointLightComponent>(this);
+			L->SetupAttachment(Raiz);
+			L->RegisterComponent();
+			L->SetWorldLocation(Ponto(V) + FVector(0.0, 0.0, 210.0));
+			L->SetLightColor(FLinearColor(1.f, 0.45f, 0.16f));
+			L->SetAttenuationRadius(1900.f);
+			L->SetCastShadows(false);
+			Luzes.Add(L);
+		}
+		OndeGongo = PontoDe(Planta, TEXT("gongo"));
+		Gongo = Peca(TEXT("gongo"), OndeGongo, true);
+		UStaticMesh* Aro = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Cena/Modelos/anel.anel"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UMaterialInterface* Rubra = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Cena/Materiais/M_ameaca.M_ameaca"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		for (int32 i = 0; i < 4; ++i)
+			for (TArray<TObjectPtr<UStaticMeshComponent>>* Lista_ : {&Bordas, &Miolos})
+			{
+				UStaticMeshComponent* C = Peca(TEXT("anel"), Centro, false);
+				C->SetStaticMesh(Aro);
+				if (Rubra) C->SetMaterial(0, Rubra);
+				C->SetCastShadow(false);
+				Lista_->Add(C);
+			}
+	}
+	if (bDentro)
+	{
+		Saida = PontoDe(Planta, TEXT("saida"));
+		Fundo = PontoDe(Planta, TEXT("fundo"));
+	}
+	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Pecas, &Portas, &Colunas})
+		for (UStaticMeshComponent* C : *Quais) C->SetVisibility(bDentro);
+	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Escombros, &Bordas, &Miolos})
+		for (UStaticMeshComponent* C : *Quais) C->SetVisibility(false);
+	for (UPointLightComponent* L : Luzes) L->SetVisibility(bDentro);
+	if (Gongo) Gongo->SetVisibility(bDentro);
+	for (FPlacaDePedra& P : Placas)
+	{
+		P.Base->SetVisibility(bDentro);
+		P.Sinal->SetVisibility(bDentro);
+	}
+	for (float& A : Abertura) A = 0.f;
+	Racha = 0.f;
+	bPortaDoMinerio = bPortaDasMedidas = bVencida = false;
+}
+
+void AMasmorra::Receber(const FObj& M)
+{
+	if (!bDentro || !M.IsValid()) return;
+	const TArray<FObj> P = Lista(M, TEXT("portas"));
+	bPortaDoMinerio = P.Num() > 0 && Sim(P[0], TEXT("aberta"));
+	bPortaDasMedidas = P.Num() > 1 && Sim(P[1], TEXT("aberta"));
+	bVencida = Sim(M, TEXT("vencida"));
+	Restam = Int(M, TEXT("restam"));
+	Racha = static_cast<float>(Num(M, TEXT("rachada")));
+	Inscricao = Txt(M, TEXT("inscricao"));
+
+	const TArray<TSharedPtr<FJsonValue>> Inteiras = Valores(M, TEXT("colunas"));
+	for (int32 i = 0; i < FMath::Min(Inteiras.Num(), Colunas.Num()); ++i)
+	{
+		const bool bInteira = Inteiras[i]->AsBool();
+		if (Colunas[i]->IsVisible() == bInteira) continue;
+		Colunas[i]->SetVisibility(bInteira);
+		Colunas[i]->SetCollisionEnabled(bInteira ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		Escombros[i]->SetVisibility(!bInteira);
+	}
+
+	for (const FObj& U : Lista(M, TEXT("placas")))
+	{
+		const FString Palavra = Txt(U, TEXT("palavra"));
+		FPlacaDePedra* Esta = Placas.FindByPredicate([&Palavra](const FPlacaDePedra& Q) { return Q.Palavra == Palavra; });
+		if (!Esta)
+		{
+			const int32 Qual = Placas.AddDefaulted();
+			Esta = &Placas[Qual];
+			Esta->Palavra = Palavra;
+			Esta->Onde = PontoDe(U, TEXT("pos"));
+			Esta->Base = Peca(TEXT("placa"), Esta->Onde, true);
+			// o sinal fica em pé sobre a pedra, grande o bastante para ler da porta
+			Esta->Sinal = Peca(*(TEXT("runa_") + Palavra.ToLower()), Esta->Onde + FVector(0.0, 0.0, 135.0), false);
+			Esta->Sinal->SetWorldScale3D(FVector(12.0, 4.0, 12.0));
+			if (UMaterialInterface* Tinta = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Cena/Materiais/M_runa.M_runa"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			{
+				Esta->Tinta = UMaterialInstanceDynamic::Create(Tinta, this);
+				Esta->Sinal->SetMaterial(0, Esta->Tinta);
+			}
+		}
+		Esta->bAcesa = Sim(U, TEXT("acesa"));
+		if (Esta->Tinta)
+		{
+			Esta->Tinta->SetVectorParameterValue("Brilho", Esta->bAcesa ? FLinearColor(1.f, 0.6f, 0.15f) : FLinearColor(0.35f, 0.6f, 0.9f));
+			Esta->Tinta->SetScalarParameterValue("Forca", Esta->bAcesa ? 14.f : 1.2f);
+		}
+	}
+
+	const TArray<FObj> Pancadas = Lista(M, TEXT("pancadas"));
+	for (int32 i = 0; i < Bordas.Num(); ++i)
+	{
+		const bool bTem = i < Pancadas.Num();
+		Bordas[i]->SetVisibility(bTem);
+		Miolos[i]->SetVisibility(bTem);
+		if (!bTem) continue;
+		// a borda diz de onde sair; o anel de dentro cresce até encostar nela, e aí a pancada cai
+		const double Raio = Num(Pancadas[i], TEXT("raio")) / 1.05;
+		const double Falta = Num(Pancadas[i], TEXT("resta")) / FMath::Max(0.1, Num(Pancadas[i], TEXT("total")));
+		const FVector Onde = PontoDe(Pancadas[i], TEXT("pos"));
+		Bordas[i]->SetWorldLocation(Onde);
+		Bordas[i]->SetWorldScale3D(FVector(Raio, Raio, 1.6));
+		Miolos[i]->SetWorldLocation(Onde);
+		Miolos[i]->SetWorldScale3D(FVector(FMath::Max(0.1, Raio * (1.0 - Falta)), FMath::Max(0.1, Raio * (1.0 - Falta)), 1.2));
+	}
+}
+
+FString AMasmorra::AoAlcance(const FVector& Onde) const
+{
+	if (!bDentro) return FString();
+	if (!bPortaDasMedidas)
+		for (const FPlacaDePedra& P : Placas)
+			if (!P.bAcesa && FVector::Dist2D(P.Onde, Onde) < 300.0) return P.Palavra;
+	if (FVector::Dist2D(OndeGongo, Onde) < 300.0) return TEXT("gongo");
+	return FString();
+}
+
+bool AMasmorra::NaSaida(const FVector& Onde) const
+{
+	return bDentro && (FVector::Dist2D(Saida, Onde) < 320.0 || (bVencida && FVector::Dist2D(Fundo, Onde) < 300.0));
+}
+
+FString AMasmorra::Objetivo() const
+{
+	if (!bDentro) return FString();
+	if (bVencida) return TEXT("O depósito está em silêncio. Dá para sair pelo fundo do salão ou pela entrada");
+	if (!bPortaDoMinerio) return Restam == 1 ? FString(TEXT("Falta um trabalhador de pedra para a porta abrir")) : FString::Printf(TEXT("Os trabalhadores de pedra guardam a porta: faltam %d"), Restam);
+	if (!bPortaDasMedidas) return TEXT("Gravado sobre a porta:   ") + Inscricao;
+	if (Rachada()) return TEXT("A couraça rachou! Bata agora");
+	return TEXT("A couraça do capataz quase não cede. O que nesta sala pesa mais do que a sua espada?");
+}
+
+void AMasmorra::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bDentro) return;
+	const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
+	for (int32 i = 0; i < Luzes.Num(); ++i)
+		Luzes[i]->SetIntensity(11000.f + 1500.f * FMath::Sin(T * 7.f + i * 1.9f) + 900.f * FMath::Sin(T * 15.f + i * 4.1f));
+	for (int32 i = 0; i < Portas.Num(); ++i)
+	{
+		const bool bAberta = i == 0 ? bPortaDoMinerio : bPortaDasMedidas;
+		const float Antes = Abertura[i];
+		Abertura[i] = FMath::Clamp(Antes + (bAberta ? DeltaSeconds : -DeltaSeconds) / 1.8f, 0.f, 1.f);
+		if (Antes == Abertura[i]) continue;
+		const FVector P = Portas[i]->GetComponentLocation();
+		Portas[i]->SetWorldLocation(FVector(P.X, P.Y, -440.0 * Abertura[i]));       // afunda no chão
+	}
+	Balanco = FMath::Max(0.f, Balanco - DeltaSeconds * 0.45f);
+	if (Gongo) Gongo->SetWorldRotation(FRotator(0.f, 0.f, 5.f * Balanco * FMath::Sin(T * 11.f)));
+}

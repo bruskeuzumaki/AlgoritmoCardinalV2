@@ -125,6 +125,13 @@ LAMINA_COISA = ("Vigília", "Geada", "Promessa", "Cinza", "Lembrança", "Estiage
 LAMINA_DE = ("do Primeiro Frio", "da Estrada Velha", "dos Que Ficaram", "da Última Brasa", "do Campo Aberto", "da Torre Calada",
              "de Quem Volta", "do Sino Rachado", "da Casa Vazia", "dos Dias Compridos", "do Ferreiro sem Nome", "da Chuva Parada",
              "de Ninguém", "do Outro Lado", "da Pedra Morna", "dos Lobos", "do Fim da Tarde", "da Mão Firme", "do Poço Fundo", "da Noite Curta")
+MASMORRA_VENCIDA = ("O capataz desabou, e o depósito inteiro ficou quieto. Pela primeira vez em muito tempo, ninguém carrega nada.",
+                    "Pedra sobre pedra, ele parou. Lá no fundo, longe, o martelo errou um compasso.")
+MASMORRA_EM_PAZ = ("O capataz ergue a cabeça, escuta, e pousa no chão o que carregava. Um por um, os outros fazem o mesmo. Ele inclina "
+                   "o corpo enorme para você, como quem bate o ponto, e não se mexe mais.")
+NOTICIA_VENCIDA = "Aventureiros voltaram do depósito de minério cobertos de pó: o Rei Golem caiu."
+NOTICIA_EM_PAZ = "O barulho no depósito de minério parou. Quem desceu para olhar diz que o Rei Golem está sentado, e parece dormir."
+
 LAMINA_PALAVRA = "Uma palavra apareceu na sua lâmina. Você não a gravou."
 
 

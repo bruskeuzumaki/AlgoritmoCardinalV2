@@ -22,6 +22,8 @@ public:
 	void IrPara(const FVector& Onde);
 	void Aparecer(const FVector& Onde);
 	void Morrer();
+	/** Parou de trabalhar: senta e fica. */
+	void Adormecer();
 	void Bote() { BoteAte = 0.35f; }
 	bool Morta() const { return MorteHa >= 0.f; }
 	/** O corpo que está aparecendo, com ou sem esqueleto. */
@@ -50,5 +52,7 @@ public:
 
 private:
 	FVector Destino = FVector::ZeroVector;
+	bool bDormindo = false;
+	float Largura = 1.f;
 	float Altura = 1.f, MorteHa = -1.f, BoteAte = 0.f, Balanco = 0.f;
 };

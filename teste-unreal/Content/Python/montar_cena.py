@@ -17,9 +17,10 @@ SOL_ALTURA = -24.0          # graus: mais perto de 0 = sol mais baixo, sombras m
 SOL_LADO = 27.7
 SOL_FORCA = 8.0
 NEVOA = 0.018
-EXPOSICAO = 0.4
+EXPOSICAO = -0.1
 GIRO_DO_LOBO = 60.0         # se aparecerem de costas ou de lado, mude aqui e monte de novo
 GIRO_DO_CAVALEIRO = 180.0
+GIRO_DA_ESPADA = (0.0, 0.0, 0.0)   # rolar, inclinar, virar: se a espada sair torta na mão
 
 PROJETO = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 ORIGEM = PROJETO / "Origem"
@@ -55,6 +56,11 @@ def importar(arquivo, destino, opcoes=None):
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
     achados = [unreal.load_asset(str(p)) for p in t.get_editor_property("imported_object_paths")]
     return [a for a in achados if a]
+
+
+def da_pasta(pasta, tipo):
+    """O importador só devolve o item principal; as animações ficam na pasta, e é lá que se procura."""
+    return do_tipo([unreal.load_asset(str(p)) for p in biblio.list_assets(pasta, recursive=True)], tipo)
 
 
 def do_tipo(assets, tipo):
@@ -138,14 +144,23 @@ def vento(m, forca):
     m.sair(m.conta("Multiply", m.conta("Multiply", seno, ponta), m.cor(forca, forca * .6, 0)), P.MP_WORLD_POSITION_OFFSET)
 
 
-def material_textura(nome, textura):
+def material_textura(nome, textura, detalhe=None):
     m = Material(nome)
     folha = nome in ("folhas", "capim", "flores")
     if folha:
         m.m.set_editor_property("two_sided", True)
         m.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     t = m.no("TextureSample", texture=textura)
-    m.sair(t, P.MP_BASE_COLOR, "RGB")
+    if detalhe:
+        # o terreno usa uma imagem só para 160 m; o grão repetido a cada 2,5 m devolve a nitidez de perto
+        g = m.no("TextureSample", texture=detalhe)
+        m.ligar(m.no("TextureCoordinate", u_tiling=64.0, v_tiling=64.0), g, "UVs")
+        soma = m.no("Multiply")
+        m.ligar(t, soma, "A", "RGB")
+        m.ligar(g, soma, "B", "RGB")
+        m.sair(soma, P.MP_BASE_COLOR)
+    else:
+        m.sair(t, P.MP_BASE_COLOR, "RGB")
     m.sair(m.numero(.45 if nome == "ferro" else .88), P.MP_ROUGHNESS)
     m.sair(m.numero(.2), P.MP_SPECULAR)
     if nome == "ferro":
@@ -234,7 +249,7 @@ def acabamento():
     v = por(unreal.PostProcessVolume, "Acabamento")
     v.set_editor_property("unbound", True)
     s = v.get_editor_property("settings")
-    for k, valor in dict(auto_exposure_bias=EXPOSICAO, bloom_intensity=.8, vignette_intensity=.35, color_saturation=unreal.Vector4(1.08, 1.08, 1.08, 1),
+    for k, valor in dict(auto_exposure_bias=EXPOSICAO, bloom_intensity=.8, vignette_intensity=.35, color_saturation=unreal.Vector4(.94, .94, .94, 1),
                          lumen_ray_lighting_mode=unreal.LumenRayLightingModeOverride.HIT_LIGHTING).items():
         s.set_editor_property("override_" + k, True)
         s.set_editor_property(k, valor)
@@ -253,9 +268,9 @@ def boneco(nome, arquivo, onde, altura, giro, anims_fora=(), material=None):
     if not malhas:
         raise RuntimeError(f"{arquivo.name} não trouxe um boneco com esqueleto")
     malha = malhas[0]
-    anims = do_tipo(vindos, unreal.AnimSequence)
     for f in anims_fora:
-        anims += do_tipo(importar(f, f"{PASTA}/Bonecos/{nome}/Anims", opcoes_boneco(malha.get_editor_property("skeleton"))), unreal.AnimSequence)
+        importar(f, f"{PASTA}/Bonecos/{nome}/Anims", opcoes_boneco(malha.get_editor_property("skeleton")))
+    anims = da_pasta(f"{PASTA}/Bonecos/{nome}", unreal.AnimSequence)
     b = malha.get_bounds()
     centro, meio = b.get_editor_property("origin"), b.get_editor_property("box_extent")
     e = altura * 100 / max(meio.z * 2, 1e-3)
@@ -268,12 +283,40 @@ def boneco(nome, arquivo, onde, altura, giro, anims_fora=(), material=None):
     if material:
         for i in range(c.get_num_materials()):
             c.set_material(i, material)
-    parado = sorted((x for x in anims if "idle" in x.get_name().lower()), key=lambda x: len(x.get_name()))
+    parado = sorted((x for x in anims if "idle" in x.get_name().lower()), key=lambda x: (len(x.get_name()), x.get_name()))
     if parado:
         c.override_animation_data(parado[0], True, True, 0.0, 1.0)
         c.set_update_animation_in_editor(True)
     else:
         avisos.append(f"{nome}: entrou sem animação de parado (pose de braços abertos)")
+    return c
+
+
+def na_mao(c, material):
+    arq = achar_fbx("sword_1handed")
+    if not arq:
+        return
+    espada = do_tipo(importar(arq[0], f"{PASTA}/Bonecos/Espada", opcoes_malha()), unreal.StaticMesh)[0]
+    mao = next((n for n in ("handslot.r", "handslot_r") if c.does_socket_exist(n)), None)
+    if not mao:
+        raise RuntimeError("não achei o osso da mão direita")
+    a = por(unreal.StaticMeshActor, "Espada")
+    m = a.get_editor_property("static_mesh_component")
+    m.set_mobility(unreal.ComponentMobility.MOVABLE)
+    m.set_static_mesh(espada)
+    m.set_material(0, material)
+    regra = unreal.AttachmentRule
+    m.attach_to_component(c, mao, regra.SNAP_TO_TARGET, regra.SNAP_TO_TARGET, regra.SNAP_TO_TARGET, False)
+    r, p, y = GIRO_DA_ESPADA
+    m.set_relative_rotation(unreal.Rotator(roll=r, pitch=p, yaw=y), False, False)
+
+
+def pele_do_cavaleiro():
+    """O FBX do KayKit não leva a textura junto: ela é o knight_texture.png da mesma pasta."""
+    arq = next(iter(sorted(ARTES.rglob("knight_texture.png"))), None)
+    if not arq:
+        raise RuntimeError(f"não achei knight_texture.png em {ARTES}")
+    return material_textura("cavaleiro", do_tipo(importar(arq, f"{PASTA}/Texturas"), unreal.Texture2D)[0])
 
 
 def bonecos(cena):
@@ -284,7 +327,11 @@ def bonecos(cena):
         avisos.append(f"lobo: não achei um arquivo Wolf.fbx em {ARTES}")
     cav = achar_fbx("knight", "cavaleiro")
     if cav:
-        tentar("cavaleiro", boneco, "Cavaleiro", cav[0], cena["cavaleiro"], cena["cavaleiro_altura"], GIRO_DO_CAVALEIRO, achar_fbx("rig_medium_general")[:1])
+        pele = tentar("textura do cavaleiro", pele_do_cavaleiro)
+        c = tentar("cavaleiro", boneco, "Cavaleiro", cav[0], cena["cavaleiro"], cena["cavaleiro_altura"], GIRO_DO_CAVALEIRO,
+                   achar_fbx("rig_medium_general")[:1], pele)
+        if c:
+            tentar("espada", na_mao, c, pele)
     else:
         avisos.append(f"cavaleiro: não achei um arquivo Knight.fbx em {ARTES}")
 
@@ -328,12 +375,13 @@ def _montar():
         barra.make_dialog(False)
         barra.enter_progress_frame(1, "Texturas e materiais")
         mats = {"janela": material_luz("janela", 1, .5, .15, 14), "brasa": material_luz("brasa", 1, .22, .03, 45)}
+        grao = do_tipo(importar(ORIGEM / "Texturas" / "detalhe.png", f"{PASTA}/Texturas"), unreal.Texture2D)[0]
         for arq in sorted((ORIGEM / "Texturas").iterdir()):
-            if arq.suffix in (".png", ".jpg"):
+            if arq.stem != "detalhe" and arq.suffix in (".png", ".jpg"):
                 tex = do_tipo(importar(arq, f"{PASTA}/Texturas"), unreal.Texture2D)
                 if not tex:
                     raise RuntimeError(f"a textura {arq.name} não entrou")
-                mats[arq.stem] = material_textura(arq.stem, tex[0])
+                mats[arq.stem] = material_textura(arq.stem, tex[0], grao if arq.stem == "terreno" else None)
         malhas = {}
         for nome in cena["pecas"]:
             barra.enter_progress_frame(1, f"Modelo: {nome}")
@@ -365,9 +413,9 @@ def _montar():
         ceu_e_luz()
         tentar("névoa", nevoa)
         tentar("acabamento", acabamento)
-        tentar("luz da porta", luz_ponto, "Brasa da Porta", cena["fresta"], (1, .28, .06), 420, 26, 4.0)
+        tentar("luz da porta", luz_ponto, "Brasa da Porta", cena["fresta"], (1, .28, .06), 260, 26, 4.0)
         tentar("luz do lampião", luz_ponto, "Lampiao", cena["lampiao"], (1, .55, .2), 30, 9)
-        tentar("luz da janela", luz_ponto, "Janela", cena["janela"], (1, .55, .2), 45, 9)
+        tentar("luz da janela", luz_ponto, "Janela", cena["janela"], (1, .55, .2), 6, 9)     # fica colada na parede: pouco já ilumina
         barra.enter_progress_frame(1, "Lobo e cavaleiro")
         bonecos(cena)
         barra.enter_progress_frame(1, "Câmera")

@@ -10,7 +10,7 @@ Campo Aberto no fim da tarde, um chalé da vila, a entrada das ruínas com a bra
 
 ## Passo a passo
 
-1. Instale o **Epic Games Launcher** e, nele, em **Unreal Engine > Biblioteca**, instale a versão **5.8**. É um download grande; não precisa do Visual Studio para este teste.
+1. Instale o **Epic Games Launcher** e, nele, em **Unreal Engine > Biblioteca**, instale a versão **5.8** ou mais nova (testado na 5.9; se ele perguntar, aceite converter o projeto). É um download grande; não precisa do Visual Studio para este teste.
 2. No PC, atualize o repositório: `git pull`.
 3. Abra `teste-unreal/TesteVeldrava.uproject` com dois cliques.
 4. Espere. Na primeira vez o Unreal prepara os shaders e depois **monta a cena sozinho**. Uma janela "Cardinal" avisa quando terminar e diz se algo ficou de fora.
@@ -26,6 +26,7 @@ O lobo e o cavaleiro vêm de `cliente-unity/Assets/Artes`, os mesmos arquivos qu
 | Não montou nada | Menu **Cardinal > Montar cena de teste**. Sem o menu: no Output Log, escolha `Python` e rode `import montar_cena; montar_cena.montar()` |
 | Janela de erro | Mande o arquivo `Saved/cardinal.txt` |
 | Lobo ou cavaleiro virado para o lado | Mude `GIRO_DO_LOBO` ou `GIRO_DO_CAVALEIRO` no alto de `Content/Python/montar_cena.py` e monte de novo |
+| Espada torta na mão | Mude `GIRO_DA_ESPADA` no mesmo arquivo |
 | Muito claro ou escuro | Mude `EXPOSICAO` no mesmo lugar (positivo clareia) |
 
 Montar de novo apaga o que estiver na fase `Veldrava`. Para mexer à mão, salve uma cópia dela com outro nome.

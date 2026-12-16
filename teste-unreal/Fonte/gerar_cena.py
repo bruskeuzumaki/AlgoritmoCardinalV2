@@ -248,6 +248,7 @@ def texturas():
         ba, po = cor(x, *a), cor(x, *b)
         salvar(nome, ba * (1 - y[::-1][..., None]) + po * y[::-1][..., None])
     salvar("flores", np.where((x < .34)[..., None], cor(y, "fff0c8", "f2c14e"), np.where((x < .67)[..., None], cor(y, "f4ddff", "9b6bd3"), cor(y, "ffffff", "d9e6f5"))))
+    salvar("detalhe", np.repeat((150 + 105 * np.clip((.4 * m_ + .6 * p - .5) * 1.6 + .5, 0, 1))[..., None], 3, 2))
     # terreno: uma textura única para o mapa todo
     N = 4096
     yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)

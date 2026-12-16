@@ -1,0 +1,22 @@
+# Personagem
+
+Classes, árvore, níveis, habilidades, missões secretas e desavenças.
+
+## Regras
+
+1. Condição de classe secreta nunca aparece, nem em mensagem de erro.
+2. O híbrido é escolha explícita e sem volta, com a perda dita às claras.
+3. A sorte só mexe na qualidade do saque e fica fora dos atributos.
+4. Matar monstro fraco não sobe nível.
+5. Raça não dá poder: muda conversas, portas e nomes.
+6. Desavença sempre tem caminho de reparação e nunca trava forja, mercado ou caça.
+7. Título é reconhecimento, não atributo.
+
+## Como acrescentar
+
+- Classe nova: `classes.py`; a validação da árvore garante que é alcançável.
+- Raça nova: língua e nomes em historia, diálogos e aparência no cliente, nenhum número.
+
+## O que falta
+
+- As raças ainda não estão no código.

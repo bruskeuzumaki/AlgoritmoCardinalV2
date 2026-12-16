@@ -154,6 +154,7 @@ Eventos só seus: `aggro`, `ferido` (com `golpe`), `abateu` (com o seu `xp`, `dr
 | `POST /api/grupo` | `{token}` | `grupo` (id, `membros` com id, apelido, líder e zona, `voce_lidera`, máximo) ou `null`, e os `convites` recebidos. |
 | `POST /api/grupo/convidar` | `{token, apelido}` | o grupo (criado na hora, se você não tinha). Convite vale 2 min. |
 | `POST /api/grupo/aceitar` | `{token, grupo}` | o grupo. Até 5 membros. |
+| `POST /api/grupo/recusar` | `{token, grupo}` | o mesmo de `/api/grupo`, já sem o convite. |
 | `POST /api/grupo/sair` | `{token}` | sobrou um: o grupo se desfaz; saiu o líder: o próximo lidera. |
 
 Grupos não são salvos (duram enquanto o servidor está de pé); apelido e id público são salvos com o personagem.

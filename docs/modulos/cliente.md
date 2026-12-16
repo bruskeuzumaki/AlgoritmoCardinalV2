@@ -1,0 +1,25 @@
+# Cliente (Unreal)
+
+O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
+
+## Regras
+
+1. Nenhuma regra de jogo mora aqui. Se precisou de uma conta de dano, ela é do servidor.
+2. Dica aparece quando serve e some depois que a pessoa faz aquilo uma vez.
+3. E interage com o que está perto e fecha painéis. Quem caiu vem primeiro.
+4. Toda ação por tecla tem botão na tela, e vice-versa.
+5. O mouse mira e o teclado age.
+6. Nenhuma informação só por cor ou só por som.
+7. Tremor, volume, câmera e tamanho da tela são escolhas da pessoa.
+8. Estilo pintado com luz moderna. Textura, cor e forma exagerada antes de detalhe realista.
+
+## Como acrescentar
+
+- Constante exportada: uma por linha (o compilador da Microsoft recusa várias juntas).
+- Variável local não repete nome de membro da classe.
+- Som, ícone e modelo novos entram sozinhos pelo `montar_cena.py`; gere pelos scripts de `Fonte`.
+- Compilar só acontece no PC do autor: diga sempre o que não foi visto rodando.
+
+## O que falta
+
+- A tela é desenhada direto no Canvas, o que não serve para VR. Ver a decisão 7 em [ARQUITETURA](../ARQUITETURA.md).

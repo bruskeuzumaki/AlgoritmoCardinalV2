@@ -1,0 +1,47 @@
+{
+  "base": {
+    "doc": "base.md",
+    "arquivos": ["__init__", "constituicao", "catalogo", "conteudo", "modelos", "raridade", "auditoria", "privacidade", "balanco"],
+    "usa": []
+  },
+  "historia": {
+    "doc": "historia.md",
+    "arquivos": ["historia", "vestigios"],
+    "usa": ["base"]
+  },
+  "profissao": {
+    "doc": "profissao.md",
+    "arquivos": ["ferraria", "oficinas", "equipamento"],
+    "usa": ["base", "mundo"]
+  },
+  "personagem": {
+    "doc": "personagem.md",
+    "arquivos": ["classes", "arvore", "progressao", "habilidades", "missoes_secretas", "desavencas", "jogadores"],
+    "usa": ["base", "combate"]
+  },
+  "combate": {
+    "doc": "combate.md",
+    "arquivos": ["combate", "combate_classico", "combate_gestos", "protocolo", "zona_viva"],
+    "usa": ["base", "personagem", "mundo"]
+  },
+  "mundo": {
+    "doc": "mundo.md",
+    "arquivos": ["mundo", "consequencias", "terreno", "bestiario", "cacada_livre", "estouro", "mare", "mutacao", "adaptacao", "rumores", "feitos"],
+    "usa": ["base", "historia", "combate", "personagem"]
+  },
+  "economia": {
+    "doc": "economia.md",
+    "arquivos": ["guilda", "mercado", "imoveis"],
+    "usa": ["base", "profissao"]
+  },
+  "cardinal": {
+    "doc": "cardinal.md",
+    "arquivos": ["propostas", "admin", "telemetria"],
+    "usa": ["base", "mundo", "economia"]
+  },
+  "plataforma": {
+    "doc": "plataforma.md",
+    "arquivos": ["ciclo", "servico", "persistencia"],
+    "usa": ["base", "historia", "profissao", "personagem", "combate", "mundo", "economia", "cardinal"]
+  }
+}

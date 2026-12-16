@@ -15,6 +15,7 @@ O jogo não explica. Ele deixa coisas para examinar, e quem junta as pontas é o
 ## O que já dá para fazer
 
 - **Lutar no Campo Aberto**, uma zona viva e compartilhada: lobos, javalis e coelhos vagam, perseguem, desistem e voltam. Há golpe comum, habilidades e golpes pesados que se interrompem.
+- **Jogar em grupo:** convidar quem está por perto, ver a vida dos aliados e levantar quem caiu.
 - **Trabalhar para a Guilda:** contratos de caça, encomendas, venda do saque. Os pedidos nascem das necessidades reais da vila, e deixá-los de lado muda o mundo.
 - **Forjar com as próprias mãos:** esquentar, soprar o fole, martelar, temperar, revenir e lixar. A nota vem da técnica, não de um menu.
 - **Investigar:** vestígios espalhados, uma língua esquecida e um diário que guarda os seus palpites.
@@ -30,7 +31,7 @@ py servidor.py                      # liga o mundo (no Linux e no Mac: python3)
 
 Depois, com o Unreal fechado, dê dois cliques em `cliente-unreal/atualizar.bat`: ele compila e abre o projeto. Aperte **Play**.
 
-Para ter companhia, rode `py companheiro.py --quantos 2` em outro terminal: dois aventureiros entram e caçam com você.
+Para ter companhia, rode `py companheiro.py --quantos 2` em outro terminal: dois aventureiros entram no campo. Convide-os com **G** e eles seguem você.
 
 ## Como as partes conversam
 
@@ -64,6 +65,8 @@ O cliente nunca manda dano, nota ou recompensa. Manda o que a mão fez, e o serv
 
 - [Núcleo](docs/NUCLEO.md): cada regra do mundo, o motivo dela e os limites conhecidos.
 - [Protocolo](docs/PROTOCOLO.md): as rotas do servidor e o que cada cliente manda e recebe.
+- [Arquitetura](docs/ARQUITETURA.md): o que o Python aguenta, medido, e as decisões para o futuro.
+- [Módulos](docs/modulos/README.md): as fronteiras do jogo e as regras de cada parte.
 - [Simulações](docs/SIMULACAO.md): os números de anos de mundo simulado.
 
 Atenção: **Núcleo** conta segredos do jogo, como as regras das classes ocultas. Quem quer só jogar deve parar por aqui.
@@ -86,8 +89,8 @@ São quase 700 e levam de 2 a 3 minutos. Eles cobrem o núcleo e o servidor. O c
 
 ## O que vem depois
 
-1. Grupos no Unreal: convite, vida dos aliados e reanimação.
-2. A primeira masmorra.
+1. A primeira masmorra.
+2. Um mundo que guarda para sempre o que os jogadores mudaram nele.
 3. Novas raças, com a língua comum entre elas.
 4. Mais zonas e, quando o resto estiver firme, o VR.
 

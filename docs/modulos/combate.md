@@ -1,0 +1,23 @@
+# Combate
+
+Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em passo fixo; `combate_gestos.py` refaz a luta a partir dos gestos.
+
+## Regras
+
+1. Só ganha recompensa quem feriu a criatura. Estar perto ou no grupo não basta.
+2. Todo golpe pesado tem aviso e pode ser interrompido.
+3. Sozinho, quem cai volta à vila em 5 s. Com aliado de pé, espera até 30 s e pode desistir quando quiser.
+4. Reanimar leva 3 s a até 4 m e para se quem ajuda anda ou apanha.
+5. O gesto perfeito vale mais que a tecla, e o teclado nunca fica inviável.
+6. Criatura respeita o terreno e desiste a 35 m do seu canto.
+7. O servidor recusa o impossível: velocidade, intervalo, alcance e entrada do futuro.
+
+## Como acrescentar
+
+- Habilidade nova: `habilidades.py` e a técnica em `combate_classico.py`; ícone e som no cliente; teste de alcance, recarga e interrupção.
+- Criatura nova: ver o módulo mundo.
+- Regra nova: escreva primeiro o teste com a zona parada e o relógio na mão.
+
+## O que falta
+
+- A posição é plana: o servidor não conhece altura. Basta para o campo, não para uma masmorra de vários andares.

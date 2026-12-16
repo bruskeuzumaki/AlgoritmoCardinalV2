@@ -478,6 +478,14 @@ class TestGrupos(unittest.TestCase):
         self.s.sair_do_grupo(self.a["token"])                # sobra um: o grupo se desfaz
         self.assertIsNone(self.s.grupo(self.b["token"])["grupo"])
 
+    def test_recusar_convite(self):
+        self.s.mudar_apelido(self.b["token"], "Silica")
+        gid = self.s.convidar(self.a["token"], "Silica")["grupo"]["id"]
+        self.assertEqual(self.s.recusar_convite(self.b["token"], gid)["convites"], [])
+        with self.assertRaises(ErroDoServico):
+            self.s.aceitar_convite(self.b["token"], gid)
+        self.assertEqual(self.s.recusar_convite(self.b["token"], None)["convites"], [])     # lixo não derruba
+
     def test_convite_vence(self):
         self.s.mudar_apelido(self.b["token"], "Klein")
         gid = self.s.convidar(self.a["token"], "Klein")["grupo"]["id"]

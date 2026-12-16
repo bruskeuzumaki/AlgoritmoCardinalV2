@@ -237,7 +237,8 @@ void ACardinalZona::Comecar(const FObj& I)
 	}
 	Registrar(TEXT("Você entrou em ") + NomeDaZona + TEXT("."), Ouro);
 	Receber(R);
-	ProximoMundo = 0.f;
+	ProximoMundo = ProximoGrupo = 0.f;
+	MeuGrupo.Reset();
 	UltimaNoticia = -1;
 	NaGuilda(FString(), FString());
 }
@@ -403,7 +404,10 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		}
 		O->Nome = Txt(D, TEXT("apelido"));
 		O->Vida = static_cast<float>(Num(D, TEXT("vida")));
-		O->Figura->Caido(Sim(D, TEXT("caido")));
+		O->bDoGrupo = Sim(D, TEXT("grupo"));
+		O->bCaido = Sim(D, TEXT("caido"));
+		O->bReanimando = Txt(D, TEXT("conjurando")) == TEXT("reanimar");
+		O->Figura->Caido(O->bCaido);
 		O->Figura->Conjurar(!Txt(D, TEXT("conjurando")).IsEmpty());
 		O->IrPara(Onde);
 	}
@@ -520,6 +524,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
+	else if (Tipo == TEXT("jogador_caiu") || Tipo == TEXT("reanimando") || Tipo == TEXT("reanimado")) EventoDoGrupo(Tipo, E);
 	else if (Tipo == TEXT("chegou") && Txt(E, TEXT("jogador")) != MeuId) Registrar(Txt(E, TEXT("apelido")) + TEXT(" chegou ao campo."), Azul);
 }
 
@@ -535,6 +540,11 @@ void ACardinalZona::Tick(float DeltaSeconds)
 	{
 		ProximoMundo = Agora() + 5.f;
 		BuscarMundo();
+	}
+	if (bAtivo && Agora() >= ProximoGrupo)
+	{
+		ProximoGrupo = Agora() + 2.f;
+		NoGrupo(FString(), FString());
 	}
 	if (Painel == EPainel::Guilda && !PertoDaMestra(1.5f)) Painel = EPainel::Nenhum;
 	if (BatidasQueFaltam > 0 && T >= ProximaBatida)
@@ -592,11 +602,20 @@ void ACardinalZona::Teclas()
 	if (C->WasInputKeyJustPressed(EKeys::M)) AbrirPersonagem();
 	if (C->WasInputKeyJustPressed(EKeys::J)) AbrirDiario();
 	if (C->WasInputKeyJustPressed(EKeys::O)) AbrirOpcoes();
+	if (C->WasInputKeyJustPressed(EKeys::G)) AbrirGrupo();
+	if (bCaido && C->WasInputKeyJustPressed(EKeys::R)) VoltarAVila();
+	const TArray<FObj> Convites = Lista(MeuGrupo, TEXT("convites"));
+	if (Convites.Num() > 0 && !Sub(MeuGrupo, TEXT("grupo")).IsValid())
+	{
+		if (C->WasInputKeyJustPressed(EKeys::Y)) NoGrupo(TEXT("aceitar"), Txt(Convites[0], TEXT("grupo")));
+		if (C->WasInputKeyJustPressed(EKeys::N)) NoGrupo(TEXT("recusar"), Txt(Convites[0], TEXT("grupo")));
+	}
 	if (C->WasInputKeyJustPressed(EKeys::E))
 	{
 		// E serve para tudo: fecha o que está aberto ou fala com o que está perto
 		const FVestigio* V = VestigioAoAlcance();
-		if (Painel != EPainel::Nenhum) Fechar();
+		if (AliadoCaido(400.f)) Reanimar();           // quem caiu vem antes de tudo
+		else if (Painel != EPainel::Nenhum) Fechar();
 		else if (PertoDaMestra()) AbrirGuilda();
 		else if (PertoDaForja()) Forja->Abrir();
 		else if (V) Examinar(V->Id);
@@ -789,7 +808,7 @@ void ACardinalZona::ObraPronta(const FString& Titulo, const FObj& Fim)
 // Uma dica por vez, só quando ela serve, e nunca mais depois que você fez aquilo uma vez.
 void ACardinalZona::Dicas(float DeltaSeconds)
 {
-	enum : int32 { Andou = 1, Girou = 2, Falou = 4, Mirou = 8, Bateu = 16, Examinou = 32, Forjou = 64 };
+	enum : int32 { Andou = 1, Girou = 2, Falou = 4, Mirou = 8, Bateu = 16, Examinou = 32, Forjou = 64, Agrupou = 128 };
 	FOpcoes& O = FOpcoes::Minhas();
 	const int32 Antes = O.DicasVistas;
 	if (!Eu) return;
@@ -803,6 +822,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	if (ProntoEm.Num() > 0) O.DicasVistas |= Bateu;
 	if (Painel == EPainel::Vestigio) O.DicasVistas |= Examinou;
 	if (Forja && Forja->Estado == EForja::Bancada) O.DicasVistas |= Forjou;
+	if (Painel == EPainel::Grupo || Sub(MeuGrupo, TEXT("grupo")).IsValid()) O.DicasVistas |= Agrupou;
 	if (O.DicasVistas != Antes) O.Guardar();
 
 	const int32 V = O.DicasVistas;
@@ -810,6 +830,11 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	bool bAlgoBrilha = false;
 	for (const FVestigio& Um : Vestigios) bAlgoBrilha |= !Um.bVisto;
 	Dica.Empty();
+	if (const ACriatura* Caido = AliadoCaido(400.f))
+	{
+		Dica = ConjurandoId == TEXT("reanimar") ? FString(TEXT("Segurando a mão de ")) + Caido->Nome + TEXT(". Não se mexa") : TEXT("E   levantar ") + Caido->Nome;
+		return;
+	}
 	if (Painel != EPainel::Nenhum) return;
 	// o que está ao alcance da mão sempre aparece
 	if (PertoDaMestra()) Dica = TEXT("E   falar com a Mestra da Guilda");
@@ -820,6 +845,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (!(V & Girou)) Dica = TEXT("Segure o botão direito e mova o mouse para olhar em volta");
 	else if (!(V & Mirou) && bCriaturaPerto) Dica = TEXT("Tab escolhe a criatura mais próxima");
 	else if (!(V & Bateu) && !Alvo.IsEmpty()) Dica = TEXT("Chegue perto: o golpe comum é automático. As teclas 1, 2 e 3 são as suas habilidades");
+	else if (!(V & Agrupou) && Jogadores.Num() > 0) Dica = TEXT("Tem mais gente no campo. G mostra quem está por perto e convida para um grupo");
 	else if (!(V & Examinou) && bAlgoBrilha) Dica = TEXT("Alguma coisa brilha em azul aqui perto. Vá olhar");
 	else if (!(V & Falou)) Dica = TEXT("A Mestra da Guilda, ao lado do quadro de avisos, tem trabalho para você");
 	else if (!(V & Forjou) && FVector::Dist2D(Eu->GetActorLocation(), Forja ? Forja->Bigorna() : FVector::ZeroVector) < 1800.0) Dica = TEXT("A oficina da vila está aberta. O fogo é de quem quiser usar");

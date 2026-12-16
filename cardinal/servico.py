@@ -1096,6 +1096,13 @@ class Servico:
             self.grupo_de_token[token] = gid
             return self.grupo(token)
 
+    def recusar_convite(self, token: Any, gid: Any) -> dict[str, Any]:
+        with self.trava:
+            self._visitante(token)
+            if isinstance(gid, str):
+                self.convites.get(token, {}).pop(gid, None)
+            return self.grupo(token)
+
     def sair_do_grupo(self, token: Any) -> dict[str, Any]:
         with self.trava:
             self._visitante(token)
@@ -1316,6 +1323,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.convidar(d.get("token"), d.get("apelido")))
                 if r == "/api/grupo/aceitar":
                     return self._json(servico.aceitar_convite(d.get("token"), d.get("grupo")))
+                if r == "/api/grupo/recusar":
+                    return self._json(servico.recusar_convite(d.get("token"), d.get("grupo")))
                 if r == "/api/grupo/sair":
                     return self._json(servico.sair_do_grupo(d.get("token")))
                 if r == "/api/classico/iniciar":
@@ -1341,6 +1350,7 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
 class _Servidor(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 128          # o padrão (5) derruba conexões quando muitos chegam no mesmo instante
 
 
 def criar_servidor(servico: Servico, host: str = "127.0.0.1", porta: int = 8765) -> ThreadingHTTPServer:

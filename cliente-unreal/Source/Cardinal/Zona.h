@@ -34,7 +34,7 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -73,6 +73,8 @@ public:
 	TArray<FVestigio> Vestigios;
 	FString AvisoDaGuilda, Selos, Dica;
 	int32 Dia = 0;
+	/** Resposta de /api/grupo: "grupo" (ou nulo) e "convites". */
+	TSharedPtr<FJsonObject> MeuGrupo;
 
 	void Usar(int32 Indice);
 	void Fechar();
@@ -80,6 +82,16 @@ public:
 	void AbrirGuilda();
 	void AbrirDiario();
 	void AbrirOpcoes();
+	// --- grupo (ZonaGrupo.cpp) ---
+	void AbrirGrupo();
+	/** Acao: convidar (Quem = apelido), aceitar ou recusar (Quem = grupo), sair, ou vazio para só reler. */
+	void NoGrupo(const FString& Acao, const FString& Quem);
+	/** O aliado caído mais perto, ao alcance da mão; nulo se não há. */
+	const ACriatura* AliadoCaido(float Alcance) const;
+	void Reanimar();
+	void VoltarAVila();
+	/** Alguém do grupo está de pé na zona: vale esperar. */
+	bool TemQuemAjude() const;
 	/** Uma preferência mudou: vale já e fica guardada. */
 	void OpcoesMudaram();
 	const FVestigio* VestigioAoAlcance() const;
@@ -92,6 +104,7 @@ public:
 	bool PertoDaMestra(float Folga = 1.f) const;
 	const AMestra* QuemAtende() const { return Mestra; }
 	const AJogador* Voce() const { return Eu; }
+	const FString& MeuIdPublico() const { return MeuId; }
 
 	float Agora() const;
 	ACriatura* Criatura(const FString& Id) const;
@@ -116,6 +129,8 @@ private:
 	void ReceberCriaturas(const TSharedPtr<FJsonObject>& Retrato);
 	void ReceberJogadores(const TSharedPtr<FJsonObject>& Retrato);
 	void Evento(const TSharedPtr<FJsonObject>& E);
+	void EventoDoGrupo(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	FString NomeDe(const FString& Id) const;
 
 	void Teclas();
 	void Selecionar(const FString& Id);
@@ -144,7 +159,8 @@ private:
 	TArray<FString> Fila;
 	FString Chave, MeuId, ZonaViva;
 	double Inicio = 0.0;
-	float ProximoEnvio = 0.f, ProximoMundo = 0.f;
+	float ProximoEnvio = 0.f, ProximoMundo = 0.f, ProximoGrupo = 0.f;
+	FString ConviteVisto;
 	int32 Desde = 0, Salto = 0, UltimaNoticia = -1;
 	bool bEnviando = false, bOcupado = false;
 	int32 BatidasQueFaltam = 0;

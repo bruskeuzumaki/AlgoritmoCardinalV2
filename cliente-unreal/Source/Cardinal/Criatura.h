@@ -42,7 +42,9 @@ public:
 	// o que o servidor contou por último
 	FString Id, Monstro, Nome, AlvoDe;
 	float Vida = 1.f, GolpePesado = 0.f, DuracaoDoPesado = 1.5f;
-	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false;
+	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false;
+	/** O outro jogador está levantando alguém. */
+	bool bReanimando = false;
 	/** Para onde olhar quando luta; nulo = para onde anda. */
 	TWeakObjectPtr<AActor> Olhando;
 

@@ -3,7 +3,8 @@
 Uso (com o servidor rodando):  python3 companheiro.py [--quantos 2] [--preset guerreiro] [--servidor http://127.0.0.1:8765]
 
 Cada um anda pelo campo, caça, usa habilidades, cai e renasce, só com o que a API pública permite a qualquer cliente.
-Se há outro jogador lutando por perto, ajuda. Ctrl+C manda todos embora.
+Se há outro jogador lutando por perto, ajuda. Convidado para um grupo, aceita: segue quem lidera, luta ao lado e levanta
+quem cair. Ctrl+C manda todos embora.
 """
 import argparse
 import json
@@ -20,6 +21,7 @@ from cardinal import terreno
 NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto"]
 PASSO = 0.15
 VELOCIDADE = 6.5
+LONGE_DO_LIDER = 18.0     # m: mais que isso, larga a luta e volta para perto
 ARQUIVO = Path(__file__).parent / "dados" / "companheiros.json"
 TRAVA = threading.Lock()
 
@@ -39,8 +41,9 @@ def motivo(e):
     return str(e)
 
 
-def escolher_alvo(r, pos, atual):
-    """Continua no alvo; senão, quem o ataca; senão, a presa de outro jogador por perto; senão, a mais próxima."""
+def escolher_alvo(r, pos, atual, lider=None):
+    """Continua no alvo; senão, quem o ataca; senão, a presa de outro jogador por perto; senão, a mais próxima.
+    Em grupo, só entra em luta que já começou: quem escolhe a próxima briga é o líder."""
     vivas = [c for c in r["criaturas"] if c["estado"] not in ("morta", "voltando")]
     if any(c["id"] == atual for c in vivas):
         return next(c for c in vivas if c["id"] == atual)
@@ -48,7 +51,20 @@ def escolher_alvo(r, pos, atual):
     def nota(c):
         d = math.dist(pos, c["pos"])
         return (0 if c["contra_voce"] else 1 if c["alvo_de"] and d < 25 else 2, d)
+    if lider is not None:
+        do_grupo = {o["id"] for o in r["outros"] if o["grupo"]}
+        vivas = [c for c in vivas if c["contra_voce"] or c["alvo_de"] in do_grupo]
     return min(vivas, key=nota) if vivas else None
+
+
+def andar(chao, pos, ate, parar_a):
+    """Um passo na direção de `ate`, contornando pedras e árvores, como quem joga pelo Unreal."""
+    d = math.dist(pos, ate)
+    rota = chao.caminho(tuple(pos), tuple(ate)) if chao else None
+    rumo = rota[1] if rota and len(rota) > 1 else ate
+    trecho = math.dist(pos, rumo)
+    passo = min(VELOCIDADE * PASSO, d - parar_a if tuple(rumo) == tuple(ate) else trecho)
+    return [pos[k] + (rumo[k] - pos[k]) * passo / trecho for k in (0, 1)] if trecho > 0.01 and passo > 0 else pos
 
 
 def personagem(servidor, nome, preset):
@@ -84,17 +100,45 @@ def jogar(servidor, nome, preset, parar, limite=None):
     chao = terreno.da_zona("campo_aberto")
     barra, r, desde = z["barra"], z["retrato"], 0
     pos, alvo, descanso = list(r["jogador"]["pos"]), None, 0.0
+    lider, ver_grupo = None, 0.0
+    lado = NOMES.index(nome) * 2.4 + 0.6                  # cada um tem o seu lugar em volta do líder
     print(f"{z['apelido']} entrou no {z['nome']}.")
     try:
         while not parar.is_set() and (limite is None or time.monotonic() - inicio < limite):
             t = time.monotonic() - inicio
             j, entradas = r["jogador"], []
+            if t >= ver_grupo:
+                ver_grupo = t + 1.5
+                g = post(servidor, "/api/grupo", {"token": token})
+                if g["grupo"] is None and g["convites"]:
+                    print(f"{nome} aceitou o convite de {g['convites'][0]['de']}.")
+                    g = post(servidor, "/api/grupo/aceitar", {"token": token, "grupo": g["convites"][0]["grupo"]})
+                lider = next((m["id"] for m in g["grupo"]["membros"] if m["lider"]), None) if g["grupo"] else None
+                lider = None if lider == j["id"] else lider
             if math.dist(pos, j["pos"]) > 1.5:
                 pos = list(j["pos"])                      # o servidor manda: renasceu, investiu ou ficou para trás
-            if not j["caido"]:
+            caido = min((o for o in r["outros"] if o["grupo"] and o["caido"]), key=lambda o: math.dist(pos, o["pos"]), default=None)
+            chefe = next((o for o in r["outros"] if o["id"] == lider), None)
+            if not j["caido"] and caido is not None:
+                alvo = None                               # ninguém do grupo fica no chão
+                if math.dist(pos, caido["pos"]) > 2.5:
+                    pos = andar(chao, pos, caido["pos"], 2.0)
+                    entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
+                elif not j["conjurando"]["id"]:
+                    entradas.append({"tipo": "reanimar", "t": t, "alvo": caido["id"]})
+            elif not j["caido"]:
                 c = None
-                if t >= descanso and (j["hp"] > 45 or j["em_combate"]):
-                    c = escolher_alvo(r, pos, alvo)
+                if (t >= descanso or lider) and (j["hp"] > 45 or j["em_combate"] or lider):
+                    c = escolher_alvo(r, pos, alvo, lider)
+                lugar = None
+                if chefe:
+                    lugar = [chefe["pos"][0] + 2.8 * math.cos(lado), chefe["pos"][1] + 2.8 * math.sin(lado)]
+                    if chao and not chao.livre(tuple(lugar)):
+                        lugar = chefe["pos"]
+                if lugar and math.dist(pos, lugar) > (LONGE_DO_LIDER if c else 1.5):
+                    c = None
+                    pos = andar(chao, pos, lugar, 0.5)
+                    entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
                 alvo = c["id"] if c else None
                 if c:
                     d = math.dist(pos, c["pos"])
@@ -102,13 +146,7 @@ def jogar(servidor, nome, preset, parar, limite=None):
                         b for b in barra if b["id"] not in {x["id"] for x in j["recargas_lista"]}
                         and b["alcance_min"] <= d <= b["alcance_max"] - 0.3]
                     if not j["conjurando"]["id"] and d > 2.6:
-                        # contorna pedras e árvores, como quem joga pelo Unreal
-                        rota = chao.caminho(tuple(pos), tuple(c["pos"])) if chao else None
-                        rumo = rota[1] if rota and len(rota) > 1 else c["pos"]
-                        ate = math.dist(pos, rumo)
-                        passo = min(VELOCIDADE * PASSO, d - 2.2 if rumo == c["pos"] else ate)
-                        if ate > 0.01:
-                            pos = [pos[k] + (rumo[k] - pos[k]) * passo / ate for k in (0, 1)]
+                        pos = andar(chao, pos, c["pos"], 2.2)
                         entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
                     if prontas:
                         entradas.append({"tipo": "habilidade", "t": t, "id": rng.choice(prontas)["id"], "alvo": c["id"]})
@@ -120,9 +158,12 @@ def jogar(servidor, nome, preset, parar, limite=None):
                     descanso = t + rng.uniform(1.0, 4.0)
                 elif e["tipo"] == "derrota":
                     print(f"{nome} caiu.")
+                elif e["tipo"] == "reanimado" and e["por"] == j["id"]:
+                    print(f"{nome} levantou alguém do grupo.")
             parar.wait(PASSO)
     finally:
         try:
+            post(servidor, "/api/grupo/sair", {"token": token})
             post(servidor, "/api/zona/sair", {"token": token, "zona_viva": z["zona_viva"]})
         except OSError:
             pass

@@ -45,6 +45,11 @@ private:
 	void Diario(ACardinalZona* Z, float H);
 	void Vestigio(ACardinalZona* Z, float W, float H);
 	void Opcoes(ACardinalZona* Z, float W, float H);
+	// --- HudGrupo.cpp ---
+	void Aliados(ACardinalZona* Z);
+	void Convite(ACardinalZona* Z, float W);
+	void Grupo(ACardinalZona* Z, float W, float H);
+	void TelaDeQueda(ACardinalZona* Z, float W, float H);
 	void Abas(ACardinalZona* Z, float X, float Y, float L);
 	void LetreiroDaForja(ACardinalZona* Z);
 	void Forja(AForja* F, ACardinalZona* Z, float W, float H);

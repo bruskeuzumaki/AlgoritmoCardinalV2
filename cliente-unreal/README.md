@@ -29,9 +29,12 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | Rolagem | aproxima e afasta |
 | Tab ou clique esquerdo | escolhe o alvo (o clique também usa os botões e as habilidades) |
 | 1, 2, 3... | habilidades (o golpe comum é automático, de perto) |
-| E | interage com o que está perto (Mestra, bigorna, vestígio) e fecha o painel aberto |
+| E | levanta um aliado caído; fala com a Mestra; usa a bigorna; examina; fecha o painel aberto |
 | M | personagem, mochila e obras |
 | J | diário |
+| G | grupo: quem está por perto, convidar, sair |
+| Y, N | aceitar ou recusar um convite |
+| R | caído, desistir de esperar e voltar à vila |
 | O | opções: volume, câmera, tamanho da interface, tremor, dicas |
 | Espaço | pula |
 | Enter | tenta conectar de novo |
@@ -53,7 +56,7 @@ A linha no alto da tela diz o próximo passo. Os botões embaixo fazem o mesmo q
 | R | segure e solte na cor certa para revenir |
 | Enter, E | termina a obra; sai (a peça espera você) |
 
-Para ter companhia: `py companheiro.py --quantos 2` em outro terminal.
+Para ter companhia: `py companheiro.py --quantos 2` em outro terminal. Convide-os com **G**: eles aceitam, seguem você, lutam ao lado e levantam quem cair.
 
 Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame.ini`. O que você muda nas opções fica em `Saved/opcoes.ini`. O personagem salvo fica em `Saved/personagem_guerreiro.txt`; apagar o arquivo começa outro.
 
@@ -72,6 +75,7 @@ Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame
 | Arquivo em `Source/Cardinal` | Papel |
 |---|---|
 | `Zona` | conversa com o servidor, teclas e alvo |
+| `ZonaGrupo`, `HudGrupo` | grupo, convites e reanimação |
 | `Jogador` | movimento e câmera |
 | `Criatura` | criaturas e outros jogadores |
 | `Mestra` | a Mestra da Guilda e o quadro de avisos |

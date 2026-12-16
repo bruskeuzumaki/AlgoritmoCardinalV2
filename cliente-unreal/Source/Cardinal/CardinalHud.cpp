@@ -23,7 +23,7 @@ using namespace Leitura;
 namespace
 {
 	const FLinearColor Fundo(0.012f, 0.013f, 0.020f, 0.78f), FundoCheio(0.016f, 0.014f, 0.018f, 0.94f), Borda(0.55f, 0.36f, 0.12f, 0.9f),
-		Claro(0.93f, 0.88f, 0.76f), Dourado(0.95f, 0.65f, 0.2f), Suave(0.58f, 0.52f, 0.43f), Celeste(0.3f, 0.65f, 1.f);
+		Claro(0.93f, 0.88f, 0.76f), Dourado(0.95f, 0.65f, 0.2f), Suave(0.58f, 0.52f, 0.43f), Celeste(0.3f, 0.65f, 1.f), Verdinho(0.25f, 0.85f, 0.4f);
 
 	/** Materiais iguais da mochila, juntos. */
 	struct FPilha { FString Nome, Texto, Raridade; int32 Quantos = 0; };
@@ -168,7 +168,7 @@ void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo
 	const double D = Meu ? FVector::Dist(Meu->GetActorLocation(), C->GetActorLocation()) : 0.0;
 	if (D > 4500.0 && !bAlvo) return;
 	const float L = (bAlvo ? 120.f : 84.f) * S, X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
-	Escrever(C->Nome + (C->bVoltando ? TEXT(" (voltando)") : TEXT("")), X, Y - 24.f * S, bAlvo ? 18.f : 15.f, Cor, true);
+	Escrever(C->Nome + (C->bVoltando ? TEXT(" (voltando)") : C->bCaido ? TEXT(" (no chão)") : TEXT("")), X, Y - 24.f * S, bAlvo ? 18.f : 15.f, Cor, true);
 	if (C->Vida < 0.999f || bAlvo) Medidor(X - L / 2.f, Y, L, 7.f * S, C->Vida, Cor);
 }
 
@@ -263,7 +263,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 		Imagem(TEXT("ponto"), CX + static_cast<float>(D.X) / Metros * R - Lado / 2.f, CY + static_cast<float>(D.Y) / Metros * R - Lado / 2.f, Lado, Lado, Cor);
 	};
 	for (const auto& Par : Z->Todas()) if (Par.Value && !Par.Value->Morta()) Marcar(Par.Value->GetActorLocation(), CorDe(Par.Value), Par.Key == Z->Alvo ? 19.f : 14.f, Par.Key == Z->Alvo);
-	for (const auto& Par : Z->Outros()) if (Par.Value) Marcar(Par.Value->GetActorLocation(), Celeste, 15.f, false);
+	for (const auto& Par : Z->Outros()) if (Par.Value) Marcar(Par.Value->GetActorLocation(), Par.Value->bCaido && Par.Value->bDoGrupo ? FLinearColor(1.f, 0.2f, 0.1f) : Par.Value->bDoGrupo ? Verdinho : Celeste, 16.f, Par.Value->bDoGrupo);
 	if (const AMestra* M = Z->QuemAtende()) Marcar(M->GetActorLocation(), FLinearColor(1.f, 0.75f, 0.08f), 18.f, true);
 	if (const AForja* F = Z->Oficina()) Marcar(F->Bigorna(), FLinearColor(1.f, 0.28f, 0.05f), 16.f, false);
 	for (const FVestigio& V : Z->Vestigios) if (!V.bVisto) Marcar(V.Onde, FLinearColor(0.25f, 0.65f, 1.f), 13.f, false);
@@ -591,7 +591,7 @@ void ACardinalHud::DrawHUD()
 
 	for (const auto& Par : Z->Todas())
 		if (const ACriatura* C = Par.Value) Placa(C, CorDe(C), Par.Key == Z->Alvo);
-	for (const auto& Par : Z->Outros()) Placa(Par.Value, Celeste, false);
+	for (const auto& Par : Z->Outros()) if (Par.Value) Placa(Par.Value, Par.Value->bCaido ? FLinearColor(1.f, 0.3f, 0.16f) : Par.Value->bDoGrupo ? Verdinho : Celeste, false);
 	PlacaDaMestra(Z);
 	LetreiroDaForja(Z);
 
@@ -637,6 +637,8 @@ void ACardinalHud::DrawHUD()
 		}
 	}
 
+	Aliados(Z);
+	Convite(Z, W);
 	Minimapa(Z, W);
 	Contratos(Z, W);
 	Barra(Z, W, H);
@@ -652,11 +654,7 @@ void ACardinalHud::DrawHUD()
 		Escrever(Z->Registros[i].Texto, 28.f * S, L, 16.f, Cor);
 	}
 	if (T - Z->ErroEm < 2.f) Escrever(Z->Erro, W / 2.f, H * 0.24f, 24.f, FLinearColor(1.f, 0.25f, 0.15f), true);
-	if (Z->bCaido)
-	{
-		DrawRect(FLinearColor(0.25f, 0.f, 0.f, 0.25f), 0.f, 0.f, W, H);
-		Escrever(FString::Printf(TEXT("Você caiu. De volta à vila em %d s"), FMath::CeilToInt32(Z->RenasceEm)), W / 2.f, H * 0.42f, 34.f, Claro, true);
-	}
+	if (Z->bCaido) TelaDeQueda(Z, W, H);
 	else if (!Z->Dica.IsEmpty())
 	{
 		const float Larga = (Z->Dica.Len() * 10.6f + 50.f) * S, DY = H - 206.f * S;
@@ -670,4 +668,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Guilda) Guilda(Z, W, H);
 	else if (Z->Painel == EPainel::Vestigio) Vestigio(Z, W, H);
 	else if (Z->Painel == EPainel::Opcoes) Opcoes(Z, W, H);
+	else if (Z->Painel == EPainel::Grupo) Grupo(Z, W, H);
 }

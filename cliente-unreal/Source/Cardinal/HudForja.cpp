@@ -190,7 +190,8 @@ void ACardinalHud::ForjaFim(AForja* F, float W, float H)
 	const bool bTrincou = Sim(I, TEXT("trincou"));
 	Caixa(X, Y, L, A);
 	Escrever(bTrincou ? FString(TEXT("A peça trincou")) : FString::Printf(TEXT("%s  ·  nota %d"), *Txt(I, TEXT("qualidade")), FMath::RoundToInt32(Num(I, TEXT("nota")))), W / 2.f, Y + 26.f * S, 36.f, CorTitulo, true);
-	Escrever(F->Titulo, W / 2.f, Y + 76.f * S, 17.f, CorFraca, true);
+	const FString NomeDaObra = Txt(R, TEXT("nome"));
+	Escrever(NomeDaObra.IsEmpty() ? F->Titulo : NomeDaObra + TEXT("   ·   ") + F->Titulo, W / 2.f, Y + 76.f * S, 17.f, CorFraca, true);
 	float C = Y + 122.f * S;
 	C += Paragrafo(Txt(R, TEXT("eco")), X + M, C, L - 2.f * M, 19.f, FLinearColor(1.f, 0.8f, 0.52f)) + 18.f * S;
 	const TCHAR* Nomes[] = {TEXT("Forma"), TEXT("Dureza"), TEXT("Resistência"), TEXT("Acabamento")};
@@ -209,6 +210,16 @@ void ACardinalHud::ForjaFim(AForja* F, float W, float H)
 	{
 		if (C > Y + A - 112.f * S) break;
 		C += Paragrafo(Txt(D, TEXT("mensagem")), X + M + 12.f * S, C, L - 2.f * M - 12.f * S, 15.f, CorTexto) + 5.f * S;
+	}
+	if (Sim(R, TEXT("de_empunhar")) && F->Zona.IsValid())
+	{
+		// a recompensa na hora: sai da bancada com ela na mão
+		ACardinalZona* Z = F->Zona.Get();
+		const int32 Obra = Int(R, TEXT("obra"));
+		Botao(TEXT("Empunhar"), W / 2.f - 315.f * S, Y + A - 70.f * S, 200.f * S, 44.f * S, true, [F, Z, Obra]() { Z->Empunhar(Obra); F->Fechar(); });
+		Botao(TEXT("Forjar outra"), W / 2.f - 100.f * S, Y + A - 70.f * S, 200.f * S, 44.f * S, false, [F]() { F->Abrir(); });
+		Botao(TEXT("Sair (E)"), W / 2.f + 115.f * S, Y + A - 70.f * S, 200.f * S, 44.f * S, false, [F]() { F->Fechar(); });
+		return;
 	}
 	Botao(TEXT("Forjar outra"), W / 2.f - 210.f * S, Y + A - 70.f * S, 200.f * S, 44.f * S, true, [F]() { F->Abrir(); });
 	Botao(TEXT("Sair (E)"), W / 2.f + 10.f * S, Y + A - 70.f * S, 200.f * S, 44.f * S, false, [F]() { F->Fechar(); });

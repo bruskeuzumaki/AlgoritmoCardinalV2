@@ -4,7 +4,22 @@
   "javali",
   "anel",
   "quadro",
-  "oficina"
+  "oficina",
+  "lamina_reta",
+  "lamina_folha",
+  "lamina_larga",
+  "lamina_onda",
+  "lamina_curva",
+  "guarda_reta",
+  "guarda_lua",
+  "guarda_asas",
+  "guarda_disco",
+  "punho_bola",
+  "punho_gota",
+  "punho_argola",
+  "runa_vel",
+  "runa_kar",
+  "runa_andro"
  ],
  "lisas": {
   "pelo": [
@@ -41,6 +56,11 @@
    0.86,
    0.77,
    0.58
+  ],
+  "couro_do_punho": [
+   0.075,
+   0.032,
+   0.018
   ]
  },
  "pecas": {
@@ -155,6 +175,99 @@
     "madeira",
     "brasa",
     "telhado"
+   ]
+  },
+  "lamina_reta": {
+   "triangulos": 230,
+   "materiais": [
+    "lamina"
+   ]
+  },
+  "lamina_folha": {
+   "triangulos": 230,
+   "materiais": [
+    "lamina"
+   ]
+  },
+  "lamina_larga": {
+   "triangulos": 230,
+   "materiais": [
+    "lamina"
+   ]
+  },
+  "lamina_onda": {
+   "triangulos": 230,
+   "materiais": [
+    "lamina"
+   ]
+  },
+  "lamina_curva": {
+   "triangulos": 230,
+   "materiais": [
+    "lamina"
+   ]
+  },
+  "guarda_reta": {
+   "triangulos": 84,
+   "materiais": [
+    "guarnicao"
+   ]
+  },
+  "guarda_lua": {
+   "triangulos": 128,
+   "materiais": [
+    "guarnicao"
+   ]
+  },
+  "guarda_asas": {
+   "triangulos": 116,
+   "materiais": [
+    "guarnicao"
+   ]
+  },
+  "guarda_disco": {
+   "triangulos": 84,
+   "materiais": [
+    "guarnicao"
+   ]
+  },
+  "punho_bola": {
+   "triangulos": 278,
+   "materiais": [
+    "couro_do_punho",
+    "guarnicao"
+   ]
+  },
+  "punho_gota": {
+   "triangulos": 246,
+   "materiais": [
+    "couro_do_punho",
+    "guarnicao"
+   ]
+  },
+  "punho_argola": {
+   "triangulos": 390,
+   "materiais": [
+    "couro_do_punho",
+    "guarnicao"
+   ]
+  },
+  "runa_vel": {
+   "triangulos": 264,
+   "materiais": [
+    "runa"
+   ]
+  },
+  "runa_kar": {
+   "triangulos": 352,
+   "materiais": [
+    "runa"
+   ]
+  },
+  "runa_andro": {
+   "triangulos": 352,
+   "materiais": [
+    "runa"
    ]
   }
  },

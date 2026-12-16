@@ -31,6 +31,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | 1, 2, 3... | habilidades (o golpe comum é automático, de perto) |
 | E | levanta um aliado caído; fala com a Mestra; usa a bigorna; examina; fecha o painel aberto |
 | M | personagem, mochila e obras |
+| K | suas lâminas: empunhar, guardar e engastar um núcleo |
 | J | diário |
 | G | grupo: quem está por perto, convidar, sair |
 | Y, N | aceitar ou recusar um convite |
@@ -82,6 +83,7 @@ Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame
 | `Figura`, `BonecoAnim` | corpo, espada e animações |
 | `Efeitos` | sons, faíscas e clarões |
 | `Forja`, `HudForja` | a oficina e a bancada |
+| `Lamina`, `HudArmas` | a aparência de cada lâmina forjada e o painel delas |
 | `Opcoes` | preferências de quem joga |
 | `CardinalHud` | interface |
 | `Mundo` | mapa do servidor em metros para o do Unreal |

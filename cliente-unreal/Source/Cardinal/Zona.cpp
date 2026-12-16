@@ -241,6 +241,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	MeuGrupo.Reset();
 	UltimaNoticia = -1;
 	NaGuilda(FString(), FString());
+	BuscarPerfil();
 }
 
 void ACardinalZona::Enviar()
@@ -290,6 +291,7 @@ void ACardinalZona::Receber(const FObj& R)
 		Eu->bPodeAndar = !bCaido;
 		Eu->bMaosOcupadas = Forja && Forja->Aberta();
 		Eu->Figura->Caido(bCaido);
+		Eu->Figura->Empunhar(Txt(J, TEXT("arma")));
 		Eu->Figura->Conjurar(!ConjurandoId.IsEmpty());
 		const FVector Onde = Posicao(J, TEXT("pos"));
 		// Investida ou renascimento: o servidor mudou você de lugar, vai direto para lá.
@@ -408,6 +410,7 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		O->bCaido = Sim(D, TEXT("caido"));
 		O->bReanimando = Txt(D, TEXT("conjurando")) == TEXT("reanimar");
 		O->Figura->Caido(O->bCaido);
+		O->Figura->Empunhar(Txt(D, TEXT("arma")));
 		O->Figura->Conjurar(!Txt(D, TEXT("conjurando")).IsEmpty());
 		O->IrPara(Onde);
 	}
@@ -499,7 +502,7 @@ void ACardinalZona::Evento(const FObj& E)
 		for (const FObj& D : Lista(E, TEXT("drops"))) Linha += TEXT("  ·  ") + Txt(D, TEXT("material")).Replace(TEXT("_"), TEXT(" ")) + TEXT(" (") + Txt(D, TEXT("raridade")) + TEXT(")");
 		Registrar(Linha, Verde);
 		NaGuilda(FString(), FString());                     // o contrato pode ter andado
-		if (Painel == EPainel::Personagem) BuscarPerfil();
+		if (Painel == EPainel::Personagem || Painel == EPainel::Armas) BuscarPerfil();
 		if (Efeitos) Efeitos->SomDaTela(TEXT("abate"));
 	}
 	else if (Tipo == TEXT("monstro_conjurando"))
@@ -524,6 +527,12 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
+	else if (Tipo == TEXT("lamina"))
+	{
+		Registrar(Txt(E, TEXT("nome")) + TEXT(": ") + Txt(E, TEXT("texto")), FLinearColor(0.5f, 0.8f, 1.f));
+		Bater(1);
+		BuscarPerfil();
+	}
 	else if (Tipo == TEXT("jogador_caiu") || Tipo == TEXT("reanimando") || Tipo == TEXT("reanimado")) EventoDoGrupo(Tipo, E);
 	else if (Tipo == TEXT("chegou") && Txt(E, TEXT("jogador")) != MeuId) Registrar(Txt(E, TEXT("apelido")) + TEXT(" chegou ao campo."), Azul);
 }
@@ -552,7 +561,26 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		--BatidasQueFaltam;
 		ProximaBatida = T + 1.5f;
 		if (Efeitos) Efeitos->SomDaTela(TEXT("batida"));
-		if (Eu) Eu->Tremer(11.f);
+		if (Eu)
+		{
+			Eu->Tremer(11.f);
+			Eu->Figura->Pulsar();                  // as lâminas ouvem
+		}
+		for (const auto& Par : Jogadores) if (Par.Value) Par.Value->Figura->Pulsar();
+	}
+	if (Efeitos && T >= ProximaCentelha)
+	{
+		ProximaCentelha = T + 0.12f;
+		const auto Soltar = [this](const UFigura* F)
+		{
+			FVector Onde;
+			FString Encanto;
+			if (!F || !F->Centelha(Onde, Encanto)) return;
+			const bool bFogo = Encanto == TEXT("furia") || Encanto == TEXT("brasa"), bOuro = Encanto == TEXT("terra") || Encanto == TEXT("primordial");
+			Efeitos->Faiscas(Onde, bFogo ? ETipoDeFaisca::Fogo : bOuro ? ETipoDeFaisca::Ouro : ETipoDeFaisca::Azul, 1, 0.10f);
+		};
+		if (Eu) Soltar(Eu->Figura);
+		for (const auto& Par : Jogadores) if (Par.Value) Soltar(Par.Value->Figura);
 	}
 	if (Efeitos && T >= ProximoBrilho)
 	{
@@ -601,6 +629,7 @@ void ACardinalZona::Teclas()
 	}
 	if (C->WasInputKeyJustPressed(EKeys::M)) AbrirPersonagem();
 	if (C->WasInputKeyJustPressed(EKeys::J)) AbrirDiario();
+	if (C->WasInputKeyJustPressed(EKeys::K)) AbrirArmas();
 	if (C->WasInputKeyJustPressed(EKeys::O)) AbrirOpcoes();
 	if (C->WasInputKeyJustPressed(EKeys::G)) AbrirGrupo();
 	if (bCaido && C->WasInputKeyJustPressed(EKeys::R)) VoltarAVila();
@@ -803,12 +832,13 @@ void ACardinalZona::ObraPronta(const FString& Titulo, const FObj& Fim)
 	SomDaTela(bTrincou ? TEXT("erro") : TEXT("abate"), bTrincou ? 0.7f : 0.9f);
 	if (Sim(Fim, TEXT("respondeu"))) Bater(1);
 	NaGuilda(FString(), FString());
+	BuscarPerfil();
 }
 
 // Uma dica por vez, só quando ela serve, e nunca mais depois que você fez aquilo uma vez.
 void ACardinalZona::Dicas(float DeltaSeconds)
 {
-	enum : int32 { Andou = 1, Girou = 2, Falou = 4, Mirou = 8, Bateu = 16, Examinou = 32, Forjou = 64, Agrupou = 128 };
+	enum : int32 { Andou = 1, Girou = 2, Falou = 4, Mirou = 8, Bateu = 16, Examinou = 32, Forjou = 64, Agrupou = 128, Empunhou = 256 };
 	FOpcoes& O = FOpcoes::Minhas();
 	const int32 Antes = O.DicasVistas;
 	if (!Eu) return;
@@ -823,6 +853,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	if (Painel == EPainel::Vestigio) O.DicasVistas |= Examinou;
 	if (Forja && Forja->Estado == EForja::Bancada) O.DicasVistas |= Forjou;
 	if (Painel == EPainel::Grupo || Sub(MeuGrupo, TEXT("grupo")).IsValid()) O.DicasVistas |= Agrupou;
+	if (Int(Perfil, TEXT("empunhada")) > 0) O.DicasVistas |= Empunhou;
 	if (O.DicasVistas != Antes) O.Guardar();
 
 	const int32 V = O.DicasVistas;
@@ -845,6 +876,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (!(V & Girou)) Dica = TEXT("Segure o botão direito e mova o mouse para olhar em volta");
 	else if (!(V & Mirou) && bCriaturaPerto) Dica = TEXT("Tab escolhe a criatura mais próxima");
 	else if (!(V & Bateu) && !Alvo.IsEmpty()) Dica = TEXT("Chegue perto: o golpe comum é automático. As teclas 1, 2 e 3 são as suas habilidades");
+	else if (!(V & Empunhou) && Lista(Perfil, TEXT("armas")).Num() > 0) Dica = TEXT("Você tem uma lâmina que você mesmo forjou. K para empunhar");
 	else if (!(V & Agrupou) && Jogadores.Num() > 0) Dica = TEXT("Tem mais gente no campo. G mostra quem está por perto e convida para um grupo");
 	else if (!(V & Examinou) && bAlgoBrilha) Dica = TEXT("Alguma coisa brilha em azul aqui perto. Vá olhar");
 	else if (!(V & Falou)) Dica = TEXT("A Mestra da Guilda, ao lado do quadro de avisos, tem trabalho para você");
@@ -854,6 +886,43 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 void ACardinalZona::PedirComChave(const FString& Rota, const FString& Campos, FResposta Ok, FFalha Falhou)
 {
 	Pedir(Rota, TEXT("{\"token\":") + Aspas(Chave) + Campos + TEXT("}"), MoveTemp(Ok), MoveTemp(Falhou));
+}
+
+void ACardinalZona::AbrirArmas()
+{
+	if (Painel == EPainel::Armas)
+	{
+		Fechar();
+		return;
+	}
+	Painel = EPainel::Armas;
+	ObraEscolhida = 0;
+	SomDaTela(TEXT("alvo"));
+	BuscarPerfil();
+}
+
+void ACardinalZona::Empunhar(int32 Obra)
+{
+	PedirComChave(TEXT("/api/arma/empunhar"), FString::Printf(TEXT(",\"obra\":%d"), Obra),
+		[this, Obra](const FObj& P)
+		{
+			Perfil = P;
+			SomDaTela(TEXT("bigorna"), Obra > 0 ? 1.5f : 0.8f);
+		},
+		[this](const FString& Motivo) { MostrarErro(Motivo); });
+}
+
+void ACardinalZona::Engastar(int32 Obra, const FString& Material, const FString& Raridade)
+{
+	PedirComChave(TEXT("/api/arma/engastar"), FString::Printf(TEXT(",\"obra\":%d,\"material\":"), Obra) + Aspas(Material) + TEXT(",\"raridade\":") + Aspas(Raridade),
+		[this](const FObj& P)
+		{
+			Perfil = P;
+			SomDaTela(TEXT("chiado"));
+			Registrar(TEXT("O núcleo se desfez na lâmina, e ficou."), FLinearColor(1.f, 0.72f, 0.3f));
+			if (Eu) Eu->Figura->Pulsar();
+		},
+		[this](const FString& Motivo) { MostrarErro(Motivo); });
 }
 
 void ACardinalZona::BuscarPerfil()

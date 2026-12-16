@@ -598,6 +598,58 @@ def oficina(mats):
     return m.objeto("oficina", mats, suave=False)
 
 
+# ---------------------------------------------------------------- lâminas: peças que se combinam
+# Lâmina ao longo de +Z, largura em X, origem na guarda. Medidas em metros, num traço largo como o do cavaleiro.
+def fio(nome, mat, perfil, grossura=.036, dorso=0.0):
+    """perfil: [(z, esquerda, direita)]. Seção em losango achatado, com sulco no meio; V da textura corre pelo comprimento."""
+    m = Malha(); v, uv0 = [], []
+    for z, e, d in perfil:
+        c, larg = (e + d) / 2 + dorso, max(d - e, .004); g = grossura * min(1, larg / .09) / 2
+        anel_ = [(e, 0), (c - larg * .22, -g), (c, -g * .62), (c + larg * .22, -g), (d, 0), (c + larg * .22, g), (c, g * .62), (c - larg * .22, g)]
+        v += [(x, y, z) for x, y in anel_]; uv0 += [((x - e) / larg, z) for x, _ in anel_]
+    f = [[i * 8 + j, i * 8 + (j + 1) % 8, (i + 1) * 8 + (j + 1) % 8, (i + 1) * 8 + j] for i in range(len(perfil) - 1) for j in range(8)]
+    f += [[3 - k for k in range(4)], [0, 7, 4, 3], [7, 6, 5, 4]]
+    f = np.array(f); m.add(np.array(v), f, np.array(uv0)[f], 0)
+    return m.objeto(nome, [mat], suave=False)
+
+
+def laminas(aco, couro, metal, runa):
+    z = np.linspace(0, 1, 15)
+    afina = lambda a, k: np.where(z > a, np.sqrt(np.maximum(0, 1 - ((z - a) / (1 - a)) ** k)), 1.0)
+    pares = lambda L, e, d: [(float(a) * L, float(b), float(c)) for a, b, c in zip(z, e, d)]
+    reta = .062 * (1 - .22 * z) * afina(.80, 1.25)
+    folha = (.048 + .034 * np.sin(np.pi * np.clip(z * 1.15 - .12, 0, 1))) * afina(.70, 1.5)
+    larga = (.078 + .012 * z) * afina(.86, 1.1)
+    onda = .058 * (1 - .15 * z) * afina(.82, 1.3); s_ = .016 * np.sin(z * 4 * np.pi) * (1 - z * .4)
+    curva = .115 * z ** 2.1; corte = .058 * (1 - .12 * z) * afina(.74, 1.6)
+    saida = [fio("lamina_reta", aco, pares(.80, -reta, reta)), fio("lamina_folha", aco, pares(.78, -folha, folha)),
+             fio("lamina_larga", aco, pares(.74, -larga, larga), .042), fio("lamina_onda", aco, pares(.82, -onda + s_, onda + s_)),
+             fio("lamina_curva", aco, pares(.80, -corte - curva, corte - curva))]
+    a = np.linspace(-1, 1, 9)
+    def guarda(nome, f):
+        m = Malha(); f(m); saida.append(m.objeto(nome, [metal], suave=False))
+    guarda("guarda_reta", lambda m: (bloco(m, (0, 0, 0), (.30, .062, .048), None, 0, chanfro=.012, torto=0), [bola(m, (s * .155, 0, 0), (.032, .032, .032), 0, sub=1) for s in (-1, 1)]))
+    guarda("guarda_lua", lambda m: tubo(m, np.stack([a * .17, a * 0, .085 * a ** 2 - .01], 1), .030 * (1 - .62 * np.abs(a)), 8))
+    guarda("guarda_asas", lambda m: ([tubo(m, [(0, 0, 0), (s * .09, 0, -.012), (s * .16, 0, .03), (s * .19, 0, .10)], [.034, .03, .022, .004], 8) for s in (-1, 1)], bola(m, (0, 0, 0), (.05, .046, .036), 0, sub=1)))
+    guarda("guarda_disco", lambda m: tubo(m, [(0, 0, -.018), (0, 0, -.014), (0, 0, .014), (0, 0, .018)], [.072, .092, .092, .072], 14))
+    def punho(nome, fim):
+        m = Malha(); t = np.linspace(0, 1, 12)
+        tubo(m, np.stack([t * 0, t * 0, -.02 - .20 * t], 1), .024 + .0045 * (np.arange(12) % 2), 9, 0); fim(m); saida.append(m.objeto(nome, [couro, metal], suave=False))
+    punho("punho_bola", lambda m: bola(m, (0, 0, -.245), (.042, .042, .042), 1, sub=2))
+    punho("punho_gota", lambda m: tubo(m, [(0, 0, -.215), (0, 0, -.235), (0, 0, -.265), (0, 0, -.315)], [.026, .046, .036, .003], 8, 1))
+    punho("punho_argola", lambda m: tubo(m, np.stack([.042 * np.cos(np.linspace(0, 6.283, 17)), np.zeros(17), -.262 + .042 * np.sin(np.linspace(0, 6.283, 17))], 1), np.full(17, .012), 6, 1))
+    # as palavras: traços retos, dos dois lados da lâmina
+    for nome, tracos in (("runa_vel", [(0, 0, 0, 1), (0, 1, .5, .55), (0, .45, -.5, 0)]), ("runa_kar", [(-.35, 0, -.35, 1), (.35, 0, .35, 1), (-.35, .5, .35, .5), (0, .5, 0, .1)]),
+                         ("runa_andro", [(0, 0, 0, .62), (0, .62, -.5, 1), (0, .62, 0, 1.05), (0, .62, .5, 1)])):
+        m = Malha()
+        for lado in (-1, 1):
+            for x0, z0, x1, z1 in tracos:
+                c, d = np.array([(x0 + x1) / 2, (z0 + z1) / 2]) * .06, np.array([x1 - x0, z1 - z0]) * .06
+                bloco(m, (c[0], lado * .0185, c[1]), (.009, .006, float(np.hypot(*d)) + .006), rot(0, math.atan2(d[0], d[1])), 0, chanfro=.001, torto=0)
+        saida.append(m.objeto(nome, [runa], suave=False))
+    return saida
+
+
 def anel(mat):
     m = Malha(); a = np.linspace(0, 2 * np.pi, 49)
     tubo(m, np.stack([1.05 * np.cos(a), 1.05 * np.sin(a), np.full(49, .07)], 1), np.full(49, .035), 6)
@@ -635,7 +687,8 @@ def principal():
     LISAS = {}
     soltos = [coelho([cor_lisa("pelo", .42, .30, .19), cor_lisa("pelo_claro", .80, .70, .56), cor_lisa("chifre", .85, .74, .48), cor_lisa("olho", .015, .012, .012)]),
               javali([cor_lisa("couro", .17, .10, .07), M["ferro"], M["chifre"], cor_lisa("olho_rubro", .8, .06, .02)]), anel([material("anel_de_alvo", (1, .7, .2, 8))]),
-              quadro([M["madeira"], cor_lisa("papel", .86, .77, .58), M["ferro"], M["telhado"]]), oficina([M["pedra"], M["ferro"], M["madeira"], M["brasa"], M["telhado"]])]
+              quadro([M["madeira"], cor_lisa("papel", .86, .77, .58), M["ferro"], M["telhado"]]), oficina([M["pedra"], M["ferro"], M["madeira"], M["brasa"], M["telhado"]]),
+              *laminas(material("lamina", (.55, .57, .62, 0), .3), cor_lisa("couro_do_punho", .075, .032, .018), material("guarnicao", (.5, .33, .1, 0), .35), material("runa", (.4, .7, 1, 9)))]
     objs += soltos
     info = {}
     for o in objs:
@@ -662,6 +715,15 @@ def principal():
             if o not in soltos: bpy.data.objects.remove(o, do_unlink=True)
         soltos[1].location.x = 1.7; soltos[2].location.x = 1.7; soltos[3].location = (4.2, 1, 0); soltos[4].location = (8.5, 2, 0)
         cena.update(camera=[3.6, -8.6, 2.2], olhar=[4.6, 0, 1.2], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
+    if "--laminas" in sys.argv:                          # mostruário: 5 combinações lado a lado
+        por_nome = {o.name: o for o in soltos}
+        for o in list(bpy.data.objects): o.hide_render = True
+        def por(nome, x, z=0.0):
+            o = por_nome[nome].copy(); bpy.context.collection.objects.link(o); o.hide_render = False; o.location = (x, 0, 1.0 + z)
+        for i, (l, g, p) in enumerate((("reta", "reta", "bola"), ("folha", "lua", "gota"), ("larga", "asas", "bola"), ("onda", "disco", "argola"), ("curva", "lua", "argola"))):
+            por("lamina_" + l, i * .55); por("guarda_" + g, i * .55); por("punho_" + p, i * .55)
+            for k, r_ in enumerate(("vel", "kar", "andro")[:i]): por("runa_" + r_, i * .55, .12 + k * .10)
+        cena.update(camera=[1.1, -2.6, 1.35], olhar=[1.1, 0, 1.28], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
     if "--previa" in sys.argv:
         previa(sys.argv[sys.argv.index("--previa") + 1], cena)
 

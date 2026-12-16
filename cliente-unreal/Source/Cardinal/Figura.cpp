@@ -1,10 +1,12 @@
 #include "Figura.h"
 #include "BonecoAnim.h"
 #include "Animation/AnimSequence.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/Paths.h"
 #include "UObject/UObjectGlobals.h"
@@ -121,7 +123,126 @@ void UFigura::Espada()
 	NaMao->SetAbsolute(false, false, true);
 	NaMao->SetRelativeRotation(FRotator(0.f, 0.f, -90.f));
 	NaMao->SetWorldScale3D(FVector(Tamanho));
+
+	// As lâminas forjadas seguem o mesmo encaixe. A espada do pacote diz para que lado aponta, onde fica a face e onde acaba o cabo.
+	const FBoxSphereBounds B = M->GetBounds();
+	const bool bParaCima = B.Origin.Z >= 0.0;
+	Encaixe = Mao;
+	TamanhoDaLamina = 1.12f * AlturaDoCorpo / 1.9f;
+	GiroDaLamina = FRotator(0.f, 0.f, -90.f).Quaternion() * FQuat(FVector(1.0, 0.0, 0.0), bParaCima ? 0.0 : UE_DOUBLE_PI) * FQuat(FVector(0.0, 0.0, 1.0), B.BoxExtent.X >= B.BoxExtent.Y ? 0.0 : UE_DOUBLE_PI / 2.0);
+	const double Fim = bParaCima ? B.Origin.Z - B.BoxExtent.Z : -(B.Origin.Z + B.BoxExtent.Z);
+	CaboAbaixo = FMath::Clamp(static_cast<float>(Fim) * Tamanho / TamanhoDaLamina, -28.f, -9.f);
 	UE_LOG(LogTemp, Display, TEXT("Cardinal: cavaleiro em escala %.3f, espada em escala %.3f"), Escala, Tamanho);
+}
+
+UStaticMeshComponent* UFigura::Peca(const FString& Modelo, const FVector& Onde, float Comprimento)
+{
+	UStaticMesh* M = Carregar<UStaticMesh>(TEXT("/Game/Cena/Modelos/") + Modelo);
+	if (!M) return nullptr;
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(GetOwner());
+	C->SetStaticMesh(M);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetupAttachment(Eixo);
+	C->SetRelativeLocation(Onde);
+	C->SetRelativeScale3D(FVector(1.0, 1.0, Comprimento));
+	C->RegisterComponent();
+	Pecas.Add(C);
+	return C;
+}
+
+UMaterialInstanceDynamic* UFigura::Tinta(UStaticMeshComponent* C, int32 Parte, const TCHAR* Material)
+{
+	UMaterialInterface* Base = C ? Carregar<UMaterialInterface>(FString(TEXT("/Game/Cena/Materiais/")) + Material) : nullptr;
+	if (!Base) return nullptr;
+	UMaterialInstanceDynamic* T = UMaterialInstanceDynamic::Create(Base, this);
+	C->SetMaterial(Parte, T);
+	return T;
+}
+
+void UFigura::Empunhar(const FString& Vista)
+{
+	if (Vista == VistaAtual || Encaixe.IsNone() || !GetOwner()) return;
+	VistaAtual = Vista;
+	for (UStaticMeshComponent* C : Pecas) if (C) C->DestroyComponent();
+	Pecas.Empty();
+	TintasDasPalavras.Empty();
+	TintaDaLamina = nullptr;
+	if (Halo) Halo->SetVisibility(false);
+	const bool bForjada = FLamina::Ler(Vista, Lamina);
+	if (NaMao) NaMao->SetVisibility(!bForjada);
+	if (!bForjada) return;
+	if (!Eixo)
+	{
+		Eixo = NewObject<USceneComponent>(GetOwner());
+		Eixo->SetupAttachment(this, Encaixe);
+		Eixo->RegisterComponent();
+		Eixo->SetAbsolute(false, false, true);
+		Eixo->SetRelativeRotation(GiroDaLamina);
+		Eixo->SetWorldScale3D(FVector(TamanhoDaLamina));
+	}
+	const TCHAR* Guardas[] = {TEXT("guarda_reta"), TEXT("guarda_lua"), TEXT("guarda_asas"), TEXT("guarda_disco")};
+	const TCHAR* Punhos[] = {TEXT("punho_bola"), TEXT("punho_gota"), TEXT("punho_argola")};
+	const bool bFaca = Lamina.Receita == TEXT("faca");
+	const float Comprimento = bFaca ? 0.52f : 1.f;
+	const FVector Guarda(0.0, 0.0, CaboAbaixo + 29.0);          // o fim do cabo fica onde o da espada do pacote ficava
+	UStaticMeshComponent* Fio = Peca(TEXT("lamina_") + FLamina::NomeDaForma(Lamina.Forma), Guarda, Comprimento);
+	if (!Fio)
+	{
+		if (NaMao) NaMao->SetVisibility(true);                  // modelos ainda não importados: melhor a espada comum que mão vazia
+		return;
+	}
+	TintaDaLamina = Tinta(Fio, 0, TEXT("M_lamina"));
+	if (TintaDaLamina)
+	{
+		TintaDaLamina->SetVectorParameterValue("Cor", Lamina.Aco);
+		TintaDaLamina->SetVectorParameterValue("Veio", Lamina.Veio);
+		TintaDaLamina->SetVectorParameterValue("Brilho", Lamina.Brilho);
+		TintaDaLamina->SetScalarParameterValue("Desenho", Lamina.Desenho);
+		TintaDaLamina->SetScalarParameterValue("Aspereza", Lamina.Aspereza);
+		TintaDaLamina->SetScalarParameterValue("Forca", Lamina.Forca);
+	}
+	if (UStaticMeshComponent* G = Peca(Guardas[Lamina.Guarda], Guarda, 1.f))
+	{
+		if (bFaca) G->SetRelativeScale3D(FVector(0.55, 0.8, 0.8));
+		if (UMaterialInstanceDynamic* T = Tinta(G, 0, TEXT("M_guarnicao"))) T->SetVectorParameterValue("Cor", Lamina.Metal);
+	}
+	if (UMaterialInstanceDynamic* T = Tinta(Peca(Punhos[Lamina.Punho], Guarda, 1.f), 1, TEXT("M_guarnicao"))) T->SetVectorParameterValue("Cor", Lamina.Metal);
+	float Altura = 12.f;
+	for (const FString& Palavra : Lamina.Palavras)
+	{
+		if (UMaterialInstanceDynamic* T = Tinta(Peca(TEXT("runa_") + Palavra.ToLower(), Guarda + FVector(0.0, 0.0, Altura * Comprimento), Comprimento), 0, TEXT("M_runa")))
+		{
+			T->SetVectorParameterValue("Brilho", Lamina.Raridade > 0 ? Lamina.Brilho : FLinearColor(0.45f, 0.75f, 1.f));
+			T->SetScalarParameterValue("Forca", 3.f);
+			TintasDasPalavras.Add(T);
+		}
+		Altura += 10.f;
+	}
+	if (Lamina.Raridade >= 2)
+	{
+		if (!Halo)
+		{
+			Halo = NewObject<UPointLightComponent>(GetOwner());
+			Halo->SetupAttachment(Eixo);
+			Halo->RegisterComponent();
+			Halo->SetCastShadows(false);
+			Halo->SetAttenuationRadius(260.f);
+		}
+		Halo->SetRelativeLocation(Guarda + FVector(0.0, 0.0, 45.0 * Comprimento));
+		Halo->SetLightColor(Lamina.Brilho);
+		Halo->SetIntensity(350.f * static_cast<float>(Lamina.Raridade));
+		Halo->SetVisibility(true);
+	}
+	Pulso = 0.6f;                                               // ao ser empunhada, ela se mostra
+}
+
+bool UFigura::Centelha(FVector& Onde, FString& Encanto) const
+{
+	if (!Eixo || Pecas.Num() == 0 || Lamina.Encanto.IsEmpty() || bCaido) return false;
+	const double Longe = CaboAbaixo + 29.0 + FMath::FRandRange(12.f, 76.f) * (Lamina.Receita == TEXT("faca") ? 0.52f : 1.f);
+	Onde = Eixo->GetComponentLocation() + Eixo->GetUpVector() * Longe * TamanhoDaLamina;
+	Encanto = Lamina.Encanto;
+	return FMath::FRand() < 0.3f + 0.17f * static_cast<float>(Lamina.Raridade);
 }
 
 UBonecoAnim* UFigura::Anim() const
@@ -173,6 +294,14 @@ void UFigura::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 			else if (Passo > 30.f) A->Tocar(Clipe("correndo"), true, FMath::Clamp(Passo / PassoDoClipe, 0.6f, 4.f), 0.15f);
 			else A->Tocar(Clipe("parado"), true, 1.f, 0.2f);
 		}
+	}
+	if (Pulso > 0.f)
+	{
+		Pulso = FMath::Max(0.f, Pulso - DeltaTime * 0.8f);
+		const float Onda = Pulso * Pulso;
+		// só responde quem tem palavra ou raridade: uma lâmina comum continua comum
+		if (TintaDaLamina && (Lamina.Raridade > 0 || Lamina.Palavras.Num() > 0)) TintaDaLamina->SetScalarParameterValue("Forca", Lamina.Forca + 5.f * Onda);
+		for (UMaterialInstanceDynamic* T : TintasDasPalavras) if (T) T->SetScalarParameterValue("Forca", 3.f + 22.f * Onda);
 	}
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 }

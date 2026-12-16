@@ -450,10 +450,11 @@ void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
 
 void ACardinalHud::Abas(ACardinalZona* Z, float X, float Y, float L)
 {
-	const bool bDiario = Z->Painel == EPainel::Diario;
-	Botao(TEXT("Personagem (M)"), X + 26.f * S, Y + 20.f * S, 168.f * S, 36.f * S, !bDiario, [Z, bDiario]() { if (bDiario) Z->AbrirPersonagem(); });
-	Botao(TEXT("Diário (J)"), X + 204.f * S, Y + 20.f * S, 130.f * S, 36.f * S, bDiario, [Z, bDiario]() { if (!bDiario) Z->AbrirDiario(); });
-	Botao(TEXT("Opções (O)"), X + 344.f * S, Y + 20.f * S, 130.f * S, 36.f * S, false, [Z]() { Z->AbrirOpcoes(); });
+	const EPainel Aqui = Z->Painel;
+	Botao(TEXT("Personagem (M)"), X + 22.f * S, Y + 20.f * S, 148.f * S, 36.f * S, Aqui == EPainel::Personagem, [Z, Aqui]() { if (Aqui != EPainel::Personagem) Z->AbrirPersonagem(); });
+	Botao(TEXT("Armas (K)"), X + 176.f * S, Y + 20.f * S, 108.f * S, 36.f * S, Aqui == EPainel::Armas, [Z, Aqui]() { if (Aqui != EPainel::Armas) Z->AbrirArmas(); });
+	Botao(TEXT("Diário (J)"), X + 290.f * S, Y + 20.f * S, 108.f * S, 36.f * S, Aqui == EPainel::Diario, [Z, Aqui]() { if (Aqui != EPainel::Diario) Z->AbrirDiario(); });
+	Botao(TEXT("Opções (O)"), X + 404.f * S, Y + 20.f * S, 112.f * S, 36.f * S, false, [Z]() { Z->AbrirOpcoes(); });
 	Botao(TEXT("X"), X + L - 60.f * S, Y + 20.f * S, 36.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
 }
 
@@ -669,4 +670,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Vestigio) Vestigio(Z, W, H);
 	else if (Z->Painel == EPainel::Opcoes) Opcoes(Z, W, H);
 	else if (Z->Painel == EPainel::Grupo) Grupo(Z, W, H);
+	else if (Z->Painel == EPainel::Armas) Armas(Z, H);
 }

@@ -202,6 +202,63 @@ def material_clarao():
     return m.pronto()
 
 
+def material_lamina():
+    """O aço das obras: dobras no metal e um brilho que respira. O jogo escolhe as cores de cada lâmina."""
+    m = Material("lamina")
+    cor = m.no("VectorParameter", parameter_name="Cor", default_value=unreal.LinearColor(.5, .55, .63, 1))
+    veio = m.no("VectorParameter", parameter_name="Veio", default_value=unreal.LinearColor(.25, .27, .32, 1))
+    brilho = m.no("VectorParameter", parameter_name="Brilho", default_value=unreal.LinearColor(.4, .7, 1, 1))
+    desenho = m.no("ScalarParameter", parameter_name="Desenho", default_value=6.0)
+    forca = m.no("ScalarParameter", parameter_name="Forca", default_value=0.0)
+    uv = m.no("TextureCoordinate")
+    u = m.ligar(uv, m.no("ComponentMask", r=True, g=False, b=False, a=False), "")
+    v = m.ligar(uv, m.no("ComponentMask", r=False, g=True, b=False, a=False), "")
+    # linhas que correm a lâmina e ondulam, como as dobras de um aço trabalhado
+    ondula = m.ligar(m.conta("Add", u, m.conta("Multiply", v, m.numero(2.3))), m.no("Sine", period=1.0), "")
+    fase = m.conta("Add", m.conta("Multiply", v, desenho), m.conta("Multiply", ondula, m.numero(.35)))
+    dobra = m.conta("Add", m.conta("Multiply", m.ligar(fase, m.no("Sine", period=1.0), ""), m.numero(.5)), m.numero(.5))
+    tom = m.no("LinearInterpolate")
+    m.ligar(veio, tom, "A")
+    m.ligar(cor, tom, "B")
+    m.ligar(dobra, tom, "Alpha")
+    m.sair(tom, P.MP_BASE_COLOR)
+    m.sair(m.no("ScalarParameter", parameter_name="Aspereza", default_value=.4), P.MP_ROUGHNESS)
+    m.sair(m.numero(.55), P.MP_METALLIC)
+    # o brilho mora nos veios e na borda, e respira devagar
+    folego = m.conta("Add", m.conta("Multiply", m.ligar(m.conta("Add", m.conta("Multiply", m.no("Time"), m.numero(.3)), v), m.no("Sine", period=1.0), ""), m.numero(.3)), m.numero(.7))
+    onde = m.conta("Add", m.ligar(dobra, m.no("OneMinus"), ""), m.no("Fresnel"))
+    m.sair(m.conta("Multiply", m.conta("Multiply", brilho, forca), m.conta("Multiply", onde, folego)), P.MP_EMISSIVE_COLOR)
+    return m.pronto()
+
+
+def material_guarnicao():
+    m = Material("guarnicao")
+    m.sair(m.no("VectorParameter", parameter_name="Cor", default_value=unreal.LinearColor(.5, .33, .1, 1)), P.MP_BASE_COLOR)
+    m.sair(m.numero(.42), P.MP_ROUGHNESS)
+    m.sair(m.numero(.6), P.MP_METALLIC)
+    return m.pronto()
+
+
+def material_runa():
+    m = Material("runa")
+    m.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    brilho = m.no("VectorParameter", parameter_name="Brilho", default_value=unreal.LinearColor(.45, .75, 1, 1))
+    m.sair(m.conta("Multiply", brilho, m.no("ScalarParameter", parameter_name="Forca", default_value=3.0)), P.MP_EMISSIVE_COLOR)
+    return m.pronto()
+
+
+TINTAS_DE_LAMINA = {"lamina": material_lamina, "guarnicao": material_guarnicao, "runa": material_runa}
+
+
+def tintas_de_lamina():
+    """{nome: material}, criando só as que ainda não existem."""
+    prontas = {}
+    for nome, f in TINTAS_DE_LAMINA.items():
+        caminho = f"{PASTA}/Materiais/M_{nome}"
+        prontas[nome] = unreal.load_asset(caminho) if biblio.does_asset_exist(caminho) else tentar(f"tinta {nome}", f)
+    return {k: v for k, v in prontas.items() if v}
+
+
 def efeitos():
     """Sons e tintas dos golpes."""
     for nome, cor, forca in (("faisca_ouro", (1, .62, .2), 28), ("faisca_fogo", (1, .3, .05), 40), ("faisca_azul", (.25, .6, 1), 26), ("ameaca", (1, .1, .03), 16)):
@@ -371,6 +428,7 @@ def _montar():
         barra.make_dialog(False)
         barra.enter_progress_frame(1, "Texturas e materiais")
         mats = {"janela": material_luz("janela", 1, .5, .15, 14), "brasa": material_luz("brasa", 1, .22, .03, 45), "anel_de_alvo": material_luz("anel_de_alvo", 1, .6, .12, 9)}
+        mats.update(tintas_de_lamina())
         for nome, (r, g, b) in cena["lisas"].items():
             mats[nome] = material_liso(nome, r, g, b)
         grao = do_tipo(importar(ORIGEM / "Texturas" / "detalhe.png", f"{PASTA}/Texturas"), unreal.Texture2D)[0]
@@ -496,8 +554,10 @@ def pintar_malha(nome, malha, mats, esperados):
 def modelo_solto(nome, cena):
     """Um modelo que o jogo cria na hora, importado num mundo que já estava montado."""
     usados = cena["pecas"][nome]["materiais"]
-    mats = {}
+    mats = tintas_de_lamina() if set(usados) & set(TINTAS_DE_LAMINA) else {}
     for m in usados:
+        if m in mats:
+            continue
         caminho = f"{PASTA}/Materiais/M_{m}"
         mats[m] = unreal.load_asset(caminho) if biblio.does_asset_exist(caminho) else material_liso(m, *cena["lisas"][m])
     malha = do_tipo(importar(ORIGEM / "Modelos" / f"{nome}.fbx", f"{PASTA}/Modelos", opcoes_malha()), unreal.StaticMesh)

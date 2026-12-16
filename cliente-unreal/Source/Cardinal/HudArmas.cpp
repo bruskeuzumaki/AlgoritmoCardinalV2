@@ -1,0 +1,117 @@
+// As lâminas que você forjou: escolher a da mão, ler o que ela viveu e engastar um núcleo no fogo da oficina.
+#include "CardinalHud.h"
+#include "Lamina.h"
+#include "Leitura.h"
+#include "Zona.h"
+#include "Engine/Canvas.h"
+
+using namespace Leitura;
+
+namespace
+{
+	const FLinearColor Texto(0.93f, 0.88f, 0.76f), Titulo(0.95f, 0.65f, 0.2f), Fraco(0.58f, 0.52f, 0.43f), Gravado(0.45f, 0.75f, 1.f);
+
+	struct FNucleo
+	{
+		FString Nome, Material, Raridade;
+		int32 Quantos = 0;
+	};
+
+	FString Dito(const FString& Nome)
+	{
+		return Nome == TEXT("epica") ? FString(TEXT("épica")) : Nome == TEXT("lendaria") ? FString(TEXT("lendária")) : Nome == TEXT("aco") ? FString(TEXT("aço")) : Nome.Replace(TEXT("_"), TEXT(" "));
+	}
+}
+
+void ACardinalHud::Armas(ACardinalZona* Z, float H)
+{
+	const float L = 600.f * S, A = 760.f * S, X = 36.f * S, Y = (H - A) / 2.f - 20.f * S, M = 26.f * S;
+	Caixa(X, Y, L, A);
+	Abas(Z, X, Y, L);
+	const TArray<FObj> Todas = Lista(Z->Perfil, TEXT("armas"));
+	float C = Y + 78.f * S;
+	if (Todas.Num() == 0)
+	{
+		Escrever(TEXT("Nenhuma lâmina sua ainda"), X + M, C, 24.f, Titulo);
+		Paragrafo(TEXT("A espada que você carrega é igual à de todo mundo. Na oficina da vila, forje uma faca ou uma espada curta: nenhuma sai igual à outra, e ela vai mostrar o metal, a sua mão e o que vocês viverem."), X + M, C + 40.f * S, L - 2.f * M, 16.f, Texto);
+		return;
+	}
+	FObj Vista = Todas[0];
+	for (const FObj& U : Todas) if (Sim(U, TEXT("na_mao"))) Vista = U;
+	for (const FObj& U : Todas) if (Int(U, TEXT("id")) == Z->ObraEscolhida) Vista = U;
+	const int32 Id = Int(Vista, TEXT("id"));
+	const bool bNaMao = Sim(Vista, TEXT("na_mao"));
+
+	// a escolhida, de perto
+	Escrever(Txt(Vista, TEXT("nome")), X + M, C, 25.f, FLamina::CorDaRaridade(FLamina::QualRaridade(Txt(Vista, TEXT("raridade")))));
+	C += 34.f * S;
+	Escrever(Txt(Vista, TEXT("titulo")) + TEXT(" de ") + Dito(Txt(Vista, TEXT("material"))) + TEXT("  ·  ") + Dito(Txt(Vista, TEXT("raridade"))) + TEXT("  ·  ") + Txt(Vista, TEXT("qualidade")) +
+		FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(Vista, TEXT("nota")))), X + M, C, 15.f, Fraco);
+	C += 28.f * S;
+	const FObj Vividos = Sub(Vista, TEXT("vividos"));
+	FString Historia = FString::Printf(TEXT("%d abates"), Int(Vividos, TEXT("abates")));
+	if (Int(Vividos, TEXT("juntos")) > 0) Historia += FString::Printf(TEXT("  ·  %d ao lado do grupo"), Int(Vividos, TEXT("juntos")));
+	if (Int(Vividos, TEXT("levantou")) > 0) Historia += FString::Printf(TEXT("  ·  levantou alguém %d vez(es)"), Int(Vividos, TEXT("levantou")));
+	Escrever(Historia, X + M, C, 15.f, Texto);
+	C += 28.f * S;
+	FLamina Lida;
+	if (FLamina::Ler(Txt(Vista, TEXT("vista")), Lida) && Lida.Palavras.Num() > 0)
+	{
+		Escrever(FString::Join(Lida.Palavras, TEXT("   ")), X + M, C, 26.f, Gravado);
+		Escrever(TEXT("ninguém gravou isto"), X + M + 250.f * S, C + 9.f * S, 13.f, Fraco);
+		C += 40.f * S;
+	}
+	if (!Txt(Vista, TEXT("encanto")).IsEmpty())
+	{
+		Escrever(TEXT("Núcleo: ") + Txt(Vista, TEXT("encanto")), X + M, C, 15.f, Lida.Brilho);
+		C += 28.f * S;
+	}
+	Botao(bNaMao ? TEXT("Guardar") : TEXT("Empunhar"), X + M, C + 4.f * S, 170.f * S, 40.f * S, !bNaMao, [Z, Id, bNaMao]() { Z->Empunhar(bNaMao ? 0 : Id); });
+	C += 62.f * S;
+
+	// núcleos: a mochila só mostra os que servem
+	TArray<FNucleo> Nucleos;
+	for (const FObj& I : Lista(Z->Perfil, TEXT("inventario")))
+	{
+		if (!Sim(I, TEXT("engasta"))) continue;
+		const FString Material = Txt(I, TEXT("material")), Raridade = Txt(I, TEXT("raridade"));
+		FNucleo* Mesmo = Nucleos.FindByPredicate([&](const FNucleo& U) { return U.Material == Material && U.Raridade == Raridade; });
+		if (!Mesmo)
+		{
+			Mesmo = &Nucleos.AddDefaulted_GetRef();
+			Mesmo->Nome = Txt(I, TEXT("nome"));
+			Mesmo->Material = Material;
+			Mesmo->Raridade = Raridade;
+		}
+		++Mesmo->Quantos;
+	}
+	Escrever(TEXT("Engastar um núcleo"), X + M, C, 19.f, Titulo);
+	C += 29.f * S;
+	if (Nucleos.Num() == 0)
+		C += Paragrafo(TEXT("Presas e núcleos incomuns, ou mais raros, dão brilho à lâmina. Lobos e javalis carregam alguns."), X + M, C, L - 2.f * M, 14.f, Fraco) + 14.f * S;
+	else
+	{
+		const bool bFogo = Z->PertoDaForja();
+		if (!bFogo || !Txt(Vista, TEXT("encanto")).IsEmpty())
+			C += Paragrafo(!bFogo ? TEXT("Precisa do fogo: chegue perto da oficina da vila.") : TEXT("O núcleo que já está nela se desfaz para dar lugar ao novo."), X + M, C, L - 2.f * M, 14.f, Fraco) + 6.f * S;
+		for (int32 i = 0; i < FMath::Min(3, Nucleos.Num()); ++i)
+		{
+			const FNucleo N = Nucleos[i];
+			Escrever(N.Nome + TEXT("  ·  ") + Dito(N.Raridade) + (N.Quantos > 1 ? FString::Printf(TEXT("  x%d"), N.Quantos) : FString()), X + M, C + 7.f * S, 15.f, FLamina::CorDaRaridade(FLamina::QualRaridade(N.Raridade)));
+			if (bFogo) Botao(TEXT("Engastar"), X + L - M - 120.f * S, C, 120.f * S, 32.f * S, true, [Z, Id, N]() { Z->Engastar(Id, N.Material, N.Raridade); });
+			C += 38.f * S;
+		}
+		C += 8.f * S;
+	}
+
+	// as outras
+	Escrever(TEXT("Suas lâminas"), X + M, C, 19.f, Titulo);
+	C += 30.f * S;
+	for (const FObj& U : Todas)
+	{
+		if (C > Y + A - 44.f * S) break;
+		const int32 Esta = Int(U, TEXT("id"));
+		Botao(Txt(U, TEXT("nome")) + (Sim(U, TEXT("na_mao")) ? TEXT("  (na mão)") : TEXT("")), X + M, C, L - 2.f * M, 32.f * S, Esta == Id, [Z, Esta]() { Z->ObraEscolhida = Esta; });
+		C += 37.f * S;
+	}
+}

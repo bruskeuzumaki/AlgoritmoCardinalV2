@@ -12,6 +12,8 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 6. Repetição cansa: na mão do jogador cada golpe molda 1,6 vez e a lixa rende 3 vezes a conta dos artesãos simulados.
 7. Sair no meio não perde a peça.
 8. Cada obra é única: guarda quem fez, do que é feita e um número de nascença. A aparência nasce disso, no cliente.
+9. Aparência, núcleo e palavras não dão poder nenhum.
+10. Palavra aparece pelo que a lâmina viveu. O jogo não diz o motivo nem o sentido, e nunca a traduz.
 
 ## Como acrescentar
 

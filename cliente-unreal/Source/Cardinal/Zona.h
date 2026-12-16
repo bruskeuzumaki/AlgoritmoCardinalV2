@@ -34,7 +34,7 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -82,6 +82,13 @@ public:
 	void AbrirGuilda();
 	void AbrirDiario();
 	void AbrirOpcoes();
+	// --- a lâmina ---
+	void AbrirArmas();
+	/** 0 guarda a lâmina e volta à espada comum. */
+	void Empunhar(int32 Obra);
+	void Engastar(int32 Obra, const FString& Material, const FString& Raridade);
+	/** Qual lâmina o painel mostra de perto; 0 = a da mão, ou a mais nova. */
+	int32 ObraEscolhida = 0;
 	// --- grupo (ZonaGrupo.cpp) ---
 	void AbrirGrupo();
 	/** Acao: convidar (Quem = apelido), aceitar ou recusar (Quem = grupo), sair, ou vazio para só reler. */
@@ -164,6 +171,6 @@ private:
 	int32 Desde = 0, Salto = 0, UltimaNoticia = -1;
 	bool bEnviando = false, bOcupado = false;
 	int32 BatidasQueFaltam = 0;
-	float ProximaBatida = 0.f, ProximoBrilho = 0.f, DicaHa = 0.f, Caminhado = 0.f;
+	float ProximaBatida = 0.f, ProximoBrilho = 0.f, ProximaCentelha = 0.f, DicaHa = 0.f, Caminhado = 0.f;
 	FVector2D UltimaPosicao = FVector2D(9999.0, 9999.0);
 };

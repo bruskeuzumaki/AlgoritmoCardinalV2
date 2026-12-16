@@ -119,6 +119,19 @@ def eco_da_forja(nota: float, trincou: bool, qual: int) -> tuple[str, bool]:
     return frases[i], frases is FORJA_BOA and i < 2
 
 
+# Nome de lâmina: cada número de nascença dá sempre o mesmo.
+LAMINA_COISA = ("Vigília", "Geada", "Promessa", "Cinza", "Lembrança", "Estiagem", "Travessia", "Madrugada", "Teimosia", "Colheita",
+                "Saudade", "Tempestade", "Espera", "Fagulha", "Maré", "Herança", "Penumbra", "Coragem", "Centelha", "Despedida")
+LAMINA_DE = ("do Primeiro Frio", "da Estrada Velha", "dos Que Ficaram", "da Última Brasa", "do Campo Aberto", "da Torre Calada",
+             "de Quem Volta", "do Sino Rachado", "da Casa Vazia", "dos Dias Compridos", "do Ferreiro sem Nome", "da Chuva Parada",
+             "de Ninguém", "do Outro Lado", "da Pedra Morna", "dos Lobos", "do Fim da Tarde", "da Mão Firme", "do Poço Fundo", "da Noite Curta")
+LAMINA_PALAVRA = "Uma palavra apareceu na sua lâmina. Você não a gravou."
+
+
+def nome_da_lamina(nascenca: int) -> str:
+    return f"{LAMINA_COISA[nascenca % len(LAMINA_COISA)]} {LAMINA_DE[nascenca // len(LAMINA_COISA) % len(LAMINA_DE)]}"
+
+
 def e_batida(texto: str) -> bool:
     """Este rumor é a Batida? (o cliente faz o chão tremer junto)"""
     return any(all(p in texto for p in b.split("{lugar}")) for b in BATIDA)

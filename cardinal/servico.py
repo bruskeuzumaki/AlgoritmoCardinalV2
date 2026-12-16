@@ -38,10 +38,10 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
-from .historia import descrever, e_batida, eco_da_forja, fala_da_mestra
+from .historia import LAMINA_PALAVRA, descrever, e_batida, eco_da_forja, fala_da_mestra
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import terreno, vestigios
+from . import obras, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -128,6 +128,7 @@ class Visitante:
     derrotas: int = 0
     licoes: set[str] = field(default_factory=set)
     obras: list[dict[str, Any]] = field(default_factory=list)
+    empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
     vestigios: list[str] = field(default_factory=list)                  # o que já examinou no mundo, em ordem
@@ -243,7 +244,7 @@ class Servico:
         return {"versao": 1, "preset": v.preset, "xp": v.xp, "inventario": [list(d) for d in v.inventario],
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
-                "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios}
+                "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -256,9 +257,9 @@ class Servico:
         pid = r.get("pid") or _novo_pid()        # personagens de antes do multijogador ganham um id público agora
         v = Visitante(token, r["preset"], cb, xp=float(r.get("xp", 0.0)),
                       inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
-                      derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=[_com_nascenca(o, pid, token) for o in r.get("obras", [])],
+                      derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=[obras.completar(_com_nascenca(o, pid, token), p["classe"]) for o in r.get("obras", [])],
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
-                      vestigios=list(r.get("vestigios", [])))
+                      vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)))
         self.pids[pid] = token
         return v
 
@@ -395,10 +396,63 @@ class Servico:
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
-                "obras": v.obras[-8:], "moedas": v.moedas, "diario": vestigios.diario(v.vestigios),
-                "inventario": [{"material": m, "raridade": r, **descrever(m)} for m, r in v.inventario],
+                "obras": v.obras[-8:], "armas": self._armas(v), "empunhada": v.empunhada, "moedas": v.moedas, "diario": vestigios.diario(v.vestigios),
+                "inventario": [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r), **descrever(m)} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
+
+    # --- a lâmina na mão ------------------------------------------------------------------
+    def _na_mao(self, v: Visitante) -> Optional[dict[str, Any]]:
+        return next((o for o in v.obras if o["id"] == v.empunhada and obras.pode_empunhar(o)), None)
+
+    def _armas(self, v: Visitante) -> list[dict[str, Any]]:
+        """As lâminas que dá para empunhar: a da mão sempre, e as mais novas."""
+        boas = [o for o in v.obras if obras.pode_empunhar(o)]
+        mostra = [o for o in boas if o["id"] == v.empunhada or o in boas[-9:]]
+        return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
+                | {"na_mao": o["id"] == v.empunhada, "vista": obras.vista(o),
+                   "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else ""} for o in reversed(mostra)]
+
+    def _mostrar_arma(self, v: Visitante) -> None:
+        for zc in self.zonas_compartilhadas.values():
+            j = zc["viva"].jogadores.get(v.pid)
+            if j is not None:
+                j.arma = obras.vista(self._na_mao(v))
+
+    def _a_lamina_viu(self, v: Visitante, feito: str, viva: zv.ZonaViva) -> None:
+        obra = self._na_mao(v)
+        palavra = obras.viver(obra, feito) if obra else None
+        if palavra:
+            self._mostrar_arma(v)
+            viva._ev("lamina", para=v.pid, palavra=palavra, nome=obra["nome"], texto=LAMINA_PALAVRA)
+
+    def empunhar(self, token: Any, obra_id: Any) -> dict[str, Any]:
+        """`obra_id` 0 guarda a lâmina e volta à espada comum."""
+        with self.trava:
+            v = self._visitante(token)
+            if isinstance(obra_id, bool) or not isinstance(obra_id, int):
+                raise ErroDoServico("obra inválida")
+            if obra_id and not any(o["id"] == obra_id and obras.pode_empunhar(o) for o in v.obras):
+                raise ErroDoServico("essa peça não serve para empunhar")
+            v.empunhada = obra_id
+            self._mostrar_arma(v)
+            return self.perfil(token)
+
+    def engastar(self, token: Any, obra_id: Any, material: Any, raridade: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            obra = next((o for o in v.obras if o["id"] == obra_id), None)
+            if obra is None:
+                raise ErroDoServico("obra desconhecida")
+            if not isinstance(material, str) or not isinstance(raridade, str) or (material, raridade) not in v.inventario:
+                raise ErroDoServico("isso não está na sua mochila")
+            try:
+                obras.engastar(obra, material, raridade, PRESETS[v.preset]["classe"])
+            except obras.ErroDaObra as e:
+                raise ErroDoServico(str(e)) from None
+            v.inventario.remove((material, raridade))
+            self._mostrar_arma(v)
+            return self.perfil(token)
 
     # --- a luta ao vivo -----------------------------------------------------------------
     def iniciar_luta(self, token: str, zona: str, chefe: bool = False) -> dict[str, Any]:
@@ -563,10 +617,12 @@ class Servico:
                     "receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
                     "nota": item.score, "qualidade": item.tier, "trincou": item.trincou,
                     "autor": v.pid, "nascenca": secrets.randbits(32)}       # o que faz dela única; a aparência nasce daqui
+            obra = obras.completar(obra, PRESETS[v.preset]["classe"])
             v.obras.append(obra)
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]
-            return {"item": {"nota": item.score, "qualidade": item.tier, "forma": item.forma, "dureza": item.dureza,
+            return {"obra": obra["id"], "nome": obra["nome"], "de_empunhar": obras.pode_empunhar(obra), "raridade": obra["raridade"],
+                    "item": {"nota": item.score, "qualidade": item.tier, "forma": item.forma, "dureza": item.dureza,
                              "tenacidade": item.tenacidade, "acabamento": item.acabamento, "trincou": item.trincou,
                              "golpes": item.golpes, "tempo": item.tempo_total, "valor": item.valor},
                     "defeitos": [{"etapa": d["etapa"], "gravidade": d["gravidade"], "mensagem": d["mensagem"]}
@@ -726,6 +782,9 @@ class Servico:
                         ses["abates"] += 1
                 out[pid] = {"xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops],
                             "contratos": self._progresso_de_caca(v, zona, c.monstro.id)}
+                self._a_lamina_viu(v, "abates", zc["viva"])
+                if any(o != pid and grupo_de(pid) is not None and grupo_de(o) == grupo_de(pid) for o in pids):
+                    self._a_lamina_viu(v, "juntos", zc["viva"])
             if not c.errante:
                 try:
                     ab.abater(c.monstro.id)        # o mundo sente: um monstro a menos (uma vez, não por participante)
@@ -743,6 +802,13 @@ class Servico:
 
         zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
                                   terreno.da_zona(zona))
+
+        def ao_levantar(pid: str) -> None:
+            v = self.visitantes.get(self.pids.get(pid, ""))
+            if v is not None:
+                self._a_lamina_viu(v, "levantou", zc["viva"])
+
+        zc["viva"].ao_levantar = ao_levantar
         self.zonas_compartilhadas[zona] = zc
         return zc
 
@@ -764,6 +830,7 @@ class Servico:
                 viva.entrar(v.pid, v.combatente, v.apelido, ritmo_do_aprendiz(v.vitorias + v.derrotas))
             except ValueError as e:
                 raise ErroDoServico(str(e), HTTPStatus.SERVICE_UNAVAILABLE)
+            self._mostrar_arma(v)
             zid = secrets.token_hex(6)
             agora = self.relogio()
             sessao = {"id": zid, "token": token, "zona": zona, "pid": v.pid, "inicio": agora,
@@ -881,9 +948,7 @@ class Servico:
             pedidos = [self._info_pedido(p, v) for p in self.ciclo.guilda.abertos()]
             meus = []
             for pid, a in v.aceitos.items():
-                pronto = a["feitos"] >= a["total"] if a["tipo"] == "caca" else any(
-                    o["receita"] == a["receita"] and not o.get("entregue") and not o.get("trincou") and o["nota"] >= a["total"]
-                    for o in v.obras)
+                pronto = a["feitos"] >= a["total"] if a["tipo"] == "caca" else bool(self._para_entregar(v, a)[1])
                 meus.append({"id": pid, "titulo": a["titulo"], "tipo": a["tipo"], "feitos": a["feitos"], "total": a["total"],
                              "receita": a.get("receita", ""), "recompensa": a["recompensa"], "pronto": pronto})
             saque = sum(self.ciclo.armazem.preco_de_compra(r) for _, r in v.inventario)
@@ -932,6 +997,14 @@ class Servico:
                 p.estado = "aberto"                        # volta ao quadro
             return self.quadro_da_guilda(token)
 
+    @staticmethod
+    def _para_entregar(v: Visitante, a: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """(as obras que atendem à encomenda, as que a Guilda pode levar). A lâmina da mão, a que tem núcleo e a que
+        ganhou palavra nunca vão embora por engano."""
+        servem = [o for o in v.obras if o["receita"] == a["receita"] and not o.get("entregue")
+                  and not o.get("trincou") and o["nota"] >= a["total"]]
+        return servem, [o for o in servem if o["id"] != v.empunhada and not o.get("encanto") and not o.get("palavras")]
+
     def entregar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
         with self.trava:
             v = self._visitante(token)
@@ -944,10 +1017,11 @@ class Servico:
                 if a["feitos"] < a["total"]:
                     raise ErroDoServico(f"faltam {a['total'] - a['feitos']} abates")
             else:
-                boas = [o for o in v.obras if o["receita"] == a["receita"] and not o.get("entregue")
-                        and not o.get("trincou") and o["nota"] >= a["total"]]
-                if not boas:
+                servem, boas = self._para_entregar(v, a)
+                if not servem:
                     raise ErroDoServico("nenhuma obra sua atende à encomenda (receita e nota)")
+                if not boas:
+                    raise ErroDoServico("a única que serve é a sua lâmina, e essa a Guilda não leva: forje outra")
                 obra = max(boas, key=lambda o: o["nota"])
                 obra["entregue"] = True
             del v.aceitos[pid]
@@ -1362,6 +1436,10 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                                                             d.get("dispositivo", "mouse")))
                 if r == "/api/forja/entradas":
                     return self._json(servico.entradas_da_forja(d.get("forja"), d.get("token"), d.get("entradas", [])))
+                if r == "/api/arma/empunhar":
+                    return self._json(servico.empunhar(d.get("token"), d.get("obra")))
+                if r == "/api/arma/engastar":
+                    return self._json(servico.engastar(d.get("token"), d.get("obra"), d.get("material"), d.get("raridade")))
                 if r == "/api/forja/concluir":
                     return self._json(servico.concluir_forja(d.get("forja"), d.get("token")))
                 return self._json({"erro": "não encontrado"}, 404)

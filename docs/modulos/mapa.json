@@ -11,8 +11,8 @@
   },
   "profissao": {
     "doc": "profissao.md",
-    "arquivos": ["ferraria", "oficinas", "equipamento"],
-    "usa": ["base", "mundo"]
+    "arquivos": ["ferraria", "oficinas", "equipamento", "obras"],
+    "usa": ["base", "mundo", "historia"]
   },
   "personagem": {
     "doc": "personagem.md",

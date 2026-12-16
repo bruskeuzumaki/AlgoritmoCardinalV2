@@ -18,6 +18,7 @@ O jogo não explica. Ele deixa coisas para examinar, e quem junta as pontas é o
 - **Jogar em grupo:** convidar quem está por perto, ver a vida dos aliados e levantar quem caiu.
 - **Trabalhar para a Guilda:** contratos de caça, encomendas, venda do saque. Os pedidos nascem das necessidades reais da vila, e deixá-los de lado muda o mundo.
 - **Forjar com as próprias mãos:** esquentar, soprar o fole, martelar, temperar, revenir e lixar. A nota vem da técnica, não de um menu.
+- **Ter uma lâmina só sua:** o que você forja aparece na sua mão. Metal, capricho, raridade e o que vocês viveram mudam a forma, o brilho e as inscrições.
 - **Investigar:** vestígios espalhados, uma língua esquecida e um diário que guarda os seus palpites.
 - **Jogar do seu jeito:** volume, câmera, tamanho da interface, tremor e dicas que somem quando já não servem.
 

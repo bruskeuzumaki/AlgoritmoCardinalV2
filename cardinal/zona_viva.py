@@ -148,6 +148,7 @@ class Jogador:
     salto: int = 0                   # quantas vezes o servidor mudou o jogador de lugar (investida, renascer)
     salto_em: float = -99.0
     trajeto: list[tuple[float, float]] = field(default_factory=list)   # por onde o último salto passou
+    arma: str = ""                   # a aparência da lâmina (obras.vista); a zona só a repassa
 
     def caido(self, t: float) -> bool:
         return t < self.caido_ate
@@ -177,6 +178,7 @@ class ZonaViva:
         self.terreno = terreno
         self.escolher, self.ao_abater, self.ao_cair = escolher, ao_abater, ao_cair
         self.grupo_de = grupo_de or (lambda pid: None)
+        self.ao_levantar: Optional[Callable[[str], None]] = None      # quem reanimou alguém
         self.rng = random.Random(semente)
         self.t = 0.0
         self.jogadores: dict[str, Jogador] = {}
@@ -462,6 +464,8 @@ class ZonaViva:
                     if o is not None and o.caido(t) and _dist(j.pos, o.pos) <= ALCANCE_DE_REANIMAR + 0.5:
                         o.caido_ate, o.hp, o.ultimo_dano = -1.0, HP_DO_JOGADOR * VIDA_AO_REANIMAR, t
                         self._ev("reanimado", jogador=o.pid, por=j.pid)
+                        if self.ao_levantar is not None:
+                            self.ao_levantar(j.pid)
                     else:
                         self._ev("falhou", para=j.pid, id="reanimar", motivo="não deu para reanimar")
                 else:
@@ -617,11 +621,11 @@ class ZonaViva:
                                        "inicio": conj.get("inicio", 0.0), "fim": conj.get("fim", 0.0)},
                         "recarga_global": round(max(0.0, j.gcd - t), 2),
                         "recargas_lista": [{"id": k, "resta": round(v - t, 2)} for k, v in j.recargas.items() if v > t],
-                        "defesa": round(max(0.0, j.defesa_ate - t), 2), "grupo": g or ""},
+                        "defesa": round(max(0.0, j.defesa_ate - t), 2), "grupo": g or "", "arma": j.arma},
             "outros": [{"id": o.pid, "apelido": o.apelido, "pos": [round(o.pos[0], 3), round(o.pos[1], 3)],
                         "vida": round(o.hp / HP_DO_JOGADOR, 3), "caido": o.caido(t),
                         "grupo": g is not None and self.grupo_de(o.pid) == g,
-                        "conjurando": (o.conj or {}).get("id", "")}
+                        "conjurando": (o.conj or {}).get("id", ""), "arma": o.arma}
                        for o in self.jogadores.values() if o.pid != pid],
             "criaturas": [{"id": c.id, "monstro": c.monstro.id if c.monstro else "", "nome": c.monstro.nome if c.monstro else "",
                            "pos": [round(c.pos[0], 3), round(c.pos[1], 3)], "estado": c.estado,

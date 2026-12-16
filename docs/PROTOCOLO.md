@@ -192,9 +192,20 @@ O perfil traz `diario`: `vestigios` já examinados, `palavras` (`palavra`, `palp
 nunca traduz uma inscrição; guarda os palpites do personagem, e quem junta é o jogador.
 Nos `eventos` de `/api/mundo`, `batida: true` marca a notícia em que o chão treme.
 
-## Obras
-Cada obra do perfil traz `autor` (id público de quem forjou) e `nascenca` (um número que nunca muda). Junto com
-receita, material e qualidade, é deles que o cliente tira a aparência da peça. Não dão poder nenhum.
+## Obras e a lâmina na mão
+Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um número que nunca muda), `nome`, `raridade`,
+`encanto` (o núcleo que recebeu), `vividos` e `palavras`. Nada disso dá poder.
+
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/arma/empunhar` | `{token, obra}` (0 = guardar) | o perfil. Só facas e espadas inteiras e não entregues. |
+| `POST /api/arma/engastar` | `{token, obra, material, raridade}` | o perfil. Gasta o item da mochila; o núcleo anterior se perde. |
+
+O perfil traz `armas` (as que dá para empunhar, com `vista` e `na_mao`), `empunhada` e, em cada item da mochila, `engasta`.
+No retrato da zona, `jogador.arma` e `outros[].arma` são a **vista**: `receita|material|nota|raridade|nascença|encanto|PALAVRAS`,
+de onde todo cliente tira a mesma aparência (`Lamina.cpp`). Vazia = a espada comum.
+O evento `lamina` (`nome`, `palavra`, `texto`) avisa que uma palavra apareceu. `/api/forja/concluir` devolve `obra`, `nome` e
+`de_empunhar`. A Guilda nunca leva a lâmina da mão, a que tem núcleo ou a que ganhou palavra.
 
 ## Persistência
 `cardinal/persistencia.py`, SQLite. Personagens em JSON a cada 5 s (só o que mudou); o mundo a cada minuto e ao fechar,

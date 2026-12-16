@@ -557,6 +557,21 @@ def javali(mats):
     return m.objeto("javali", mats)
 
 
+def quadro(mats):
+    """Quadro de avisos da Guilda, de frente para -Y: 0 madeira, 1 papel, 2 ferro, 3 telhado."""
+    m = Malha()
+    for s in (-1, 1):
+        bloco(m, (s * 1.05, 0, 1.15), (.18, .18, 2.5), rot(0, s * .02), 0); bloco(m, (s * 1.05, 0, .08), (.42, .42, .22), None, 2, chanfro=.05)
+    for i in range(5):
+        bloco(m, (rng.normal(0, .02), .02, .78 + i * .29), (2.2, .07, .275), rot(rng.normal(0, .006)), 0, chanfro=.02)
+    for x, z, l, a in ((-.66, 1.62, .42, .52), (-.08, 1.70, .36, .44), (.58, 1.58, .46, .56), (-.52, 1.02, .50, .40), (.20, 1.08, .40, .50), (.76, .98, .30, .36)):
+        bloco(m, (x, -.05, z), (l, .018, a), rot(0, rng.normal(0, .05)), 1, chanfro=.004, torto=.004); bola(m, (x, -.07, z + a * .42), (.026, .026, .026), 2, sub=1)
+    for s in (-1, 1):
+        bloco(m, (0, s * .20, 2.52), (2.7, .52, .07), rot(0, 0, -s * .55), 3, chanfro=.02)
+    bloco(m, (0, 0, 2.66), (2.8, .12, .10), None, 0, chanfro=.03)
+    return m.objeto("quadro", mats, suave=False)
+
+
 def anel(mat):
     m = Malha(); a = np.linspace(0, 2 * np.pi, 49)
     tubo(m, np.stack([1.05 * np.cos(a), 1.05 * np.sin(a), np.full(49, .07)], 1), np.full(49, .035), 6)
@@ -593,7 +608,8 @@ def principal():
     cor_lisa = lambda n, *c: (M.setdefault(n, material(n, (*c, 0))), LISAS.__setitem__(n, list(c)))[0]
     LISAS = {}
     soltos = [coelho([cor_lisa("pelo", .42, .30, .19), cor_lisa("pelo_claro", .80, .70, .56), cor_lisa("chifre", .85, .74, .48), cor_lisa("olho", .015, .012, .012)]),
-              javali([cor_lisa("couro", .17, .10, .07), M["ferro"], M["chifre"], cor_lisa("olho_rubro", .8, .06, .02)]), anel([material("anel_de_alvo", (1, .7, .2, 8))])]
+              javali([cor_lisa("couro", .17, .10, .07), M["ferro"], M["chifre"], cor_lisa("olho_rubro", .8, .06, .02)]), anel([material("anel_de_alvo", (1, .7, .2, 8))]),
+              quadro([M["madeira"], cor_lisa("papel", .86, .77, .58), M["ferro"], M["telhado"]])]
     objs += soltos
     info = {}
     for o in objs:
@@ -608,13 +624,31 @@ def principal():
     (SAIDA / "cena.json").write_text(json.dumps(cena, indent=1, ensure_ascii=False), encoding="utf-8")
     print({k: v["triangulos"] for k, v in info.items()}, "total", sum(v["triangulos"] for v in info.values()))
     bpy.data.objects.remove(marca, do_unlink=True)
+    if "--mapa" in sys.argv:
+        for o in soltos:
+            o.hide_render = True
+        mapa(str(SAIDA / "Icones" / "mapa.png"))
     if "--bichos" in sys.argv:
         for o in list(bpy.data.objects):
             if o not in soltos: bpy.data.objects.remove(o, do_unlink=True)
-        soltos[1].location.x = 1.7; soltos[2].location.x = 1.7
-        cena.update(camera=[-1.6, -4.2, 1.5], olhar=[.85, 0, .45], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
+        soltos[1].location.x = 1.7; soltos[2].location.x = 1.7; soltos[3].location = (4.2, 1, 0)
+        cena.update(camera=[.8, -6.2, 1.9], olhar=[2, 0, .9], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
     if "--previa" in sys.argv:
         previa(sys.argv[sys.argv.index("--previa") + 1], cena)
+
+
+def mapa(arquivo):
+    """O terreno inteiro visto de cima, norte para cima: o fundo do minimapa."""
+    from mathutils import Vector
+    s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = 24; s.cycles.use_denoising = True
+    s.cycles.max_bounces = 3; s.render.resolution_x = s.render.resolution_y = 1024; s.view_settings.view_transform = "Standard"; s.view_settings.exposure = -.35
+    w = bpy.data.worlds.new("mapa"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.75, .82, 1, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .75
+    sol = bpy.data.lights.new("sol_mapa", "SUN"); sol.energy = 2.6; sol.color = (1, .93, .8)
+    o = bpy.data.objects.new("sol_mapa", sol); o.rotation_euler = Vector((.5, -.5, -.9)).to_track_quat("-Z", "Y").to_euler(); s.collection.objects.link(o)
+    cam = bpy.data.cameras.new("cima"); cam.type = "ORTHO"; cam.ortho_scale = L; cam.clip_end = 400
+    c = bpy.data.objects.new("cima", cam); c.location = (0, 0, 150); s.collection.objects.link(c); s.camera = c
+    s.render.filepath = arquivo
+    bpy.ops.render.render(write_still=True)
 
 
 def previa(arquivo, cena):

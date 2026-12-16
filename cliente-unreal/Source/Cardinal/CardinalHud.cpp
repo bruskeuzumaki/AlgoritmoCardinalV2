@@ -1,25 +1,67 @@
 #include "CardinalHud.h"
 #include "Criatura.h"
+#include "Jogador.h"
+#include "Leitura.h"
+#include "Mestra.h"
 #include "Zona.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fonts/SlateFontInfo.h"
+#include "GameFramework/PlayerController.h"
+#include "TextureResource.h"
 #include "UObject/UObjectGlobals.h"
+
+using namespace Leitura;
 
 namespace
 {
-	const FLinearColor Fundo(0.012f, 0.013f, 0.020f, 0.78f), Borda(0.55f, 0.36f, 0.12f, 0.9f), Claro(0.93f, 0.88f, 0.76f);
+	const FLinearColor Fundo(0.012f, 0.013f, 0.020f, 0.78f), FundoCheio(0.016f, 0.014f, 0.018f, 0.94f), Borda(0.55f, 0.36f, 0.12f, 0.9f),
+		Claro(0.93f, 0.88f, 0.76f), Dourado(0.95f, 0.65f, 0.2f), Suave(0.58f, 0.52f, 0.43f), Celeste(0.3f, 0.65f, 1.f);
+
+	/** Materiais iguais da mochila, juntos. */
+	struct FPilha { FString Nome, Texto, Raridade; int32 Quantos = 0; };
+
+	FLinearColor CorDe(const ACriatura* C)
+	{
+		return C->bContraVoce ? FLinearColor(1.f, 0.15f, 0.1f) : C->bPacifica ? FLinearColor(0.85f, 0.8f, 0.65f) : FLinearColor(1.f, 0.62f, 0.1f);
+	}
+
+	FLinearColor CorDaRaridade(const FString& R)
+	{
+		if (R.Contains(TEXT("lend"))) return FLinearColor(1.f, 0.45f, 0.08f);
+		if (R.Contains(TEXT("pic"))) return FLinearColor(0.62f, 0.28f, 0.95f);
+		if (R.Contains(TEXT("rar"))) return FLinearColor(0.15f, 0.42f, 1.f);
+		if (R.Contains(TEXT("incomum"))) return FLinearColor(0.15f, 0.75f, 0.2f);
+		return Claro;
+	}
 }
+
+// --- peças -------------------------------------------------------------------------------------------
 
 ACardinalZona* ACardinalHud::Zona()
 {
 	if (!Guardada.IsValid())
 		for (TActorIterator<ACardinalZona> It(GetWorld()); It; ++It) { Guardada = *It; break; }
 	return Guardada.Get();
+}
+
+UTexture2D* ACardinalHud::Textura(FName Nome)
+{
+	if (const TObjectPtr<UTexture2D>* Achada = Texturas.Find(Nome)) return Achada->Get();
+	const FString N = Nome.ToString();
+	UTexture2D* T = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Cena/Icones/%s.%s"), *N, *N), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	Texturas.Add(Nome, T);
+	return T;
+}
+
+void ACardinalHud::Imagem(FName Nome, float X, float Y, float L, float A, const FLinearColor& Cor, float Giro)
+{
+	if (UTexture2D* T = Textura(Nome)) DrawTexture(T, X, Y, L, A, 0.f, 0.f, 1.f, 1.f, Cor, BLEND_Translucent, 1.f, false, Giro, FVector2D(0.5, 0.5));
 }
 
 void ACardinalHud::Escrever(const FString& Texto, float X, float Y, float Tamanho, const FLinearColor& Cor, bool bCentro)
@@ -40,6 +82,40 @@ void ACardinalHud::Escrever(const FString& Texto, float X, float Y, float Tamanh
 	Canvas->DrawItem(T);
 }
 
+float ACardinalHud::Paragrafo(const FString& Texto, float X, float Y, float Largura, float Tamanho, const FLinearColor& Cor)
+{
+	const int32 Cabem = FMath::Max(10, FMath::RoundToInt32(Largura / (Tamanho * S * 0.53f)));
+	TArray<FString> Palavras;
+	Texto.ParseIntoArray(Palavras, TEXT(" "));
+	FString Linha;
+	float Usada = 0.f;
+	const float Passo = Tamanho * S * 1.32f;
+	for (const FString& P : Palavras)
+	{
+		if (Linha.Len() > 0 && Linha.Len() + 1 + P.Len() > Cabem)
+		{
+			Escrever(Linha, X, Y + Usada, Tamanho, Cor);
+			Usada += Passo;
+			Linha.Empty();
+		}
+		Linha += (Linha.Len() > 0 ? FString(TEXT(" ")) : FString()) + P;
+	}
+	if (Linha.Len() > 0)
+	{
+		Escrever(Linha, X, Y + Usada, Tamanho, Cor);
+		Usada += Passo;
+	}
+	return Usada;
+}
+
+void ACardinalHud::Caixa(float X, float Y, float L, float A)
+{
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.35f), X + 6.f * S, Y + 8.f * S, L, A);
+	DrawRect(Borda, X - 2.f * S, Y - 2.f * S, L + 4.f * S, A + 4.f * S);
+	DrawRect(FundoCheio, X, Y, L, A);
+	Areas.Add({X, Y, L, A, nullptr});
+}
+
 void ACardinalHud::Medidor(float X, float Y, float L, float A, float Cheio, const FLinearColor& Cor)
 {
 	DrawRect(Borda, X - 2.f * S, Y - 2.f * S, L + 4.f * S, A + 4.f * S);
@@ -47,6 +123,39 @@ void ACardinalHud::Medidor(float X, float Y, float L, float A, float Cheio, cons
 	DrawRect(Cor, X, Y, L * FMath::Clamp(Cheio, 0.f, 1.f), A);
 	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.12f), X, Y, L * FMath::Clamp(Cheio, 0.f, 1.f), A * 0.45f);
 }
+
+bool ACardinalHud::MouseEm(float X, float Y, float L, float A) const
+{
+	return MouseX >= X && MouseX <= X + L && MouseY >= Y && MouseY <= Y + A;
+}
+
+void ACardinalHud::Botao(const FString& Texto, float X, float Y, float L, float A, bool bDestaque, TFunction<void()> Faz)
+{
+	const bool bEmCima = MouseEm(X, Y, L, A);
+	DrawRect(Borda, X - 1.5f * S, Y - 1.5f * S, L + 3.f * S, A + 3.f * S);
+	FLinearColor Cor = bDestaque ? FLinearColor(0.06f, 0.26f, 0.09f) : FLinearColor(0.13f, 0.08f, 0.05f);
+	if (bEmCima) Cor = bDestaque ? FLinearColor(0.10f, 0.42f, 0.15f) : FLinearColor(0.28f, 0.16f, 0.08f);
+	DrawRect(Cor, X, Y, L, A);
+	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.07f), X, Y, L, A * 0.45f);
+	Escrever(Texto, X + L / 2.f, Y + (A - 20.f * S) / 2.f, 16.f, Claro, true);
+	Botoes.Add({X, Y, L, A, MoveTemp(Faz)});
+}
+
+bool ACardinalHud::Clicar(float X, float Y)
+{
+	const auto Dentro = [X, Y](const FBotao& B) { return X >= B.X && X <= B.X + B.L && Y >= B.Y && Y <= B.Y + B.A; };
+	for (int32 i = Botoes.Num() - 1; i >= 0; --i)
+		if (Dentro(Botoes[i]))
+		{
+			const TFunction<void()> Faz = Botoes[i].Faz;      // a ação pode redesenhar a lista
+			Faz();
+			return true;
+		}
+	for (const FBotao& B : Areas) if (Dentro(B)) return true;
+	return false;
+}
+
+// --- no mundo ------------------------------------------------------------------------------------------
 
 void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo)
 {
@@ -61,27 +170,290 @@ void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo
 	if (C->Vida < 0.999f || bAlvo) Medidor(X - L / 2.f, Y, L, 7.f * S, C->Vida, Cor);
 }
 
+void ACardinalHud::PlacaDaMestra(ACardinalZona* Z)
+{
+	const AMestra* M = Z->QuemAtende();
+	if (!M) return;
+	const FVector P = Project(M->Topo(), false);
+	const APawn* Meu = GetOwningPawn();
+	if (P.Z <= 0.0 || !Meu || FVector::Dist(Meu->GetActorLocation(), M->GetActorLocation()) > 6000.0) return;
+	const float X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
+	Escrever(TEXT("Mestra da Guilda"), X, Y, 17.f, FLinearColor(0.35f, 0.9f, 0.45f), true);
+	// "?" quando há algo pronto para entregar; "!" quando você ainda não pegou nenhum contrato
+	bool bPronto = false;
+	const TArray<FObj> Meus = Lista(Z->Quadro, TEXT("meus"));
+	for (const FObj& Um : Meus) bPronto |= Sim(Um, TEXT("pronto"));
+	if (!bPronto && Meus.Num() > 0) return;
+	const float Pulo = 5.f * S * FMath::Sin(static_cast<float>(GetWorld()->GetTimeSeconds()) * 3.f);
+	Escrever(bPronto ? TEXT("?") : TEXT("!"), X, Y - 62.f * S + Pulo, 54.f, FLinearColor(1.f, 0.78f, 0.1f), true);
+}
+
+// --- barra, minimapa e contratos -------------------------------------------------------------------------
+
+void ACardinalHud::Barra(ACardinalZona* Z, float W, float H)
+{
+	const float Agora = Z->Agora(), Lado = 78.f * S, Vao = 10.f * S, Y = H - Lado - 46.f * S;
+	float X = W / 2.f - (Z->Barra.Num() * (Lado + Vao) - Vao) / 2.f;
+	int32 Apontada = INDEX_NONE;
+	for (int32 i = 0; i < Z->Barra.Num(); ++i, X += Lado + Vao)
+	{
+		const FHabilidade& B = Z->Barra[i];
+		const float* Pronto = Z->ProntoEm.Find(B.Id);
+		const float Propria = Pronto ? FMath::Max(0.f, *Pronto - Agora) : 0.f, Global = FMath::Max(0.f, Z->RecargaGlobalAte - Agora);
+		if (Textura(FName(*B.Id))) Imagem(FName(*B.Id), X, Y, Lado, Lado);
+		else
+		{
+			DrawRect(FLinearColor(0.12f, 0.10f, 0.16f), X, Y, Lado, Lado);
+			Escrever(B.Nome.Left(2), X + Lado / 2.f, Y + 22.f * S, 30.f, Claro, true);
+		}
+		const float Falta = Propria > 0.f && B.Recarga > 0.f ? Propria / B.Recarga : Global / 1.5f;
+		if (Falta > 0.f) DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.72f), X + 4.f * S, Y + 4.f * S, Lado - 8.f * S, (Lado - 8.f * S) * FMath::Min(1.f, Falta));
+		if (Propria > 0.05f) Escrever(FString::Printf(TEXT("%.1f"), Propria), X + Lado / 2.f, Y + 25.f * S, 25.f, FLinearColor::White, true);
+		Escrever(FString::FromInt((i + 1) % 10), X + 9.f * S, Y + 5.f * S, 16.f, Claro);
+		if (MouseEm(X, Y, Lado, Lado)) Apontada = i;
+		Botoes.Add({X, Y, Lado, Lado, [Z, i]() { Z->Usar(i); }});
+	}
+	if (!Z->ConjurandoId.IsEmpty() && Z->ConjuraAte > Z->ConjuraDe)
+		Medidor(W / 2.f - 150.f * S, Y - 44.f * S, 300.f * S, 18.f * S, (Agora - Z->ConjuraDe) / (Z->ConjuraAte - Z->ConjuraDe), FLinearColor(0.95f, 0.6f, 0.1f));
+	if (Z->Barra.IsValidIndex(Apontada))
+	{
+		const FHabilidade& B = Z->Barra[Apontada];
+		const float L = 330.f * S, A = 82.f * S, CX = W / 2.f - L / 2.f, CY = Y - A - 70.f * S;
+		Caixa(CX, CY, L, A);
+		Escrever(B.Nome, CX + 14.f * S, CY + 9.f * S, 20.f, Dourado);
+		Escrever(FString::Printf(TEXT("Recarga de %.1f s  ·  "), B.Recarga) + (B.Conjuracao > 0.f ? FString::Printf(TEXT("conjura em %.1f s"), B.Conjuracao) : FString(TEXT("na hora"))), CX + 14.f * S, CY + 35.f * S, 14.f, Claro);
+		Escrever(B.Efeito == TEXT("defesa") ? FString(TEXT("Em você")) : B.AlcanceMinimo > 0.f ? FString::Printf(TEXT("Alcance de %.0f a %.0f m"), B.AlcanceMinimo, B.AlcanceMaximo)
+			: FString::Printf(TEXT("Alcance de %.1f m"), B.AlcanceMaximo), CX + 14.f * S, CY + 55.f * S, 14.f, Suave);
+	}
+}
+
+void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
+{
+	const AJogador* Eu = Z->Voce();
+	if (!Eu) return;
+	constexpr float Metros = 30.f;                      // raio mostrado
+	const float R = 112.f * S, CX = W - 146.f * S, CY = 146.f * S;
+	const FVector Aqui = Eu->GetActorLocation();
+	// a imagem cobre os 160 m do terreno, com o norte para cima (Y do Unreal cresce para o sul)
+	const auto Uv = [&Aqui](double MX, double MY) { return FVector2D((Aqui.X / 100.0 + MX + 80.0) / 160.0, (Aqui.Y / 100.0 + MY + 80.0) / 160.0); };
+	UTexture2D* T = Textura(TEXT("mapa"));
+	constexpr int32 Fatias = 40;
+	for (int32 i = 0; i < Fatias; ++i)
+	{
+		const float A0 = 2.f * PI * i / Fatias, A1 = 2.f * PI * (i + 1) / Fatias;
+		const FVector2D D0(FMath::Cos(A0), FMath::Sin(A0)), D1(FMath::Cos(A1), FMath::Sin(A1)), Centro(CX, CY);
+		if (T && T->GetResource())
+		{
+			FCanvasTriangleItem Fatia(Centro, Centro + D0 * R, Centro + D1 * R, Uv(0.0, 0.0), Uv(D0.X * Metros, D0.Y * Metros), Uv(D1.X * Metros, D1.Y * Metros), T->GetResource());
+			Canvas->DrawItem(Fatia);
+		}
+	}
+	const auto Marcar = [&](const FVector& Onde, const FLinearColor& Cor, float Tamanho, bool bNaBorda)
+	{
+		FVector2D D((Onde.X - Aqui.X) / 100.0, (Onde.Y - Aqui.Y) / 100.0);
+		const double Longe = D.Size(), Limite = Metros * 0.93;
+		if (Longe > Limite)
+		{
+			if (!bNaBorda) return;
+			D *= Limite / Longe;
+		}
+		const float Lado = Tamanho * S;
+		Imagem(TEXT("ponto"), CX + static_cast<float>(D.X) / Metros * R - Lado / 2.f, CY + static_cast<float>(D.Y) / Metros * R - Lado / 2.f, Lado, Lado, Cor);
+	};
+	for (const auto& Par : Z->Todas()) if (Par.Value && !Par.Value->Morta()) Marcar(Par.Value->GetActorLocation(), CorDe(Par.Value), Par.Key == Z->Alvo ? 19.f : 14.f, Par.Key == Z->Alvo);
+	for (const auto& Par : Z->Outros()) if (Par.Value) Marcar(Par.Value->GetActorLocation(), Celeste, 15.f, false);
+	if (const AMestra* M = Z->QuemAtende()) Marcar(M->GetActorLocation(), FLinearColor(1.f, 0.75f, 0.08f), 18.f, true);
+	Imagem(TEXT("seta"), CX - 12.f * S, CY - 12.f * S, 24.f * S, 24.f * S, FLinearColor::White, static_cast<float>(Eu->GetActorRotation().Yaw) + 90.f);
+	const float Aro = R * 2.f * 256.f / 220.f;
+	Imagem(TEXT("moldura_mapa"), CX - Aro / 2.f, CY - Aro / 2.f, Aro, Aro);
+	Escrever(Z->NomeDaZona, CX, CY + R + 22.f * S, 20.f, Dourado, true);
+	Escrever(FString::Printf(TEXT("Dia %d"), Z->Dia), CX, CY + R + 46.f * S, 15.f, Claro, true);
+	if (!Z->Selos.IsEmpty()) Escrever(Z->Selos, CX, CY + R + 66.f * S, 15.f, FLinearColor(1.f, 0.3f, 0.12f), true);
+}
+
+void ACardinalHud::Contratos(ACardinalZona* Z, float W)
+{
+	const TArray<FObj> Meus = Lista(Z->Quadro, TEXT("meus"));
+	if (Meus.Num() == 0) return;
+	const float X = W - 300.f * S;
+	float Y = 354.f * S;
+	Escrever(TEXT("Contratos"), X, Y, 18.f, Dourado);
+	Y += 27.f * S;
+	for (const FObj& M : Meus)
+	{
+		const bool bPronto = Sim(M, TEXT("pronto"));
+		Y += Paragrafo(Txt(M, TEXT("titulo")), X, Y, 280.f * S, 15.f, Claro);
+		Escrever(bPronto ? FString(TEXT("Pronto: volte à Mestra da Guilda")) : Txt(M, TEXT("tipo")) == TEXT("caca") ? FString::Printf(TEXT("%d de %d abatidos"), Int(M, TEXT("feitos")), Int(M, TEXT("total")))
+			: FString(TEXT("Encomenda da forja")), X + 10.f * S, Y, 14.f, bPronto ? FLinearColor(0.3f, 0.85f, 0.35f) : Suave);
+		Y += 26.f * S;
+	}
+}
+
+// --- painéis -----------------------------------------------------------------------------------------------
+
+void ACardinalHud::Personagem(ACardinalZona* Z, float H)
+{
+	const float L = 600.f * S, A = 720.f * S, X = 36.f * S, Y = (H - A) / 2.f - 20.f * S, M = 26.f * S;
+	Caixa(X, Y, L, A);
+	Escrever(Z->MeuApelido, X + M, Y + 18.f * S, 30.f, Dourado);
+	Botao(TEXT("Fechar (M)"), X + L - 136.f * S, Y + 20.f * S, 112.f * S, 34.f * S, false, [Z]() { Z->Fechar(); });
+	const FObj P = Z->Perfil;
+	if (!P.IsValid())
+	{
+		Escrever(TEXT("Carregando..."), X + M, Y + 80.f * S, 18.f, Suave);
+		return;
+	}
+	float C = Y + 60.f * S;
+	Escrever(Txt(P, TEXT("nome")), X + M, C, 20.f, Claro);
+	C += 28.f * S;
+	C += Paragrafo(Txt(P, TEXT("texto")), X + M, C, L - 2.f * M, 14.f, Suave) + 14.f * S;
+
+	const FString Rotulos[] = {TEXT("Poder"), TEXT("Experiência"), TEXT("Vitórias"), TEXT("Quedas")};
+	const FString Valores[] = {FString::Printf(TEXT("%.2f"), Num(P, TEXT("poder"))), FString::Printf(TEXT("%.1f"), Num(P, TEXT("xp"))),
+		FString::FromInt(Int(P, TEXT("vitorias"))), FString::FromInt(Int(P, TEXT("derrotas")))};
+	const float Coluna = (L - 2.f * M) / 4.f;
+	for (int32 i = 0; i < 4; ++i)
+	{
+		DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.04f), X + M + i * Coluna, C, Coluna - 8.f * S, 62.f * S);
+		Escrever(Valores[i], X + M + i * Coluna + Coluna / 2.f - 4.f * S, C + 7.f * S, 24.f, Claro, true);
+		Escrever(Rotulos[i], X + M + i * Coluna + Coluna / 2.f - 4.f * S, C + 38.f * S, 13.f, Suave, true);
+	}
+	C += 76.f * S;
+	Imagem(TEXT("moeda"), X + M, C, 30.f * S, 30.f * S);
+	Escrever(FString::Printf(TEXT("%d moedas"), Int(P, TEXT("moedas"))), X + M + 40.f * S, C + 4.f * S, 19.f, Dourado);
+	Escrever(TEXT("Só você vê estes números."), X + L - 220.f * S, C + 8.f * S, 13.f, Suave);
+	C += 46.f * S;
+
+	// mochila: junta os iguais e conta a história de cada um
+	TArray<FPilha> Pilhas;
+	const TArray<FObj> Itens = Lista(P, TEXT("inventario"));
+	for (const FObj& I : Itens)
+	{
+		const FString Nome = Txt(I, TEXT("nome")), Raridade = Txt(I, TEXT("raridade"));
+		FPilha* Mesma = Pilhas.FindByPredicate([&](const FPilha& U) { return U.Nome == Nome && U.Raridade == Raridade; });
+		if (!Mesma)
+		{
+			Mesma = &Pilhas.AddDefaulted_GetRef();
+			Mesma->Nome = Nome;
+			Mesma->Texto = Txt(I, TEXT("texto"));
+			Mesma->Raridade = Raridade;
+		}
+		++Mesma->Quantos;
+	}
+	Escrever(FString::Printf(TEXT("Mochila (%d)"), Itens.Num()), X + M, C, 20.f, Dourado);
+	C += 32.f * S;
+	if (Pilhas.Num() == 0) Escrever(TEXT("Vazia. O saque das lutas aparece aqui."), X + M, C, 15.f, Suave);
+	int32 Ficaram = 0;
+	for (const FPilha& I : Pilhas)
+	{
+		if (C > Y + A - 84.f * S) { ++Ficaram; continue; }
+		Escrever(FString::Printf(TEXT("%s  x%d"), *I.Nome, I.Quantos), X + M, C, 16.f, CorDaRaridade(I.Raridade));
+		Escrever(I.Raridade, X + L - 110.f * S, C, 13.f, Suave);
+		C += 21.f * S;
+		C += Paragrafo(I.Texto, X + M + 10.f * S, C, L - 2.f * M - 20.f * S, 13.f, Suave) + 7.f * S;
+	}
+	if (Ficaram > 0) Escrever(FString::Printf(TEXT("e mais %d tipos de material"), Ficaram), X + M, Y + A - 34.f * S, 14.f, Suave);
+}
+
+void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
+{
+	const float L = 860.f * S, A = 800.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f - 10.f * S, M = 28.f * S;
+	Caixa(X, Y, L, A);
+	Escrever(TEXT("Guilda de Aventureiros"), X + M, Y + 18.f * S, 30.f, Dourado);
+	Botao(TEXT("Fechar (E)"), X + L - 140.f * S, Y + 20.f * S, 112.f * S, 34.f * S, false, [Z]() { Z->Fechar(); });
+	const FObj Q = Z->Quadro;
+	if (!Q.IsValid())
+	{
+		Escrever(TEXT("Consultando o quadro..."), X + M, Y + 80.f * S, 18.f, Suave);
+		return;
+	}
+	float C = Y + 64.f * S;
+	Imagem(TEXT("moeda"), X + M, C, 30.f * S, 30.f * S);
+	Escrever(FString::Printf(TEXT("%d moedas"), Int(Q, TEXT("moedas"))), X + M + 40.f * S, C + 4.f * S, 19.f, Claro);
+	Escrever(Z->AvisoDaGuilda, X + M + 210.f * S, C + 6.f * S, 15.f, FLinearColor(0.4f, 0.75f, 1.f));
+	C += 46.f * S;
+
+	const FObj Saque = Sub(Q, TEXT("saque"));
+	const int32 Itens = Int(Saque, TEXT("itens"));
+	Escrever(Itens > 0 ? FString::Printf(TEXT("Mochila: %d itens. A Guilda paga %d moedas."), Itens, Int(Saque, TEXT("valor"))) : FString(TEXT("Mochila: sem saque para vender.")), X + M, C + 6.f * S, 16.f, Claro);
+	if (Itens > 0) Botao(TEXT("Vender saque"), X + L - 178.f * S, C, 150.f * S, 34.f * S, true, [Z]() { Z->NaGuilda(TEXT("vender"), FString()); });
+	C += 48.f * S;
+
+	const auto Secao = [&](const TCHAR* Titulo)
+	{
+		DrawRect(FLinearColor(0.55f, 0.36f, 0.12f, 0.5f), X + M, C + 26.f * S, L - 2.f * M, 1.5f * S);
+		Escrever(Titulo, X + M, C, 19.f, Dourado);
+		C += 36.f * S;
+	};
+	const TArray<FObj> Meus = Lista(Q, TEXT("meus"));
+	Secao(TEXT("Seus pedidos"));
+	if (Meus.Num() == 0)
+	{
+		Escrever(TEXT("Nenhum ainda. Aceite um contrato abaixo."), X + M, C, 15.f, Suave);
+		C += 30.f * S;
+	}
+	for (const FObj& P : Meus)
+	{
+		const FString Id = Txt(P, TEXT("id"));
+		const bool bPronto = Sim(P, TEXT("pronto")), bCaca = Txt(P, TEXT("tipo")) == TEXT("caca");
+		Escrever(Txt(P, TEXT("titulo")), X + M, C, 16.f, Claro);
+		Escrever((bCaca ? FString::Printf(TEXT("%d de %d abatidos"), Int(P, TEXT("feitos")), Int(P, TEXT("total"))) : bPronto ? FString(TEXT("obra pronta para entregar"))
+			: FString::Printf(TEXT("forje com nota %d ou mais"), Int(P, TEXT("total")))) + FString::Printf(TEXT("  ·  %d moedas"), Int(P, TEXT("recompensa"))), X + M, C + 21.f * S, 14.f, bPronto ? FLinearColor(0.3f, 0.85f, 0.35f) : Suave);
+		if (bPronto) Botao(TEXT("Entregar"), X + L - 278.f * S, C + 3.f * S, 120.f * S, 34.f * S, true, [Z, Id]() { Z->NaGuilda(TEXT("entregar"), Id); });
+		Botao(TEXT("Abandonar"), X + L - 148.f * S, C + 3.f * S, 120.f * S, 34.f * S, false, [Z, Id]() { Z->NaGuilda(TEXT("abandonar"), Id); });
+		C += 50.f * S;
+	}
+	const auto Item = [&](const FObj& P, const FString& Titulo, const FString& Texto)
+	{
+		const FString Id = Txt(P, TEXT("id"));
+		const bool bMeu = Meus.ContainsByPredicate([&Id](const FObj& U) { return Txt(U, TEXT("id")) == Id; });
+		const bool bDa = Sim(P, TEXT("disponivel"));
+		Escrever(Titulo, X + M, C, 16.f, Claro);
+		Escrever(bDa ? Texto : Txt(P, TEXT("motivo")), X + M, C + 21.f * S, 13.f, Suave);
+		Escrever(FString::Printf(TEXT("%d moedas"), Int(P, TEXT("recompensa"))), X + L - 250.f * S, C + 9.f * S, 16.f, Dourado);
+		if (bMeu) Escrever(TEXT("aceito"), X + L - 88.f * S, C + 9.f * S, 15.f, Suave, true);
+		else if (bDa) Botao(TEXT("Aceitar"), X + L - 148.f * S, C + 3.f * S, 120.f * S, 34.f * S, true, [Z, Id]() { Z->NaGuilda(TEXT("aceitar"), Id); });
+		C += 50.f * S;
+	};
+	Secao(TEXT("Contratos de caça"));
+	for (const FObj& P : Lista(Q, TEXT("contratos"))) Item(P, Txt(P, TEXT("titulo")) + TEXT("  ·  ") + Txt(P, TEXT("requisito")), Txt(P, TEXT("texto")));
+	Secao(TEXT("Pedidos do mundo"));
+	const TArray<FObj> Pedidos = Lista(Q, TEXT("pedidos"));
+	if (Pedidos.Num() == 0) Escrever(TEXT("O quadro do mundo está vazio agora: os outros aventureiros atendem rápido."), X + M, C, 15.f, Suave);
+	for (const FObj& P : Pedidos)
+	{
+		if (C > Y + A - 52.f * S) break;
+		Item(P, Txt(P, TEXT("emissor")) + TEXT(": ") + Txt(P, TEXT("requisito")), Txt(P, TEXT("texto")).Left(88));
+	}
+}
+
+// --- tudo junto -------------------------------------------------------------------------------------------------
+
 void ACardinalHud::DrawHUD()
 {
 	Super::DrawHUD();
+	Botoes.Reset();
+	Areas.Reset();
 	ACardinalZona* Z = Zona();
 	if (!Canvas || !Z) return;
 	const float W = Canvas->ClipX, H = Canvas->ClipY;
 	S = H / 1080.f;
-	const float T = GetWorld()->GetTimeSeconds(), Agora = Z->Agora();
+	const float T = GetWorld()->GetTimeSeconds();
+	const APlayerController* Quem = GetOwningPlayerController();
+	if (!Quem || !Quem->GetMousePosition(MouseX, MouseY)) MouseX = MouseY = -1.f;
 
 	if (!Z->Aviso.IsEmpty())
 	{
 		DrawRect(FLinearColor(0.01f, 0.01f, 0.02f, 0.82f), 0.f, H * 0.36f, W, H * 0.2f);
-		Escrever(TEXT("VELDRAVA"), W / 2.f, H * 0.39f, 58.f, FLinearColor(0.95f, 0.65f, 0.2f), true);
+		Escrever(TEXT("VELDRAVA"), W / 2.f, H * 0.39f, 58.f, Dourado, true);
 		Escrever(Z->Aviso, W / 2.f, H * 0.485f, 24.f, Claro, true);
 	}
 	if (!Z->bAtivo) return;
 
 	for (const auto& Par : Z->Todas())
-		if (const ACriatura* C = Par.Value)
-			Placa(C, C->bContraVoce ? FLinearColor(1.f, 0.15f, 0.1f) : C->bPacifica ? FLinearColor(0.85f, 0.8f, 0.65f) : FLinearColor(1.f, 0.62f, 0.1f), Par.Key == Z->Alvo);
-	for (const auto& Par : Z->Outros()) Placa(Par.Value, FLinearColor(0.3f, 0.65f, 1.f), false);
+		if (const ACriatura* C = Par.Value) Placa(C, CorDe(C), Par.Key == Z->Alvo);
+	for (const auto& Par : Z->Outros()) Placa(Par.Value, Celeste, false);
+	PlacaDaMestra(Z);
 
 	for (const FFlutuante& F : Z->Flutuantes)
 	{
@@ -110,7 +482,6 @@ void ACardinalHud::DrawHUD()
 	Escrever(Z->MeuApelido, 40.f * S, 34.f * S, 21.f, Claro);
 	Medidor(40.f * S, 70.f * S, 288.f * S, 20.f * S, Z->Vida / Z->VidaMaxima, FLinearColor(0.1f, 0.5f, 0.12f));
 	Escrever(FString::Printf(TEXT("%d / %d"), FMath::RoundToInt32(Z->Vida), FMath::RoundToInt32(Z->VidaMaxima)), 184.f * S, 70.f * S, 16.f, FLinearColor::White, true);
-	Escrever(Z->NomeDaZona, W - 250.f * S, 30.f * S, 24.f, FLinearColor(0.95f, 0.65f, 0.2f));
 
 	// alvo
 	if (const ACriatura* A = Z->Criatura(Z->Alvo); A && !A->Morta())
@@ -126,29 +497,9 @@ void ACardinalHud::DrawHUD()
 		}
 	}
 
-	// barra de habilidades
-	const float Lado = 74.f * S, Vao = 10.f * S, Y = H - Lado - 46.f * S;
-	float X = W / 2.f - (Z->Barra.Num() * (Lado + Vao) - Vao) / 2.f;
-	for (int32 i = 0; i < Z->Barra.Num(); ++i, X += Lado + Vao)
-	{
-		const FHabilidade& B = Z->Barra[i];
-		const float* Pronto = Z->ProntoEm.Find(B.Id);
-		const float Propria = Pronto ? FMath::Max(0.f, *Pronto - Agora) : 0.f, Global = FMath::Max(0.f, Z->RecargaGlobalAte - Agora);
-		DrawRect(Borda, X - 2.f * S, Y - 2.f * S, Lado + 4.f * S, Lado + 4.f * S);
-		DrawRect(FLinearColor::MakeFromHSV8(static_cast<uint8>((i * 47 + 10) % 255), 170, 95), X, Y, Lado, Lado);
-		FString Iniciais;
-		TArray<FString> Palavras;
-		B.Nome.ParseIntoArray(Palavras, TEXT(" "));
-		for (const FString& P : Palavras) if (P.Len() > 2 && Iniciais.Len() < 2) Iniciais += P.Left(1);
-		Escrever(Iniciais, X + Lado / 2.f, Y + 18.f * S, 30.f, Claro, true);
-		const float Falta = Propria > 0.f && B.Recarga > 0.f ? Propria / B.Recarga : Global / 1.5f;
-		if (Falta > 0.f) DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.68f), X, Y, Lado, Lado * FMath::Min(1.f, Falta));
-		if (Propria > 0.05f) Escrever(FString::Printf(TEXT("%.1f"), Propria), X + Lado / 2.f, Y + 24.f * S, 24.f, FLinearColor::White, true);
-		Escrever(FString::FromInt((i + 1) % 10), X + 5.f * S, Y + 2.f * S, 15.f, FLinearColor(0.95f, 0.65f, 0.2f));
-		Escrever(B.Nome, X + Lado / 2.f, Y + Lado + 8.f * S, 11.f, Claro, true);
-	}
-	if (!Z->ConjurandoId.IsEmpty() && Z->ConjuraAte > Z->ConjuraDe)
-		Medidor(W / 2.f - 150.f * S, Y - 44.f * S, 300.f * S, 18.f * S, (Agora - Z->ConjuraDe) / (Z->ConjuraAte - Z->ConjuraDe), FLinearColor(0.95f, 0.6f, 0.1f));
+	Minimapa(Z, W);
+	Contratos(Z, W);
+	Barra(Z, W, H);
 
 	// registro e avisos
 	float L = H - 40.f * S;
@@ -166,6 +517,10 @@ void ACardinalHud::DrawHUD()
 		DrawRect(FLinearColor(0.25f, 0.f, 0.f, 0.25f), 0.f, 0.f, W, H);
 		Escrever(FString::Printf(TEXT("Você caiu. De volta à vila em %d s"), FMath::CeilToInt32(Z->RenasceEm)), W / 2.f, H * 0.42f, 34.f, Claro, true);
 	}
+	else if (Z->Painel == EPainel::Nenhum && Z->PertoDaMestra()) Escrever(TEXT("E: falar com a Mestra da Guilda"), W / 2.f, H - 190.f * S, 21.f, Dourado, true);
 	else if (T < 25.f)
-		Escrever(TEXT("WASD anda  ·  botão direito gira a câmera  ·  Tab escolhe o alvo  ·  1, 2, 3 atacam  ·  Espaço pula"), W / 2.f, H - 168.f * S, 17.f, Claro, true);
+		Escrever(TEXT("WASD anda  ·  botão direito gira a câmera  ·  Tab escolhe o alvo  ·  1, 2, 3 atacam  ·  M abre o personagem"), W / 2.f, H - 178.f * S, 17.f, Claro, true);
+
+	if (Z->Painel == EPainel::Personagem) Personagem(Z, H);
+	else if (Z->Painel == EPainel::Guilda) Guilda(Z, W, H);
 }

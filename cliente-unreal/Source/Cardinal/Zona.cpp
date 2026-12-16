@@ -1,11 +1,12 @@
 #include "Zona.h"
+#include "CardinalHud.h"
 #include "Criatura.h"
 #include "Efeitos.h"
 #include "Figura.h"
 #include "Jogador.h"
+#include "Leitura.h"
+#include "Mestra.h"
 #include "Mundo.h"
-#include "Dom/JsonObject.h"
-#include "Dom/JsonValue.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
@@ -18,52 +19,12 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
+using namespace Leitura;
+
 namespace
 {
-	using FObj = TSharedPtr<FJsonObject>;
-
 	const FLinearColor Ouro(0.95f, 0.65f, 0.20f), Branco(1.f, 1.f, 1.f), Rubro(1.f, 0.16f, 0.10f), Azul(0.35f, 0.70f, 1.f),
 		Verde(0.20f, 0.75f, 0.35f), Areia(0.65f, 0.55f, 0.42f), Cinza(0.45f, 0.52f, 0.60f);
-
-	double Num(const FObj& O, const TCHAR* Campo)
-	{
-		double V = 0.0;
-		if (O.IsValid()) O->TryGetNumberField(Campo, V);
-		return V;
-	}
-
-	FString Txt(const FObj& O, const TCHAR* Campo)
-	{
-		FString V;
-		if (O.IsValid()) O->TryGetStringField(Campo, V);
-		return V;
-	}
-
-	bool Sim(const FObj& O, const TCHAR* Campo)
-	{
-		bool V = false;
-		if (O.IsValid()) O->TryGetBoolField(Campo, V);
-		return V;
-	}
-
-	FObj Sub(const FObj& O, const TCHAR* Campo)
-	{
-		const FObj* V = nullptr;
-		return O.IsValid() && O->TryGetObjectField(Campo, V) && V ? *V : FObj();
-	}
-
-	TArray<FObj> Lista(const FObj& O, const TCHAR* Campo)
-	{
-		TArray<FObj> Saida;
-		const TArray<TSharedPtr<FJsonValue>>* V = nullptr;
-		if (O.IsValid() && O->TryGetArrayField(Campo, V) && V)
-			for (const TSharedPtr<FJsonValue>& Item : *V)
-			{
-				const FObj* Objeto = nullptr;
-				if (Item.IsValid() && Item->TryGetObject(Objeto) && Objeto) Saida.Add(*Objeto);
-			}
-		return Saida;
-	}
 
 	/** Um par [x, z] do servidor, já no mapa do Unreal. */
 	FVector Posicao(const FObj& O, const TCHAR* Campo)
@@ -97,6 +58,7 @@ void ACardinalZona::BeginPlay()
 		C->bShowMouseCursor = true;
 	}
 	Efeitos = GetWorld()->SpawnActor<AEfeitos>(AEfeitos::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	Mestra = GetWorld()->SpawnActor<AMestra>(AMestra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	if (Efeitos) Efeitos->Volume = FMath::Clamp(Volume, 0.f, 1.f);
 	if (!Servidor.StartsWith(TEXT("http://")) || Servidor.Len() < 10)
 	{
@@ -115,13 +77,16 @@ float ACardinalZona::Agora() const
 
 // --- rede ------------------------------------------------------------------------------------------
 
-void ACardinalZona::Pedir(const FString& Rota, const FString& Corpo, FResposta Ok, FFalha Falhou)
+void ACardinalZona::Pedir(const FString& Rota, const FString& Corpo, FResposta Ok, FFalha Falhou, const TCHAR* Verbo)
 {
 	const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Pedido = FHttpModule::Get().CreateRequest();
 	Pedido->SetURL(Servidor + Rota);
-	Pedido->SetVerb(TEXT("POST"));
-	Pedido->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
-	Pedido->SetContentAsString(Corpo);
+	Pedido->SetVerb(Verbo);
+	if (!Corpo.IsEmpty())
+	{
+		Pedido->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+		Pedido->SetContentAsString(Corpo);
+	}
 	Pedido->SetTimeout(10.f);
 	Pedido->OnProcessRequestComplete().BindWeakLambda(this, [Ok, Falhou](FHttpRequestPtr, FHttpResponsePtr Resposta, bool bChegou)
 	{
@@ -244,6 +209,9 @@ void ACardinalZona::Comecar(const FObj& I)
 		Nova.Nome = Txt(H, TEXT("nome"));
 		Nova.Efeito = Txt(H, TEXT("efeito"));
 		Nova.Recarga = static_cast<float>(Num(H, TEXT("recarga")));
+		Nova.Conjuracao = static_cast<float>(Num(H, TEXT("conjuracao")));
+		Nova.AlcanceMinimo = static_cast<float>(Num(H, TEXT("alcance_min")));
+		Nova.AlcanceMaximo = static_cast<float>(Num(H, TEXT("alcance_max")));
 		Barra.Add(Nova);
 	}
 	const double Pesado = Num(Sub(I, TEXT("regras")), TEXT("golpe_pesado"));
@@ -262,6 +230,9 @@ void ACardinalZona::Comecar(const FObj& I)
 	}
 	Registrar(TEXT("Você entrou em ") + NomeDaZona + TEXT("."), Ouro);
 	Receber(R);
+	ProximoMundo = 0.f;
+	UltimaNoticia = -1;
+	NaGuilda(FString(), FString());
 }
 
 void ACardinalZona::Enviar()
@@ -495,6 +466,8 @@ void ACardinalZona::Evento(const FObj& E)
 		FString Linha = FString::Printf(TEXT("%s caiu. +%.1f XP"), *Txt(E, TEXT("nome")), Num(E, TEXT("xp")));
 		for (const FObj& D : Lista(E, TEXT("drops"))) Linha += TEXT("  ·  ") + Txt(D, TEXT("material")).Replace(TEXT("_"), TEXT(" ")) + TEXT(" (") + Txt(D, TEXT("raridade")) + TEXT(")");
 		Registrar(Linha, Verde);
+		NaGuilda(FString(), FString());                     // o contrato pode ter andado
+		if (Painel == EPainel::Personagem) BuscarPerfil();
 		if (Efeitos) Efeitos->SomDaTela(TEXT("abate"));
 	}
 	else if (Tipo == TEXT("monstro_conjurando"))
@@ -530,6 +503,12 @@ void ACardinalZona::Tick(float DeltaSeconds)
 	const float T = GetWorld()->GetTimeSeconds();
 	Flutuantes.RemoveAll([T](const FFlutuante& F) { return T - F.Nasceu > 1.4f; });
 	Teclas();
+	if (bAtivo && Agora() >= ProximoMundo)
+	{
+		ProximoMundo = Agora() + 5.f;
+		BuscarMundo();
+	}
+	if (Painel == EPainel::Guilda && !PertoDaMestra(1.5f)) Painel = EPainel::Nenhum;
 	if (!bAtivo || bEnviando || Agora() < ProximoEnvio) return;
 	if (Eu && !Eu->Deslizando() && !bCaido)
 	{
@@ -554,7 +533,18 @@ void ACardinalZona::Teclas()
 		return;
 	}
 	if (C->WasInputKeyJustPressed(EKeys::Tab)) ProximoAlvo();
-	if (C->WasInputKeyJustPressed(EKeys::LeftMouseButton)) AlvoNoCursor();
+	if (C->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	{
+		float X = 0.f, Y = 0.f;
+		ACardinalHud* Tela = Cast<ACardinalHud>(C->GetHUD());
+		if (!Tela || !C->GetMousePosition(X, Y) || !Tela->Clicar(X, Y)) AlvoNoCursor();
+	}
+	if (C->WasInputKeyJustPressed(EKeys::M)) AbrirPersonagem();
+	if (C->WasInputKeyJustPressed(EKeys::E))
+	{
+		if (Painel == EPainel::Guilda) Fechar();
+		else if (PertoDaMestra()) AbrirGuilda();
+	}
 	const FKey Numeros[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero};
 	for (int32 i = 0; i < 10; ++i)
 		if (C->WasInputKeyJustPressed(Numeros[i])) Usar(i);
@@ -618,6 +608,104 @@ void ACardinalZona::Usar(int32 Indice)
 	}
 	if (const ACriatura* C = Criatura(Alvo); C && Eu) Eu->Olhar(C->GetActorLocation());
 	Fila.Add(FString::Printf(TEXT("{\"tipo\":\"habilidade\",\"t\":%.3f,\"id\":%s,\"alvo\":%s}"), Agora(), *Aspas(H.Id), Alvo.IsEmpty() ? TEXT("null") : *Aspas(Alvo)));
+}
+
+// --- painéis ------------------------------------------------------------------------------------------
+
+bool ACardinalZona::PertoDaMestra(float Folga) const
+{
+	return Eu && Mestra && FVector::Dist2D(Eu->GetActorLocation(), Mestra->GetActorLocation()) < AMestra::Alcance * Folga;
+}
+
+void ACardinalZona::Fechar()
+{
+	Painel = EPainel::Nenhum;
+	if (Efeitos) Efeitos->SomDaTela(TEXT("alvo"), 0.8f);
+}
+
+void ACardinalZona::AbrirPersonagem()
+{
+	if (Painel == EPainel::Personagem)
+	{
+		Fechar();
+		return;
+	}
+	Painel = EPainel::Personagem;
+	if (Efeitos) Efeitos->SomDaTela(TEXT("alvo"));
+	BuscarPerfil();
+}
+
+void ACardinalZona::AbrirGuilda()
+{
+	Painel = EPainel::Guilda;
+	AvisoDaGuilda.Empty();
+	if (Mestra) Mestra->Cumprimentar();
+	if (Efeitos) Efeitos->SomDaTela(TEXT("alvo"));
+	NaGuilda(FString(), FString());
+}
+
+void ACardinalZona::BuscarPerfil()
+{
+	Pedir(TEXT("/api/perfil"), TEXT("{\"token\":") + Aspas(Chave) + TEXT("}"),
+		[this](const FObj& P) { Perfil = P; },
+		[this](const FString& Motivo) { MostrarErro(Motivo); });
+}
+
+void ACardinalZona::NaGuilda(const FString& Acao, const FString& IdDoPedido)
+{
+	const FString Rota = Acao.IsEmpty() ? FString(TEXT("/api/guilda")) : TEXT("/api/guilda/") + Acao;
+	const FString Corpo = TEXT("{\"token\":") + Aspas(Chave) + (IdDoPedido.IsEmpty() ? FString() : TEXT(",\"pedido\":") + Aspas(IdDoPedido)) + TEXT("}");
+	Pedir(Rota, Corpo,
+		[this](const FObj& Q)
+		{
+			Quadro = Q;
+			FString Nova;
+			if (const FObj Entregue = Sub(Q, TEXT("entregue")); Entregue.IsValid())
+			{
+				Nova = FString::Printf(TEXT("Entregue! +%d moedas. "), Int(Entregue, TEXT("recompensa"))) + Txt(Entregue, TEXT("mudanca"));
+				if (Efeitos) Efeitos->SomDaTela(TEXT("abate"), 1.12f);
+			}
+			if (const FObj Venda = Sub(Q, TEXT("venda")); Venda.IsValid() && Int(Venda, TEXT("itens")) > 0)
+			{
+				Nova = FString::Printf(TEXT("Saque vendido: %d itens por %d moedas."), Int(Venda, TEXT("itens")), Int(Venda, TEXT("moedas")));
+				if (Efeitos) Efeitos->SomDaTela(TEXT("abate"), 1.25f);
+			}
+			if (Nova.IsEmpty()) return;
+			AvisoDaGuilda = Nova;
+			Registrar(TEXT("Guilda: ") + Nova, Ouro);
+		},
+		[this](const FString& Motivo)
+		{
+			AvisoDaGuilda = Motivo.Left(1).ToUpper() + Motivo.Mid(1) + TEXT(".");
+			if (Painel == EPainel::Guilda && Efeitos) Efeitos->SomDaTela(TEXT("erro"));
+		});
+}
+
+void ACardinalZona::BuscarMundo()
+{
+	Pedir(TEXT("/api/mundo"), FString(),
+		[this](const FObj& M)
+		{
+			Dia = Int(M, TEXT("dia"));
+			Selos.Empty();
+			for (const FObj& Z : Lista(M, TEXT("zonas")))
+			{
+				if (Txt(Z, TEXT("id")) != TEXT("campo_aberto")) continue;
+				if (Sim(Z, TEXT("mare"))) Selos += TEXT("Maré de monstros  ");
+				if (Sim(Z, TEXT("estouro"))) Selos += TEXT("Estouro!  ");
+			}
+			// as notícias do mundo entram no registro; ao chegar, só a mais recente
+			const TArray<FObj> Noticias = Lista(M, TEXT("eventos"));
+			const int32 Antes = UltimaNoticia;
+			for (int32 i = 0; i < Noticias.Num(); ++i)
+			{
+				const int32 N = Int(Noticias[i], TEXT("id"));
+				if (N <= Antes) continue;
+				UltimaNoticia = FMath::Max(UltimaNoticia, N);
+				if (i >= Noticias.Num() - (Antes < 0 ? 1 : 3)) Registrar(Txt(Noticias[i], TEXT("texto")), Areia);
+			}
+		},
+		[](const FString&) {}, TEXT("GET"));
 }
 
 // --- ajudas --------------------------------------------------------------------------------------------

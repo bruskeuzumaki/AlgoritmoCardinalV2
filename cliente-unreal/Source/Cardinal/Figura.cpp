@@ -53,6 +53,21 @@ bool UFigura::Vestir(const TCHAR* Malha, const TCHAR* Material, float AlturaEmMe
 bool UFigura::VestirCavaleiro(float AlturaEmMetros)
 {
 	if (!Vestir(TEXT("/Game/Cena/Bonecos/Cavaleiro/Knight"), TEXT("/Game/Cena/Materiais/M_cavaleiro"), AlturaEmMetros, -90.f)) return false;
+	Gestos();
+	Espada();
+	return true;
+}
+
+bool UFigura::VestirMestra(float AlturaEmMetros)
+{
+	// sem o modelo dela, o cavaleiro atende no balcão
+	if (!Vestir(TEXT("/Game/Cena/Bonecos/Mestra/Mage"), TEXT("/Game/Cena/Materiais/M_mestra"), AlturaEmMetros, -90.f)) return VestirCavaleiro(AlturaEmMetros);
+	Gestos();
+	return true;
+}
+
+void UFigura::Gestos()
+{
 	PassoDoClipe = 560.f;
 	Guardar("parado", TEXT("Rig_Medium_General_Idle_A"));
 	Guardar("correndo", TEXT("Rig_Medium_MovementBasic_Running_A"));
@@ -69,8 +84,7 @@ bool UFigura::VestirCavaleiro(float AlturaEmMetros)
 	Guardar("martelo_de_batalha", TEXT("Rig_Medium_CombatMelee_Melee_2H_Attack_Chop"));
 	Guardar("olhar_do_armeiro", TEXT("Rig_Medium_CombatMelee_Melee_2H_Attack_Stab"));
 	Guardar("couraca_de_ferro", TEXT("Rig_Medium_CombatMelee_Melee_Block_Hit"));
-	Espada();
-	return true;
+	Guardar("conversa", TEXT("Rig_Medium_General_Interact"));
 }
 
 bool UFigura::VestirLobo(float AlturaEmMetros)
@@ -134,7 +148,7 @@ void UFigura::Acao(FName Nome, float DuracaoMaxima)
 void UFigura::Golpe(const FString& Habilidade)
 {
 	const FName Nome(*Habilidade);
-	Acao(Clipes.Contains(Nome) ? Nome : FName("golpe"), 0.8f);
+	Acao(Clipes.Contains(Nome) ? Nome : FName("golpe"), Habilidade == TEXT("conversa") ? 1.4f : 0.8f);
 }
 
 void UFigura::Ferido()

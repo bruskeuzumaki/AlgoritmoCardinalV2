@@ -9,12 +9,13 @@
 class ACriatura;
 class AEfeitos;
 class AJogador;
+class AMestra;
 class FJsonObject;
 
 struct FHabilidade
 {
 	FString Id, Nome, Efeito;
-	float Recarga = 0.f;
+	float Recarga = 0.f, Conjuracao = 0.f, AlcanceMinimo = 0.f, AlcanceMaximo = 0.f;
 };
 
 struct FFlutuante
@@ -31,6 +32,8 @@ struct FLinhaDeRegistro
 	FLinearColor Cor;
 	float Nasceu = 0.f;
 };
+
+enum class EPainel : uint8 { Nenhum, Personagem, Guilda };
 
 UCLASS(Config = Game)
 class CARDINAL_API ACardinalZona : public AActor
@@ -55,6 +58,20 @@ public:
 	FString Aviso, Erro, MeuApelido, NomeDaZona, Alvo, ConjurandoId;
 	float ErroEm = -10.f, FeridoEm = -10.f, GravidadeDaFerida = 0.f, RecargaGlobalAte = 0.f, ConjuraDe = 0.f, ConjuraAte = 0.f, Vida = 100.f, VidaMaxima = 100.f, RenasceEm = 0.f, DuracaoDoPesado = 1.5f;
 	bool bAtivo = false, bCaido = false;
+	EPainel Painel = EPainel::Nenhum;
+	TSharedPtr<FJsonObject> Perfil, Quadro;
+	FString AvisoDaGuilda, Selos;
+	int32 Dia = 0;
+
+	void Usar(int32 Indice);
+	void Fechar();
+	void AbrirPersonagem();
+	void AbrirGuilda();
+	/** aceitar, abandonar, entregar, vender ou vazio para só reler o quadro. */
+	void NaGuilda(const FString& Acao, const FString& IdDoPedido);
+	bool PertoDaMestra(float Folga = 1.f) const;
+	const AMestra* QuemAtende() const { return Mestra; }
+	const AJogador* Voce() const { return Eu; }
 
 	float Agora() const;
 	ACriatura* Criatura(const FString& Id) const;
@@ -64,7 +81,7 @@ public:
 private:
 	using FResposta = TFunction<void(const TSharedPtr<FJsonObject>&)>;
 	using FFalha = TFunction<void(const FString&)>;
-	void Pedir(const FString& Rota, const FString& Corpo, FResposta Ok, FFalha Falhou);
+	void Pedir(const FString& Rota, const FString& Corpo, FResposta Ok, FFalha Falhou, const TCHAR* Verbo = TEXT("POST"));
 
 	void Entrar();
 	void CriarPersonagem();
@@ -81,7 +98,8 @@ private:
 	void Selecionar(const FString& Id);
 	void ProximoAlvo();
 	void AlvoNoCursor();
-	void Usar(int32 Indice);
+	void BuscarPerfil();
+	void BuscarMundo();
 
 	void Flutuar(const FString& Texto, const FVector& Onde, const FLinearColor& Cor, float Tamanho);
 	void Registrar(const FString& Texto, const FLinearColor& Cor);
@@ -94,12 +112,13 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<ACriatura>> Jogadores;
 	UPROPERTY(Transient) TObjectPtr<AJogador> Eu;
 	UPROPERTY(Transient) TObjectPtr<AEfeitos> Efeitos;
+	UPROPERTY(Transient) TObjectPtr<AMestra> Mestra;
 
 	TArray<FString> Fila;
 	FString Chave, MeuId, ZonaViva;
 	double Inicio = 0.0;
-	float ProximoEnvio = 0.f;
-	int32 Desde = 0, Salto = 0;
+	float ProximoEnvio = 0.f, ProximoMundo = 0.f;
+	int32 Desde = 0, Salto = 0, UltimaNoticia = -1;
 	bool bEnviando = false, bOcupado = false;
 	FVector2D UltimaPosicao = FVector2D(9999.0, 9999.0);
 };

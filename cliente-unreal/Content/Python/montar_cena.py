@@ -24,7 +24,7 @@ SOLIDOS = ("terreno", "troncos", "ruina", "casa", "pedras")
 ANIMACOES = ("rig_medium_general", "rig_medium_movementbasic", "rig_medium_combatmelee", "rig_medium_combatranged")
 
 # sem esta permissão o Unreal troca o material por um cinza em modelos com esqueleto
-DE_ESQUELETO = ("M_cavaleiro", "M_pelo_cinza", "M_clarao")
+DE_ESQUELETO = ("M_cavaleiro", "M_mestra", "M_pelo_cinza", "M_clarao")
 DE_INSTANCIA = ("M_faisca_ouro", "M_faisca_fogo", "M_faisca_azul")
 
 PROJETO = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
@@ -329,6 +329,7 @@ def bonecos():
     espada = achar_fbx("sword_1handed")
     if espada:
         tentar("espada", importar, espada[0], f"{PASTA}/Bonecos/Espada", opcoes_malha())
+    tentar("Mestra da Guilda", mestra)
 
 
 def fase_limpa():
@@ -393,14 +394,7 @@ def _montar():
         for nome, malha in malhas.items():
             if nome == "marcador":
                 continue
-            slots = [str(s.get_editor_property("material_slot_name")) for s in malha.get_editor_property("static_materials")]
-            for i, slot in enumerate(slots):
-                if slot in mats:
-                    malha.set_material(i, mats[slot])
-                elif len(slots) == len(cena["pecas"][nome]["materiais"]):
-                    malha.set_material(i, mats[cena["pecas"][nome]["materiais"][i]])
-                else:
-                    avisos.append(f"{nome}: não reconheci o material '{slot}'")
+            pintar_malha(nome, malha, mats, cena["pecas"][nome]["materiais"])
             if nome in cena["soltos"]:
                 continue
             a = por(unreal.StaticMeshActor, nome, None, giro)
@@ -419,6 +413,7 @@ def _montar():
         tentar("luz do lampião", luz_ponto, "Lampiao", cena["lampiao"], (1, .55, .2), 30, 9)
         tentar("luz da janela", luz_ponto, "Janela", cena["janela"], (1, .55, .2), 6, 9)     # fica colada na parede: pouco já ilumina
         efeitos()
+        icones()
         barra.enter_progress_frame(1, "Lobo e cavaleiro")
         bonecos()
         barra.enter_progress_frame(1, "Câmera")
@@ -441,11 +436,74 @@ def consertar():
             mel.recompile_material(m)
             biblio.save_asset(f"{PASTA}/Materiais/{nome}")
             unreal.log(f"Cardinal: {nome} agora serve para modelos com esqueleto")
+    avisos.clear()
+    cena = json.loads((ORIGEM / "cena.json").read_text(encoding="utf-8"))
+    tarefas = []
     if faltam_efeitos():
-        avisos.clear()
-        efeitos()
-        biblio.save_directory(PASTA, only_if_is_dirty=True, recursive=True)
-        unreal.log("Cardinal: sons e efeitos importados" + ("; avisos: " + "; ".join(avisos) if avisos else ""))
+        tarefas.append(("sons e efeitos", efeitos, ()))
+    if any(not biblio.does_asset_exist(f"{PASTA}/Icones/{a.stem}") for a in (ORIGEM / "Icones").glob("*.png")):
+        tarefas.append(("ícones", icones, ()))
+    tarefas += [(f"modelo {n}", modelo_solto, (n, cena)) for n in cena["soltos"] if not biblio.does_asset_exist(f"{PASTA}/Modelos/{n}")]
+    if achar_fbx("mage") and not biblio.does_asset_exist(f"{PASTA}/Bonecos/Mestra/Mage"):
+        tarefas.append(("Mestra da Guilda", mestra, ()))
+    if not tarefas:
+        return
+    unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
+    for nome, f, a in tarefas:
+        tentar(nome, f, *a)
+    biblio.save_directory(PASTA, only_if_is_dirty=True, recursive=True)
+    unreal.log("Cardinal: novidades importadas: " + ", ".join(t[0] for t in tarefas) + ("; avisos: " + "; ".join(avisos) if avisos else ""))
+
+
+def icones():
+    """Desenhos da interface: sem compressão, sem perder nitidez e sempre carregados."""
+    for arq in sorted((ORIGEM / "Icones").glob("*.png")):
+        t = do_tipo(tentar(f"ícone {arq.stem}", importar, arq, f"{PASTA}/Icones") or [], unreal.Texture2D)
+        if not t:
+            avisos.append(f"o ícone {arq.name} não entrou")
+            continue
+        for k, v in (("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON), ("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI), ("never_stream", True)):
+            tentar(f"ajuste {k} de {arq.stem}", t[0].set_editor_property, k, v)
+
+
+def mestra():
+    """A Mestra da Guilda é a maga do mesmo pacote do cavaleiro: mesmo esqueleto, mesmas animações."""
+    arq, pele = achar_fbx("mage"), next(iter(sorted(ARTES.rglob("mage_texture.png"))), None)
+    if not arq or not pele:
+        avisos.append(f"Mestra da Guilda: não achei Mage.fbx e mage_texture.png em {ARTES}; o cavaleiro fica no lugar dela")
+        return
+    cavaleiro = unreal.load_asset(f"{PASTA}/Bonecos/Cavaleiro/Knight")
+    if not cavaleiro:
+        raise RuntimeError("o cavaleiro precisa entrar antes")
+    material_textura("mestra", do_tipo(importar(pele, f"{PASTA}/Texturas"), unreal.Texture2D)[0])
+    o = opcoes_boneco()
+    o.set_editor_property("skeleton", cavaleiro.get_editor_property("skeleton"))
+    o.set_editor_property("import_animations", False)
+    if not do_tipo(importar(arq[0], f"{PASTA}/Bonecos/Mestra", o), unreal.SkeletalMesh):
+        raise RuntimeError("o modelo não entrou")
+
+
+def pintar_malha(nome, malha, mats, esperados):
+    slots = [str(s.get_editor_property("material_slot_name")) for s in malha.get_editor_property("static_materials")]
+    for i, slot in enumerate(slots):
+        qual = slot if slot in mats else esperados[i] if len(slots) == len(esperados) else None
+        if qual:
+            malha.set_material(i, mats[qual])
+        else:
+            avisos.append(f"{nome}: não reconheci o material '{slot}'")
+
+
+def modelo_solto(nome, cena):
+    """Um modelo que o jogo cria na hora, importado num mundo que já estava montado."""
+    usados = cena["pecas"][nome]["materiais"]
+    mats = {}
+    for m in usados:
+        caminho = f"{PASTA}/Materiais/M_{m}"
+        mats[m] = unreal.load_asset(caminho) if biblio.does_asset_exist(caminho) else material_liso(m, *cena["lisas"][m])
+    malha = do_tipo(importar(ORIGEM / "Modelos" / f"{nome}.fbx", f"{PASTA}/Modelos", opcoes_malha()), unreal.StaticMesh)
+    if not malha:
+        raise RuntimeError(f"o modelo {nome}.fbx não entrou")
+    pintar_malha(nome, malha[0], mats, usados)
 
 
 def faltam_efeitos():

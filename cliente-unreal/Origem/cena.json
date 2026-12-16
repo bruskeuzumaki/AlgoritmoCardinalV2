@@ -2,7 +2,8 @@
  "soltos": [
   "coelho",
   "javali",
-  "anel"
+  "anel",
+  "quadro"
  ],
  "lisas": {
   "pelo": [
@@ -34,6 +35,11 @@
    0.8,
    0.06,
    0.02
+  ],
+  "papel": [
+   0.86,
+   0.77,
+   0.58
   ]
  },
  "pecas": {
@@ -129,6 +135,15 @@
    "triangulos": 576,
    "materiais": [
     "anel_de_alvo"
+   ]
+  },
+  "quadro": {
+   "triangulos": 912,
+   "materiais": [
+    "madeira",
+    "papel",
+    "ferro",
+    "telhado"
    ]
   }
  },

@@ -1,4 +1,4 @@
-// Interface desenhada direto na tela: sua vida, o alvo, a barra de habilidades, as placas e os números de dano.
+// Interface desenhada direto na tela: vida, alvo, habilidades, minimapa, contratos e os painéis do personagem e da Guilda.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -8,6 +8,7 @@
 class ACardinalZona;
 class ACriatura;
 class UFont;
+class UTexture2D;
 
 UCLASS()
 class CARDINAL_API ACardinalHud : public AHUD
@@ -16,15 +17,36 @@ class CARDINAL_API ACardinalHud : public AHUD
 
 public:
 	virtual void DrawHUD() override;
+	/** Clique do mouse: verdadeiro se caiu na interface (e não deve escolher um alvo no mundo). */
+	bool Clicar(float X, float Y);
 
 private:
+	struct FBotao { float X, Y, L, A; TFunction<void()> Faz; };
+
 	void Escrever(const FString& Texto, float X, float Y, float Tamanho, const FLinearColor& Cor, bool bCentro = false);
+	/** Quebra em linhas; devolve a altura usada. */
+	float Paragrafo(const FString& Texto, float X, float Y, float Largura, float Tamanho, const FLinearColor& Cor);
+	void Caixa(float X, float Y, float L, float A);
 	void Medidor(float X, float Y, float L, float A, float Cheio, const FLinearColor& Cor);
-	void Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo);
+	void Imagem(FName Nome, float X, float Y, float L, float A, const FLinearColor& Cor = FLinearColor::White, float Giro = 0.f);
+	void Botao(const FString& Texto, float X, float Y, float L, float A, bool bDestaque, TFunction<void()> Faz);
+	bool MouseEm(float X, float Y, float L, float A) const;
+	UTexture2D* Textura(FName Nome);
 	ACardinalZona* Zona();
+
+	void Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo);
+	void PlacaDaMestra(ACardinalZona* Z);
+	void Barra(ACardinalZona* Z, float W, float H);
+	void Minimapa(ACardinalZona* Z, float W);
+	void Contratos(ACardinalZona* Z, float W);
+	void Personagem(ACardinalZona* Z, float H);
+	void Guilda(ACardinalZona* Z, float W, float H);
 
 	/** O texto do Canvas só aparece com uma fonte que seja arquivo do motor ou do projeto. */
 	UPROPERTY(Transient) TObjectPtr<UFont> Fonte;
+	UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> Texturas;
 	TWeakObjectPtr<ACardinalZona> Guardada;
+	TArray<FBotao> Botoes, Areas;
 	float S = 1.f;            // escala: 1 em 1080p
+	float MouseX = -1.f, MouseY = -1.f;
 };

@@ -2,9 +2,9 @@
 
 O cliente do jogo no Unreal 5.9. O servidor (`servidor.py`) continua decidindo tudo; aqui só se desenha e se mandam intenções.
 
-**O que já dá para jogar:** andar com o cavaleiro pelo Campo Aberto, câmera atrás dele, escolher um alvo e lutar contra lobos, coelhos e javalis, com sons, faíscas e o aviso do golpe pesado. Outros jogadores na mesma zona aparecem.
+**O que já dá para jogar:** andar com o cavaleiro pelo Campo Aberto, câmera atrás dele, escolher um alvo e lutar contra lobos, coelhos e javalis, com sons, faíscas e o aviso do golpe pesado. Na entrada da vila, a Mestra da Guilda dá contratos e compra o saque. Outros jogadores na mesma zona aparecem.
 
-**O que ainda está só no Unity:** minimapa, Guilda, forja e menu do personagem.
+**O que ainda está só no Unity:** a forja.
 
 ## Preparar (uma vez)
 
@@ -29,8 +29,10 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | W A S D | anda |
 | Botão direito + mouse, ou ← → | gira a câmera |
 | Rolagem | aproxima e afasta |
-| Tab ou clique esquerdo | escolhe o alvo |
+| Tab ou clique esquerdo | escolhe o alvo (o clique também usa os botões e as habilidades) |
 | 1, 2, 3... | habilidades (o golpe comum é automático, de perto) |
+| E | fala com a Mestra da Guilda (de perto) |
+| M | personagem e mochila |
 | Espaço | pula |
 | Enter | tenta conectar de novo |
 | Esc | sai do Play (é do Unreal) |
@@ -56,9 +58,10 @@ Endereço do servidor, tipo de personagem, apelido e volume dos sons ficam em `C
 | `Zona` | conversa com o servidor, teclas e alvo |
 | `Jogador` | movimento e câmera |
 | `Criatura` | criaturas e outros jogadores |
+| `Mestra` | a Mestra da Guilda e o quadro de avisos |
 | `Figura`, `BonecoAnim` | corpo, espada e animações |
 | `Efeitos` | sons, faíscas e clarões |
 | `CardinalHud` | interface |
 | `Mundo` | mapa do servidor em metros para o do Unreal |
 
-`Content/Python/montar_cena.py` monta o mundo; `Fonte/gerar_cena.py` gera os modelos e `Fonte/gerar_sons.py`, os sons (você não precisa rodá-los).
+`Content/Python/montar_cena.py` monta o mundo; `Fonte/gerar_cena.py` gera os modelos (com `--mapa`, também o minimapa), `Fonte/gerar_icones.py` os ícones e `Fonte/gerar_sons.py`, os sons (você não precisa rodá-los).

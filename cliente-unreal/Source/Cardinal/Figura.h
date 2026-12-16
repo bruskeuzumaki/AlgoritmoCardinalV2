@@ -18,6 +18,7 @@ public:
 	UFigura();
 
 	bool VestirCavaleiro(float AlturaEmMetros);
+	bool VestirMestra(float AlturaEmMetros);
 	bool VestirLobo(float AlturaEmMetros);
 
 	/** Quanto o corpo andou, em cm/s: decide entre parado e correndo. */
@@ -36,6 +37,7 @@ private:
 	UAnimSequence* Clipe(FName Nome) const;
 	void Acao(FName Nome, float DuracaoMaxima);
 	UBonecoAnim* Anim() const;
+	void Gestos();
 	void Espada();
 
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAnimSequence>> Clipes;

@@ -5,7 +5,7 @@ namespace
 	const TCHAR* Formas[] = {TEXT("reta"), TEXT("folha"), TEXT("larga"), TEXT("onda"), TEXT("curva")};
 	const TCHAR* Raridades[] = {TEXT("normal"), TEXT("incomum"), TEXT("rara"), TEXT("epica"), TEXT("lendaria")};
 	const FLinearColor Cores[] = {FLinearColor(0.62f, 0.58f, 0.5f), FLinearColor(0.2f, 0.75f, 0.28f), FLinearColor(0.16f, 0.45f, 1.f), FLinearColor(0.6f, 0.2f, 0.95f), FLinearColor(1.f, 0.48f, 0.06f)};
-	const float Forcas[] = {0.f, 0.5f, 1.6f, 3.f, 5.f};
+	const float Forcas[] = {0.f, 0.12f, 0.3f, 0.5f, 0.85f};
 	const FLinearColor Guarnicoes[] = {FLinearColor(0.50f, 0.30f, 0.08f), FLinearColor(0.30f, 0.13f, 0.05f), FLinearColor(0.05f, 0.05f, 0.06f), FLinearColor(0.55f, 0.56f, 0.60f), FLinearColor(0.44f, 0.16f, 0.07f)};
 
 	struct FTomDeAco { const TCHAR* Nome; FLinearColor Cor; float Aspereza; };

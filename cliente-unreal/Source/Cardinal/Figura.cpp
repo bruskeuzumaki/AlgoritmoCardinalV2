@@ -231,7 +231,7 @@ void UFigura::Empunhar(const FString& Vista)
 		}
 		Halo->SetRelativeLocation(Guarda + FVector(0.0, 0.0, 45.0 * Comprimento));
 		Halo->SetLightColor(Lamina.Brilho);
-		Halo->SetIntensity(350.f * static_cast<float>(Lamina.Raridade));
+		Halo->SetIntensity(34.f * static_cast<float>(Lamina.Raridade));
 		Halo->SetVisibility(true);
 	}
 	if (bEmbainhada) PorNasCostas(Eixo, 1.0);
@@ -336,7 +336,7 @@ void UFigura::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 		Pulso = FMath::Max(0.f, Pulso - DeltaTime * 0.8f);
 		const float Onda = Pulso * Pulso;
 		// só responde quem tem palavra ou raridade: uma lâmina comum continua comum
-		if (TintaDaLamina && (Lamina.Raridade > 0 || Lamina.Palavras.Num() > 0)) TintaDaLamina->SetScalarParameterValue("Forca", Lamina.Forca + 5.f * Onda);
+		if (TintaDaLamina && (Lamina.Raridade > 0 || Lamina.Palavras.Num() > 0)) TintaDaLamina->SetScalarParameterValue("Forca", Lamina.Forca + 2.5f * Onda);
 		for (UMaterialInstanceDynamic* T : TintasDasPalavras) if (T) T->SetScalarParameterValue("Forca", 3.f + 22.f * Onda);
 	}
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);

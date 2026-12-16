@@ -13,7 +13,8 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 7. Tremor, volume, câmera e tamanho da tela são escolhas da pessoa.
 8. O brilho de uma peça diz a raridade dela. Peça comum não brilha.
 9. Todos os corpos humanos usam o mesmo esqueleto; o que muda é o que se veste.
-10. Estilo pintado com luz moderna. Textura, cor e forma exagerada antes de detalhe realista.
+10. Estilo de hoje: pintado, com luz moderna. A direção decidida pelo autor é realista, em proporção humana (decisão 12 da arquitetura); até a troca, não misture os dois numa mesma cena. O Cavaleiro da Dívida é a amostra.
+11. Cada item tem ícone próprio. Lâmina forjada mostra no ícone as mesmas peças que tem na mão; o que é único no mundo tem desenho e moldura só dele.
 
 ## Como acrescentar
 

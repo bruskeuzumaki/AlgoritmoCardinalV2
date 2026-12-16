@@ -47,6 +47,12 @@ private:
 	void Opcoes(ACardinalZona* Z, float W, float H);
 	// --- HudCavaleiro.cpp ---
 	void Divida(ACardinalZona* Z, float W, float H);
+	// --- HudBolsa.cpp ---
+	void Bolsa(ACardinalZona* Z, float H);
+	/** O quadrado de um item: fundo, brilho, o que estiver dentro (Desenho) e a borda da raridade. Verdadeiro se o mouse está nele. */
+	bool Espaco(float X, float Y, float Lado, const FString& Raridade, bool bUnica, TFunction<void()> Desenho);
+	/** O ícone de uma lâmina, montado com as mesmas peças que aparecem na mão; ou o desenho próprio das que vieram da história. */
+	void IconeDaLamina(const FString& Vista, const FString& Proprio, float X, float Y, float Lado);
 	// --- HudArmas.cpp ---
 	void Armas(ACardinalZona* Z, float H);
 	// --- HudGrupo.cpp ---

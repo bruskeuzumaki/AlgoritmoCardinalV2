@@ -250,6 +250,167 @@ def bancada(c):
     g = cairo.RadialGradient(700, 330, 200, 700, 330, 820); g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, .62); c.set_source(g); c.paint()
 
 
+# --- a bolsa: materiais, obras e as peças soltas que o jogo junta para desenhar cada lâmina ---------------------
+def sombra(c, y=214, r=78):
+    c.save(); c.translate(128, y); c.scale(1, .22); g = cairo.RadialGradient(0, 0, 0, 0, 0, r)
+    g.add_color_stop_rgba(0, 0, 0, 0, .6); g.add_color_stop_rgba(1, 0, 0, 0, 0); c.set_source(g); c.arc(0, 0, r, 0, math.tau); c.fill(); c.restore()
+
+
+def pele_de_lobo(c):
+    sombra(c)
+    c.new_path(); c.move_to(128, 34)
+    for a, b, d in (((150, 30), (168, 44), (172, 66)), ((204, 52), (232, 54), (236, 78)), ((222, 92), (204, 98), (194, 108)), ((200, 136), (200, 152), (196, 168)),
+                    ((220, 178), (230, 196), (222, 214)), ((200, 216), (178, 206), (164, 196)), ((152, 206), (142, 222), (128, 240)), ((114, 222), (104, 206), (92, 196)),
+                    ((78, 206), (56, 216), (34, 214)), ((26, 196), (36, 178), (60, 168)), ((56, 152), (56, 136), (62, 108)), ((52, 98), (34, 92), (20, 78)),
+                    ((24, 54), (52, 52), (84, 66)), ((88, 44), (106, 30), (128, 34))): c.curve_to(*a, *b, *d)
+    c.close_path(); pintar(c, 34, 240, (.74, .76, .80), (.44, .46, .51), (.26, .27, .31), contorno=8)
+    for i in range(46):                                # pelo, do meio para fora
+        a = i * 2.4; r = 14 + (i * 37 % 62); x, y = 128 + r * .72 * math.cos(a), 128 + r * math.sin(a); c.move_to(x, y); c.line_to(x + 5 * math.cos(a), y + 15)
+        c.set_line_width(4); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgba(*((.92, .94, .97, .45) if i % 2 else (.13, .13, .17, .42))); c.stroke()
+
+
+def presa_afiada(c):
+    sombra(c)
+    c.new_path(); c.move_to(70, 62); c.curve_to(120, 34, 168, 54, 186, 100); c.curve_to(204, 150, 178, 204, 116, 232); c.curve_to(140, 184, 130, 142, 104, 120); c.curve_to(84, 104, 66, 92, 70, 62); c.close_path()
+    pintar(c, 40, 232, (1, .98, .90), (.90, .82, .64), (.62, .50, .34), contorno=8)
+    c.new_path(); c.move_to(64, 60); c.curve_to(112, 24, 176, 44, 192, 98); c.curve_to(172, 82, 118, 78, 92, 112); c.curve_to(74, 100, 60, 86, 64, 60); c.close_path(); pintar(c, 36, 112, (.72, .34, .28), (.40, .13, .13), contorno=7)
+    c.move_to(168, 112); c.curve_to(180, 150, 162, 186, 134, 212); c.set_line_width(8); c.set_source_rgba(1, 1, 1, .6); c.stroke()
+
+
+def nucleo(claro, meio, escuro, sinal):
+    """Pedra partida com alguma coisa acesa dentro. O sinal é o que distingue uma da outra."""
+    def d(c):
+        sombra(c, 220, 84)
+        g = cairo.RadialGradient(128, 128, 20, 128, 128, 126); g.add_color_stop_rgba(0, *meio, .55); g.add_color_stop_rgba(1, *meio, 0); c.set_source(g); c.paint()
+        forma(c, [(128, 26), (186, 52), (222, 116), (204, 184), (146, 226), (80, 212), (36, 154), (44, 84), (84, 42)], (.46, .44, .48), (.25, .23, .28), (.13, .12, .16), contorno=8)
+        for p, t in (([(128, 26), (186, 52), (150, 92), (104, 88)], .16), ([(36, 154), (44, 84), (88, 108), (80, 158)], .07), ([(222, 116), (204, 184), (170, 158), (176, 110)], -.18), ([(146, 226), (80, 212), (106, 176), (152, 180)], -.22)):
+            c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]; c.close_path(); c.set_source_rgba(*((1, 1, 1, t) if t > 0 else (0, 0, 0, -t))); c.fill()
+        forma(c, [(128, 70), (172, 98), (180, 146), (140, 188), (92, 172), (74, 122), (92, 84)], claro, meio, escuro, contorno=6)
+        sinal(c)
+    return d
+
+
+def _risco(c, pontos, w=11, cor=(1, 1, .94, .95)):
+    c.move_to(*pontos[0]); [c.line_to(*p) for p in pontos[1:]]; c.set_line_width(w); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_source_rgba(*cor); c.stroke()
+
+
+def _presas(c): [forma(c, [(x - 13, 98), (x + 13, 98), (x + s * 7, 160)], (1, .96, .86), (.80, .66, .48), contorno=4) for x, s in ((104, 1), (152, -1))]
+def _cubo(c): forma(c, [(128, 92), (162, 110), (162, 148), (128, 168), (94, 148), (94, 110)], (1, .93, .60), (.64, .44, .14), contorno=4); _risco(c, [(94, 110), (128, 130), (162, 110)], 5, (.25, .15, .03, .8)); _risco(c, [(128, 130), (128, 168)], 5, (.25, .15, .03, .8))
+def _runa(c): _risco(c, [(106, 170), (106, 92), (106, 92), (146, 128), (106, 150)]); _risco(c, [(150, 92), (150, 168)])
+def _fenda(c): forma(c, [(128, 78), (144, 116), (132, 132), (146, 176), (118, 138), (128, 122), (114, 100)], (.04, .01, .08), contorno=3); [_risco(c, [(x, y), (x + 9, y - 4)], 4, (.9, .97, 1, .95)) for x, y in ((92, 108), (158, 104), (94, 146), (156, 150))]
+def _sol(c): [_risco(c, [(128 + 24 * math.cos(a), 129 + 24 * math.sin(a)), (128 + 42 * math.cos(a), 129 + 42 * math.sin(a))], 8) for a in [i * math.tau / 8 for i in range(8)]]; c.arc(128, 129, 15, 0, math.tau); c.set_source_rgb(1, 1, .95); c.fill()
+nucleo_de_ferro_selvagem = nucleo((1, .50, .36), (.80, .14, .08), (.30, .03, .03), _presas)
+nucleo_de_minerio = nucleo((.95, .82, .42), (.62, .46, .12), (.25, .16, .04), _cubo)
+nucleo_de_brasa = nucleo((1, .86, .36), (1, .42, .06), (.55, .08, .01), lambda c: chama(c, 128, 134, .42, (1, 1, .80), (1, .72, .2)))
+nucleo_de_runa = nucleo((.62, 1, .88), (.10, .66, .54), (.02, .22, .22), _runa)
+nucleo_do_abismo = nucleo((.76, .52, 1), (.36, .12, .80), (.09, .02, .28), _fenda)
+nucleo_primordial = nucleo((1, 1, .92), (1, .86, .50), (.74, .50, .16), _sol)
+
+
+def ferradura(c):
+    sombra(c)
+    c.new_path(); c.arc_negative(128, 118, 88, 2.35, .79); c.line_to(176, 206); c.line_to(150, 188); c.arc(128, 118, 48, 1.0, 2.14); c.line_to(106, 188); c.line_to(80, 206); c.close_path()
+    c.new_path(); c.move_to(72, 210); c.curve_to(10, 130, 48, 30, 128, 30); c.curve_to(208, 30, 246, 130, 184, 210); c.line_to(146, 192); c.curve_to(190, 130, 168, 74, 128, 74); c.curve_to(88, 74, 66, 130, 110, 192); c.close_path()
+    pintar(c, 30, 210, (.90, .92, .97), (.55, .58, .66), (.28, .30, .36), contorno=8)
+    for x, y in ((58, 150), (54, 106), (84, 62), (172, 62), (202, 106), (198, 150)): c.arc(x, y, 7, 0, math.tau); c.set_source_rgb(.10, .09, .12); c.fill()
+
+
+def caco(c):
+    sombra(c)
+    forma(c, [(54, 202), (44, 156), (106, 98), (122, 124), (146, 130), (84, 196)], (.66, .68, .74), (.34, .35, .41), contorno=7)
+    forma(c, [(158, 110), (136, 104), (124, 80), (190, 34), (214, 34), (210, 62)], (.80, .82, .88), (.40, .42, .49), contorno=7)
+    forma(c, [(170, 168), (204, 156), (196, 192)], (.60, .62, .68), (.32, .33, .38), contorno=6)
+
+
+def na_diagonal(c):
+    """As peças de lâmina se desenham em pé e o ícone as deita: cabo embaixo à esquerda, ponta em cima à direita."""
+    c.translate(84, 172); c.rotate(math.pi / 4); c.scale(192, -192)
+
+
+def perfil(qual):
+    z = [i / 40 for i in range(41)]; af = lambda t, a, k: math.sqrt(max(0, 1 - ((t - a) / (1 - a)) ** k)) if t > a else 1.0
+    f = {"reta": lambda t: (0, .062 * (1 - .22 * t) * af(t, .80, 1.25), .80), "folha": lambda t: (0, (.048 + .034 * math.sin(math.pi * min(1, max(0, t * 1.15 - .12)))) * af(t, .70, 1.5), .78),
+         "larga": lambda t: (0, (.078 + .012 * t) * af(t, .86, 1.1), .74), "onda": lambda t: (.016 * math.sin(t * 4 * math.pi) * (1 - t * .4), .058 * (1 - .15 * t) * af(t, .82, 1.3), .82),
+         "curva": lambda t: (-.115 * t ** 2.1, .058 * (1 - .12 * t) * af(t, .74, 1.6), .80)}[qual]
+    return [(f(t)[0], f(t)[1] * 1.5, t * f(t)[2] * 1.12) for t in z]
+
+
+def _cheio(c, y0, y1, *cores, w=.045):
+    c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_width(w * 2); c.set_source_rgb(*ESCURO); c.stroke_preserve(); g = cairo.LinearGradient(-.1, 0, .1, 0)
+    for i, q in enumerate(cores): g.add_color_stop_rgb(i / (len(cores) - 1), *q)
+    c.set_source(g); c.fill()
+
+
+def ic_lamina(qual, k):
+    def d(c):
+        na_diagonal(c); P = [(x, l, y * k) for x, l, y in perfil(qual)]; c.move_to(P[0][0] - P[0][1], 0)
+        for x, l, y in P: c.line_to(x - l, y)
+        for x, l, y in P[::-1]: c.line_to(x + l, y)
+        c.close_path(); _cheio(c, 0, 1, (1, 1, 1), (.92, .92, .92), (.60, .60, .60), (.46, .46, .46))
+        c.move_to(P[0][0], .03)
+        for x, _, y in P[1:33]: c.line_to(x, y)
+        c.set_line_width(.016); c.set_source_rgba(0, 0, 0, .35); c.stroke()
+        c.move_to(P[1][0] - P[1][1] * .6, .03)
+        for x, l, y in P[1:30]: c.line_to(x - l * .6, y)
+        c.set_line_width(.012); c.set_source_rgba(1, 1, 1, .8); c.stroke()
+    return d
+
+
+def ic_cabo(c):
+    na_diagonal(c); c.rectangle(-.038, -.30, .076, .30); _cheio(c, 0, 1, (.56, .32, .18), (.40, .21, .11), (.22, .10, .05))
+    for i in range(6): c.move_to(-.036, -.04 - i * .045); c.line_to(.036, -.065 - i * .045); c.set_line_width(.013); c.set_source_rgba(0, 0, 0, .45); c.stroke()
+
+
+BR = ((1, 1, 1), (.80, .80, .80), (.50, .50, .50))
+def ic_guarda_reta(c): na_diagonal(c); c.rectangle(-.24, -.035, .48, .07); _cheio(c, 0, 1, *BR); [(c.arc(s * .24, 0, .05, 0, math.tau), _cheio(c, 0, 1, *BR)) for s in (-1, 1)]
+def ic_guarda_lua(c): na_diagonal(c); c.move_to(-.25, .14); c.curve_to(-.16, -.02, .16, -.02, .25, .14); c.curve_to(.17, -.12, -.17, -.12, -.25, .14); c.close_path(); _cheio(c, 0, 1, *BR)
+def ic_guarda_asas(c):
+    na_diagonal(c)
+    for s in (-1, 1): c.move_to(0, -.045); c.curve_to(s * .14, -.07, s * .26, -.02, s * .27, .17); c.curve_to(s * .20, .05, s * .10, .04, 0, .045); c.close_path(); _cheio(c, 0, 1, *BR)
+    c.arc(0, 0, .058, 0, math.tau); _cheio(c, 0, 1, *BR)
+def ic_guarda_disco(c): na_diagonal(c); c.save(); c.scale(1, .42); c.arc(0, 0, .17, 0, math.tau); c.restore(); _cheio(c, 0, 1, *BR)
+def ic_punho_bola(c): na_diagonal(c); c.arc(0, -.335, .062, 0, math.tau); _cheio(c, 0, 1, *BR)
+def ic_punho_gota(c): na_diagonal(c); c.move_to(0, -.46); c.curve_to(.03, -.40, .075, -.37, .062, -.315); c.curve_to(.04, -.28, -.04, -.28, -.062, -.315); c.curve_to(-.075, -.37, -.03, -.40, 0, -.46); c.close_path(); _cheio(c, 0, 1, *BR)
+def ic_punho_argola(c): na_diagonal(c); c.arc(0, -.36, .055, 0, math.tau); c.set_line_width(.095); c.set_source_rgb(*ESCURO); c.stroke_preserve(); c.set_line_width(.042); c.set_source_rgb(.85, .85, .85); c.stroke()
+
+
+def devolvida(c):
+    """A espada do Cavaleiro: longa, sem enfeite, com um ano de riscos no aço e o fio novo de um lado só."""
+    na_diagonal(c); c.scale(.98, .98)
+    c.move_to(-.085, 0); c.line_to(-.058, .84); c.line_to(0, .97); c.line_to(.058, .84); c.line_to(.085, 0); c.close_path(); _cheio(c, 0, 1, (.97, .98, 1), (.66, .70, .80), (.30, .32, .40), (.20, .21, .28))
+    c.move_to(0, .05); c.line_to(0, .80); c.set_line_width(.030); c.set_source_rgb(.14, .13, .19); c.stroke(); c.move_to(0, .07); c.line_to(0, .78); c.set_line_width(.011); c.set_source_rgb(.80, .45, 1); c.stroke()
+    for i in range(11):                                # os dias, riscados
+        y = .10 + i * .058; c.move_to(.024, y); c.line_to(.058 + (.01 if i == 10 else 0), y + .012); c.set_line_width(.010); c.set_source_rgba(.90, .86, 1, .9); c.stroke()
+    c.rectangle(-.040, -.36, .080, .36); _cheio(c, 0, 1, (.36, .10, .12), (.24, .05, .07), (.12, .02, .03))
+    for i in range(7): c.move_to(-.038, -.04 - i * .045); c.line_to(.038, -.065 - i * .045); c.set_line_width(.012); c.set_source_rgba(.75, .72, .80, .55); c.stroke()
+    c.move_to(-.27, -.02); c.line_to(-.25, .045); c.line_to(.25, .045); c.line_to(.27, -.02); c.line_to(.06, -.045); c.line_to(-.06, -.045); c.close_path(); _cheio(c, 0, 1, (.86, .88, .94), (.46, .48, .56), (.24, .25, .31))
+    c.arc(0, -.40, .066, 0, math.tau); _cheio(c, 0, 1, (.86, .88, .94), (.46, .48, .56), (.24, .25, .31)); c.arc(0, -.40, .028, 0, math.tau); c.set_source_rgb(.72, .36, 1); c.fill()
+
+
+def espaco(c):
+    """O lugar vazio da bolsa: couro costurado."""
+    c.rectangle(6, 6, 244, 244); g = cairo.RadialGradient(128, 120, 10, 128, 128, 180); g.add_color_stop_rgb(0, .17, .13, .12); g.add_color_stop_rgb(1, .055, .042, .045); c.set_source(g); c.fill()
+    c.rectangle(17, 17, 222, 222); c.set_dash([11, 9]); c.set_line_width(3); c.set_source_rgba(.75, .56, .36, .26); c.stroke(); c.set_dash([])
+    c.rectangle(4, 4, 248, 248); c.set_line_width(7); c.set_source_rgb(.03, .025, .03); c.stroke()
+
+
+def aro(c):
+    """A borda da raridade, em branco: o jogo a pinta."""
+    for w, a in ((26, .20), (16, .35), (9, 1)): c.rectangle(8, 8, 240, 240); c.set_line_width(w); c.set_source_rgba(1, 1, 1, a); c.stroke()
+
+
+def aro_unico(c):
+    """Só o que existe um no mundo tem esta moldura."""
+    for w, a in ((34, .22), (20, .4), (11, 1)): c.rectangle(10, 10, 236, 236); c.set_line_width(w); c.set_source_rgba(1, 1, 1, a); c.stroke()
+    for x, y in ((14, 14), (242, 14), (14, 242), (242, 242), (128, 8), (128, 248)):
+        r = 22 if x != 128 else 14; forma(c, [(x, y - r), (x + r, y), (x, y + r), (x - r, y)], (1, 1, 1), (.75, .75, .75), contorno=4)
+
+
+BOLSA = {f.__name__: f for f in (pele_de_lobo, presa_afiada, ferradura, caco, ic_cabo, ic_guarda_reta, ic_guarda_lua, ic_guarda_asas, ic_guarda_disco, ic_punho_bola, ic_punho_gota, ic_punho_argola, devolvida, espaco, aro, aro_unico)}
+BOLSA.update({n: globals()[n] for n in ("nucleo_de_ferro_selvagem", "nucleo_de_minerio", "nucleo_de_brasa", "nucleo_de_runa", "nucleo_do_abismo", "nucleo_primordial")})
+for q in ("reta", "folha", "larga", "onda", "curva"): BOLSA[f"ic_lamina_{q}"], BOLSA[f"ic_faca_{q}"] = ic_lamina(q, 1), ic_lamina(q, .58)
+
+
 HABILIDADES = (golpe_firme, investida, lamina_ressoante, brasa_na_lamina, martelo_de_batalha, olhar_do_armeiro, couraca_de_ferro)
 PECAS = (moldura_mapa, ponto, seta, moeda, brilho, martelo)
 
@@ -265,6 +426,21 @@ if __name__ == "__main__":
             acabar(c)
         s.write_to_png(str(SAIDA / f"{d.__name__}.png"))
         f.set_source_surface(s, (i % 6) * (N + 16) + 8, (i // 6) * (N + 16) + 8); f.paint()
+    for nome, d in BOLSA.items():
+        s = cairo.ImageSurface(cairo.FORMAT_ARGB32, N, N); d(cairo.Context(s)); s.write_to_png(str(SAIDA / f"{nome}.png"))
+    if "--bolsa" in sys.argv:                           # como a bolsa fica no jogo: cor de raridade e lâminas montadas
+        W = N + 12; m = cairo.ImageSurface(cairo.FORMAT_ARGB32, W * 7, W * 3); f = cairo.Context(m); f.set_source_rgb(.06, .05, .06); f.paint()
+        def por(i, nome, cor=(1, 1, 1), a=1):
+            s = cairo.ImageSurface.create_from_png(str(SAIDA / f"{nome}.png")); t = cairo.ImageSurface(cairo.FORMAT_ARGB32, N, N); c = cairo.Context(t)
+            c.set_source_surface(s); c.paint(); c.set_operator(cairo.OPERATOR_MULTIPLY); c.set_source_rgb(*cor); c.paint(); c.set_operator(cairo.OPERATOR_DEST_IN); c.set_source_surface(s); c.paint()
+            f.set_source_surface(t, i % 7 * W + 6, i // 7 * W + 6); f.paint_with_alpha(a)
+        R = {"n": (.8, .78, .7), "i": (.4, .9, .5), "r": (.4, .7, 1), "e": (.8, .45, 1), "l": (1, .7, .25)}
+        lam = lambda i, l, g, p, aco, metal, r, t="lamina": (por(i, "espaco"), por(i, "brilho", R[r], .45), por(i, f"ic_{t}_{l}", aco), por(i, "ic_cabo"), por(i, "ic_punho_" + p, metal), por(i, "ic_guarda_" + g, metal), por(i, "aro", R[r]))
+        por(0, "espaco"); por(0, "brilho", R["e"], .6); por(0, "devolvida"); por(0, "aro_unico", R["e"])
+        lam(1, "curva", "lua", "argola", (.85, .9, 1), (.9, .7, .35), "r"); lam(2, "onda", "asas", "gota", (.65, .62, .6), (.6, .4, .25), "i"); lam(3, "larga", "reta", "bola", (.72, .74, .78), (.85, .86, .9), "n"); lam(4, "folha", "disco", "argola", (.9, .95, 1), (.3, .3, .33), "l"); lam(5, "reta", "lua", "gota", (.8, .85, .9), (.9, .6, .35), "i", "faca")
+        for i, (n, r) in enumerate((("pele_de_lobo", "n"), ("presa_afiada", "i"), ("nucleo_de_ferro_selvagem", "r"), ("nucleo_de_minerio", "i"), ("nucleo_de_brasa", "e"), ("nucleo_de_runa", "r"), ("nucleo_do_abismo", "e"), ("nucleo_primordial", "l"), ("ferradura", "n"), ("caco", "n"))):
+            por(6 + i, "espaco"); por(6 + i, "brilho", R[r], .4); por(6 + i, n); por(6 + i, "aro", R[r])
+        por(16, "espaco"); m.write_to_png(sys.argv[sys.argv.index("--bolsa") + 1])
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, BL, BA); bancada(cairo.Context(s)); s.write_to_png(str(SAIDA / "bancada.png"))
     if "--folha" in sys.argv:
         folha.write_to_png(sys.argv[sys.argv.index("--folha") + 1])

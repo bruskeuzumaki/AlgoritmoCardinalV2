@@ -552,7 +552,7 @@ void ACardinalZona::Evento(const FObj& E)
 		for (const FObj& D : Lista(E, TEXT("drops"))) Linha += TEXT("  ·  ") + Txt(D, TEXT("material")).Replace(TEXT("_"), TEXT(" ")) + TEXT(" (") + Txt(D, TEXT("raridade")) + TEXT(")");
 		Registrar(Linha, Verde);
 		NaGuilda(FString(), FString());                     // o contrato pode ter andado
-		if (Painel == EPainel::Personagem || Painel == EPainel::Armas) BuscarPerfil();
+		if (Painel == EPainel::Personagem || Painel == EPainel::Armas || Painel == EPainel::Bolsa) BuscarPerfil();
 		if (Efeitos) Efeitos->SomDaTela(TEXT("abate"));
 	}
 	else if (Tipo == TEXT("monstro_conjurando"))
@@ -688,6 +688,7 @@ void ACardinalZona::Teclas()
 	if (C->WasInputKeyJustPressed(EKeys::M)) AbrirPersonagem();
 	if (C->WasInputKeyJustPressed(EKeys::J)) AbrirDiario();
 	if (C->WasInputKeyJustPressed(EKeys::K)) AbrirArmas();
+	if (C->WasInputKeyJustPressed(EKeys::B)) AbrirBolsa();
 	if (C->WasInputKeyJustPressed(EKeys::O)) AbrirOpcoes();
 	if (C->WasInputKeyJustPressed(EKeys::G)) AbrirGrupo();
 	if (C->WasInputKeyJustPressed(EKeys::X)) GuardarOuSacar();
@@ -1048,6 +1049,18 @@ void ACardinalZona::AbrirArmas()
 	Painel = EPainel::Armas;
 	ObraEscolhida = 0;
 	SomDaTela(TEXT("alvo"));
+	BuscarPerfil();
+}
+
+void ACardinalZona::AbrirBolsa()
+{
+	if (Painel == EPainel::Bolsa)
+	{
+		Fechar();
+		return;
+	}
+	Painel = EPainel::Bolsa;
+	SomDaTela(TEXT("pagina"), 0.8f);
 	BuscarPerfil();
 }
 

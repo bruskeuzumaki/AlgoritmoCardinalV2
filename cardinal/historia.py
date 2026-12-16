@@ -160,6 +160,9 @@ NOTICIA_DIVIDA = ("A capela sem porta amanheceu com uma espada a menos. De repen
                   "a batida ficou mais perto.")
 ESPADA_DO_CAVALEIRO = "Devolvida com Juros"
 LEMBRANCA_DO_CAVALEIRO = "Lembrança da Dívida"
+TEXTO_DA_ESPADA = ("Ele a carregou por mais anos do que se contam, e há um risco no aço para cada dia de espera. O último ainda brilha. "
+                   "Só existe esta.")
+TEXTO_DA_LEMBRANCA = "Pesa menos do que deveria. Às vezes, contra a luz, dá para ver a mão que a segurava antes."
 PALAVRA_DADA = "Vocês deram a palavra. Enquanto ela valer, um levanta o outro na metade do tempo."
 PALAVRA_QUEBRADA = "A palavra entre vocês se quebrou. O frio dela fica na mão por um bom tempo."
 

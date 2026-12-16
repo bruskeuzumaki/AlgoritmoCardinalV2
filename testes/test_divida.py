@@ -24,7 +24,7 @@ def zona(**k):
 
 class TestTextos(unittest.TestCase):
     def test_sem_numeros_nem_segredos(self):
-        textos = [v for k, v in vars(h).items() if k.startswith(("CAVALEIRO", "PALAVRA", "NOTICIA", "ESPADA", "LEMBRANCA")) and isinstance(v, str)]
+        textos = [v for k, v in vars(h).items() if k.startswith(("CAVALEIRO", "PALAVRA", "NOTICIA", "ESPADA", "LEMBRANCA", "TEXTO_DA")) and isinstance(v, str)]
         self.assertGreater(len(textos), 15)
         for t in textos:
             self.assertIsNone(re.search(r"\d", t), t)
@@ -219,6 +219,8 @@ class TestEncontro(unittest.TestCase):
         self.assertEqual([e["tipo"] for e in g.s.eventos].count("juramento"), 1)
         self.assertEqual(list(g.s.ciclo.mundo.juramentos_desfeitos), ["divida"])
         self.assertTrue(g.s.perfil(t)["armas"][0]["vista"])
+        self.assertEqual([g.s.perfil(x)["armas"][0]["unica"] for x in g.desde], [True, False])
+        self.assertEqual(g.s.perfil(t)["armas"][0]["icone"], "devolvida")
 
     def test_levantar_antes_da_hora_vira_duelo_que_so_ele_ve(self):
         g = Jogo()

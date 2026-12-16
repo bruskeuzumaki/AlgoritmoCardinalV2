@@ -28,21 +28,9 @@ namespace
 	const FLinearColor Fundo(0.012f, 0.013f, 0.020f, 0.78f), FundoCheio(0.016f, 0.014f, 0.018f, 0.94f), Borda(0.55f, 0.36f, 0.12f, 0.9f),
 		Claro(0.93f, 0.88f, 0.76f), Dourado(0.95f, 0.65f, 0.2f), Suave(0.58f, 0.52f, 0.43f), Celeste(0.3f, 0.65f, 1.f), Verdinho(0.25f, 0.85f, 0.4f);
 
-	/** Materiais iguais da mochila, juntos. */
-	struct FPilha { FString Nome, Texto, Raridade; int32 Quantos = 0; };
-
 	FLinearColor CorDe(const ACriatura* C)
 	{
 		return C->bContraVoce ? FLinearColor(1.f, 0.15f, 0.1f) : C->bPacifica ? FLinearColor(0.85f, 0.8f, 0.65f) : FLinearColor(1.f, 0.62f, 0.1f);
-	}
-
-	FLinearColor CorDaRaridade(const FString& R)
-	{
-		if (R.Contains(TEXT("lend"))) return FLinearColor(1.f, 0.45f, 0.08f);
-		if (R.Contains(TEXT("pic"))) return FLinearColor(0.62f, 0.28f, 0.95f);
-		if (R.Contains(TEXT("rar"))) return FLinearColor(0.15f, 0.42f, 1.f);
-		if (R.Contains(TEXT("incomum"))) return FLinearColor(0.15f, 0.75f, 0.2f);
-		return Claro;
 	}
 }
 
@@ -366,35 +354,8 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float H)
 		C += 12.f * S;
 	}
 
-	// mochila: junta os iguais e conta a história de cada um
-	TArray<FPilha> Pilhas;
-	const TArray<FObj> Itens = Lista(P, TEXT("inventario"));
-	for (const FObj& I : Itens)
-	{
-		const FString Nome = Txt(I, TEXT("nome")), Raridade = Txt(I, TEXT("raridade"));
-		FPilha* Mesma = Pilhas.FindByPredicate([&](const FPilha& U) { return U.Nome == Nome && U.Raridade == Raridade; });
-		if (!Mesma)
-		{
-			Mesma = &Pilhas.AddDefaulted_GetRef();
-			Mesma->Nome = Nome;
-			Mesma->Texto = Txt(I, TEXT("texto"));
-			Mesma->Raridade = Raridade;
-		}
-		++Mesma->Quantos;
-	}
-	Escrever(FString::Printf(TEXT("Mochila (%d)"), Itens.Num()), X + M, C, 20.f, Dourado);
-	C += 32.f * S;
-	if (Pilhas.Num() == 0) Escrever(TEXT("Vazia. O saque das lutas aparece aqui."), X + M, C, 15.f, Suave);
-	int32 Ficaram = 0;
-	for (const FPilha& I : Pilhas)
-	{
-		if (C > Y + A - 84.f * S) { ++Ficaram; continue; }
-		Escrever(FString::Printf(TEXT("%s  x%d"), *I.Nome, I.Quantos), X + M, C, 16.f, CorDaRaridade(I.Raridade));
-		Escrever(I.Raridade, X + L - 110.f * S, C, 13.f, Suave);
-		C += 21.f * S;
-		C += Paragrafo(I.Texto, X + M + 10.f * S, C, L - 2.f * M - 20.f * S, 13.f, Suave) + 7.f * S;
-	}
-	if (Ficaram > 0) Escrever(FString::Printf(TEXT("e mais %d tipos de material"), Ficaram), X + M, Y + A - 34.f * S, 14.f, Suave);
+	const int32 Guardados = Lista(P, TEXT("inventario")).Num();
+	Botao(Guardados > 0 ? FString::Printf(TEXT("Abrir a bolsa: %d itens (B)"), Guardados) : FString(TEXT("Abrir a bolsa (B)")), X + M, C + 6.f * S, 300.f * S, 42.f * S, true, [Z]() { Z->AbrirBolsa(); });
 }
 
 void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
@@ -473,10 +434,11 @@ void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
 void ACardinalHud::Abas(ACardinalZona* Z, float X, float Y, float L)
 {
 	const EPainel Aqui = Z->Painel;
-	Botao(TEXT("Personagem (M)"), X + 22.f * S, Y + 20.f * S, 148.f * S, 36.f * S, Aqui == EPainel::Personagem, [Z, Aqui]() { if (Aqui != EPainel::Personagem) Z->AbrirPersonagem(); });
-	Botao(TEXT("Armas (K)"), X + 176.f * S, Y + 20.f * S, 108.f * S, 36.f * S, Aqui == EPainel::Armas, [Z, Aqui]() { if (Aqui != EPainel::Armas) Z->AbrirArmas(); });
-	Botao(TEXT("Diário (J)"), X + 290.f * S, Y + 20.f * S, 108.f * S, 36.f * S, Aqui == EPainel::Diario, [Z, Aqui]() { if (Aqui != EPainel::Diario) Z->AbrirDiario(); });
-	Botao(TEXT("Opções (O)"), X + 404.f * S, Y + 20.f * S, 112.f * S, 36.f * S, false, [Z]() { Z->AbrirOpcoes(); });
+	Botao(TEXT("Você (M)"), X + 22.f * S, Y + 20.f * S, 92.f * S, 36.f * S, Aqui == EPainel::Personagem, [Z, Aqui]() { if (Aqui != EPainel::Personagem) Z->AbrirPersonagem(); });
+	Botao(TEXT("Bolsa (B)"), X + 119.f * S, Y + 20.f * S, 96.f * S, 36.f * S, Aqui == EPainel::Bolsa, [Z, Aqui]() { if (Aqui != EPainel::Bolsa) Z->AbrirBolsa(); });
+	Botao(TEXT("Armas (K)"), X + 220.f * S, Y + 20.f * S, 98.f * S, 36.f * S, Aqui == EPainel::Armas, [Z, Aqui]() { if (Aqui != EPainel::Armas) Z->AbrirArmas(); });
+	Botao(TEXT("Diário (J)"), X + 323.f * S, Y + 20.f * S, 98.f * S, 36.f * S, Aqui == EPainel::Diario, [Z, Aqui]() { if (Aqui != EPainel::Diario) Z->AbrirDiario(); });
+	Botao(TEXT("Opções (O)"), X + 426.f * S, Y + 20.f * S, 104.f * S, 36.f * S, false, [Z]() { Z->AbrirOpcoes(); });
 	Botao(TEXT("X"), X + L - 60.f * S, Y + 20.f * S, 36.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
 }
 
@@ -703,4 +665,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Opcoes) Opcoes(Z, W, H);
 	else if (Z->Painel == EPainel::Grupo) Grupo(Z, W, H);
 	else if (Z->Painel == EPainel::Armas) Armas(Z, H);
+	else if (Z->Painel == EPainel::Bolsa) Bolsa(Z, H);
 }

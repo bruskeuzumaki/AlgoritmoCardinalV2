@@ -37,7 +37,7 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -100,6 +100,7 @@ public:
 	float FalaEm = -100.f;
 	// --- a lâmina ---
 	void AbrirArmas();
+	void AbrirBolsa();
 	/** 0 guarda a lâmina e volta à espada comum. */
 	void Empunhar(int32 Obra);
 	void Engastar(int32 Obra, const FString& Material, const FString& Raridade);

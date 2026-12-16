@@ -39,7 +39,7 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from .historia import (CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
-                       PALAVRA_QUEBRADA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
+                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
 from . import combate_classico as classico
 from .persistencia import Banco
 from . import divida as divida_, masmorra, obras, terreno, vestigios
@@ -413,7 +413,8 @@ class Servico:
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
                 "obras": v.obras[-8:], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": v.conquistas,
                 "moedas": v.moedas, "diario": vestigios.diario(v.vestigios),
-                "inventario": [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r), **descrever(m)} for m, r in v.inventario],
+                "inventario": [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r),
+                                "valor": self.ciclo.armazem.preco_de_compra(r), **descrever(m)} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
 
@@ -427,7 +428,15 @@ class Servico:
         mostra = [o for o in boas if o["id"] == v.empunhada or o in boas[-9:]]
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
                 | {"na_mao": o["id"] == v.empunhada, "ganho": round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o),
-                   "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else ""} for o in reversed(mostra)]
+                   "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
+
+    @staticmethod
+    def _o_que_a_faz_unica(o: dict[str, Any]) -> dict[str, Any]:
+        """Peça que veio da história, e não da forja: tem desenho próprio e conta de onde veio."""
+        if o["autor"] != "cavaleiro":
+            return {"icone": "", "unica": False, "historia": ""}
+        so_uma = o["nome"] == ESPADA_DO_CAVALEIRO
+        return {"icone": "devolvida", "unica": so_uma, "historia": TEXTO_DA_ESPADA if so_uma else TEXTO_DA_LEMBRANCA}
 
     def _pesar_a_arma(self, v: Visitante) -> None:
         p = PRESETS[v.preset]

@@ -43,6 +43,7 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 	const bool bNaMao = Sim(Vista, TEXT("na_mao"));
 
 	// a escolhida, de perto
+	Espaco(X + L - M - 108.f * S, C + 60.f * S, 108.f * S, Txt(Vista, TEXT("raridade")), Sim(Vista, TEXT("unica")), [&]() { IconeDaLamina(Txt(Vista, TEXT("vista")), Txt(Vista, TEXT("icone")), X + L - M - 103.f * S, C + 65.f * S, 98.f * S); });
 	Escrever(Txt(Vista, TEXT("nome")), X + M, C, 25.f, FLamina::CorDaRaridade(FLamina::QualRaridade(Txt(Vista, TEXT("raridade")))));
 	C += 34.f * S;
 	Escrever(Txt(Vista, TEXT("titulo")) + TEXT(" de ") + Dito(Txt(Vista, TEXT("material"))) + TEXT("  ·  ") + Dito(Txt(Vista, TEXT("raridade"))) + TEXT("  ·  ") + Txt(Vista, TEXT("qualidade")) +

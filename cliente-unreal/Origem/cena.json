@@ -1,0 +1,177 @@
+{
+ "soltos": [
+  "coelho",
+  "javali",
+  "anel"
+ ],
+ "lisas": {
+  "pelo": [
+   0.42,
+   0.3,
+   0.19
+  ],
+  "pelo_claro": [
+   0.8,
+   0.7,
+   0.56
+  ],
+  "chifre": [
+   0.85,
+   0.74,
+   0.48
+  ],
+  "olho": [
+   0.015,
+   0.012,
+   0.012
+  ],
+  "couro": [
+   0.17,
+   0.1,
+   0.07
+  ],
+  "olho_rubro": [
+   0.8,
+   0.06,
+   0.02
+  ]
+ },
+ "pecas": {
+  "terreno": {
+   "triangulos": 96800,
+   "materiais": [
+    "terreno"
+   ]
+  },
+  "troncos": {
+   "triangulos": 37152,
+   "materiais": [
+    "casca"
+   ]
+  },
+  "copas": {
+   "triangulos": 315240,
+   "materiais": [
+    "folhas"
+   ]
+  },
+  "capim": {
+   "triangulos": 270000,
+   "materiais": [
+    "capim"
+   ]
+  },
+  "flores": {
+   "triangulos": 1830,
+   "materiais": [
+    "flores"
+   ]
+  },
+  "ruina": {
+   "triangulos": 10604,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "argolas": {
+   "triangulos": 972,
+   "materiais": [
+    "ferro"
+   ]
+  },
+  "brasas": {
+   "triangulos": 1362,
+   "materiais": [
+    "brasa"
+   ]
+  },
+  "pedras": {
+   "triangulos": 28800,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "casa": {
+   "triangulos": 5182,
+   "materiais": [
+    "pedra",
+    "reboco",
+    "madeira",
+    "telhado",
+    "janela"
+   ]
+  },
+  "marcador": {
+   "triangulos": 44,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "coelho": {
+   "triangulos": 1312,
+   "materiais": [
+    "pelo",
+    "pelo_claro",
+    "chifre",
+    "olho"
+   ]
+  },
+  "javali": {
+   "triangulos": 1780,
+   "materiais": [
+    "couro",
+    "ferro",
+    "chifre",
+    "olho_rubro"
+   ]
+  },
+  "anel": {
+   "triangulos": 576,
+   "materiais": [
+    "anel_de_alvo"
+   ]
+  }
+ },
+ "marcador": [
+  30,
+  7,
+  2
+ ],
+ "lampiao": [
+  10.604038968628437,
+  -14.0,
+  2.5724757259369304
+ ],
+ "janela": [
+  -11.5,
+  -11.2,
+  2.4
+ ],
+ "fresta": [
+  6.0,
+  38.6,
+  5.0
+ ],
+ "camera": [
+  2.2,
+  -37.5,
+  1.7901612668614997
+ ],
+ "olhar": [
+  2.6,
+  30,
+  5.2
+ ],
+ "lobo": [
+  6.8,
+  -12.0,
+  -0.22317830747817052
+ ],
+ "lobo_altura": 1.1,
+ "cavaleiro": [
+  6.331473364243511,
+  -25.0,
+  0.02972575312722922
+ ],
+ "cavaleiro_altura": 1.9
+}

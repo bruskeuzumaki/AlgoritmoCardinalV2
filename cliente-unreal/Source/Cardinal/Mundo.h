@@ -1,0 +1,20 @@
+// Conversa entre o mapa do servidor (metros; x = leste, z = norte) e o do Unreal (centímetros; X = leste, Y = sul).
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UWorld;
+
+namespace Mundo
+{
+	/** A vila (0, 0) do servidor fica 40 m ao sul do centro do terreno. */
+	constexpr double Recuo = 40.0;
+
+	inline FVector DoServidor(double X, double Z) { return FVector(X * 100.0, (Recuo - Z) * 100.0, 0.0); }
+	inline FVector2D ParaServidor(const FVector& P) { return FVector2D(P.X / 100.0, Recuo - P.Y / 100.0); }
+
+	/** O mesmo ponto, na altura do terreno (ignora árvores, pedras e casas). */
+	FVector NoChao(UWorld* W, const FVector& P);
+	/** Faz terreno, pedras, troncos e construções segurarem quem anda. */
+	void PrepararColisao(UWorld* W);
+}

@@ -20,7 +20,7 @@ NEVOA = 0.018
 EXPOSICAO = -0.1
 GIRO_DO_LOBO = 60.0         # se aparecerem de costas ou de lado, mude aqui e monte de novo
 GIRO_DO_CAVALEIRO = 180.0
-GIRO_DA_ESPADA = (0.0, 0.0, 0.0)   # rolar, inclinar, virar: se a espada sair torta na mão
+GIRO_DA_ESPADA = (-90.0, 0.0, 0.0)   # rolar, inclinar, virar: se a espada sair torta na mão
 
 PROJETO = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 ORIGEM = PROJETO / "Origem"
@@ -307,6 +307,9 @@ def na_mao(c, material):
     m.set_material(0, material)
     regra = unreal.AttachmentRule
     m.attach_to_component(c, mao, regra.SNAP_TO_TARGET, regra.SNAP_TO_TARGET, regra.SNAP_TO_TARGET, False)
+    # os ossos do KayKit chegam com escala 100: a da espada vem do corpo do cavaleiro
+    m.set_absolute(False, False, True)
+    m.set_world_scale3d(c.get_world_scale())
     r, p, y = GIRO_DA_ESPADA
     m.set_relative_rotation(unreal.Rotator(roll=r, pitch=p, yaw=y), False, False)
 

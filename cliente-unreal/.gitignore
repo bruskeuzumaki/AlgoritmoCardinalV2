@@ -1,0 +1,12 @@
+# tudo isto o Unreal (ou o script) recria
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Content/Cena/
+Content/__ExternalActors__/
+Content/__ExternalObjects__/
+.vs/
+*.sln
+Cardinal*.sln
+*.slnx

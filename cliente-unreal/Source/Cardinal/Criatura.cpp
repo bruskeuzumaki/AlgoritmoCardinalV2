@@ -1,0 +1,106 @@
+#include "Criatura.h"
+#include "Figura.h"
+#include "Mundo.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+
+ACriatura::ACriatura()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Raiz = CreateDefaultSubobject<USceneComponent>(TEXT("Raiz"));
+	SetRootComponent(Raiz);
+	Corpo = CreateDefaultSubobject<USceneComponent>(TEXT("Corpo"));
+	Corpo->SetupAttachment(Raiz);
+	Figura = CreateDefaultSubobject<UFigura>(TEXT("Figura"));
+	Figura->SetupAttachment(Corpo);
+	Simples = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Simples"));
+	Simples->SetupAttachment(Corpo);
+	Simples->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Anel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Anel"));
+	Anel->SetupAttachment(Raiz);
+	Anel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Anel->SetCastShadow(false);
+	Anel->SetVisibility(false);
+}
+
+void ACriatura::Vestir(const FString& Qual)
+{
+	if (Monstro == Qual) return;
+	Monstro = Qual;
+	if (!Anel->GetStaticMesh())
+		Anel->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Cena/Modelos/anel.anel"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+	Figura->SetRelativeLocation(FVector::ZeroVector);
+	const TCHAR* Malha = nullptr;
+	bool bFigura = false;
+	if (bJogador) { Altura = 1.9f; bFigura = Figura->VestirCavaleiro(Altura); }
+	else if (Qual == TEXT("lobo_cinzento")) { Altura = 1.1f; bFigura = Figura->VestirLobo(Altura); }
+	else if (Qual == TEXT("coelho_chifrudo")) { Altura = 0.75f; Malha = TEXT("/Game/Cena/Modelos/coelho.coelho"); }
+	else { Altura = 1.15f; Malha = TEXT("/Game/Cena/Modelos/javali.javali"); }
+	Figura->SetVisibility(bFigura, true);
+	Simples->SetVisibility(!bFigura);
+	if (!bFigura) Simples->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Malha ? Malha : TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+	Simples->SetRelativeRotation(FRotator(0.f, Malha ? -90.f : 0.f, 0.f));
+}
+
+void ACriatura::IrPara(const FVector& Onde)
+{
+	Destino = Onde;
+	if (FVector::Dist2D(Destino, GetActorLocation()) > 1200.0) SetActorLocation(Mundo::NoChao(GetWorld(), Destino));   // renasceu longe
+}
+
+void ACriatura::Aparecer(const FVector& Onde)
+{
+	MorteHa = -1.f;
+	Corpo->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
+	SetActorHiddenInGame(false);
+	Destino = Onde;
+	SetActorLocation(Mundo::NoChao(GetWorld(), Onde));
+}
+
+void ACriatura::Morrer()
+{
+	if (MorteHa < 0.f) MorteHa = 0.f;
+	Anel->SetVisibility(false);
+}
+
+FVector ACriatura::Topo() const
+{
+	return GetActorLocation() + FVector(0.f, 0.f, Altura * 100.f + 35.f);
+}
+
+void ACriatura::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (MorteHa >= 0.f)
+	{
+		MorteHa += DeltaSeconds;
+		const float Tomba = FMath::InterpEaseOut(0.f, 88.f, FMath::Clamp(MorteHa / 0.45f, 0.f, 1.f), 2.f);
+		Corpo->SetRelativeRotation(FRotator(0.f, 0.f, Tomba));
+		Corpo->SetRelativeLocation(FVector(0.f, 0.f, MorteHa > 1.4f ? (1.4f - MorteHa) * 60.f : 0.f));
+		Figura->Andando(0.f);
+		if (MorteHa > 2.6f) SetActorHiddenInGame(true);
+		return;
+	}
+	const FVector Antes = GetActorLocation();
+	FVector Depois = bJogador ? FMath::VInterpTo(Antes, Destino, DeltaSeconds, 10.f)
+	                          : FMath::VInterpConstantTo(Antes, FVector(Destino.X, Destino.Y, Antes.Z), DeltaSeconds, 1000.f);
+	Depois = Mundo::NoChao(GetWorld(), Depois);
+	SetActorLocation(Depois);
+	const FVector Passo(Depois.X - Antes.X, Depois.Y - Antes.Y, 0.0);
+	const float Velocidade = DeltaSeconds > 0.f ? static_cast<float>(Passo.Size()) / DeltaSeconds : 0.f;
+
+	FVector Rumo = Velocidade > 20.f ? Passo : FVector::ZeroVector;
+	if (Olhando.IsValid()) Rumo = Olhando->GetActorLocation() - Depois;
+	Rumo.Z = 0.0;
+	if (!Rumo.IsNearlyZero(0.01)) SetActorRotation(FMath::RInterpTo(GetActorRotation(), Rumo.Rotation(), DeltaSeconds, 9.f));
+
+	Figura->Andando(Velocidade);
+	BoteAte = FMath::Max(0.f, BoteAte - DeltaSeconds);
+	const float Salto = BoteAte > 0.f ? FMath::Sin((1.f - BoteAte / 0.35f) * PI) : 0.f;
+	Balanco = Velocidade > 20.f ? Balanco + DeltaSeconds * 11.f : 0.f;
+	const float Pulinho = Simples->IsVisible() ? FMath::Abs(FMath::Sin(Balanco)) * 14.f : 0.f;       // sem esqueleto, anda aos pulinhos
+	Corpo->SetRelativeLocation(FVector(Salto * 70.f, 0.f, Salto * 18.f + Pulinho));
+	Corpo->SetRelativeRotation(FRotator(-14.f * Salto, 0.f, 0.f));
+	if (Anel->IsVisible()) Anel->SetRelativeScale3D(FVector(1.f + 0.06f * FMath::Sin(GetWorld()->GetTimeSeconds() * 6.f)));
+}

@@ -1,0 +1,656 @@
+"""Gera os modelos (FBX) e as texturas (PNG) da cena de teste de Veldrava. Tudo original, feito por código.
+
+Uso:  python3 gerar_cena.py            (precisa de: pip install bpy numpy pillow)
+      python3 gerar_cena.py --previa previa.png   também renderiza uma prévia no Blender (não é o Unreal)
+
+Todas as peças ficam nas coordenadas da cena: o Unreal só precisa colocá-las na origem. Metros, Z para cima, Y = norte.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from PIL import Image, ImageFilter
+
+SAIDA = Path(__file__).resolve().parent.parent / "Origem"
+rng = np.random.default_rng(7)
+L = 160.0                                  # lado do terreno
+RUINA = np.array([6.0, 38.0])
+CASA = np.array([-13.5, -7.0])
+
+
+# ---------------------------------------------------------------- ruído e terreno
+_G = rng.random((64, 64))
+
+
+def ruido(x, y, esc):
+    x, y = np.asarray(x) / esc + 100, np.asarray(y) / esc + 100
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    u, v = x - i, y - j
+    u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+    g = lambda a, b: _G[a % 64, b % 64]
+    return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v
+
+
+def caminho_x(y):
+    return 7 * np.sin((np.asarray(y) + 46) / 21.0) * np.clip((38 - np.asarray(y)) / 40, 0, 1) + 6 * np.clip((np.asarray(y) + 30) / 68, 0, 1)
+
+
+def dist_caminho(x, y):
+    return np.where(np.asarray(y) < 40, np.abs(np.asarray(x) - caminho_x(y)), 99.0)
+
+
+def altura(x, y):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    h = 2.2 * (ruido(x, y, 26) - .5) + .7 * (ruido(x, y, 9) - .5)
+    h = h + 15 * np.clip((np.abs(x - 2) - 26) / 46, 0, 1) ** 1.5 * (.6 + .8 * ruido(x, y, 18))      # encostas dos lados
+    h = h + 20 * np.clip((y - 50) / 30, 0, 1) ** 1.3 * (.55 + .9 * ruido(x, y, 14))                  # serra ao fundo
+    for c, r in ((RUINA, 13.0), (CASA, 7.0)):
+        d = np.hypot(x - c[0], y - c[1])
+        k = np.clip((r * 1.6 - d) / (r * .6), 0, 1)
+        h = h * (1 - k) + (.9 if c is RUINA else .1) * k
+    k = np.clip((3.4 - dist_caminho(x, y)) / 2.4, 0, 1)
+    return h - .22 * k
+
+
+# ---------------------------------------------------------------- malhas
+class Malha:
+    def __init__(self):
+        self.v, self.f, self.uv, self.m, self.n = [], [], [], [], 0
+
+    def add(self, v, f, uv, mat=0):
+        """v: (N,3); f: (M,k) índices; uv: (M,k,2)."""
+        v, f = np.asarray(v, float), np.asarray(f, int)
+        self.v.append(v); self.f.append(f + self.n); self.uv.append(np.asarray(uv, float)); self.m.append(np.full(len(f), mat))
+        self.n += len(v)
+
+    def objeto(self, nome, materiais, suave=True, normais=None):
+        v = np.concatenate(self.v)
+        me = bpy.data.meshes.new(nome)
+        faces = [tuple(int(i) for i in q) for f in self.f for q in f]
+        me.from_pydata([tuple(p) for p in v], [], faces)
+        uv = me.uv_layers.new(name="UVMap")
+        uv.data.foreach_set("uv", np.concatenate([u.reshape(-1, 2) for u in self.uv]).ravel())
+        me.polygons.foreach_set("material_index", np.concatenate(self.m).astype(int))
+        me.polygons.foreach_set("use_smooth", np.full(len(faces), suave))
+        for m in materiais:
+            me.materials.append(m)
+        me.update()
+        if normais is not None:
+            me.normals_split_custom_set_from_vertices([tuple(n) for n in normais])
+        o = bpy.data.objects.new(nome, me)
+        bpy.context.collection.objects.link(o)
+        return o
+
+
+def uv_caixa(v, f, esc):
+    """Projeção por caixa: cada face usa o plano mais próximo."""
+    p = v[f]
+    n = np.abs(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]))
+    eixo = n.argmax(1)
+    pares = np.array([[1, 2], [0, 2], [0, 1]])[eixo]
+    return np.stack([np.take_along_axis(p, pares[:, None, None, 0].repeat(p.shape[1], 1), 2)[..., 0],
+                     np.take_along_axis(p, pares[:, None, None, 1].repeat(p.shape[1], 1), 2)[..., 0]], -1) / esc
+
+
+def rot(yaw=0.0, pitch=0.0, roll=0.0):
+    cy, sy, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch), math.cos(roll), math.sin(roll)
+    return (np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]) @ np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])
+            @ np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]]))
+
+
+def bloco(m, centro, tam, R=None, mat=0, chanfro=.07, esc=2.0, torto=.03):
+    """Bloco talhado: cantos chanfrados e levemente tortos, como pedra trabalhada à mão."""
+    a = np.array(tam) / 2
+    c = min(chanfro, a.min() * .45)
+    v, idx = [], {}
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                t = rng.normal(0, torto, 3) * np.minimum(a, .6)
+                for e in range(3):
+                    p = np.array([sx, sy, sz]) * (a - c)
+                    p[e] = (sx, sy, sz)[e] * a[e]
+                    idx[(sx, sy, sz, e)] = len(v)
+                    v.append(p + t)
+    f4, f3 = [], []
+    for e in range(3):
+        o1, o2 = [k for k in range(3) if k != e]
+        for s in (-1, 1):
+            q = []
+            for s1, s2 in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                k = [0, 0, 0]; k[e], k[o1], k[o2] = s, s1, s2
+                q.append(idx[(*k, e)])
+            f4.append(q)
+        for s1 in (-1, 1):
+            for s2 in (-1, 1):
+                q = []
+                for s, ee in ((-1, o1), (1, o1), (1, o2), (-1, o2)):
+                    k = [0, 0, 0]; k[e], k[o1], k[o2] = s, s1, s2
+                    q.append(idx[(*k, ee)])
+                f4.append(q)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                f3.append([idx[(sx, sy, sz, e)] for e in range(3)])
+    v = np.array(v)
+
+    def fora(fs):                      # normais para fora
+        out = []
+        for q in fs:
+            p = v[q]
+            if np.dot(np.cross(p[1] - p[0], p[2] - p[0]), p.mean(0)) < 0:
+                q = q[::-1]
+            out.append(q)
+        return np.array(out)
+    f4, f3 = fora(f4), fora(f3)
+    desl = rng.random(2) * 5
+    u4, u3 = uv_caixa(v, f4, esc) + desl, uv_caixa(v, f3, esc) + desl
+    w = v @ (np.eye(3) if R is None else R).T + np.array(centro)
+    n0 = m.n
+    m.add(w, f4, u4, mat)
+    m.f.append(f3 + n0); m.uv.append(u3); m.m.append(np.full(len(f3), mat))
+
+
+_ICO = {}
+
+
+def ico(sub):
+    if sub not in _ICO:
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=1)
+        o = bpy.context.object
+        _ICO[sub] = (np.array([tuple(p.co) for p in o.data.vertices]), np.array([tuple(p.vertices) for p in o.data.polygons]))
+        bpy.data.objects.remove(o, do_unlink=True)
+    return _ICO[sub]
+
+
+def pedra(m, centro, tam, mat=0):
+    v, f = ico(3)
+    d = np.ones(len(v))
+    for _ in range(11):                # talha com planos: facetas largas, cara de pintura
+        n = rng.normal(size=3); n /= np.linalg.norm(n)
+        k = rng.uniform(.55, .88)
+        p = (v * d[:, None]) @ n
+        d = np.where(p > k, d * k / np.maximum(p, 1e-6), d)
+    w = v * d[:, None] * np.array(tam) @ rot(rng.uniform(0, 6.28)).T
+    m.add(w + np.array(centro), f, uv_caixa(w, f, 2.2) + rng.random(2) * 4, mat)
+
+
+def tubo(m, pontos, raios, lados=9, mat=0, esc=1.2):
+    pontos, raios = np.asarray(pontos, float), np.asarray(raios, float)
+    t = np.gradient(pontos, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True)
+    ref = np.where(np.abs(t[:, 2:3]) > .9, np.array([[1., 0, 0]]), np.array([[0, 0, 1.]]))
+    a = np.cross(t, ref); a /= np.linalg.norm(a, axis=1, keepdims=True)
+    b = np.cross(t, a)
+    ang = np.linspace(0, 2 * np.pi, lados, endpoint=False)
+    v = (pontos[:, None] + raios[:, None, None] * (np.cos(ang)[None, :, None] * a[:, None] + np.sin(ang)[None, :, None] * b[:, None])).reshape(-1, 3)
+    comp = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pontos, axis=0), axis=1))]) / esc
+    f, uv = [], []
+    for i in range(len(pontos) - 1):
+        for j in range(lados):
+            k = (j + 1) % lados
+            f.append([i * lados + j, (i + 1) * lados + j, (i + 1) * lados + k, i * lados + k])
+            uv.append([[j / lados, comp[i]], [j / lados, comp[i + 1]], [(j + 1) / lados, comp[i + 1]], [(j + 1) / lados, comp[i]]])
+    m.add(v, f, uv, mat)
+
+
+# ---------------------------------------------------------------- texturas pintadas
+def pincel(n, esc, semente):
+    """Manchas de pincel que se repetem sem emenda."""
+    r = np.random.default_rng(semente)
+    im = Image.fromarray((r.random((esc, esc)) * 255).astype("uint8")).resize((n, n), Image.BICUBIC)
+    a = np.asarray(im, float) / 255
+    lado = np.asarray(Image.fromarray((np.tile(a, (3, 3)) * 255).astype("uint8")).filter(ImageFilter.ModeFilter(9)).crop((n, n, 2 * n, 2 * n)), float) / 255
+    return lado
+
+
+def cor(t, *paradas):
+    t = np.clip(t, 0, 1)[..., None]
+    c = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in paradas], float)
+    x = t * (len(c) - 1)
+    i = np.clip(np.floor(x).astype(int), 0, len(c) - 2)
+    return c[i[..., 0]] * (1 - (x - i)) + c[i[..., 0] + 1] * (x - i)
+
+
+def arquivo_textura(nome):
+    return SAIDA / "Texturas" / (nome + (".jpg" if nome == "terreno" else ".png"))
+
+
+def salvar(nome, a):
+    Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(arquivo_textura(nome), **({"quality": 92} if nome == "terreno" else {}))
+
+
+def texturas():
+    n = 512
+    g, m_, p = pincel(n, 8, 1), pincel(n, 24, 2), pincel(n, 64, 3)
+    mist = .34 * g + .34 * m_ + .32 * p
+    y, x = np.mgrid[0:n, 0:n] / n
+    # pedra: manchas frias com arestas claras e musgo
+    pe = cor((mist - .5) * 1.7 + .5 + .25 * (p - .5), "4b4f5c", "6f7480", "9a9a98", "c2bba8")
+    mg = np.clip((pincel(n, 12, 4) - .62) * 5, 0, 1)[..., None]
+    salvar("pedra", pe * (1 - .55 * mg) + cor(m_, "4d6130", "7f9445") * .55 * mg)
+    # madeira: veios ao longo de V
+    v = .5 + .5 * np.sin((x * 9 + .5 * np.sin(y * 6.283 * 2) * .25 + (m_ - .5) * .8) * 6.283)
+    salvar("madeira", cor(.55 * v + .45 * mist, "3a2417", "6b432a", "93653d", "b88a58"))
+    salvar("casca", cor(.6 * v + .4 * mist, "33261f", "574132", "7d6247", "9c8260"))
+    # telhado: fiadas de telhas tortas
+    fi = 8; k = np.floor(y * fi); d = (y * fi) % 1; tx = (x * 8 + .5 * (k % 2)) % 1
+    tom = np.random.default_rng(5).random((fi, 9))[k.astype(int), np.floor(x * 8 + .5 * (k % 2)).astype(int) % 8]
+    borda = np.clip(np.minimum(tx, 1 - tx) * 14, 0, 1) * np.clip((1 - d) * 7, 0, 1)
+    salvar("telhado", cor(.25 + .4 * tom + .25 * d + .2 * (mist - .5), "3b2a44", "5d3f63", "8a5674", "b97b80") * (.45 + .55 * borda)[..., None])
+    salvar("reboco", cor(mist, "a8946f", "cdb98c", "e4d5ab", "efe3c0"))
+    salvar("ferro", cor(mist, "1f2229", "383c47", "5a5f6c", "8a8d95"))
+    # folhas e capim: U escolhe o tom de cada folha, V vai da base à ponta
+    for nome, a, b in (("folhas", ("23441f", "2f5a25", "4b7a2a", "7d9a35"), ("5f8f2f", "86ac3c", "b4c44c", "e0cf60")),
+                       ("capim", ("27491d", "35601f", "4f7d28", "7a9436"), ("6f9c34", "93b744", "bccb55", "e2d675"))):
+        ba, po = cor(x, *a), cor(x, *b)
+        salvar(nome, ba * (1 - y[::-1][..., None]) + po * y[::-1][..., None])
+    salvar("flores", np.where((x < .34)[..., None], cor(y, "fff0c8", "f2c14e"), np.where((x < .67)[..., None], cor(y, "f4ddff", "9b6bd3"), cor(y, "ffffff", "d9e6f5"))))
+    salvar("detalhe", np.repeat((150 + 105 * np.clip((.4 * m_ + .6 * p - .5) * 1.6 + .5, 0, 1))[..., None], 3, 2))
+    # terreno: uma textura única para o mapa todo
+    N = 4096
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    X, Y = (xx + .5) / N * L - L / 2, L / 2 - (yy + .5) / N * L
+    ta = np.tile(mist, (8, 8)); tb = np.tile(m_, (8, 8))
+    gr = cor(.38 * ruido(X, Y, 11) + .52 * ta + .1 * ruido(X, Y, .5), "35592a", "4c7a2e", "6f983a", "a3b24c")
+    te = cor(.55 * ta + .25 * ruido(X, Y, 1.1) + .25 * ruido(X, Y, .22), "5f4530", "85633f", "ab8656", "cfae7a")
+    d = dist_caminho(X, Y) + 1.3 * (ruido(X, Y, 2.3) - .5) + .9 * (tb - .5)
+    k = np.clip((2.0 - d) / .7, 0, 1)
+    dr = np.hypot(X - RUINA[0], Y - RUINA[1]) + 3 * (ruido(X, Y, 3) - .5)
+    k = np.maximum(k, np.clip((9.5 - dr) / 3, 0, 1) * .8)
+    gx = np.gradient(altura(X[::8, ::8], Y[::8, ::8]), L / N * 8)
+    incl = np.kron(np.hypot(*gx), np.ones((8, 8)))
+    r = np.clip((incl - .62) * 3, 0, 1)
+    ro = cor(ta * 1.2 - .1, "4b4f5c", "6f7480", "9a9a98", "b8b09c")
+    c = gr * (1 - k[..., None]) + te * k[..., None]
+    salvar("terreno", c * (1 - r[..., None]) + ro * r[..., None])
+
+
+# ---------------------------------------------------------------- peças da cena
+def terreno(mat):
+    n = 220
+    g = np.linspace(-L / 2, L / 2, n + 1)
+    X, Y = np.meshgrid(g, g)
+    v = np.stack([X, Y, altura(X, Y)], -1).reshape(-1, 3)
+    i = (np.arange(n)[:, None] * (n + 1) + np.arange(n)[None]).ravel()
+    f = np.stack([i, i + 1, i + n + 2, i + n + 1], 1)
+    m = Malha(); m.add(v, f, v[f][..., :2] / L + .5)
+    return m.objeto("terreno", mat)
+
+
+def folhas_em(centro, raio, n, tam):
+    """Folhas soltas na casca de uma bola, com a normal da bola: a copa recebe luz como volume pintado."""
+    d = rng.normal(size=(n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True)
+    d[:, 2] = np.where(d[:, 2] < -.35, -d[:, 2], d[:, 2])
+    p = centro + d * raio * rng.uniform(.72, 1.06, (n, 1))
+    q = rng.normal(size=(n, 3)) * .55 + np.array([0, 0, -.35]) + d * .5
+    q /= np.linalg.norm(q, axis=1, keepdims=True)
+    a = np.cross(q, d + rng.normal(size=(n, 3)) * .5); a /= np.linalg.norm(a, axis=1, keepdims=True)
+    s = tam * rng.uniform(.7, 1.3, (n, 1))
+    v = np.stack([p - q * s * .5, p + a * s * .32, p + q * s * .6, p - a * s * .32], 1).reshape(-1, 3)
+    f = np.arange(4 * n).reshape(-1, 4)
+    # tom: mais claro no alto da copa
+    u = np.clip(.42 + .33 * d[:, 2] + rng.normal(0, .13, n), .03, .97)
+    uv = np.stack([np.stack([u, np.full(n, t)], -1) for t in (.05, .5, .95, .5)], 1)
+    return v, f, uv, np.repeat(d * .8 + np.array([0, 0, .35]), 4, 0)
+
+
+def arvores(mat_tronco, mat_folha):
+    tr, fo, nor = Malha(), Malha(), []
+    lugares, tent = [], 0
+    fixas = [(-20.5, -13, 1.25), (12.5, -15, 1.15), (-13, 16, 1.2), (19, 12, 1.3), (-24, -2, 1.2), (26, -8, 1.2), (-6, 47, 1.2), (21, 45, 1.3)]
+    while len(lugares) < 46 and tent < 4000:
+        tent += 1
+        x, y = rng.uniform(-62, 62), rng.uniform(-50, 70)
+        if abs(x) < 17 or dist_caminho(x, y) < 6 or np.hypot(x - RUINA[0], y - RUINA[1]) < 17 or np.hypot(x - CASA[0], y - CASA[1]) < 10:
+            continue
+        if all(np.hypot(x - a, y - b) > 6.5 for a, b, _ in lugares + fixas):
+            lugares.append((x, y, rng.uniform(.9, 1.5)))
+    for x, y, e in fixas + lugares:
+        z = float(altura(x, y)) - .25
+        h = rng.uniform(4.2, 5.6) * e
+        t = np.linspace(0, 1, 9)
+        ang, curva = rng.uniform(0, 6.28), rng.uniform(.5, 1.3) * e
+        eixo = np.stack([x + curva * np.sin(t * 2.4) * np.cos(ang), y + curva * np.sin(t * 2.4) * np.sin(ang), z + h * t], 1)
+        tubo(tr, eixo, e * (.36 * (1 - t) ** 1.3 + .1 + .34 * np.exp(-t * 14)), 10)
+        for k in range(5):                                # raízes
+            a = k * 1.257 + rng.uniform(-.3, .3); s = np.linspace(0, 1, 5); c = 1.25 * e
+            rx, ry = x + c * s * np.cos(a), y + c * s * np.sin(a)
+            tubo(tr, np.stack([rx, ry, altura(rx, ry) + .32 * e * (1 - s) ** 2 - .06], 1), .17 * e * (1 - .8 * s), 6)
+        topo = eixo[-1]
+        bolas = [(topo + np.array([0, 0, .9 * e]), 1.75 * e)]
+        for k in range(6):
+            a = k * 1.047 + rng.uniform(-.3, .3)
+            r = rng.uniform(1.5, 2.4) * e
+            c = topo + np.array([r * np.cos(a), r * np.sin(a), rng.uniform(-1.0, .5) * e])
+            b0 = eixo[rng.integers(5, 8)]
+            s = np.linspace(0, 1, 5)[:, None]
+            tubo(tr, b0 * (1 - s) + c * s + np.array([0, 0, .3]) * np.sin(s * 3.14), .13 * e * (1 - .7 * s[:, 0]), 6)
+            bolas.append((c, rng.uniform(1.15, 1.6) * e))
+        perto = np.hypot(x, y + 20) < 34
+        for c, r in bolas:
+            v, f, uv, n = folhas_em(c, r, int((560 if perto else 190) * r), .38 if perto else .7)
+            fo.add(v, f, uv); nor.append(n)
+    n = np.concatenate(nor); n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return tr.objeto("troncos", mat_tronco), fo.objeto("copas", mat_folha, normais=n)
+
+
+def capim(mat, mat_flor):
+    m, nor, fl = Malha(), [], Malha()
+    alvo = 30000
+    x = rng.normal(2, 17, alvo * 3); y = rng.uniform(-46, 46, alvo * 3)
+    dr = np.hypot(x - RUINA[0], y - RUINA[1])
+    ok = (dist_caminho(x, y) > 1.9 + .8 * rng.random(len(x))) & (np.abs(x) < 46) & (np.hypot(x - CASA[0], y - CASA[1]) > 4.8)
+    ok &= (dr > 8) | (rng.random(len(x)) < .12)
+    ok &= rng.random(len(x)) < .35 + .75 * ruido(x, y, 4)
+    x, y = x[ok][:alvo], y[ok][:alvo]; n = len(x)
+    for _ in range(3):
+        a = rng.uniform(0, 6.28, n); h = rng.uniform(.22, .55, n) * (.7 + .6 * ruido(x, y, 6)); w = rng.uniform(.022, .042, n)
+        bx, by = x + rng.normal(0, .09, n), y + rng.normal(0, .09, n); z = altura(bx, by) - .03
+        dx, dy = np.cos(a), np.sin(a); t = rng.uniform(.25, .7, n) * h
+        v = np.stack([np.stack([bx - dy * w, by + dx * w, z], -1), np.stack([bx + dy * w, by - dx * w, z], -1),
+                      np.stack([bx + dx * t * .35 + dy * w * .7, by + dy * t * .35 - dx * w * .7, z + h * .6], -1),
+                      np.stack([bx + dx * t * .35 - dy * w * .7, by + dy * t * .35 + dx * w * .7, z + h * .6], -1),
+                      np.stack([bx + dx * t, by + dy * t, z + h], -1)], 1).reshape(-1, 3)
+        b = np.arange(n)[:, None] * 5
+        u = np.clip(.25 + .5 * ruido(bx, by, 11) + rng.normal(0, .12, n), .03, .97)
+        q = lambda *vs: np.stack([np.stack([u, np.full(n, k)], -1) for k in vs], 1)
+        n0 = m.n
+        m.add(v, b + np.array([[0, 1, 2, 3]]), q(.03, .03, .6, .6))
+        m.f.append(b + np.array([[3, 2, 4]]) + n0); m.uv.append(q(.6, .6, .97)); m.m.append(np.zeros(n))
+        nor.append(np.tile([0, 0, 1.], (len(v), 1)))
+    k = rng.choice(n, 900, replace=False)
+    k = k[ruido(x[k], y[k], 8) > .55]
+    for i in k:
+        h = rng.uniform(.28, .5); z = float(altura(x[i], y[i])); c = np.array([x[i], y[i], z + h]); tom = rng.integers(0, 3)
+        pet = [c]
+        for j in range(5):
+            a = j * 1.257; pet += [c + np.array([.075 * np.cos(a - .5), .075 * np.sin(a - .5), .03]), c + np.array([.075 * np.cos(a + .5), .075 * np.sin(a + .5), .03])]
+        f = [[0, 2 * j + 1, 2 * j + 2] for j in range(5)]; u = (tom + .5) / 3
+        fl.add(pet, f, [[[u, .95], [u, .1], [u, .1]]] * 5)
+    return m.objeto("capim", mat, normais=np.concatenate(nor)), fl.objeto("flores", mat_flor)
+
+
+def ruina(mp, mf, mb):
+    """A entrada das Ruínas: um arco de pedra do tamanho de uma porta de gigante, com a argola de ferro caída ao lado."""
+    m, fe, br = Malha(), Malha(), Malha()
+    cx, cy = RUINA; z = .9
+    for i in range(4):                                                     # degraus
+        for k in range(9):
+            bloco(m, (cx - 4.9 + k * 1.23 + rng.normal(0, .03), cy - 4.6 + i * .95, z - .1 + i * .26), (1.18, 1.1, .5), rot(rng.normal(0, .02)))
+    base = z + .95
+    for k in range(10):                                                    # piso
+        for j in range(6):
+            if rng.random() < .93:
+                bloco(m, (cx - 5.6 + k * 1.25, cy - .6 + j * 1.25, base - .25 + rng.normal(0, .025)), (1.2, 1.2, .5), rot(rng.normal(0, .02), rng.normal(0, .015)))
+    for lado in (-1, 1):                                                   # ombreiras
+        for i in range(6):
+            t = 1.75 - .05 * i
+            bloco(m, (cx + lado * 3.9 + rng.normal(0, .04), cy + .9, base + .5 + i * 1.0), (t, 2.0 - .06 * i, .98), rot(rng.normal(0, .03)))
+        bloco(m, (cx + lado * 3.9, cy + .9, base + .18), (2.4, 2.6, .5))
+    for i in range(15):                                                    # arco, com duas pedras faltando
+        a = math.pi * (i + .5) / 15
+        if i in (9, 10):
+            continue
+        r = 3.9
+        bloco(m, (cx + r * math.cos(a), cy + .9, base + 6.0 + r * math.sin(a)), (1.7, 1.9, .84), rot(0, -a), torto=.02)
+    bloco(m, (cx + .1, cy + .75, base + 10.1), (1.15, 2.2, 1.6), rot(0, .05))  # chave do arco
+    for x, h in ((-9.5, 5), (-12.8, 2), (9.8, 3), (13.2, 6)):              # colunas quebradas
+        zz = float(altura(cx + x, cy - 1.5))
+        bloco(m, (cx + x, cy - 1.5, zz + .2), (1.9, 1.9, .7))
+        for i in range(h):
+            bloco(m, (cx + x + rng.normal(0, .05), cy - 1.5, zz + .9 + i * .95), (1.25, 1.25, .93), rot(.785 * (i % 2) + rng.normal(0, .06)), chanfro=.3)
+    for lado in (-1, 1):                                                   # muros em ruína, entrando na encosta
+        for k in range(9):
+            alto = max(1, int(5.5 - .45 * k + rng.normal(0, 1)))
+            for i in range(alto):
+                bloco(m, (cx + lado * (5.9 + k * 1.3 + .3 * (i % 2)), cy + 1.6 + .25 * k, base - .3 + i * .82), (1.28, 1.15, .8), rot(rng.normal(0, .04) - lado * .15))
+    for _ in range(34):                                                    # escombros
+        a, r = rng.uniform(0, 6.28), rng.uniform(5, 13)
+        x, y = cx + r * math.cos(a), cy - 3 + .7 * r * math.sin(a)
+        if abs(x - cx) < 2.6 and y < cy: continue
+        s = rng.uniform(.4, 1.2)
+        bloco(m, (x, y, float(altura(x, y)) + s * .2), (s * 1.3, s, s * .8), rot(rng.uniform(0, 3), rng.uniform(-.5, .5), rng.uniform(-.4, .4)))
+    # fundo escuro da passagem e as folhas de pedra da Porta, entreabertas
+    for lado in (-1, 1):
+        for i in range(5):
+            bloco(m, (cx + lado * 1.75, cy + 2.6 - lado * .0, base + .85 + i * 1.75), (2.95, .55, 1.72), rot(lado * .16))
+    # a argola (aldrava): ferro, presa à folha esquerda, e outra caída na grama
+    a = np.linspace(0, 2 * np.pi, 30)
+    tubo(fe, np.stack([cx - 1.7 + .95 * np.cos(a), np.full(30, cy + 2.02), base + 3.6 + .95 * np.sin(a)], 1), np.full(30, .13), 8)
+    bloco(fe, (cx - 1.7, cy + 2.12, base + 4.6), (.7, .35, .7))
+    zc = float(altura(cx - 7.2, cy - 6.4))
+    tubo(fe, np.stack([cx - 7.2 + 1.5 * np.cos(a), cy - 6.4 + 1.5 * np.sin(a), zc + .25 + .35 * np.sin(a + 1)], 1), np.full(30, .2), 8)
+    # a luz que vaza pela fresta e as brasas no ar
+    v = np.array([[cx - .33, cy + 2.7, base], [cx + .33, cy + 2.7, base], [cx + .33, cy + 2.7, base + 8.7], [cx - .33, cy + 2.7, base + 8.7]])
+    br.add(v, [[0, 1, 2, 3]], [[[0, 0], [1, 0], [1, 1], [0, 1]]])
+    for _ in range(170):
+        c = np.array([cx + rng.normal(0, 2.6), cy + rng.uniform(-7, 2.4), base + abs(rng.normal(0, 3.2)) + .2]); s = rng.uniform(.018, .05)
+        pts = c + s * np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1.6], [0, 0, -1.6]])
+        f = [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]
+        br.add(pts, f, np.zeros((8, 3, 2)))
+    return m.objeto("ruina", mp, suave=False), fe.objeto("argolas", mf), br.objeto("brasas", mb, suave=False)
+
+
+def casa(mats):
+    """Chalé da vila: 0 pedra, 1 reboco, 2 madeira, 3 telhado, 4 janela acesa."""
+    m = Malha(); cx, cy = CASA; z = .1; R0 = rot(-.45)
+    P = lambda x, y, zz: np.array([cx, cy, z + zz]) + R0 @ np.array([x, y, 0])
+    W, D, H = 5.2, 6.4, 2.7
+    for lado in (-1, 1):
+        for i in range(6):
+            bloco(m, P(lado * W / 2, -D / 2 + (i + .5) * D / 6, .35), (.62, D / 6 * .97, .9), R0, 0)
+        for i in range(5):
+            bloco(m, P(-W / 2 + (i + .5) * W / 5, lado * D / 2, .35), (W / 5 * .97, .62, .9), R0, 0)
+    bloco(m, P(0, 0, .8 + H / 2), (W, D, H), R0, 1, chanfro=.03)
+    for s in (-1, 1):                                                       # vigas
+        for t in (-1, 1):
+            bloco(m, P(s * W / 2, t * D / 2, .8 + H / 2), (.36, .36, H + .1), R0, 2)
+        bloco(m, P(s * W / 2, 0, .8 + H), (.34, D + 1.0, .34), R0, 2); bloco(m, P(0, s * D / 2, .8 + H), (W + .9, .34, .34), R0, 2)
+        for t in (-1.5, 1.5):
+            bloco(m, P(s * (W / 2 + .03), t, .8 + H / 2), (.2, .24, H), R0, 2)
+        # empena
+        a = np.array([P(-W / 2, s * D / 2, .8 + H), P(W / 2, s * D / 2, .8 + H), P(0, s * D / 2, .8 + H + 3.1)])
+        f = [[0, 1, 2]] if s < 0 else [[1, 0, 2]]
+        m.add(a, f, [[[0, 0], [2, 0], [1, 1.3]]], 1)
+        bloco(m, P(0, s * (D / 2 + .05), .8 + H + 1.3), (.26, .2, 2.5), R0, 2)
+    inc = math.atan2(3.1, W / 2)
+    for s in (-1, 1):                                                       # águas do telhado, com leve curva
+        n = 7
+        xs = np.linspace(0, W / 2 + .95, n); zs = .8 + H + 3.25 - xs * math.tan(inc) + .5 * (xs / xs[-1]) ** 2
+        ys = np.linspace(-D / 2 - .8, D / 2 + .8, 9)
+        for esp in (0, -.22):
+            v = np.array([P(s * x, y, zz + esp + .05 * math.sin(y * 1.7)) for x, zz in zip(xs, zs) for y in ys])
+            f, uv = [], []
+            for i in range(n - 1):
+                for j in range(8):
+                    q = [i * 9 + j, i * 9 + j + 1, (i + 1) * 9 + j + 1, (i + 1) * 9 + j]
+                    u = [[j * .25, 1 - i * .33], [(j + 1) * .25, 1 - i * .33], [(j + 1) * .25, 1 - (i + 1) * .33], [j * .25, 1 - (i + 1) * .33]]
+                    if (s > 0) == (esp < 0): q, u = q[::-1], u[::-1]
+                    f.append(q); uv.append(u)
+            m.add(v, f, uv, 3)
+        for t in (-1, 1):
+            meio = P(s * (W / 4 + .4), t * (D / 2 + .82), .8 + H + 3.2 - (W / 4 + .4) * math.tan(inc) + .12)
+            bloco(m, meio, (math.hypot(W / 2 + .9, 3.4), .16, .34), R0 @ rot(0, s * inc * .97), 2)
+    bloco(m, P(0, 0, .8 + H + 3.28), (.32, D + 1.9, .26), R0, 2)
+    for i in range(7):                                                      # chaminé
+        bloco(m, P(1.5, 1.6, .8 + H + .6 + i * .55), (.95 - .02 * i, .95 - .02 * i, .54), R0 @ rot(rng.normal(0, .05)), 0)
+    # porta e janelas na frente (lado -Y) e no lado +X
+    bloco(m, P(-1.0, -D / 2 - .08, 1.75), (1.25, .2, 2.2), R0, 2)
+    for p, t in ((P(1.15, -D / 2 - .06, 2.2), (1.15, .12, 1.1)), (P(W / 2 + .06, 0, 2.2), (.12, 1.3, 1.1)), (P(0, -D / 2 - .12, .8 + H + 1.0), (.7, .12, .8))):
+        bloco(m, p, t, R0, 4, chanfro=.01)
+        lado = np.array(t); e = 1 if t[0] < .2 else 0
+        for s in (-1, 1):
+            q = np.zeros(3); q[e] = s * (lado[e] / 2 + .05); tt = np.array([.2, .2, lado[2] + .3]); bloco(m, p + R0 @ q, tt, R0, 2)
+            q = np.zeros(3); q[2] = s * (lado[2] / 2 + .05); tt = np.full(3, .2); tt[e] = lado[e] + .3; bloco(m, p + R0 @ q, tt, R0, 2)
+        tt = np.full(3, .16); tt[2] = lado[2]; bloco(m, p, tt, R0, 2, chanfro=.02)
+    # cerca ao longo do caminho
+    ys = np.arange(-34, -8, 2.1); ant = None
+    for y in ys:
+        x = float(caminho_x(y)) - 3.1; zz = float(altura(x, y)); p = np.array([x, y, zz])
+        bloco(m, p + [0, 0, .55], (.2, .2, 1.4), rot(rng.uniform(-.3, .3), rng.normal(0, .06), rng.normal(0, .06)), 2)
+        if ant is not None:
+            for h in (.5, .95):
+                d = p - ant; c = (p + ant) / 2 + [0, 0, h + rng.normal(0, .04)]
+                bloco(m, c, (np.linalg.norm(d) + .2, .07, .16), rot(math.atan2(d[1], d[0]), -math.asin(d[2] / np.linalg.norm(d))), 2, chanfro=.02)
+        ant = p
+    # lampião na beira do caminho
+    x, y = float(caminho_x(-14)) + 2.9, -14.0; zz = float(altura(x, y))
+    bloco(m, (x, y, zz + 1.4), (.17, .17, 3.0), rot(.2, .04), 2); bloco(m, (x - .35, y, zz + 2.8), (.9, .12, .12), None, 2)
+    bloco(m, (x - .7, y, zz + 2.45), (.26, .26, .38), None, 4, chanfro=.03); bloco(m, (x - .7, y, zz + 2.7), (.38, .38, .09), None, 2)
+    return m.objeto("casa", mats, suave=False), [x - .7, y, zz + 2.45]
+
+
+def pedras(mat):
+    m = Malha()
+    for _ in range(90):
+        x, y = rng.uniform(-40, 42), rng.uniform(-45, 48)
+        if dist_caminho(x, y) < 2.6 or np.hypot(x - CASA[0], y - CASA[1]) < 6 or np.hypot(x - RUINA[0], y - RUINA[1]) < 9: continue
+        s = rng.gamma(2, .35) + .2
+        pedra(m, (x, y, float(altura(x, y)) + s * .12), (s * rng.uniform(.9, 1.5), s, s * rng.uniform(.6, 1.1)))
+    for x, y, s in ((9.5, -24, 1.7), (11.6, -22.2, 1.1), (-5.2, -20, .8), (15, 24, 2.6), (-11, 30, 2.4), (-26, 22, 4.2), (31, 18, 4.6), (34, 40, 5.5), (-27, 44, 5.2)):
+        pedra(m, (x, y, float(altura(x, y)) + s * .15), (s * 1.25, s, s * 1.15))
+    return m.objeto("pedras", mat, suave=False)
+
+
+def bola(m, centro, tam, mat=0, R=None, sub=2):
+    v, f = ico(sub)
+    w = v * np.array(tam)
+    if R is not None: w = w @ R.T
+    m.add(w + np.array(centro), f, uv_caixa(w, f, 1.0), mat)
+
+
+def cone(m, base, ponta, raio, mat=0):
+    tubo(m, [base, (np.array(base) * .45 + np.array(ponta) * .55), ponta], [raio, raio * .55, .004], 8, mat)
+
+
+def coelho(mats):
+    """Coelho Chifrudo, de frente para -Y: 0 pelo, 1 claro, 2 chifre, 3 olho."""
+    m = Malha()
+    bola(m, (0, .08, .24), (.17, .24, .19)); bola(m, (0, -.17, .40), (.125, .14, .125)); bola(m, (0, -.27, .36), (.06, .06, .05), 1)
+    bola(m, (0, .33, .27), (.075, .075, .075), 1)
+    for s in (-1, 1):
+        bola(m, (s * .06, -.10, .62), (.035, .03, .16), 0, rot(0, s * .18)); bola(m, (s * .062, -.125, .62), (.02, .015, .12), 1, rot(0, s * .18))
+        bola(m, (s * .12, .16, .13), (.07, .14, .12)); bola(m, (s * .11, .06, .035), (.045, .13, .035), 1); bola(m, (s * .07, -.17, .09), (.04, .05, .10))
+        bola(m, (s * .085, -.255, .43), (.022, .022, .028), 3)
+    cone(m, (0, -.22, .50), (0, -.36, .76), .035, 2)
+    return m.objeto("coelho", mats)
+
+
+def javali(mats):
+    """Javali de Ferro, de frente para -Y: 0 couro, 1 placa de ferro, 2 presa, 3 olho."""
+    m = Malha()
+    bola(m, (0, .10, .62), (.34, .62, .36), sub=3); bola(m, (0, -.48, .62), (.25, .30, .27)); bola(m, (0, -.78, .50), (.13, .16, .12)); bola(m, (0, -.92, .50), (.09, .035, .08), 1)
+    for i in range(5):
+        y = -.42 + i * .24
+        bloco(m, (0, y, .98 - .035 * abs(i - 1.5)), (.30, .20, .10), rot(0, 0, -.25), 1, chanfro=.03)
+        cone(m, (0, y, 1.0), (0, y + .10, 1.17), .045, 1)
+    for s in (-1, 1):
+        for y in (-.28, .46):
+            tubo(m, [(s * .20, y, .50), (s * .21, y, .22), (s * .21, y - .02, .03)], [.12, .075, .065], 8); bola(m, (s * .21, y - .03, .035), (.07, .08, .04), 1)
+        tubo(m, [(s * .10, -.80, .44), (s * .19, -.92, .46), (s * .20, -.97, .60)], [.035, .028, .004], 7, 2)
+        cone(m, (s * .16, -.40, .84), (s * .24, -.42, 1.0), .06); bola(m, (s * .15, -.66, .68), (.026, .026, .026), 3)
+        bloco(m, (s * .33, -.05, .74), (.08, .46, .30), rot(0, s * .35), 1, chanfro=.03)
+    tubo(m, [(0, .70, .70), (0, .82, .72), (0, .86, .60)], [.03, .02, .012], 6)
+    return m.objeto("javali", mats)
+
+
+def anel(mat):
+    m = Malha(); a = np.linspace(0, 2 * np.pi, 49)
+    tubo(m, np.stack([1.05 * np.cos(a), 1.05 * np.sin(a), np.full(49, .07)], 1), np.full(49, .035), 6)
+    return m.objeto("anel", mat)
+
+
+# ---------------------------------------------------------------- tudo junto
+def material(nome, emissivo=None, rug=.85, translucido=False):
+    m = bpy.data.materials.new(nome); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = rug; b.inputs["Specular IOR Level"].default_value = .25
+    if emissivo:
+        b.inputs["Base Color"].default_value = (*emissivo[:3], 1); b.inputs["Emission Color"].default_value = (*emissivo[:3], 1); b.inputs["Emission Strength"].default_value = emissivo[3]
+    else:
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(str(arquivo_textura(nome)))
+        nt.links.new(t.outputs[0], b.inputs["Base Color"])
+        if translucido:
+            b.inputs["Subsurface Weight"].default_value = 0
+            tr, mx = nt.nodes.new("ShaderNodeBsdfTranslucent"), nt.nodes.new("ShaderNodeMixShader"); mx.inputs[0].default_value = .4
+            nt.links.new(t.outputs[0], tr.inputs[0]); nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes["Material Output"].inputs[0])
+    return m
+
+
+def principal():
+    (SAIDA / "Texturas").mkdir(parents=True, exist_ok=True); (SAIDA / "Modelos").mkdir(exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if "--sem-texturas" not in sys.argv:
+        texturas()
+    M = {n: material(n, translucido=n in ("folhas", "capim")) for n in ("terreno", "pedra", "madeira", "casca", "telhado", "reboco", "ferro", "folhas", "capim", "flores")}
+    M["janela"] = material("janela", (1, .55, .18, 6)); M["brasa"] = material("brasa", (1, .28, .05, 14))
+    objs = [terreno([M["terreno"]]), *arvores([M["casca"]], [M["folhas"]]), *capim([M["capim"]], [M["flores"]]),
+            *ruina([M["pedra"]], [M["ferro"]], [M["brasa"]]), pedras([M["pedra"]])]
+    c, lampiao = casa([M["pedra"], M["reboco"], M["madeira"], M["telhado"], M["janela"]]); objs.append(c)
+    k = Malha(); bloco(k, (30, 7, 2), (1, 1, 1), torto=0); marca = k.objeto("marcador", [M["pedra"]]); objs.append(marca)
+    cor_lisa = lambda n, *c: (M.setdefault(n, material(n, (*c, 0))), LISAS.__setitem__(n, list(c)))[0]
+    LISAS = {}
+    soltos = [coelho([cor_lisa("pelo", .42, .30, .19), cor_lisa("pelo_claro", .80, .70, .56), cor_lisa("chifre", .85, .74, .48), cor_lisa("olho", .015, .012, .012)]),
+              javali([cor_lisa("couro", .17, .10, .07), M["ferro"], M["chifre"], cor_lisa("olho_rubro", .8, .06, .02)]), anel([material("anel_de_alvo", (1, .7, .2, 8))])]
+    objs += soltos
+    info = {}
+    for o in objs:
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.export_scene.fbx(filepath=str(SAIDA / "Modelos" / f"{o.name}.fbx"), use_selection=True, object_types={"MESH"},
+                                 mesh_smooth_type="OFF", add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
+        info[o.name] = {"triangulos": sum(len(p.vertices) - 2 for p in o.data.polygons), "materiais": [m.name for m in o.data.materials]}
+    cena = {"soltos": [o.name for o in soltos], "lisas": LISAS, "pecas": info, "marcador": [30, 7, 2], "lampiao": lampiao, "janela": [float(CASA[0] + 2), float(CASA[1] - 4.2), 2.4],
+            "fresta": [float(RUINA[0]), float(RUINA[1] + .6), 5.0], "camera": [2.2, -37.5, float(altura(2.2, -37.5)) + 2.3], "olhar": [2.6, 30, 5.2],
+            "lobo": [6.8, -12.0, float(altura(6.8, -12.0))], "lobo_altura": 1.1,
+            "cavaleiro": [float(caminho_x(-25)), -25.0, float(altura(caminho_x(-25), -25.0))], "cavaleiro_altura": 1.9}
+    (SAIDA / "cena.json").write_text(json.dumps(cena, indent=1, ensure_ascii=False), encoding="utf-8")
+    print({k: v["triangulos"] for k, v in info.items()}, "total", sum(v["triangulos"] for v in info.values()))
+    bpy.data.objects.remove(marca, do_unlink=True)
+    if "--bichos" in sys.argv:
+        for o in list(bpy.data.objects):
+            if o not in soltos: bpy.data.objects.remove(o, do_unlink=True)
+        soltos[1].location.x = 1.7; soltos[2].location.x = 1.7
+        cena.update(camera=[-1.6, -4.2, 1.5], olhar=[.85, 0, .45], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
+    if "--previa" in sys.argv:
+        previa(sys.argv[sys.argv.index("--previa") + 1], cena)
+
+
+def previa(arquivo, cena):
+    from mathutils import Vector
+    s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = 40; s.cycles.use_denoising = True
+    s.cycles.max_bounces = 5; s.render.resolution_x, s.render.resolution_y = 1280, 720; s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"
+    s.view_settings.exposure = .35
+    w = bpy.data.worlds.new("ceu"); s.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes["Background"]
+    tc, sp, rp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeValToRGB")
+    nt.links.new(tc.outputs["Generated"], sp.inputs[0]); nt.links.new(sp.outputs[2], rp.inputs[0]); nt.links.new(rp.outputs[0], bg.inputs[0])
+    e = rp.color_ramp.elements; e[0].position, e[0].color = 0, (1, .62, .34, 1); e[1].position, e[1].color = .55, (.16, .32, .68, 1)
+    x = e.new(.16); x.color = (.72, .6, .62, 1); bg.inputs[1].default_value = .75
+    sol = bpy.data.lights.new("sol", "SUN"); sol.energy = 5.5; sol.angle = .02; sol.color = (1, .74, .46)
+    o = bpy.data.objects.new("sol", sol); o.rotation_euler = Vector((.80, -.42, -.42)).to_track_quat("-Z", "Y").to_euler(); s.collection.objects.link(o)
+    for p, en, c, r in ((cena["fresta"], 1500, (1, .3, .06), .6), (cena["lampiao"], 60, (1, .55, .2), .15), (cena["janela"], 110, (1, .55, .2), .3)):
+        l = bpy.data.lights.new("p", "POINT"); l.energy = en; l.color = c; l.shadow_soft_size = r; q = bpy.data.objects.new("p", l); q.location = p; s.collection.objects.link(q)
+    cam = bpy.data.cameras.new("cam"); cam.lens = 30; c = bpy.data.objects.new("cam", cam); c.location = cena["camera"]
+    c.rotation_euler = (Vector(cena["olhar"]) - Vector(cena["camera"])).to_track_quat("-Z", "Y").to_euler(); s.collection.objects.link(c); s.camera = c
+    # névoa por distância, aplicada depois
+    vl = s.view_layers[0]; vl.use_pass_mist = True; w.mist_settings.start, w.mist_settings.depth = 22, 130
+    s.render.filepath = arquivo; s.render.use_persistent_data = False
+    bpy.ops.render.render(write_still=True)
+    # névoa dourada ao longe: distância pela geometria da câmera (só para a prévia)
+    im = np.asarray(Image.open(arquivo).convert("RGB"), float); dg = bpy.context.evaluated_depsgraph_get()
+    h, w_ = 360, 640; z = np.full((h, w_), 170.0); q = [c.matrix_world @ p for p in cam.view_frame(scene=s)]; org = c.matrix_world.translation
+    for i in range(h):
+        for j in range(w_):
+            a, b = (j + .5) / w_, (i + .5) / h
+            p = (q[3] * (1 - a) + q[0] * a) * (1 - b) + (q[2] * (1 - a) + q[1] * a) * b
+            ok, loc, *_ = s.ray_cast(dg, org, (p - org).normalized())
+            if ok: z[i, j] = (loc - org).length
+    z = np.asarray(Image.fromarray(z.astype("float32")).resize((im.shape[1], im.shape[0]), Image.NEAREST))
+    k = np.where(z > 168, .12, .62 * (1 - np.exp(-np.maximum(z - 18, 0) / 70)))[..., None]
+    gl = np.asarray(Image.fromarray(np.clip((im - 200) * 4, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(18)), float)
+    Image.fromarray(np.clip(im * (1 - k) + np.array([238, 196, 160.]) * k + .45 * gl, 0, 255).astype("uint8")).save(arquivo)
+
+
+if __name__ == "__main__":
+    principal()

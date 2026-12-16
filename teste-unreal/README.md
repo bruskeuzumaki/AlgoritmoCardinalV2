@@ -1,5 +1,7 @@
 # Teste no Unreal: a Porta de Veldrava
 
+> O teste deu certo e o jogo agora mora em `cliente-unreal`. Esta pasta fica só como registro.
+
 Uma cena só, para decidir **vendo** se vale sair do Unity. Não mexe no servidor nem no `cliente-unity`.
 
 Campo Aberto no fim da tarde, um chalé da vila, a entrada das ruínas com a brasa vazando pela fresta, o lobo cinza e o cavaleiro.

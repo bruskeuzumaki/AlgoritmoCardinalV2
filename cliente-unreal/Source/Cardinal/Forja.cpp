@@ -261,6 +261,16 @@ void AForja::Teclado()
 	}
 }
 
+void AForja::Mirar()
+{
+	const APlayerController* C = GetWorld()->GetFirstPlayerController();
+	float MX = 0.f, MY = 0.f;
+	if (!C || !NaBigorna() || TelaEscala <= 0.f || !C->GetMousePosition(MX, MY)) return;
+	if (FMath::Abs(MX - MouseAntes) < 1.f) return;
+	MouseAntes = MX;
+	XDaTecla = FMath::Clamp(((MX - TelaX) / TelaEscala - PX0) / (PX1 - PX0), 0.f, 1.f);
+}
+
 void AForja::Mouse()
 {
 	const APlayerController* C = GetWorld()->GetFirstPlayerController();
@@ -448,6 +458,7 @@ void AForja::Tick(float DeltaSeconds)
 		F.Y += F.VY * DeltaSeconds;
 		if (F.Resta <= 0.f) Fagulhas.RemoveAt(i);
 	}
+	if (Estado == EForja::Bancada) Mirar();              // antes do teclado: soltar Espaço bate onde o mouse está agora
 	Teclado();
 	if (Estado != EForja::Bancada) return;
 	Mouse();
@@ -501,7 +512,7 @@ FString AForja::Guia() const
 			return Sim(Sub(Inicio, TEXT("receita")), TEXT("requer_tempera")) ? FString(TEXT("A forma está pronta! Aqueça até vermelho claro e mergulhe: óleo (X) perdoa mais que água (C)."))
 				: FString(TEXT("A forma está pronta! Normalize (N) e termine (Enter)."));
 		if (!bQuente) return TEXT("A peça está ") + Cor + TEXT(": martelar agora só tensiona e trinca. Volte ao fogo (F).");
-		return TEXT("Segure o botão, levante o martelo e desça onde o metal passa da linha dourada. Ou use ← → e segure Espaço.");
+		return TEXT("Mire com o mouse onde o metal passa da linha dourada, segure Espaço e solte para bater.");
 	}
 	if (PodeRevenir()) return TEXT("Temperada, e quebradiça. Segure R e solte na cor: de palha a marrom para uma lâmina.");
 	return TEXT("Lixe: segure o botão e passe de um lado ao outro da peça (ou alterne ← →). Enter termina.");

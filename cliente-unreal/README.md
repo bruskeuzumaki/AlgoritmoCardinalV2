@@ -45,8 +45,9 @@ A linha no alto da tela diz o próximo passo. Os botões embaixo fazem o mesmo q
 |---|---|
 | F | põe a peça no fogo ou na bigorna |
 | 1 2 3 | fole fraco, médio e forte |
-| Botão esquerdo | segure, levante o martelo e desça; com a peça fria, lixa |
-| ← → e Espaço | escolhem o ponto; segure Espaço e solte para bater. Com a peça fria, alternar ← → lixa |
+| Mouse + Espaço | o mouse mira; segure Espaço para carregar e solte para bater |
+| ← → | ajuste fino da mira com o mouse parado. Com a peça fria, alternar lixa |
+| Botão esquerdo | outro jeito de bater: segure, levante o martelo e desça. Com a peça fria, lixa |
 | Z X C | banho de ar, óleo ou água |
 | N | normaliza (esfria devagar) |
 | R | segure e solte na cor certa para revenir |

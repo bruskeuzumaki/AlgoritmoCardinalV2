@@ -118,7 +118,7 @@ void ACardinalHud::ForjaBancada(AForja* F, float W, float H)
 		Imagem(TEXT("brilho"), PX(G.X) - Lado, PY(G.Y) - Lado, Lado * 2.f, Lado * 2.f, FLinearColor(1.f, 0.45f + 0.4f * K, 0.15f, K));
 	}
 
-	// martelo no mouse, ou no ponto escolhido pelas setas enquanto Espaço carrega
+	// martelo no mouse, ou erguido sobre a mira enquanto Espaço carrega
 	if (F->NaBigorna() || !bForja)
 	{
 		const float Carga = F->Carga();
@@ -133,6 +133,7 @@ void ACardinalHud::ForjaBancada(AForja* F, float W, float H)
 		if (F->NaBigorna())
 		{
 			const float KX = PX(AForja::PX0 + F->XDaTecla * (AForja::PX1 - AForja::PX0));
+			DrawRect(FLinearColor(1.f, 0.85f, 0.5f, 0.35f), KX - 1.f * S, PY(AForja::PTopo - 26.f), 2.f * S, (AForja::PAltura + 36.f) * S);
 			Imagem(TEXT("seta"), KX - 11.f * S, PY(AForja::PTopo + AForja::PAltura + 14.f), 22.f * S, 22.f * S, CorTitulo);
 			if (Carga >= 0.f) Medidor(KX - 70.f * S, PY(AForja::PTopo + AForja::PAltura + 44.f), 140.f * S, 12.f * S, Carga, FLinearColor(1.f, 0.35f + 0.4f * Carga, 0.06f));
 		}

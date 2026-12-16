@@ -94,6 +94,7 @@ public:
 
 private:
 	void Teclado();
+	void Mirar();
 	void Mouse();
 	void Enviar();
 	void Receber(const TSharedPtr<FJsonObject>& R);
@@ -111,5 +112,6 @@ private:
 	double Zero = 0.0;
 	float ProximoEnvio = 0.f, CargaDesde = -1.f, RevenirDesde = -1.f, UltimoToque = 0.f, UltimaLixa = -1.f;
 	bool bEnviando = false, bConcluindo = false, bTrazendo = false, bLixando = false;
+	float MouseAntes = -1.f;                // a mira segue o mouse quando ele se mexe; parado, valem as setas
 	bool bNoMeio = false;                   // saiu com a peça no fogo: ao voltar, ela continua lá
 };

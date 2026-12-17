@@ -72,7 +72,7 @@ void ACriatura::IrPara(const FVector& Onde)
 	Destino = Onde;
 	if (FVector::Dist2D(Destino, GetActorLocation()) > 1200.0)          // renasceu longe
 	{
-		SetActorLocation(Mundo::NoChao(GetWorld(), Destino));
+		SetActorLocation(Mundo::NoPiso(GetWorld(), Destino, Mundo::NoChao(GetWorld(), Destino).Z));
 		Impulso = FVector::ZeroVector;
 	}
 }
@@ -85,7 +85,7 @@ void ACriatura::Aparecer(const FVector& Onde)
 	SetActorHiddenInGame(false);
 	Destino = Onde;
 	Impulso = FVector::ZeroVector;
-	SetActorLocation(Mundo::NoChao(GetWorld(), Onde));
+	SetActorLocation(Mundo::NoPiso(GetWorld(), Onde, Mundo::NoChao(GetWorld(), Onde).Z));
 }
 
 void ACriatura::Morrer()

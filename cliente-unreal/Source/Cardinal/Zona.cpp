@@ -289,7 +289,7 @@ void ACardinalZona::Comecar(const FObj& I)
 		Eu->Efeitos = Efeitos.Get();
 		Eu->Figura->Conferir();
 		const FVector Onde = Posicao(Sub(R, TEXT("jogador")), TEXT("pos"));
-		Eu->SetActorLocation(Mundo::NoChao(GetWorld(), Onde) + FVector(0.0, 0.0, 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+		Eu->SetActorLocation(Mundo::NoPiso(GetWorld(), Onde, Mundo::NoChao(GetWorld(), Onde).Z) + FVector(0.0, 0.0, 100.0), false, nullptr, ETeleportType::TeleportPhysics);
 		UltimaPosicao = Mundo::ParaServidor(Eu->GetActorLocation());
 		if (bMudouDeLugar) Eu->Virar(Planta.IsValid() ? -90.f : 180.f);          // para dentro; ou para a vila
 	}

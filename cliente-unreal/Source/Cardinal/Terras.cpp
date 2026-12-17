@@ -167,7 +167,7 @@ void ATerras::Plantar()
 					C->SetWorldTransform(T);
 					Mundo::Solidificar(C);
 					Pecas.Add(C);
-					if (Nome == TEXT("ponte")) Mundo::Acrescentar(C, false);      // só nela se anda por cima
+					if (Nome == TEXT("ponte")) Mundo::AcrescentarPonte(C);      // só nela se anda por cima
 				}
 			continue;
 		}

@@ -10,6 +10,35 @@ namespace
 {
 	TArray<TWeakObjectPtr<UStaticMeshComponent>> Terrenos;       // o vale da vila e as terras em volta dele
 	TArray<TWeakObjectPtr<UStaticMeshComponent>> Solidos;
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> Pontes;
+
+	/** O tabuleiro sob o ponto, venha a pessoa de que altura vier. As muretas não deixam passar por baixo, então quem está entre elas está em cima. */
+	bool NoTabuleiro(UWorld* W, const FVector& P, double& Z)
+	{
+		const FCollisionQueryParams Regras(SCENE_QUERY_STAT(CardinalPonte), true);
+		bool bAchou = false;
+		// o tabuleiro é de pedras soltas: cinco raios, para nenhuma fresta enganar
+		static const FVector2D Em_volta[] = {{0.0, 0.0}, {9.0, 5.0}, {-9.0, -5.0}, {5.0, -9.0}, {-5.0, 9.0}};
+		for (const TWeakObjectPtr<UStaticMeshComponent>& C : Pontes)
+		{
+			if (!C.IsValid() || C->GetWorld() != W) continue;
+			const FVector Centro = C->GetComponentLocation();
+			if (FVector::Dist2D(Centro, P) > 1500.0) continue;
+			for (const FVector2D& D : Em_volta)
+			{
+				// de 1,1 m acima das cabeceiras: passa por cima do tabuleiro (70 cm no meio) e não chega ao topo das muretas
+				FHitResult Batida;
+				const double X = P.X + D.X, Y = P.Y + D.Y;
+				if (C->LineTraceComponent(Batida, FVector(X, Y, Centro.Z + 110.0), FVector(X, Y, Centro.Z - 60.0), Regras) && Batida.ImpactNormal.Z > 0.5)
+				{
+					Z = bAchou ? FMath::Max(Z, Batida.ImpactPoint.Z) : Batida.ImpactPoint.Z;      // pela fresta se vê o pilar: vale a pedra de cima
+					bAchou = true;
+				}
+			}
+			if (bAchou) break;
+		}
+		return bAchou;
+	}
 }
 
 FVector Mundo::NoChao(UWorld* W, const FVector& P)
@@ -40,6 +69,8 @@ FVector Mundo::NoPiso(UWorld* W, const FVector& P, double AlturaDeQuem)
 			&& Batida.ImpactNormal.Z > 0.5 && Batida.ImpactPoint.Z > Melhor.Z)
 			Melhor.Z = Batida.ImpactPoint.Z;
 	}
+	double Tabuleiro = 0.0;
+	if (NoTabuleiro(W, P, Tabuleiro)) Melhor.Z = FMath::Max(Melhor.Z, Tabuleiro);
 	return Melhor;
 }
 
@@ -57,10 +88,16 @@ void Mundo::Acrescentar(UStaticMeshComponent* C, bool bChao)
 	if (C) (bChao ? Terrenos : Solidos).Add(C);
 }
 
+void Mundo::AcrescentarPonte(UStaticMeshComponent* C)
+{
+	if (C) Pontes.Add(C);
+}
+
 void Mundo::PrepararColisao(UWorld* W)
 {
 	Terrenos.Empty();
 	Solidos.Empty();
+	Pontes.Empty();
 	for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
 	{
 		const bool bChao = It->ActorHasTag(TEXT("Chao"));

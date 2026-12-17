@@ -83,10 +83,10 @@
   "id": "S006",
   "modulo": "plataforma",
   "gravidade": "media",
-  "situacao": "aberto",
+  "situacao": "corrigido",
   "texto": "Personagem carregado nunca sai da memória até o servidor fechar. Com pouca gente não se nota; com milhares, sim.",
   "evidencia": "leitura de Servico.visitantes",
-  "saida": "Descarregar quem está fora há meia hora, depois de salvo. Precisa conferir grupos, convites e palavra dada.",
+  "saida": "Quem está fora há meia hora, já salvo e sem grupo, convite, luta ou palavra dada, sai da memória e volta do banco igual.",
   "quando": "2026-12-17"
  },
  {

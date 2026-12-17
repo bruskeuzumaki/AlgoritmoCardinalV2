@@ -101,9 +101,18 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **Um lugar para voltar** | O Casebre da Encruzilhada está à venda. Todos entram pelo mesmo lugar, e cada um encontra a própria casa, com um baú que a Guilda não leva. Não dá poder nenhum. A cada dia, alguma coisa pequena espera na soleira. | Na bancada |
 | **O fio da espada** | Cair gasta a lâmina da mão, e a bigorna da vila a conserta por algumas moedas. Quem forjou a própria espada a devolve inteira. | Na bancada |
 | **A bolsa tem fundo** | Cabem quarenta materiais. Cheia, ela fica com o que é mais raro. | Na bancada |
+| **Lugar para mais gente** | O servidor passou a guardar só quem está por perto. Quem foi embora descansa no banco de dados e volta exatamente como saiu. | Na bancada |
 | **O conselho do Cardinal** | Ele lê o que as pessoas fazem, sempre somado e sem nome, e opina sobre duas coisas: quão duro é um campo de caça e quantas criaturas vivem nele. Só muda com o sim do autor, e aí o mundo comenta a mudança em boatos. Quem está começando fica protegido: os campos perto da vila nunca endurecem. | Na bancada |
 | **A caravana** | Vai e volta pela estrada, conta histórias a quem anda ao lado e precisa de ajuda quando os lobos vêm. | Na bancada |
 | **Um quilômetro de Andar** | Estrada, rio, ponte, bosques, o Pouso das Três Fumaças e seis fornalhas para acender e viajar. | Na bancada |
+
+**Para ver no jogo**, em cinco passos: feche o Unreal, atualize o repositório, ligue o `servidor.py` e abra pelo `atualizar.bat`.
+
+1. Desça a estrada ao sul da vila até a encruzilhada e aperte **E** na entrada do casebre.
+2. Caia uma vez com uma lâmina forjada na mão. Depois, perto da bigorna da vila, aperte **K** e conserte.
+3. Abra a bolsa (**B**): a conta de materiais aparece ao lado do título.
+4. Siga até o Pouso das Três Fumaças e fale com Ória, ao lado do poço. Compre um boato e procure a marca no mapa (**M**).
+5. Com os companheiros de teste jogando há um tempo, rode `py conselho.py --treino` para ouvir o Cardinal.
 
 ![O casebre junto à fornalha da encruzilhada, ao fim da tarde](docs/imagens/casebre.jpg)
 *O Casebre da Encruzilhada. Estudo feito fora do jogo, com o mesmo terreno e os mesmos modelos.*

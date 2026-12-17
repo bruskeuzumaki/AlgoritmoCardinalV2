@@ -187,6 +187,7 @@ class Forja:
 
 
 CHANCE_DO_NATIVO = 0.85      # numa região de caça, quantos são do bicho que mora nela
+FORA_DA_MEMORIA = 1800.0     # s sem falar com o servidor: o personagem fica só no banco, até voltar
 ZONA_OCIOSA = 60.0           # s sem contato: o visitante sai da zona (numa zona compartilhada, não fica parado lá)
 TOLERANCIA_DA_ZONA = 1.0     # s: entrada atrasada até isto é aplicada no instante atual
 
@@ -244,6 +245,7 @@ class Servico:
         self._conselho_lido, self._conselho_em = -1, ""             # a revisão que está valendo e o dia da última análise
         self._ferro_da_estrada = self._perda_da_estrada = -1         # o último dia do mundo em que a caravana mudou alguma coisa
         self._apareceram: set[str] = set()                         # quem falou com o servidor desde o último salvamento
+        self._visto: dict[str, float] = {}                         # token -> quando falou com o servidor pela última vez
         self._salvos: dict[str, str] = {}          # token -> último JSON gravado (só grava o que mudou)
         self._parar = threading.Event()
         self._fio: Optional[threading.Thread] = None
@@ -370,6 +372,27 @@ class Servico:
             self.banco.anotar_no_livro(self.mundo_id, novos)      # depois da foto: se cair no meio, o próximo completa
         return {"personagens": len(mudaram), "mundo": tamanho}
 
+    def descarregar(self) -> int:
+        """Tira da memória quem foi embora há tempo, já salvo e sem laço com ninguém. Ao voltar, vem do banco como estava."""
+        if self.banco is None:
+            return 0
+        with self.trava:
+            agora = self.relogio()
+            presos = {z["token"] for z in self.zonas_vivas.values()} | {l.token for l in self.lutas.values()} | {f.token for f in self.forjas.values()}
+            presos |= set(self.grupo_de_token) | set(self.palavras_pedidas) | set(self.palavras_pedidas.values())
+            for para, convites in self.convites.items():
+                vivos = [c["de"] for c in convites.values() if c["expira"] > agora]
+                if vivos:
+                    presos |= {para, *vivos}
+            saem = [t for t, v in self.visitantes.items() if t not in presos and not v.palavra and agora - self._visto.setdefault(t, agora) > FORA_DA_MEMORIA
+                    and self._salvos.get(t) == json.dumps(self._registro(v, self.mundo_id), sort_keys=True, ensure_ascii=False)]
+            for t in saem:
+                self.pids.pop(self.visitantes.pop(t).pid, None)
+                for d in (self._salvos, self._visto, self.convites):
+                    d.pop(t, None)
+                self._apareceram.discard(t)
+            return len(saem)
+
     def iniciar_salvamento(self, segundos: float = 5.0, mundo_a_cada: int = 12) -> None:
         """Personagens a cada `segundos`; o mundo a cada `mundo_a_cada` rodadas (1 min no padrão)."""
         if self.banco is None:
@@ -382,6 +405,8 @@ class Servico:
                 try:
                     self.salvar(com_mundo=(n % mundo_a_cada == 0))
                     self.ouvir_conselho()
+                    if n % mundo_a_cada == 0:
+                        self.descarregar()
                 except Exception as e:                    # o jogo segue; o próximo salvamento tenta de novo
                     print(f"[banco] falha ao salvar: {e}")
         self._fio_do_banco = threading.Thread(target=laco, daemon=True)
@@ -465,6 +490,7 @@ class Servico:
         if v is None:
             raise ErroDoServico("jogador desconhecido", HTTPStatus.UNAUTHORIZED)
         self._apareceram.add(token)
+        self._visto[token] = self.relogio()
         return v
 
     def _notar(self, v: Optional[Visitante], tema: str, oque: str, valor: float = 1.0) -> None:

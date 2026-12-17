@@ -196,5 +196,53 @@ class TestProcessoAParte(unittest.TestCase):
             self.assertTrue(Banco.revelar(negativo))
 
 
+class TestMemoria(unittest.TestCase):
+    """Quem foi embora sai da memória, e volta do banco igual."""
+
+    def setUp(self):
+        import tempfile
+        from testes.test_divida import Jogo
+        self.d = tempfile.TemporaryDirectory()
+        self.b = Banco(self.d.name + "/x.db")
+        self.g = Jogo(banco=self.b)
+
+    def tearDown(self):
+        self.b.fechar()
+        self.d.cleanup()
+
+    def test_sai_so_depois_de_salvo_e_volta_igual(self):
+        from cardinal.servico import FORA_DA_MEMORIA
+        g = self.g
+        t, zid, v = g.novo()
+        v.moedas = 77
+        g.s.sair_da_zona(zid, t)
+        g.r.t += FORA_DA_MEMORIA + 1
+        self.assertEqual(g.s.descarregar(), 0)                     # ainda não foi salvo
+        g.s.salvar()
+        v.moedas = 78
+        self.assertEqual(g.s.descarregar(), 0)                     # mudou depois de salvo
+        g.s.salvar(com_mundo=True)
+        self.assertEqual(g.s.descarregar(), 1)
+        self.assertFalse(t in g.s.visitantes or v.pid in g.s.pids)
+        volta = g.s.perfil(t)
+        self.assertEqual((volta["moedas"], volta["id"], volta["apelido"]), (78, v.pid, v.apelido))
+        self.assertEqual(g.s.descarregar(), 0)                     # acabou de falar: fica
+
+    def test_quem_joga_ou_tem_laco_fica(self):
+        from cardinal.servico import FORA_DA_MEMORIA
+        g = self.g
+        ta, za, a = g.novo()
+        tb, zb, b = g.novo()
+        tc, zc, c = g.novo()
+        g.s.convidar(ta, b.apelido)
+        g.s.sair_da_zona(za, ta)
+        g.s.sair_da_zona(zb, tb)
+        g.s.salvar(com_mundo=True)
+        for t in (ta, tb, tc):
+            g.s._visto[t] = g.r.t - FORA_DA_MEMORIA - 1
+        self.assertEqual(g.s.descarregar(), 0)                     # grupo, convite e zona seguram
+        self.assertEqual(len(g.s.visitantes), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

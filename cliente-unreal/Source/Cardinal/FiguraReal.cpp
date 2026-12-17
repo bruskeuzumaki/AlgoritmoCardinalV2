@@ -84,12 +84,7 @@ bool UFigura::VestirReal()
 		{TEXT("correndo"), TEXT("Unarmed/Jog/"), TEXT("MF_Unarmed_Jog_Fwd")},
 		{TEXT("no_ar"), TEXT("Unarmed/Jump/"), TEXT("MM_Fall_Loop")},
 		{TEXT("ferido"), TEXT("Rifle/HitReact/"), TEXT("MM_HitReact_Front_Med_01")},
-		{TEXT("caido"), TEXT("Death/"), TEXT("MM_Death_Front_01")},
-		{TEXT("golpe"), TEXT("Unarmed/Attack/"), TEXT("MM_Attack_01")},
-		{TEXT("golpe_2"), TEXT("Unarmed/Attack/"), TEXT("MM_Attack_02")},
-		{TEXT("golpe_firme"), TEXT("Unarmed/Attack/"), TEXT("MM_Attack_03")},
-		{TEXT("investida"), TEXT("Unarmed/Attack/"), TEXT("MM_Attack_01")},
-		{TEXT("lamina_ressoante"), TEXT("Unarmed/Attack/"), TEXT("MM_ChargedAttack")}};
+		{TEXT("caido"), TEXT("Death/"), TEXT("MM_Death_Front_01")}};
 	for (const auto& L : Lista_)
 		if (UAnimSequence* S = Pegar<UAnimSequence>(Anims + L.Pasta, L.Arquivo)) Clipes.Add(FName(L.Nome), S);
 	if (UBonecoAnim* A = Anim()) A->SerHumano(Pegar<UAnimSequence>(Anims + TEXT("Pistol/"), TEXT("MF_Pistol_Idle_ADS")));
@@ -160,6 +155,7 @@ void UFigura::Empunhadura()
 	GiroDaLamina = Preso.GetRotation();
 	LugarNaMao = Preso.GetLocation();
 	TamanhoDaLamina = 1.f;
+	if (UBonecoAnim* A = Anim()) A->SegurarEspada(GiroDaLamina.RotateVector(FVector(0.0, 0.0, 1.0)));
 	CaboAbaixo = -21.f;                                         // a guarda fica 8 cm acima do meio do punho
 }
 

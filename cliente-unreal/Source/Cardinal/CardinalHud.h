@@ -76,7 +76,7 @@ private:
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UTexture2D>> Texturas;
 	TWeakObjectPtr<ACardinalZona> Guardada;
 	TArray<FBotao> Botoes, Areas;
-	float QuadroMedio = 0.f, QuadroPior = 0.f, PiorEm = 0.f;
+	float QuadroMedio = 0.f, QuadroPior = 0.f, PiorEm = 0.f, SemFocoEm = -10.f;
 	float S = 1.f;            // escala: 1 em 1080p
 	float MouseX = -1.f, MouseY = -1.f;
 };

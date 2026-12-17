@@ -19,6 +19,7 @@
 #include "Fonts/SlateFontInfo.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
+#include "Framework/Application/SlateApplication.h"
 #include "TextureResource.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -160,6 +161,7 @@ void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo
 	const double D = Meu ? FVector::Dist(Meu->GetActorLocation(), C->GetActorLocation()) : 0.0;
 	if (D > 4500.0 && !bAlvo) return;
 	const float L = (bAlvo ? 120.f : 84.f) * S, X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
+	if (X > Canvas->SizeX - 320.f * S && Y < 400.f * S) return;      // o canto do minimapa é só dele
 	Escrever(C->Nome + (C->bVoltando ? TEXT(" (voltando)") : C->bCaido ? TEXT(" (no chão)") : TEXT("")), X, Y - 24.f * S, bAlvo ? 18.f : 15.f, Cor, true);
 	if (bProcurada) Imagem(TEXT("mp_alvo"), X - 9.f * S, Y - 46.f * S, 18.f * S, 18.f * S);      // conta para uma missão sua
 	if (C->Vida < 0.999f || bAlvo) Medidor(X - L / 2.f, Y, L, 7.f * S, C->Vida, Cor);
@@ -590,9 +592,17 @@ void ACardinalHud::DrawHUD()
 	{
 		// a média esconde engasgo: mostra também o pior quadro dos últimos segundos
 		const float Dt = FMath::Max(0.0001f, static_cast<float>(FApp::GetDeltaTime()));
+		// com outra janela na frente o editor se freia sozinho: esses quadros não contam, nem os primeiros depois da volta
+		if (!FSlateApplication::Get().IsActive()) SemFocoEm = T;
+		const bool bVale = T - SemFocoEm > 1.f;
 		QuadroMedio = QuadroMedio <= 0.f ? Dt : FMath::Lerp(QuadroMedio, Dt, 0.05f);
-		QuadroPior = Dt > QuadroPior || T - PiorEm > 4.f ? Dt : QuadroPior;
-		if (QuadroPior == Dt) PiorEm = T;
+		if (!bVale) QuadroPior = QuadroMedio = Dt;
+		else if (Dt > QuadroPior || T - PiorEm > 6.f)
+		{
+			if (Dt > 0.1f) UE_LOG(LogTemp, Warning, TEXT("Cardinal: engasgo de %.0f ms"), Dt * 1000.f);
+			QuadroPior = Dt;
+			PiorEm = T;
+		}
 		int32 Gente = 1;
 		for (const auto& Par : Z->Outros()) if (Par.Value) ++Gente;
 		Escrever(FString::Printf(TEXT("%d quadros por segundo  ·  pior %d  ·  %d na cena"), FMath::RoundToInt32(1.f / QuadroMedio), FMath::RoundToInt32(1.f / QuadroPior), Gente), W / 2.f, H - 34.f * S, 15.f, FLinearColor(0.6f, 0.9f, 0.6f), true);

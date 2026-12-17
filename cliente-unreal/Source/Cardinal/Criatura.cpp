@@ -69,7 +69,11 @@ void ACriatura::Vestir(const FString& Qual)
 void ACriatura::IrPara(const FVector& Onde)
 {
 	Destino = Onde;
-	if (FVector::Dist2D(Destino, GetActorLocation()) > 1200.0) SetActorLocation(Mundo::NoChao(GetWorld(), Destino));   // renasceu longe
+	if (FVector::Dist2D(Destino, GetActorLocation()) > 1200.0)          // renasceu longe
+	{
+		SetActorLocation(Mundo::NoChao(GetWorld(), Destino));
+		Impulso = FVector::ZeroVector;
+	}
 }
 
 void ACriatura::Aparecer(const FVector& Onde)
@@ -79,6 +83,7 @@ void ACriatura::Aparecer(const FVector& Onde)
 	Corpo->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
 	SetActorHiddenInGame(false);
 	Destino = Onde;
+	Impulso = FVector::ZeroVector;
 	SetActorLocation(Mundo::NoChao(GetWorld(), Onde));
 }
 
@@ -134,15 +139,25 @@ void ACriatura::Tick(float DeltaSeconds)
 		return;
 	}
 	const FVector Antes = GetActorLocation();
-	FVector Depois = bJogador ? FMath::VInterpTo(Antes, Destino, DeltaSeconds, 10.f)
-	                          : FMath::VInterpConstantTo(Antes, FVector(Destino.X, Destino.Y, Antes.Z), DeltaSeconds, 1000.f);
+	// as posições chegam aos saltos, umas dez por segundo. Uma mola sem balanço leva o corpo até elas em velocidade contínua
+	const double Dt = FMath::Min(static_cast<double>(DeltaSeconds), 0.1), Rigidez = bJogador ? 8.0 : 10.0, Cai = FMath::Exp(-Rigidez * Dt);
+	const FVector Falta(Antes.X - Destino.X, Antes.Y - Destino.Y, 0.0), Puxa = (Impulso + Falta * Rigidez) * Dt;
+	Impulso = (Impulso - Puxa * Rigidez) * Cai;
+	const FVector Resto = (Falta + Puxa) * Cai;
+	FVector Depois(Destino.X + Resto.X, Destino.Y + Resto.Y, Antes.Z);
 	Depois = Mundo::NoPiso(GetWorld(), Depois, Antes.Z);
 	SetActorLocation(Depois);
-	const FVector Passo(Depois.X - Antes.X, Depois.Y - Antes.Y, 0.0);
-	const float Velocidade = DeltaSeconds > 0.f ? static_cast<float>(Passo.Size()) / DeltaSeconds : 0.f;
+	const float Velocidade = static_cast<float>(Impulso.Size());
 
-	FVector Rumo = Velocidade > 20.f ? Passo : FVector::ZeroVector;
-	if (Olhando.IsValid()) Rumo = Olhando->GetActorLocation() - Depois;
+	// quem corre olha para onde vai; só parado, ou quase, encara quem está enfrentando
+	FVector Rumo = Velocidade > 20.f ? Impulso : FVector::ZeroVector;
+	if (Velocidade < 130.f && Olhando.IsValid())
+	{
+		const ACriatura* Bicho = Cast<ACriatura>(Olhando.Get());
+		const FVector Ate = Olhando->GetActorLocation() - Depois;
+		if ((Bicho && Bicho->Morta()) || (bJogador && Ate.Size2D() > 700.0)) Olhando = nullptr;      // a luta acabou
+		else Rumo = Ate;
+	}
 	Rumo.Z = 0.0;
 	if (!Rumo.IsNearlyZero(0.01)) SetActorRotation(FMath::RInterpTo(GetActorRotation(), Rumo.Rotation(), DeltaSeconds, 9.f));
 

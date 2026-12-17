@@ -351,8 +351,17 @@ void UFigura::Acao(FName Nome, float DuracaoMaxima)
 
 void UFigura::Golpe(const FString& Habilidade)
 {
-	FName Nome(*Habilidade);
-	if (bReal && !Clipes.Contains(Nome)) Nome = (++Alterna % 2) ? FName("golpe") : FName("golpe_2");      // dois golpes comuns iguais seguidos parecem máquina
+	const FName Nome(*Habilidade);
+	if (bReal)
+	{
+		UBonecoAnim* A = Anim();
+		if (!A || bCaido) return;
+		if (Nome == FName("investida")) A->Golpear(EGolpe::Estocada);
+		else if (Nome == FName("golpe_firme") || Nome == FName("martelo_de_batalha")) A->Golpear(EGolpe::DeCima);
+		else if (Nome == FName("lamina_ressoante")) A->Golpear(EGolpe::Arco);
+		else A->Golpear(++Alterna % 2 ? EGolpe::Descendente : EGolpe::Reves);      // dois golpes comuns iguais seguidos parecem máquina
+		return;
+	}
 	Acao(Clipes.Contains(Nome) ? Nome : FName("golpe"), Habilidade == TEXT("conversa") ? 1.4f : 0.8f);
 }
 

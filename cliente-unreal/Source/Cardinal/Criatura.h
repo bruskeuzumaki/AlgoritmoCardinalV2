@@ -52,6 +52,7 @@ public:
 
 private:
 	FVector Destino = FVector::ZeroVector;
+	FVector Impulso = FVector::ZeroVector;          // cm/s no chão: o passo é contínuo mesmo com notícias aos saltos
 	bool bDormindo = false;
 	float Largura = 1.f;
 	float Altura = 1.f, MorteHa = -1.f, BoteAte = 0.f, Balanco = 0.f;

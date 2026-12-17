@@ -27,6 +27,8 @@ CAMINHOS = (ESTRADA, OESTE, LESTE, LAGO)
 
 RIO: tuple[Ponto, ...] = ((-512, -318), (-430, -338), (-350, -312), (-270, -336), (-190, -372), (-110, -356), (-40, -340), (30, -350), (110, -332), (190, -300), (280, -322), (370, -366), (440, -352), (512, -372))
 PONTE: Ponto = (35.4, -345.6)          # onde a estrada cruza o rio
+CASEBRE: tuple[Ponto, float] = ((35.0, -150.0), -12.0)          # a casa de quem joga, junto da encruzilhada: centro e giro (0 = entrada ao sul)
+SOLEIRA: Ponto = (33.0, -153.4)        # onde se pisa diante da entrada dela
 OLHO_DAGUA: tuple[Ponto, float] = ((-322.0, -676.0), 38.0)      # o lago: centro e raio
 
 
@@ -58,7 +60,8 @@ VISTA = 60.0                            # m: de onde se enxerga uma fornalha no 
 
 # (ícone, nome, onde): entram no mapa de quem passou por perto
 LUGARES = (("mp_casa", "Pouso das Três Fumaças", (20.0, -740.0)), ("mp_ruinas", "Torre do Vigia Cego", (-284.0, -244.0)),
-           ("mp_ruinas", "A Pedreira Calada", (336.0, -566.0)), ("mp_casa", "Ponte do Meio", PONTE))
+           ("mp_ruinas", "A Pedreira Calada", (336.0, -566.0)), ("mp_casa", "Ponte do Meio", PONTE),
+           ("mp_casa", "Casebre da Encruzilhada", CASEBRE[0]))
 
 
 def _de(fid: Any) -> Optional[Fornalha]:
@@ -74,6 +77,10 @@ def acesas(dela: Iterable[str]) -> list[str]:
 def ao_alcance(pos: Ponto) -> Optional[Fornalha]:
     perto = min(FORNALHAS, key=lambda f: math.dist(f.pos, pos))
     return perto if math.dist(perto.pos, pos) <= ALCANCE else None
+
+
+def na_soleira(pos: Ponto) -> bool:
+    return math.dist(SOLEIRA, pos) <= ALCANCE
 
 
 def chegada(f: Fornalha) -> Ponto:

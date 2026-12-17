@@ -134,6 +134,7 @@ class Constituicao:
     imovel_folga: float = 2.5                  # só compra se o saldo for pelo menos isto vezes o preço
     entrada_margem_de_poder: float = 0.6       # até este poder acima do mínimo da zona, a saída é de entrada
     entrada_encontros: int = 2
+    bolsa_max: int = 40                        # materiais que cabem na bolsa de quem joga; o casebre guarda o resto
     mochila_de_saque_max: int = 30             # saque guardado por jogador quando a Guilda já gastou o orçamento do dia
     orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre
     # Missões secretas e desavenças: nunca inabilitam o jogador

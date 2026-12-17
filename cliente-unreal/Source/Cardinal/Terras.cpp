@@ -243,6 +243,23 @@ void ATerras::Receber(const TArray<FObj>& Lista)
 	}
 }
 
+void ATerras::Morar(const FVector& Soleira, bool bMinha)
+{
+	if (Lado <= 0 || (!Lareira && !bMinha)) return;
+	if (!Lareira)
+	{
+		Lareira = NewObject<UPointLightComponent>(this);
+		Lareira->SetupAttachment(Raiz);
+		Lareira->RegisterComponent();
+		Lareira->SetWorldLocation(FVector(Soleira.X, Soleira.Y, Altura(Soleira.X, Soleira.Y) + 210.0));
+		Lareira->SetLightColor(FLinearColor(1.f, 0.55f, 0.2f));
+		Lareira->SetAttenuationRadius(900.f);
+		Lareira->SetIntensity(3600.f);
+		Lareira->SetCastShadows(false);
+	}
+	if (Lareira->IsVisible() != bMinha) Lareira->SetVisibility(bMinha);
+}
+
 const FForno* ATerras::AoAlcance(const FVector& Aqui) const
 {
 	return Fogos.FindByPredicate([&Aqui](const FForno& F) { return FVector::Dist2D(F.Onde, Aqui) < Mao; });

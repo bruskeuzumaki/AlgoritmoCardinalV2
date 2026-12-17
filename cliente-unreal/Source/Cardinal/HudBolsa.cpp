@@ -94,6 +94,7 @@ void ACardinalHud::Bolsa(ACardinalZona* Z, float H)
 		I.Historia = Txt(U, TEXT("historia"));
 		I.Linha = Txt(U, TEXT("titulo")) + TEXT(" de ") + Dito(Txt(U, TEXT("material"))) + FString::Printf(TEXT("  ·  nota %d"), FMath::RoundToInt32(Num(U, TEXT("nota"))));
 		if (Num(U, TEXT("ganho")) > 0.0) I.Linha += FString::Printf(TEXT("  ·  +%.1f%% de poder"), Num(U, TEXT("ganho")));
+		if (Int(U, TEXT("conserto")) > 0) I.Linha += TEXT("  ·  ") + Txt(U, TEXT("estado"));
 		FLamina Lida;
 		if (FLamina::Ler(I.Vista, Lida)) I.Palavras = Lida.Palavras;
 		I.Id = Int(U, TEXT("id"));
@@ -196,6 +197,8 @@ void ACardinalHud::Bolsa(ACardinalZona* Z, float H)
 	Grade(Pecas, 2);
 	C += 14.f * S;
 	Escrever(TEXT("Materiais da caça"), X + M, C, 19.f, Titulo);
+	const int32 Carrega = Lista(P, TEXT("inventario")).Num(), Cabe = Int(P, TEXT("cabe_na_bolsa"));
+	if (Cabe > 0) Escrever(FString::Printf(TEXT("%d de %d"), Carrega, Cabe), X + L - M - 78.f * S, C + 5.f * S, 14.f, Carrega >= Cabe ? FLinearColor(1.f, 0.45f, 0.25f) : Fraco);
 	C += 32.f * S;
 	Grade(Materiais, 3);
 	if (Pecas.Num() == 0 && Materiais.Num() == 0) Escrever(TEXT("Nada ainda. O que você caçar e forjar vem parar aqui."), X + M, C + 4.f * S, 15.f, Fraco);

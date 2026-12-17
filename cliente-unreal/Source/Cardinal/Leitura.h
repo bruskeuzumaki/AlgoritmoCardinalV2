@@ -50,4 +50,10 @@ namespace Leitura
 			}
 		return Saida;
 	}
+
+	/** Um texto pronto para entrar num JSON. */
+	inline FString Aspas(const FString& T)
+	{
+		return TEXT("\"") + T.Replace(TEXT("\\"), TEXT("\\\\")).Replace(TEXT("\""), TEXT("\\\"")) + TEXT("\"");
+	}
 }

@@ -86,6 +86,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | Pessoas em proporção real, com armadura, capa e guarda própria | |
 | Um quilômetro de estrada, rio, bosques e fornalhas a acender | |
 | A caravana, que conta histórias a quem anda ao lado e precisa dele quando os lobos vêm | |
+| Um casebre para chamar de seu, e uma lâmina que pede cuidado | |
 
 ## Diário da construção
 
@@ -95,9 +96,15 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **Um lugar para voltar** | O Casebre da Encruzilhada está à venda. Todos entram pelo mesmo lugar, e cada um encontra a própria casa, com um baú que a Guilda não leva. Não dá poder nenhum. A cada dia, alguma coisa pequena espera na soleira. | Na bancada |
+| **O fio da espada** | Cair gasta a lâmina da mão, e a bigorna da vila a conserta por algumas moedas. Quem forjou a própria espada a devolve inteira. | Na bancada |
+| **A bolsa tem fundo** | Cabem quarenta materiais. Cheia, ela fica com o que é mais raro. | Na bancada |
 | **O conselho do Cardinal** | Ele lê o que as pessoas fazem, sempre somado e sem nome, e opina sobre duas coisas: quão duro é um campo de caça e quantas criaturas vivem nele. Só muda com o sim do autor, e aí o mundo comenta a mudança em boatos. Quem está começando fica protegido: os campos perto da vila nunca endurecem. | Na bancada |
 | **A caravana** | Vai e volta pela estrada, conta histórias a quem anda ao lado e precisa de ajuda quando os lobos vêm. | Na bancada |
 | **Um quilômetro de Andar** | Estrada, rio, ponte, bosques, o Pouso das Três Fumaças e seis fornalhas para acender e viajar. | Na bancada |
+
+![O casebre junto à fornalha da encruzilhada, ao fim da tarde](docs/imagens/casebre.jpg)
+*O Casebre da Encruzilhada. Estudo feito fora do jogo, com o mesmo terreno e os mesmos modelos.*
 
 ### 16 de dezembro de 2026
 

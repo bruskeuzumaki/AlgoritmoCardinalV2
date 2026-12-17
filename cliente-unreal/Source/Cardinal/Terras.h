@@ -41,6 +41,8 @@ public:
 	void Receber(const TArray<TSharedPtr<FJsonObject>>& Lista);
 	/** A que está ao alcance da mão; nulo se não há. */
 	const FForno* AoAlcance(const FVector& Aqui) const;
+	/** A luz na entrada do casebre: só quem tem a chave vê que há alguém em casa. */
+	void Morar(const FVector& Soleira, bool bMinha);
 	const TArray<FForno>& Fornos() const { return Fogos; }
 	TWeakObjectPtr<AEfeitos> Efeitos;
 
@@ -64,6 +66,7 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UFigura>> Vigias;
 	UPROPERTY(Transient) TArray<FForno> Fogos;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> Moita;
+	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Lareira;
 
 	TArray<uint8> Alturas, Verdes;
 	int32 Lado = 0;

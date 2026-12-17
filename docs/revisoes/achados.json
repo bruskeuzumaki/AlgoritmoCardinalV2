@@ -103,20 +103,20 @@
   "id": "S008",
   "modulo": "economia",
   "gravidade": "media",
-  "situacao": "aberto",
+  "situacao": "corrigido",
   "texto": "Contratos de caça pagam moedas sem fim, e para quem joga de verdade quase nada tira moeda do mundo: imóveis, conserto e treino ainda são só dos simulados.",
   "evidencia": "leitura de aceitar_pedido e entregar_pedido; estudo de economia no resumo do mundo",
-  "saida": "Dar aos jogadores os gastos que os simulados já têm. É decisão de jogo, do autor.",
+  "saida": "Conserto das lâminas na bigorna e casebre com manutenção, pelas mesmas contas dos simulados. Falta ver, com gente de verdade, se o que sai alcança o que entra.",
   "quando": "2026-12-17"
  },
  {
   "id": "S009",
   "modulo": "economia",
   "gravidade": "leve",
-  "situacao": "aberto",
+  "situacao": "corrigido",
   "texto": "A mochila do jogador de verdade não tem limite; a dos simulados tem.",
   "evidencia": "leitura de ao_abater",
-  "saida": "Definir o limite junto com o depósito do imóvel.",
+  "saida": "A bolsa leva 40 materiais; cheia, fica com o mais raro. O casebre guarda mais 20. Quem já carregava mais não perdeu nada.",
   "quando": "2026-12-17"
  },
  {

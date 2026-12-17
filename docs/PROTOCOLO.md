@@ -230,12 +230,15 @@ Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um nú
 |---|---|---|
 | `POST /api/arma/empunhar` | `{token, obra}` (0 = guardar) | o perfil. Só facas e espadas inteiras e não entregues. |
 | `POST /api/arma/engastar` | `{token, obra, material, raridade}` | o perfil. Gasta o item da mochila; o núcleo anterior se perde. |
+| `POST /api/arma/consertar` | `{token, obra}` | o perfil e `texto`. Custa `armas[].conserto` moedas e devolve o fio até `volta_ate`. |
 
 O perfil traz `armas` (as que dá para empunhar, com `vista` e `na_mao`; as que vieram da história trazem também `icone`, `unica` e `historia`), `empunhada` e, em cada item da mochila, `engasta` e `valor` (o que a Guilda paga).
 O retrato só traz as criaturas a até 130 m e as pessoas a até 170 m (o grupo, sempre): quem não vem na lista saiu de vista, e o cliente o tira da cena.
 `POST /api/observatorio {token, aceita, teste?}`: a pessoa aceita, ou deixa de aceitar, entrar nas contagens sem nome (`cardinal/observatorio.py`). O perfil traz `observa`. Companheiro de teste manda `teste: true`, e fica separado de gente.
 `caravana` no retrato (nulo se ela está a mais de 170 m): `pos`, `rumo`, `estado` (`parada`, `andando`, `atacada`), `carga` de 0 a 1, `destino`, `junto`, `parte_em` e `andou` (1 = já fez a parte que dá direito ao pagamento). O evento `caravana` traz `momento` (`parte`, `conversa`, `ataque`, `salva`, `perdeu`, `chegou`, `pagamento`) e `texto`.
 Fornalhas: `regras.fornalhas` traz `{id, nome, pos, acesa}`. `POST /api/fornalha/acender {token, zona_viva}` vale a até 4,2 m de uma e devolve `nova`, `texto` e a lista refeita. `POST /api/fornalha/viajar {token, zona_viva, para}` leva de uma acesa a outra; o retrato seguinte vem com `salto` novo. Recusa quem está lutando.
+Casebre: `regras.soleira` diz onde fica. `POST /api/casebre {token, zona_viva, acao, material?, raridade?, quantos?}`, com `acao` em `ver`, `comprar`, `guardar` e `tirar`, vale a até 4,2 m dela e devolve `minha`, `texto`, `preco`, `manutencao`, `atrasada`, `bau`, `cabe` e `jogador` (o perfil). Eventos: `casa` (a manutenção atrasou), `bolsa_cheia` e `desgaste` (a queda gastou a lâmina da mão), todos com `texto`.
+O perfil traz `cabe_na_bolsa`, `casa` e, em cada arma, `durabilidade` de 0 a 1, `estado`, `como_esta`, `conserto` (0 = não precisa) e `volta_ate`.
 `/api/mapa` desenha o Andar inteiro: 128 por 128 células de 8 m. Mapas guardados na grade antiga são convertidos na leitura.
 `jogador.postura` e `outros[].postura` trazem o caminho da pessoa (`aprendiz`, `guerreiro`, `ferreiro`, `guardiao`); é só aparência, para o jogo escolher a guarda.
 No retrato da zona, `jogador.arma` e `outros[].arma` são a **vista**: `receita|material|nota|raridade|nascença|encanto|PALAVRAS`,

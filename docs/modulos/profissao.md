@@ -14,6 +14,7 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 8. Cada obra é única: guarda quem fez, do que é feita e um número de nascença. A aparência nasce disso, no cliente.
 9. Aparência, núcleo, raridade da peça e palavras não dão poder nenhum. Só a nota dá, e pouco: até 8%, porque técnica tem de valer alguma coisa (decisão do autor).
 10. Palavra aparece pelo que a lâmina viveu. O jogo não diz o motivo nem o sentido, e nunca a traduz.
+11. A queda gasta a lâmina da mão, e o desgaste só encolhe o pequeno ganho da nota: a peça nunca quebra nem deixa de servir. Quem a forjou a devolve inteira; a de outra mão volta só até certo ponto.
 
 ## Como acrescentar
 

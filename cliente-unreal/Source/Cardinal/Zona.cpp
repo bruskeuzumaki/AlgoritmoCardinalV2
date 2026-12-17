@@ -40,11 +40,6 @@ namespace
 		if (O.IsValid() && O->TryGetArrayField(Campo, V) && V && V->Num() >= 2) return Mundo::DoServidor((*V)[0]->AsNumber(), (*V)[1]->AsNumber());
 		return Mundo::DoServidor(0.0, 0.0);
 	}
-
-	FString Aspas(const FString& T)
-	{
-		return TEXT("\"") + T.Replace(TEXT("\\"), TEXT("\\\\")).Replace(TEXT("\""), TEXT("\\\"")) + TEXT("\"");
-	}
 }
 
 ACardinalZona::ACardinalZona()
@@ -241,7 +236,8 @@ void ACardinalZona::Comecar(const FObj& I)
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("boca"), Boca) && Boca && Boca->Num() >= 2) Masmorra->PorABoca(Posicao(Regras, TEXT("boca")));
 	}
 	if (Terras) Terras->Receber(Lista(Sub(I, TEXT("regras")), TEXT("fornalhas")));
-	bViajando = false;
+	AcharSoleira(Sub(I, TEXT("regras")));
+	bViajando = bNaCasa = false;
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
 	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo
@@ -637,7 +633,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
-	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E)) return;
+	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E)) return;
 	else if (Tipo == TEXT("fugiu"))
 	{
 		Flutuar(TEXT("Foge!"), OndeEsta(Quem), Azul, 22.f);
@@ -709,6 +705,7 @@ void ACardinalZona::Tick(float DeltaSeconds)
 	}
 	if (bAtivo) Dicas(DeltaSeconds);
 	if (bAtivo) OndeVocePisa();
+	if (bAtivo && Terras && bTemSoleira) Terras->Morar(Soleira, Sim(Perfil, TEXT("casa")));
 	if (bAtivo && Eu)
 	{
 		Rastro.RemoveAll([T](const FPegada& P) { return T - P.Quando > 2.5f; });
@@ -778,6 +775,7 @@ void ACardinalZona::Teclas()
 		else if (PertoDaForja()) Forja->Abrir();
 		else if (Masmorra && Eu && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Masmorra->AoAlcance(Eu->GetActorLocation()));
 		else if (Fornalha()) NaFornalha();
+		else if (NaSoleira()) NaCasa(TEXT("ver"));
 		else if (V) Examinar(V->Id);
 		else if (Masmorra && Eu && Masmorra->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
 		else if (Masmorra && Eu && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) IrPara(TEXT("dungeon"));
@@ -1011,10 +1009,11 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (DoCavaleiro == TEXT("ajoelhar")) Dica = TEXT("E   ajoelhar diante dele");
 	else if (DoCavaleiro == TEXT("desafiar")) Dica = TEXT("E   cruzar espadas com ele");
 	else if (PertoDaMestra()) Dica = TEXT("E   falar com a Mestra da Guilda");
-	else if (PertoDaForja()) Dica = TEXT("E   usar a bigorna");
+	else if (PertoDaForja()) Dica = LaminaPedeConserto() ? TEXT("E   usar a bigorna        K   consertar a sua lâmina") : TEXT("E   usar a bigorna");
 	else if (Masmorra && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty())
 		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
 	else if (const FForno* F = Fornalha()) Dica = F->bAcesa ? FString(TEXT("E   olhar para dentro do fogo")) : TEXT("E   acender a ") + F->Nome;
+	else if (NaSoleira()) Dica = Sim(Perfil, TEXT("casa")) ? TEXT("E   entrar em casa") : TEXT("E   olhar o casebre à venda");
 	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;
 	else if (Masmorra && Masmorra->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   voltar ao Campo Aberto");
 	else if (Masmorra && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) Dica = TEXT("E   descer ao Depósito do Rei Golem");

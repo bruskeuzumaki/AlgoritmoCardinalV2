@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from .combate import Arma, custo_do_reparo
+from .constituicao import CONSTITUICAO, Constituicao
 from .equipamento import raridade_possivel
 from .historia import nome_da_lamina
 from .raridade import indice
@@ -37,7 +39,7 @@ class ErroDaObra(ValueError):
 def completar(obra: dict[str, Any], teto: str) -> dict[str, Any]:
     """Campos que faltam numa obra (nova, ou de antes de existirem). Nunca troca o que ela já tem."""
     lamina = obra["receita"] in DE_EMPUNHAR and not obra["trincou"]
-    padrao = {"encanto": None, "vividos": {f: 0 for f in FEITOS}, "palavras": [],
+    padrao = {"encanto": None, "vividos": {f: 0 for f in FEITOS}, "palavras": [], "durabilidade": 1.0,
               "raridade": "normal" if obra["trincou"] else raridade_possivel(obra["material"], teto),
               "nome": nome_da_lamina(obra["nascenca"]) if lamina else ""}
     return {**padrao, **obra}
@@ -52,10 +54,33 @@ def serve_de_nucleo(material: str, raridade: str) -> bool:
 
 
 def ganho_da_nota(obra: Optional[dict[str, Any]]) -> float:
-    """Fração somada ao poder de quem empunha. Nota baixa nunca atrapalha."""
+    """Fração somada ao poder de quem empunha. Nota baixa nunca atrapalha, e o desgaste só encolhe este ganho, até o piso."""
     if obra is None:
         return 0.0
-    return GANHO_MAXIMO * max(0.0, min(100.0, obra["nota"]) - NOTA_QUE_PESA) / (100.0 - NOTA_QUE_PESA)
+    cheio = GANHO_MAXIMO * max(0.0, min(100.0, obra["nota"]) - NOTA_QUE_PESA) / (100.0 - NOTA_QUE_PESA)
+    piso = CONSTITUICAO.durabilidade_piso
+    return cheio * (piso + (1.0 - piso) * obra.get("durabilidade", 1.0))
+
+
+# --- desgaste e conserto: as mesmas regras das armas do mundo simulado (combate.py) -------------------------
+def desgastar(obra: dict[str, Any], c: Constituicao = CONSTITUICAO) -> None:
+    obra["durabilidade"] = round(max(0.0, obra.get("durabilidade", 1.0) - c.desgaste_por_derrota), 2)
+
+
+def estado(obra: dict[str, Any]) -> str:
+    d = obra.get("durabilidade", 1.0)
+    return "inteira" if d >= 0.95 else "marcada" if d >= 0.6 else "gasta" if d >= 0.25 else "cega"
+
+
+def conserto(obra: dict[str, Any], dono: str, c: Constituicao = CONSTITUICAO) -> tuple[int, float]:
+    """(preço, até onde volta). Quem forjou a própria lâmina a devolve inteira; a de outra mão, só até certo ponto.
+    Preço 0: não há o que consertar."""
+    ate = 1.0 if obra["autor"] == dono else c.reparo_restaura_npc
+    d = obra.get("durabilidade", 1.0)
+    if d >= ate:
+        return 0, ate
+    custo = custo_do_reparo(Arma(obra["raridade"], obra["nota"], durabilidade=d), c)
+    return max(1, round(custo * dict(c.reparo_npc_fator_por_raridade)[obra["raridade"]])), ate
 
 
 def vista(obra: Optional[dict[str, Any]]) -> str:

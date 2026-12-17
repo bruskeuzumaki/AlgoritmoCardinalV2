@@ -723,4 +723,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Bolsa) Bolsa(Z, H);
 	else if (Z->Painel == EPainel::Mapa) Mapa(Z, W, H);
 	else if (Z->Painel == EPainel::Fornalha) Fornalha(Z, W, H);
+	else if (Z->Painel == EPainel::Casa) Casa(Z, W, H);
 }

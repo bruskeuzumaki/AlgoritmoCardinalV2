@@ -224,3 +224,27 @@ _CAMPO_MUDOU = {
 def campo_mudou(oque: str, para_mais: bool, lugar: str) -> str:
     falas = _CAMPO_MUDOU[oque][1 if para_mais else 0]
     return falas[sum(map(ord, lugar)) % len(falas)].replace("{lugar}", lugar)
+
+
+# O casebre da encruzilhada: uma entrada só, e cada um encontra do outro lado a sua própria casa
+CASEBRE_A_VENDA = ("A Guilda aluga a palavra e vende o teto. Dizem que todo mundo entra por aqui, e que ninguém nunca encontrou "
+                   "ninguém lá dentro. A Mestra não explica. Ela só pergunta se você quer a chave.")
+CASEBRE_COMPRADO = "A chave é velha e o ferro está morno. Lá dentro há uma cama, um baú e uma lareira que já estava acesa."
+CASEBRE_ATRASADO = "Alguém pendurou um bilhete na sua maçaneta: \"O telhado não se conserta sozinho.\" O baú emperrou para receber. Para devolver, não."
+CASEBRE_NOTAS = (
+    "Alguém deixou pão na soleira. Ainda está quente.",
+    "A cama está feita. Você não se lembra de tê-la feito.",
+    "Na poeira da mesa há um desenho de martelo. É pequeno, como se fosse de criança.",
+    "A lareira queima sem lenha. Queima baixo, como quem não quer incomodar.",
+    "Há um par de botas junto da entrada. Não são suas, e amanhã talvez não estejam mais.",
+    "Encoste o ouvido no chão. Não, melhor não.",
+    "A chuva de ontem entrou pelo telhado e parou no ar antes da cama. O assoalho está seco.",
+    "Alguém riscou dias na viga, um por um, e perdeu a conta. A letra é parecida com a sua.",
+    "O baú está um dedo mais perto da parede do que você o deixou.",
+    "Tudo quieto. É a primeira vez em muito tempo que quieto parece bom.")
+BOLSA_CHEIA = "A bolsa não fecha mais. O que era comum ficou no chão, para os corvos."
+LAMINA_GASTA = {"inteira": "O fio está como no dia em que nasceu.", "marcada": "Há dentes miúdos no fio. Ela ainda sabe o que faz.",
+                "gasta": "O fio cansou. Ela corta, mas reclama.", "cega": "Mais ferro do que espada. Ainda é sua, e ainda dá para salvar."}
+LAMINA_CAIU = "{nome} bateu na pedra quando você caiu. O fio sentiu."
+CONSERTO_DA_SUA_MAO = "A mão que a fez conhece cada defeito dela. Ficou inteira."
+CONSERTO_DE_OUTRA_MAO = "O ferreiro faz o que pode. Quem a forjou sabia alguma coisa que ele não sabe, e ele é o primeiro a dizer."

@@ -2,7 +2,7 @@
 
 Uso:  python3 gerar_terras.py                 (precisa de: pip install bpy numpy pillow)
       --sem-textura   não refaz a pintura do chão       --sem-mapa   não refaz a imagem do mapa
-      --previa x.png VISTA   renderiza uma vista (estrada, pouso, ponte, lago, pedreira, torre) no Blender; não é o Unreal
+      --previa x.png VISTA   renderiza uma vista (estrada, pouso, casebre, ponte, lago, pedreira, torre) no Blender; não é o Unreal
 
 O desenho (estradas, rio, fornalhas, lugares) vem de cardinal/andar.py. Daqui saem: o chão (terras), as peças que se repetem (árvores,
 capim, rochas, casas), onde cada uma fica (Origem/terras.json), as alturas (Origem/terras.r16) e onde se pode pisar, para o servidor.
@@ -338,7 +338,8 @@ def posicoes(chao):
     centro = (20.0, -738.0)
     fixos = [("casa_alta", 2, -756, 160), ("casa_baixa", 38, -756, 205), ("casa_alta", 44, -734, 268), ("casa_baixa", -6, -734, 92), ("casa_baixa", 22, -768, 180), ("casa_alta", 40, -714, 318), ("casa_baixa", -14, -756, 128), ("casa_baixa", 56, -756, 232),
              ("poco", 18, -736, 0), ("carroca", 29, -744, 40), ("torre", -284, -244, 0), ("ponte", *andar.PONTE, None), ("guindaste", 330, -566, 120), ("placa_de_estrada", 24.5, -163, 20), ("placa_de_estrada", 35.5, -369, 100), ("placa_de_estrada", -62.5, -514, 200),
-             ("casa_baixa", -298, -624, 30), ("carroca", 318, -548, 200)]
+             ("casa_baixa", -298, -624, 30), ("carroca", 318, -548, 200),
+             ("casa_baixa", *andar.CASEBRE[0], andar.CASEBRE[1])]
     for n, x, z, g in fixos:
         p = cena_((x, z))
         if n == "ponte": g = math.degrees(math.atan2(30 - 46, 362 - 312)) ; h = .98                     # alinhada com a estrada
@@ -472,7 +473,7 @@ def vestir(chao, pos, M):
     s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.use_denoising = True
     if "--previa" in sys.argv:
         k = sys.argv.index("--previa"); V = {"estrada": ((-12, -98), 3.0, (40, -170), 2), "pouso": ((6, -694), 3.4, (22, -742), 3), "ponte": ((62, -330), 4.5, (28, -358), 0), "lago": ((-262, -628), 4, (-330, -684), 0), "pedreira": ((318, -534), 7, (344, -580), -3), "torre": ((-240, -226), 3, (-290, -246), 6),
-                                             "longe": ((-292, -262), 13, (-40, -520), 0), "ceu": ((0, -1150), 420, (0, -480), 0)}
+                                             "casebre": ((22, -171), 2.3, (36.5, -151), 2.6), "longe": ((-292, -262), 13, (-40, -520), 0), "ceu": ((0, -1150), 420, (0, -480), 0)}
         for arq, v in zip(sys.argv[k + 1::2], sys.argv[k + 2::2]):
             a, ha, b, hb = V[v]; a, b = cena_(a), cena_(b); za = float(chao.em(*a)) if v != "ceu" else 0
             # capim só perto da câmera

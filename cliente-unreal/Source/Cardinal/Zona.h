@@ -40,7 +40,7 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -107,6 +107,14 @@ public:
 	/** E diante dela: acende, ou mostra para onde leva. */
 	void NaFornalha();
 	void Viajar(const FString& Para);
+	// --- o casebre e o conserto (ZonaCasa.cpp) ---
+	/** Resposta de /api/casebre. */
+	TSharedPtr<FJsonObject> Casa;
+	bool NaSoleira() const;
+	/** ver, comprar, guardar ou tirar. */
+	void NaCasa(const FString& Acao, const FString& Material = FString(), const FString& Raridade = FString(), int32 Quantos = 1);
+	void Consertar(int32 Obra);
+	bool LaminaPedeConserto() const;
 	const ACaravana* NaEstrada() const { return Caravana; }
 	bool EventoDaCaravana(const TSharedPtr<FJsonObject>& E);
 	// --- o Cavaleiro da Dívida (ZonaCavaleiro.cpp) ---
@@ -231,6 +239,12 @@ private:
 	UPROPERTY(Transient) TObjectPtr<ATerras> Terras;
 	UPROPERTY(Transient) TObjectPtr<ACaravana> Caravana;
 	bool bViajando = false;
+	void AcharSoleira(const TSharedPtr<FJsonObject>& Regras);
+	bool EventoDaCasa(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	FVector Soleira = FVector::ZeroVector;
+	bool bTemSoleira = false;
+	bool bNaCasa = false;
+	float BolsaCheiaEm = -100.f;
 	/** Conta ao servidor se a pessoa aceita entrar nas contagens. */
 	void Consentir();
 	int32 ConsentiuComo = -1;                  // o que o servidor já sabe: -1 nada, 0 não, 1 sim

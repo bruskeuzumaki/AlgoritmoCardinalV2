@@ -41,12 +41,13 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
-from .historia import (CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
+from .historia import (BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
+                       CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import andar, caravana, conselho, divida as divida_, mapa, masmorra, obras, observatorio, terreno, vestigios
+from . import andar, caravana, casebre, conselho, divida as divida_, mapa, masmorra, obras, observatorio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -147,6 +148,7 @@ class Visitante:
     observa: str = ""                         # aceitou entrar nas contagens: "gente", "teste" ou nada (observatorio.py)
     palavra: str = ""                         # pid de quem tem a sua palavra
     sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
+    casa: dict[str, Any] = field(default_factory=casebre.nova)      # o casebre e o baú (casebre.py)
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
@@ -303,7 +305,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -320,7 +322,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), observa=str(r.get("observa", "")), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, observa=str(r.get("observa", "")), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -387,6 +389,7 @@ class Servico:
     def avancar_dia(self) -> list[dict[str, Any]]:
         with self.trava:
             self.ciclo.passo()
+            self._cobrar_as_casas()
             novos = []
             for e in self.ciclo.cronica[self._cronica_vista:]:
                 if e["tipo"] in TIPOS_PUBLICOS:
@@ -485,11 +488,61 @@ class Servico:
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
                 "obras": [dict(o) for o in v.obras[-8:]], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
-                "moedas": v.moedas, "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
-                "inventario": [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r),
-                                "valor": self.ciclo.armazem.preco_de_compra(r), **descrever(m)} for m, r in v.inventario],
+                "moedas": v.moedas, "cabe_na_bolsa": CONSTITUICAO.bolsa_max, "casa": bool(v.casa["nivel"]), "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
+                "inventario": self._mostrar_itens(v.inventario),
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
+
+    def _mostrar_itens(self, itens: list) -> list[dict[str, Any]]:
+        return [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r),
+                 "valor": self.ciclo.armazem.preco_de_compra(r), **descrever(m)} for m, r in itens]
+
+    # --- o casebre da encruzilhada ---------------------------------------------------------------
+    def casebre(self, token: Any, zid: Any, acao: Any = "ver", material: Any = None, raridade: Any = None, quantos: Any = 1) -> dict[str, Any]:
+        """Na soleira: ver, comprar, guardar e tirar. Todos entram pelo mesmo lugar, e cada um encontra a própria casa."""
+        with self.trava:
+            z = self._zona(zid, token)
+            viva = self.zonas_compartilhadas[z["zona"]]["viva"]
+            j, v = viva.jogadores[z["pid"]], self._visitante(token)
+            if z["lugar"] != "campo_aberto" or j.caido(viva.t) or not andar.na_soleira(j.pos):
+                raise ErroDoServico("o casebre fica na encruzilhada, e você não está diante dele")
+            if not _e_um(acao, ("ver", "comprar", "guardar", "tirar")):
+                raise ErroDoServico("ação desconhecida")
+            texto = ""
+            pago = casebre.acertar(v.casa, v.moedas)
+            v.moedas -= pago
+            self.ciclo.imoveis.moedas_de_manutencao += pago
+            try:
+                if acao == "comprar":
+                    preco = casebre.comprar(v.casa, v.moedas)
+                    v.moedas -= preco
+                    self.ciclo.imoveis.moedas_de_compra += preco
+                    self._notar(v, "gasto", "casebre", preco)
+                    texto = CASEBRE_COMPRADO
+                elif acao in ("guardar", "tirar"):
+                    if not isinstance(material, str) or not isinstance(raridade, str) or isinstance(quantos, bool) or not isinstance(quantos, int) or quantos < 1:
+                        raise ErroDoServico("item inválido")
+                    getattr(casebre, acao)(v.casa, v.inventario, (material, raridade), quantos)
+            except casebre.ErroDaCasa as e:
+                raise ErroDoServico(str(e)) from None
+            minha = bool(v.casa["nivel"])
+            if not texto:
+                texto = CASEBRE_A_VENDA if not minha else CASEBRE_ATRASADO if v.casa["atrasada"] else casebre.nota(self.ciclo.dia, v.pid)
+            return {"minha": minha, "texto": texto, "preco": casebre.preco(v.casa), "manutencao": CONSTITUICAO.imoveis[0][2], "atrasada": v.casa["atrasada"],
+                    "bau": self._mostrar_itens(v.casa["bau"]), "cabe": casebre.cabe_no_bau(v.casa) or CONSTITUICAO.imoveis[0][3], "jogador": self._perfil(v)}
+
+    def _cobrar_as_casas(self) -> None:
+        """O dia virou: paga a manutenção quem tem casa e está no mundo agora."""
+        for ses in list(self.zonas_vivas.values()):
+            v = self.visitantes.get(ses["token"])
+            if v is None or not v.casa["nivel"]:
+                continue
+            em_dia = not v.casa["atrasada"]
+            pago = casebre.passar_o_dia(v.casa, v.moedas)
+            v.moedas -= pago
+            self.ciclo.imoveis.moedas_de_manutencao += pago
+            if em_dia and v.casa["atrasada"]:
+                self.zonas_compartilhadas[ses["zona"]]["viva"]._ev("casa", para=v.pid, texto=CASEBRE_ATRASADO)
 
     # --- a lâmina na mão ------------------------------------------------------------------
     def _na_mao(self, v: Visitante) -> Optional[dict[str, Any]]:
@@ -500,8 +553,33 @@ class Servico:
         boas = [o for o in v.obras if obras.pode_empunhar(o)]
         mostra = [o for o in boas if o["id"] == v.empunhada or o in boas[-9:]]
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
-                | {"na_mao": o["id"] == v.empunhada, "ganho": round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o),
+                | {"na_mao": o["id"] == v.empunhada, "ganho": round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
+
+    @staticmethod
+    def _desgaste(v: Visitante, o: dict[str, Any]) -> dict[str, Any]:
+        preco, ate = obras.conserto(o, v.pid)
+        como = obras.estado(o)
+        return {"durabilidade": o["durabilidade"], "estado": como, "como_esta": LAMINA_GASTA[como], "conserto": preco, "volta_ate": ate}
+
+    def consertar(self, token: Any, obra_id: Any) -> dict[str, Any]:
+        """Na bigorna da vila. As moedas saem do mundo: viram carvão, ferro e o dia de alguém."""
+        with self.trava:
+            v = self._visitante(token)
+            obra = next((o for o in v.obras if o["id"] == obra_id and obras.pode_empunhar(o)), None)
+            if obra is None:
+                raise ErroDoServico("obra desconhecida")
+            preco, ate = obras.conserto(obra, v.pid)
+            if not preco:
+                raise ErroDoServico("ela não precisa de conserto")
+            if v.moedas < preco:
+                raise ErroDoServico(f"faltam {preco - v.moedas} moedas")
+            v.moedas -= preco
+            self.ciclo.moedas_de_reparo += preco
+            obra["durabilidade"] = ate
+            self._mostrar_arma(v)
+            self._notar(v, "gasto", "conserto", preco)
+            return {**self.perfil(token), "texto": CONSERTO_DA_SUA_MAO if ate >= 1.0 else CONSERTO_DE_OUTRA_MAO}
 
     @staticmethod
     def _o_que_a_faz_unica(o: dict[str, Any]) -> dict[str, Any]:
@@ -825,7 +903,7 @@ class Servico:
                 xp = xp_de_abate(l.perigo, l.patamar, v.combatente.poder, l.chefe)
                 v.xp += xp
                 v.vitorias += 1
-                v.inventario += drops
+                drops, _ = casebre.recolher(v.inventario, drops)
                 if not l.errante:
                     try:
                         self.ciclo.aberto.abater(l.monstro.id)      # o mundo sente: um monstro a menos
@@ -897,7 +975,9 @@ class Servico:
                 xp = xp_de_abate(c.monstro.perigo, c.patamar, v.combatente.poder, False)
                 v.xp += xp
                 v.vitorias += 1
-                v.inventario += drops
+                drops, ficou = casebre.recolher(v.inventario, drops)
+                if ficou:
+                    zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_CHEIA)
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
                     self._notar(v, "abate", mapa.onde(zc["viva"].jogadores[pid].pos))
                 for ses in self.zonas_vivas.values():
@@ -919,6 +999,11 @@ class Servico:
             v = self.visitantes.get(self.pids.get(pid, ""))
             if v is not None:
                 v.derrotas += 1
+                lamina = self._na_mao(v)
+                if lamina is not None and lamina["durabilidade"] > 0:
+                    obras.desgastar(lamina)
+                    self._pesar_a_arma(v)
+                    zc["viva"]._ev("desgaste", para=pid, texto=LAMINA_CAIU.replace("{nome}", lamina["nome"]))
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
                     self._notar(v, "queda", mapa.onde(zc["viva"].jogadores[pid].pos))
 
@@ -1037,6 +1122,7 @@ class Servico:
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),
                                "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX, "boca": list(masmorra.BOCA) if lugar == "campo_aberto" else [],
                                "regioes": mapa.publicas(lugar), "fornalhas": self._fornalhas(v) if lugar == "campo_aberto" else [],
+                               "soleira": list(andar.SOLEIRA) if lugar == "campo_aberto" else [],
                                "tempo_de_reanimar": zv.TEMPO_DE_REANIMAR, "alcance_de_reanimar": zv.ALCANCE_DE_REANIMAR},
                     **({"planta": masmorra.planta_publica()} if lugar == "dungeon" else {}),
                     "retrato": self._retrato_da_sessao(sessao, 0)}
@@ -1830,6 +1916,10 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.entradas_da_forja(d.get("forja"), d.get("token"), d.get("entradas", [])))
                 if r == "/api/arma/empunhar":
                     return self._json(servico.empunhar(d.get("token"), d.get("obra")))
+                if r == "/api/arma/consertar":
+                    return self._json(servico.consertar(d.get("token"), d.get("obra")))
+                if r == "/api/casebre":
+                    return self._json(servico.casebre(d.get("token"), d.get("zona_viva"), d.get("acao", "ver"), d.get("material"), d.get("raridade"), d.get("quantos", 1)))
                 if r == "/api/arma/engastar":
                     return self._json(servico.engastar(d.get("token"), d.get("obra"), d.get("material"), d.get("raridade")))
                 if r == "/api/forja/concluir":

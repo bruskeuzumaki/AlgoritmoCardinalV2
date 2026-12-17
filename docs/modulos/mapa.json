@@ -12,7 +12,7 @@
   "profissao": {
     "doc": "profissao.md",
     "arquivos": ["ferraria", "oficinas", "equipamento", "obras"],
-    "usa": ["base", "mundo", "historia"]
+    "usa": ["base", "mundo", "historia", "combate"]
   },
   "personagem": {
     "doc": "personagem.md",
@@ -31,8 +31,8 @@
   },
   "economia": {
     "doc": "economia.md",
-    "arquivos": ["guilda", "mercado", "imoveis"],
-    "usa": ["base", "profissao"]
+    "arquivos": ["guilda", "mercado", "imoveis", "casebre"],
+    "usa": ["base", "historia", "profissao"]
   },
   "cardinal": {
     "doc": "cardinal.md",

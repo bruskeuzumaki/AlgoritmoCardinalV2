@@ -68,6 +68,13 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 		C += 28.f * S;
 	}
 	Botao(bNaMao ? TEXT("Guardar") : TEXT("Empunhar"), X + M, C + 4.f * S, 170.f * S, 40.f * S, !bNaMao, [Z, Id, bNaMao]() { Z->Empunhar(bNaMao ? 0 : Id); });
+	// o fio: quanto resta, o que se sente nele e quanto custa devolver
+	const int32 Conserto = Int(Vista, TEXT("conserto"));
+	const float FioX = X + M + 190.f * S, Fio = static_cast<float>(Num(Vista, TEXT("durabilidade")));
+	Medidor(FioX, C + 6.f * S, 120.f * S, 7.f * S, Fio, Fio < 0.25f ? FLinearColor(1.f, 0.3f, 0.12f) : Fio < 0.6f ? Titulo : FLinearColor(0.5f, 0.75f, 0.55f));
+	if (Conserto <= 0) Escrever(Txt(Vista, TEXT("como_esta")), FioX, C + 20.f * S, 14.f, Fraco);
+	else if (Z->PertoDaForja()) Botao(FString::Printf(TEXT("Consertar: %d moedas"), Conserto), X + L - M - 220.f * S, C + 4.f * S, 220.f * S, 40.f * S, true, [Z, Id]() { Z->Consertar(Id); });
+	else Escrever(FString::Printf(TEXT("%s  Na vila, por %d moedas."), Fio < 0.25f ? TEXT("Cega.") : Fio < 0.6f ? TEXT("O fio cansou.") : TEXT("Dentes no fio."), Conserto), FioX, C + 20.f * S, 14.f, Fraco);
 	C += 62.f * S;
 
 	// núcleos: a mochila só mostra os que servem

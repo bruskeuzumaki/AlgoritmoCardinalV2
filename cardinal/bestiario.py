@@ -32,6 +32,7 @@ MATERIAIS_DE_MONSTRO = {
     "nucleo_de_runa": {"uso": "nucleo"},
     "nucleo_do_abismo": {"uso": "nucleo"},
     "nucleo_primordial": {"uso": "nucleo"},
+    "lasca_do_silencio": {"uso": "nucleo"},      # não cai de ninguém: é de quem ajudou a vencer o primeiro Guardião
 }
 
 

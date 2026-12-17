@@ -23,6 +23,7 @@ class Mundo:
         self.recursos: dict[str, float] = {"ferro": 45.0}
         self.juramentos_desfeitos: dict[str, int] = {}       # qual -> dia. Só acontece uma vez, e não tem volta
         self.saberes: dict[str, int] = {}                    # o que já contaram à informante -> quantas pessoas, nunca quem
+        self.guardiao: dict = {}                             # o primeiro Guardião: a preparação, a vida que resta, quem ajudou (guardiao.py)
         self.limiar_escassez = 35.0
         self.consumo_ferro = 10.0
         self.producao_base = 3.0

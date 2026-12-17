@@ -41,14 +41,15 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
                              agenda, reproduzir)
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
-from .historia import (BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
+from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLOCO_SUBIU, NOTICIA_FASE, NOTICIA_GUARDIAO_CAIU, NOTICIA_GUARDIAO_PAZ, PEDREIRA_ELO,
+                       BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import andar, caravana, casebre, conselho, divida as divida_, informante, mapa, masmorra, obras, observatorio, terreno, vestigios
+from . import andar, caravana, casebre, conselho, divida as divida_, guardiao, informante, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -60,12 +61,14 @@ from .protocolo import (ErroDeProtocolo, parametros_do_ponto_fraco, ponto_fraco,
 TOLERANCIA_FUTURO = 0.6      # s: o cliente não age no futuro do servidor (além do atraso da rede)
 TOLERANCIA_ATRASO = 0.4      # s: nem manda, depois de ver o resultado, uma ação datada do passado
 VALIDADE_DA_LUTA = 600.0
+VIDA_DO_ECO = 5000.0                # a lembrança do Guardião: só daquele grupo, e se vence numa descida
+SEMANA = 7 * 86400.0
 PAGA_DA_CARAVANA = 36               # moedas, com a carga inteira, para quem andou junto
 FERRO_DA_CARAVANA = 16.0            # o que chega à vila por dia do mundo, se alguém acompanhou
 TIPOS_PUBLICOS = ("rumor", "estouro", "mare", "mutacao", "feito")
 
 NOMES = {"campo_aberto": "Campo Aberto", "dungeon": "Dungeon do Rei Golem", "ruinas_antigas": "Ruínas Antigas",
-         "abismo_da_forja": "Abismo da Forja", "coracao_da_forja": "Coração da Forja"}
+         "abismo_da_forja": "Abismo da Forja", "coracao_da_forja": "Coração da Forja", "fundo": "Fundo da Pedreira"}
 
 PRESETS: dict[str, dict[str, Any]] = {
     "aprendiz": {"nome": "Aprendiz", "classe": "normal", "nivel": 1, "arma": Arma("normal", 50.0),
@@ -273,6 +276,111 @@ class Servico:
                 self.salvar(com_mundo=True)             # o mundo existe desde o primeiro instante
         self.ouvir_conselho()
 
+    # --- a pedreira e o primeiro Guardião ----------------------------------------------------------
+    @property
+    def _do_guardiao(self) -> dict[str, Any]:
+        return guardiao.completar(self.ciclo.mundo.guardiao)
+
+    def contar_pessoas(self) -> None:
+        """Quantas pessoas apareceram na semana: é o tamanho da preparação."""
+        n = self.banco.quantos_jogaram(time.time() - SEMANA) if self.banco is not None else sum(v.observa != "teste" for v in self.visitantes.values())
+        with self.trava:
+            self._do_guardiao["pessoas"] = max(1, n)
+            self._olhar_a_pedreira()
+
+    def _olhar_a_pedreira(self) -> None:
+        if guardiao.conferir(self._do_guardiao, self.ciclo.mundo.saberes, self.ciclo.dia, self.banco is not None and self.banco.oficial):
+            self._registrar_evento("guardiao", NOTICIA_BLOCO_SUBIU)
+
+    def acordar_guardiao(self, fase: int) -> None:
+        """Só para testar a luta: pula a preparação. O mundo oficial não aceita."""
+        if self.banco is not None and self.banco.oficial:
+            raise ErroDoServico("no mundo oficial ninguém acorda o Guardião por comando")
+        with self.trava:
+            guardiao.acordar(self._do_guardiao, self.ciclo.dia, fase)
+
+    def pedreira(self, token: Any, zid: Any, acao: Any = "ver", obra: Any = None) -> dict[str, Any]:
+        """Diante do bloco: ver o que falta, dar um elo, pedir o nome na pedra ou receber o que é seu."""
+        with self.trava:
+            z = self._zona(zid, token)
+            viva = self.zonas_compartilhadas[z["zona"]]["viva"]
+            j, v, g = viva.jogadores[z["pid"]], self._visitante(token), self._do_guardiao
+            if z["lugar"] != "campo_aberto" or j.caido(viva.t) or not guardiao.ao_alcance(j.pos):
+                raise ErroDoServico("chegue perto do bloco da pedreira")
+            if not _e_um(acao, ("ver", "elo", "nome", "receber")):
+                raise ErroDoServico("ação desconhecida")
+            dito, ajudou, recebeu = "", v.pid in g["ajudaram"], "guardiao_premio" in v.conquistas
+            if acao == "elo":
+                try:
+                    guardiao.por_elo(g, v.pid, next((o for o in v.obras if isinstance(obra, int) and not isinstance(obra, bool) and o["id"] == obra), None), v.empunhada)
+                except guardiao.ErroDaPedreira as e:
+                    raise ErroDoServico(str(e)) from None
+                dito = PEDREIRA_ELO[g["elos"] % len(PEDREIRA_ELO)]
+                self._notar(v, "gasto", "elo")
+                self._olhar_a_pedreira()
+            elif acao == "nome":
+                if not ajudou:
+                    raise ErroDoServico("a pedra guarda o nome de quem ajudou")
+                if g["nomes"].pop(v.pid, None) is None:
+                    g["nomes"][v.pid] = v.apelido
+            elif acao == "receber":
+                if g["estado"] != guardiao.VENCIDO or not ajudou or recebeu:
+                    raise ErroDoServico("não há nada guardado aqui para você")
+                if len(v.inventario) >= CONSTITUICAO.bolsa_max:
+                    raise ErroDoServico("abra espaço na bolsa primeiro")
+                v.inventario.append(guardiao.PREMIO)
+                v.moedas += guardiao.MOEDAS_DE_QUEM_AJUDOU
+                v.conquistas["guardiao_premio"] = 1
+                recebeu = True
+            return {**guardiao.para_ver(g, self.ciclo.mundo.saberes), "dito": dito, "ajudou": v.pid in g["ajudaram"], "gravado": v.pid in g["nomes"],
+                    "receber": g["estado"] == guardiao.VENCIDO and v.pid in g["ajudaram"] and not recebeu,
+                    "servem": [{"id": o["id"], "nome": o["nome"] or o["titulo"], "nota": o["nota"]} for o in guardiao.servem_de_elo(v.obras, v.empunhada)], "jogador": self._perfil(v)}
+
+    def _porta_do_fundo(self, token: str, antes: Optional[dict[str, Any]]) -> str:
+        chave = f"fundo:{self.grupo_de_token.get(token) or token}"
+        if chave in self.zonas_compartilhadas:
+            return chave
+        if self._do_guardiao["estado"] not in (guardiao.ACORDADO, guardiao.VENCIDO):
+            raise ErroDoServico("o bloco ainda tapa a descida")
+        j = self.zonas_compartilhadas[antes["zona"]]["viva"].jogadores.get(antes["pid"]) if antes else None
+        if antes is None or antes["lugar"] != "campo_aberto" or j is None or math.dist(j.pos, guardiao.PEDREIRA) > 8.0:
+            raise ErroDoServico("a descida fica na Pedreira Calada")
+        return chave
+
+    def _salao(self, ao_cair: Any, grupo_de: Any) -> silencio.Silencio:
+        """O salão de um grupo. A vida é a do mundo; depois que ele caiu, é só a da lembrança."""
+        g = self._do_guardiao
+        eco = g["estado"] == guardiao.VENCIDO
+        conta = {"vida": VIDA_DO_ECO, "vida_total": VIDA_DO_ECO, "fim": ""} if eco else g
+
+        def ao_ferir(pid: str, valor: float) -> None:
+            v = self.visitantes.get(self.pids.get(pid, ""))
+            if v is not None:
+                v.xp += valor / 100.0
+            if eco:
+                return
+            guardiao.ajudar(g, pid, valor / 1000.0)
+            fase = silencio.fase_de(g["vida"], g["vida_total"])
+            if fase > g["fase"] and g["vida"] > 0:
+                g["fase"] = fase
+                self._registrar_evento("guardiao", NOTICIA_FASE[fase - 2])
+
+        def ao_vencer(pids: list[str], em_paz: bool) -> dict[str, dict[str, Any]]:
+            if not eco and g["estado"] != guardiao.VENCIDO:
+                guardiao.vencer(g, em_paz, self.ciclo.dia)
+                self._registrar_evento("guardiao", NOTICIA_GUARDIAO_PAZ if em_paz else NOTICIA_GUARDIAO_CAIU)
+            for pid in pids:
+                v = self.visitantes.get(self.pids.get(pid, ""))
+                if v is None:
+                    continue
+                qual = "eco_do_guardiao" if eco else "guardiao_em_paz" if em_paz else "guardiao"
+                v.conquistas[qual] = v.conquistas.get(qual, 0) + 1
+                if not eco:
+                    guardiao.ajudar(g, pid, 1.0)
+            return {pid: {"texto": GUARDIAO_ECO if eco else GUARDIAO_EM_PAZ if em_paz else GUARDIAO_CAIU} for pid in pids}
+
+        return silencio.Silencio(self.rng.randrange(1, 2 ** 31), conta, ao_ferir, ao_vencer, ao_cair, grupo_de, eco)
+
     def ouvir_conselho(self, hoje: Optional[datetime.date] = None) -> None:
         """Uma vez por dia o Cardinal lê as contagens e propõe; a cada chamada, o que o autor decidiu passa a valer."""
         if self.banco is None:
@@ -406,6 +514,7 @@ class Servico:
                     self.salvar(com_mundo=(n % mundo_a_cada == 0))
                     self.ouvir_conselho()
                     if n % mundo_a_cada == 0:
+                        self.contar_pessoas()
                         self.descarregar()
                 except Exception as e:                    # o jogo segue; o próximo salvamento tenta de novo
                     print(f"[banco] falha ao salvar: {e}")
@@ -601,7 +710,11 @@ class Servico:
                     v.moedas -= preco
                     self._notar(v, "gasto", "noticia", preco)
                 elif acao == "contar":
+                    antes = sum(saberes.values())
                     paga, dito = informante.contar(v.ouvido, sobre, assuntos(), saberes, len(v.vestigios))
+                    if sum(saberes.values()) > antes and self._do_guardiao["estado"] == guardiao.PARADA:
+                        guardiao.ajudar(self._do_guardiao, v.pid)
+                        self._olhar_a_pedreira()
                     v.moedas += paga
             except informante.ErroDaInformante as e:
                 raise ErroDoServico(str(e)) from None
@@ -1101,6 +1214,8 @@ class Servico:
 
         if zona == "dungeon":
             zc["viva"] = masmorra.Masmorra(self.rng.randrange(1, 2 ** 31), ao_abater, ao_cair, grupo_de, ao_vencer)
+        elif zona == "fundo":
+            zc["viva"] = self._salao(ao_cair, grupo_de)
         else:
             zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
                                      terreno.da_zona(zona), tuple((r.id, r.centro, r.raio) for r in mapa.REGIOES.get(zona, ())),
@@ -1142,6 +1257,12 @@ class Servico:
                     self._ferro_da_estrada = self.ciclo.dia          # no máximo uma vez por dia do mundo
                     self.ciclo.mundo.aplicar_rendimento({"recurso": "ferro", "quantidade": round(FERRO_DA_CARAVANA * carga, 1)})
                     self._registrar_evento("caravana", NOTICIA_CARAVANA_FERRO)
+                    g = self._do_guardiao
+                    if g["estado"] == guardiao.PARADA and "ferro" not in g["feitos"]:
+                        g["ferro"] += 1                              # parte dele vai para a corrente da pedreira
+                        for pid in pids:
+                            guardiao.ajudar(g, pid)
+                        self._olhar_a_pedreira()
 
             def ao_perder(destino: str, pids: list[str]) -> None:
                 for pid in pids:
@@ -1164,13 +1285,15 @@ class Servico:
     def entrar_na_zona(self, token: str, zona: Any) -> dict[str, Any]:
         with self.trava:
             v = self._visitante(token)
-            if zona not in ZONAS:
+            if not _e_um(zona, (*ZONAS, "fundo")):
                 raise ErroDoServico("zona desconhecida")
             antes = next((z for z in self.zonas_vivas.values() if z["token"] == token), None)
             lugar, chave = zona, zona
             if zona == "dungeon":
                 chave = self._porta_da_masmorra(token, antes)
-            volta = antes is not None and antes["lugar"] == "dungeon" and zona == "campo_aberto"
+            elif zona == "fundo":
+                chave = self._porta_do_fundo(token, antes)
+            volta = {"dungeon": masmorra.DIANTE_DA_BOCA, "fundo": guardiao.DIANTE}.get(antes["lugar"]) if antes is not None and zona == "campo_aberto" else None
             for k in [k for k, z in self.zonas_vivas.items() if z["token"] == token]:
                 self._fechar_zona(k)
             zc = self._zona_compartilhada(chave, lugar)
@@ -1182,7 +1305,7 @@ class Servico:
             except ValueError as e:
                 raise ErroDoServico(str(e), HTTPStatus.SERVICE_UNAVAILABLE)
             if volta:
-                viva.jogadores[v.pid].pos = viva.jogadores[v.pid].desejado = masmorra.DIANTE_DA_BOCA
+                viva.jogadores[v.pid].pos = viva.jogadores[v.pid].desejado = volta
             self._mostrar_arma(v)
             zid = secrets.token_hex(6)
             agora = self.relogio()
@@ -1200,9 +1323,10 @@ class Servico:
                                "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX, "boca": list(masmorra.BOCA) if lugar == "campo_aberto" else [],
                                "regioes": mapa.publicas(lugar), "fornalhas": self._fornalhas(v) if lugar == "campo_aberto" else [],
                                "informante": list(informante.POSTO) if lugar == "campo_aberto" else [],
+                               "pedreira": {"pos": list(guardiao.PEDREIRA), "aberta": self._do_guardiao["estado"] in (guardiao.ACORDADO, guardiao.VENCIDO)} if lugar == "campo_aberto" else {},
                                "soleira": list(andar.SOLEIRA) if lugar == "campo_aberto" else [],
                                "tempo_de_reanimar": zv.TEMPO_DE_REANIMAR, "alcance_de_reanimar": zv.ALCANCE_DE_REANIMAR},
-                    **({"planta": masmorra.planta_publica()} if lugar == "dungeon" else {}),
+                    **({"planta": masmorra.planta_publica()} if lugar == "dungeon" else {"planta": silencio.planta_publica()} if lugar == "fundo" else {}),
                     "retrato": self._retrato_da_sessao(sessao, 0)}
 
     def _saldou(self, pid: str, como: str) -> str:
@@ -1998,6 +2122,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.consertar(d.get("token"), d.get("obra")))
                 if r == "/api/informante":
                     return self._json(servico.informante(d.get("token"), d.get("zona_viva"), d.get("acao", "ouvir"), d.get("sobre")))
+                if r == "/api/pedreira":
+                    return self._json(servico.pedreira(d.get("token"), d.get("zona_viva"), d.get("acao", "ver"), d.get("obra")))
                 if r == "/api/casebre":
                     return self._json(servico.casebre(d.get("token"), d.get("zona_viva"), d.get("acao", "ver"), d.get("material"), d.get("raridade"), d.get("quantos", 1)))
                 if r == "/api/arma/engastar":

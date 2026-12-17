@@ -11,6 +11,7 @@ Há dois tipos de mundo:
 `--dia-em S`: um dia do mundo a cada S segundos (0 = o mundo fica parado).
 `--copias`: lista as cópias de segurança. `--restaurar N`: volta o mundo para a cópia N (o atual também vira cópia).
 `--sem-banco` não salva nada.
+`--guardiao FASE` (1, 2 ou 3): no mundo de teste, acorda o Guardião da pedreira sem passar pela preparação.
 """
 import argparse
 import os
@@ -27,6 +28,7 @@ ap.add_argument("--dias", type=int, default=90, help="dias simulados antes de ab
 ap.add_argument("--semente", type=int, default=3)
 ap.add_argument("--dia-em", type=float, default=None, help="segundos por dia do mundo (teste: 8; oficial: 3600)")
 ap.add_argument("--divida-em", type=int, default=None, metavar="DIAS", help="só para testar a história: quantos dias do mundo dura um ano")
+ap.add_argument("--guardiao", type=int, default=None, choices=(1, 2, 3), metavar="FASE", help="só para testar a luta da pedreira: acorda o Guardião já nesta fase")
 ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
 ap.add_argument("--banco", default=None, help="arquivo SQLite onde personagens e mundo são salvos")
 ap.add_argument("--sem-banco", action="store_true", help="não salvar nada (tudo some ao fechar)")
@@ -35,6 +37,8 @@ ap.add_argument("--restaurar", type=int, metavar="N", help="voltar o mundo para 
 a = ap.parse_args()
 if a.oficial and a.divida_em is not None:
     ap.error("no mundo oficial um ano é um ano")
+if a.oficial and a.guardiao is not None:
+    ap.error("no mundo oficial ninguém acorda o Guardião por comando")
 if a.oficial and a.sem_banco:
     ap.error("um mundo oficial precisa de banco")
 caminho = a.banco or ("dados/veldrava.db" if a.oficial else "dados/cardinal.db")
@@ -63,6 +67,9 @@ except ErroDoMundo as e:
           "Volte à versão anterior do código, ou veja as cópias com --copias.")
     sys.exit(1)
 print(f"Mundo: {s.situacao_do_mundo}")
+if a.guardiao is not None:
+    s.acordar_guardiao(a.guardiao)
+    print(f"Teste: o Guardião da pedreira está acordado, na fase {a.guardiao}.")
 dia_em = a.dia_em if a.dia_em is not None else (3600.0 if oficial else 8.0)
 if dia_em > 0:
     s.iniciar_relogio(dia_em)

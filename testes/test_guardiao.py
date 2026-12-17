@@ -1,0 +1,374 @@
+"""O primeiro Guardião: a preparação de todos, as três fases numa vida só, o outro fim e o que fica na pedra."""
+import json
+import math
+import tempfile
+import unittest
+
+from cardinal import guardiao as gd
+from cardinal import historia, obras, silencio as si
+from cardinal.persistencia import Banco
+from cardinal.servico import ErroDoServico, Servico
+from cardinal.terreno import da_zona
+from testes.test_combate_classico import cb_de
+from testes.test_divida import Jogo
+from testes.test_obras import crua
+
+TOTAL = 9000.0
+
+
+def salao(n=1, fase=1, conta=None, **k):
+    conta = conta or {"vida": TOTAL * {1: 1.0, 2: 0.66, 3: 0.33}[fase], "vida_total": TOTAL, "fim": ""}
+    z = si.Silencio(5, conta, lambda p, v: None, lambda p, e: {}, grupo_de=lambda p: "g", **k)
+    for i in range(n):
+        z.entrar(f"p{i}", cb_de("guerreiro"))
+        por(z, f"p{i}", (i * 1.5 - 2.0, 24.0))
+    return z
+
+
+def por(z, pid, onde):
+    j = z.jogadores[pid]
+    j.pos = j.desejado = tuple(onde)
+    z._antes.pop(pid, None)
+    j.hp = 100.0
+    return j
+
+
+def andar(z, pid, v, segundos, ate=None):
+    """Anda de um lado para o outro a `v` m/s, mandando posições dez vezes por segundo."""
+    j, t, lado = z.jogadores[pid], z.t, 1
+    while z.t < t + segundos:
+        x = j.desejado[0] + lado * v * 0.1
+        if abs(x) > 8:
+            lado = -lado
+        j.desejado = (x, j.desejado[1])
+        z.avancar(z.t + 0.1)
+
+
+def tipos(z, oque=None):
+    return [e for e in z.eventos if e["tipo"] == oque] if oque else [e["tipo"] for e in z.eventos]
+
+
+class TestPlanta(unittest.TestCase):
+    def test_tudo_se_alcanca(self):
+        t = si.terreno_da_planta()
+        for p in (si.SAIDA, si.TRONO, *si.CORRENTES.values()):
+            self.assertIsNotNone(t.caminho(si.CHEGADA, t.livre_perto(p, 1.0)), p)
+        for a in si.ABRIGOS:
+            self.assertFalse(t.livre(a))
+
+    def test_a_pedreira_se_alcanca(self):
+        t = da_zona("campo_aberto")
+        self.assertTrue(t.livre(gd.PEDREIRA) and t.livre(gd.DIANTE))
+        self.assertIsNotNone(t.caminho((312.0, -543.0), gd.PEDREIRA))
+
+
+class TestBarulho(unittest.TestCase):
+    def test_andar_de_leve_nao_soa_e_correr_sim(self):
+        z = salao()
+        andar(z, "p0", 2.8, 4.0)
+        self.assertLess(z.barulho["p0"], si.OUVE)
+        self.assertEqual(z.ele.estado, "ociosa")
+        andar(z, "p0", 6.8, 3.0)
+        self.assertGreater(max(z.barulho["p0"], z.agito["p0"]), 10)
+        self.assertEqual(z.ele.estado, "combate")
+
+    def test_ele_caca_o_mais_barulhento_e_esquece_quem_cala(self):
+        z = salao(2)
+        z.soar(z.jogadores["p1"], 90)
+        z.avancar(0.3)
+        self.assertEqual(z.ele.alvo, "p1")
+        z.soar(z.jogadores["p0"], 100)
+        z.avancar(0.5)
+        self.assertEqual(z.ele.alvo, "p0")
+        por(z, "p0", (-15, 18)), por(z, "p1", (15, 18))
+        z.batida_em = math.inf
+        visto = []
+        for _ in range(12):
+            z.avancar(z.t + 0.5)
+            visto.append(z.ele.alvo)
+        self.assertIn(None, visto)
+
+    def test_a_corrente_o_leva(self):
+        z = salao(2)
+        z.soar(z.jogadores["p0"], 60)
+        z.avancar(0.2)
+        j = por(z, "p1", (-16.0, 28.0))
+        z.usar(j, "corrente1")
+        z.soar(z.jogadores["p0"], 90)
+        z.avancar(z.t + 1.0)
+        self.assertEqual(z.rastro["pos"], si.CORRENTES["corrente1"])
+        z.usar(j, "corrente1")
+        self.assertIn("balança", z.eventos[-1]["motivo"])
+
+    def test_so_a_batida_o_abre(self):
+        z = salao(2)
+        tirado = []
+        z.ao_ferir = lambda p, v: tirado.append(v)
+        z._acordar()
+        z.avancar(0.1)
+        z.ele.alvo = "p0"
+        for pid in ("p0", "p1"):
+            z._ferir(z.jogadores[pid], z.ele, 100.0, "x")
+        z.batida_ate = z.t + 5
+        z._ferir(z.jogadores["p0"], z.ele, 100.0, "x")
+        self.assertEqual([round(x) for x in tirado], [20, 60, 150])
+
+
+class TestFases(unittest.TestCase):
+    def test_a_vida_e_uma_so_para_todos_os_saloes(self):
+        conta = {"vida": TOTAL, "vida_total": TOTAL, "fim": ""}
+        a, b = salao(conta=conta), salao(conta=conta)
+        for z in (a, b):
+            z._acordar()
+            z.avancar(0.1)
+        a.batida_ate = 10
+        a._ferir(a.jogadores["p0"], a.ele, TOTAL * 0.23, "x")        # x1,5 = pouco mais de um terço
+        a.avancar(0.3), b.avancar(0.3)
+        self.assertEqual((a.fase, b.fase), (2, 2))
+        self.assertEqual(len(tipos(b, "fase")), 1)
+        vida = conta["vida"]
+        b._ferir(b.jogadores["p0"], b.ele, 500.0, "x")                # enquanto muda, nada entra
+        self.assertEqual(conta["vida"], vida)
+
+    def test_a_vida_nao_volta_mas_o_salao_se_refaz(self):
+        z = salao(fase=3)
+        z._acordar()
+        z.abrigos[2] = False
+        z.conta["vida"] -= 100
+        vida = z.conta["vida"]
+        por(z, "p0", (0, 0))
+        z.avancar(z.t + 4)
+        self.assertEqual((z.ele.estado, z.conta["vida"], z.abrigos), ("ociosa", vida, [True] * 6))
+
+    def test_a_passagem_se_fecha_para_quem_esta_fora(self):
+        z = salao(2)
+        z._acordar()
+        j = por(z, "p1", (0, 8))
+        j.desejado = (0, 20)
+        z.avancar(z.t + 2)
+        self.assertLess(j.pos[1], si.PASSAGEM)
+
+    def test_quem_cala_respira_e_quem_nao_cala_apanha(self):
+        z = salao(2, fase=2)
+        z._acordar()
+        por(z, "p0", (-15, 18)).hp = 50.0
+        por(z, "p1", (15, 18))
+        z.batida_em = 999
+        z.pedido_em = z.t + 0.1
+        z.avancar(z.t + si.AVISO_DO_PEDIDO + 0.5)
+        z.soar(z.jogadores["p1"], 80)
+        z.avancar(z.t + si.PEDIDO_DURA)
+        self.assertEqual(z.jogadores["p0"].hp, 65.0)
+        self.assertLess(z.jogadores["p1"].hp, 75.0)
+        self.assertEqual(sum(e["golpe"] == "pedido" for e in tipos(z, "acertou")), 1)         # uma vez só
+
+    def test_a_sala_repete_a_habilidade(self):
+        z = salao(fase=2)
+        z._acordar()
+        por(z, "p0", (0, 31.5))
+        z.aplicar("p0", {"tipo": "habilidade", "id": "golpe_firme", "alvo": si.ELE})
+        self.assertIn("eco", [p["tipo"] for p in z.pancadas])
+
+    def test_na_terceira_ele_procura_quem_esta_quieto(self):
+        z = salao(2, fase=3)
+        z._acordar()
+        z.grito_em = math.inf
+        for _ in range(30):
+            z.soar(z.jogadores["p0"], 60)
+            z.avancar(z.t + 0.2)
+        self.assertEqual(z.ele.alvo, "p1")
+
+    def test_so_a_pedra_segura_o_grito_e_ela_cai(self):
+        z = salao(2, fase=3)
+        z._acordar()
+        z.ele.pos = (0.0, 34.0)
+        por(z, "p0", (-16.5, 36.3))                                   # atrás da pedra do oeste
+        por(z, "p1", (0.0, 48.0))
+        z._gritar(z.ele, z.no_salao())
+        self.assertEqual(z.jogadores["p0"].hp, 100.0)
+        self.assertLess(z.jogadores["p1"].hp, 60.0)
+        self.assertEqual(z.abrigos, [True, True, False, True, True, True])
+        z._gritar(z.ele, z.no_salao())
+        self.assertLess(z.jogadores["p0"].hp, 60.0)                   # a pedra já caiu
+
+    def test_atras_da_pedra(self):
+        self.assertTrue(si.atras_da_pedra((0, 0), (0, 10), (0, 5)))
+        self.assertFalse(si.atras_da_pedra((0, 0), (0, 3), (0, 5)))
+        self.assertFalse(si.atras_da_pedra((0, 0), (10, 10), (0, 5)))
+
+    def test_ninguem_o_atordoa(self):
+        z = salao()
+        z._acordar()
+        por(z, "p0", (0, 25))
+        z.aplicar("p0", {"tipo": "habilidade", "id": "investida", "alvo": si.ELE})
+        self.assertLessEqual(z.ele.atordoada_ate, z.t)
+        self.assertGreater(z.jogadores["p0"].salto, 0)
+
+    def test_textos(self):
+        textos = [historia.GUARDIAO_BATIDA, historia.GUARDIAO_GRITO, historia.GUARDIAO_RECOLHE, historia.GUARDIAO_CAIU, historia.GUARDIAO_EM_PAZ, historia.GUARDIAO_ECO, historia.NOTICIA_GUARDIAO_CAIU,
+                  historia.NOTICIA_GUARDIAO_PAZ, historia.NOTICIA_BLOCO_SUBIU, historia.PEDREIRA_PARADA, historia.PEDREIRA_PRONTA, historia.PEDREIRA_ABERTA, historia.PEDREIRA_DEPOIS,
+                  *historia.GUARDIAO_ACORDA, *historia.GUARDIAO_FASES, *historia.GUARDIAO_PEDE, *historia.GUARDIAO_CALA, *historia.NOTICIA_FASE, *historia.PEDREIRA_ELO]
+        for x in textos:
+            self.assertFalse(any(c.isdigit() for c in x), x)
+            self.assertFalse(any(p in x.lower() for p in ("juramentado", "trinco", "porta da chama", "velkar", "faísca", "velandro", "sorte")), x)
+
+
+class TestOOutroFim(unittest.TestCase):
+    def calados(self, n, fase=2):
+        z = salao(n, fase)
+        fins = []
+        z.ao_vencer = lambda p, e: fins.append(e) or {}
+        for i in range(n):
+            por(z, f"p{i}", (i * 1.5 - 2.0, 27.0)).embainhada = True
+        z.avancar(si.PAZ_SEGUNDOS + 5)
+        return z, fins
+
+    def test_tres_pessoas_caladas_na_segunda_fase(self):
+        z, fins = self.calados(3)
+        self.assertEqual(fins, [True])
+        self.assertEqual(sum(e["tipo"] == "guardiao_fala" and e["oque"] == "cala" for e in z.eventos), 3)
+        self.assertGreater(z.conta["vida"], 0)
+
+    def test_nao_vale_com_menos_gente_nem_nas_outras_fases(self):
+        for n, fase in ((2, 2), (3, 1), (3, 3)):
+            self.assertEqual(self.calados(n, fase)[1], [], (n, fase))
+
+    def test_um_barulho_e_recomeca(self):
+        z = salao(3, 2)
+        for i in range(3):
+            por(z, f"p{i}", (i * 1.5 - 2.0, 27.0)).embainhada = True
+        z.avancar(50)
+        z._calados_desde = z.t - 50
+        z.soar(z.jogadores["p0"], 40)
+        z.avancar(z.t + 0.1)
+        self.assertEqual(z._calados_desde, -1.0)
+
+    def test_nada_que_sai_do_servidor_o_denuncia(self):
+        z = salao(3, 2)
+        self.assertNotIn("paz", json.dumps(z.retrato("p0"), ensure_ascii=False).replace("em_paz", "") + json.dumps(si.planta_publica()))
+
+
+class TestPreparacao(unittest.TestCase):
+    def diante(self, g):
+        t, zid, v = g.novo()
+        g.por(v, gd.PEDREIRA)
+        return t, zid, v
+
+    def test_do_bloco_parado_ao_bloco_no_alto(self):
+        g = Jogo()
+        t, zid, v = self.diante(g)
+        self.assertEqual(g.s.pedreira(t, zid)["estado"], "parada")
+        with self.assertRaisesRegex(ErroDoServico, "tapa a descida"):
+            g.s.entrar_na_zona(t, "fundo")
+        for i in range(4):
+            v.obras.append(obras.completar({**crua(nota=60), "id": i + 1, "autor": v.pid}, "normal"))
+        v.obras.append(obras.completar({**crua(nota=20), "id": 9, "autor": v.pid}, "normal"))
+        with self.assertRaisesRegex(ErroDoServico, "nota 50"):
+            g.s.pedreira(t, zid, "elo", 9)
+        for torto in (None, [], True, "1", 77):
+            with self.assertRaises(ErroDoServico):
+                g.s.pedreira(t, zid, "elo", torto)
+        g.s.empunhar(t, 4)
+        with self.assertRaisesRegex(ErroDoServico, "na sua mão"):
+            g.s.pedreira(t, zid, "elo", 4)
+        g.s.empunhar(t, 0)
+        for i in range(4):
+            r = g.s.pedreira(t, zid, "elo", i + 1)
+        self.assertEqual([x["pronto"] for x in r["trabalhos"]], [True, False, False])
+        with self.assertRaisesRegex(ErroDoServico, "inteira"):
+            g.s.pedreira(t, zid, "elo", 1)
+        caravana = g.s.zonas_compartilhadas["campo_aberto"]["caravana"]
+        for dia in (1, 2):
+            g.s.ciclo.dia += 1
+            with g.s.trava:
+                caravana.ao_chegar("vila", 1.0, [v.pid])
+        self.assertEqual(g.s._do_guardiao["ferro"], 2)
+        g.s.ciclo.mundo.saberes.update(a=1, b=1, c=1, d=2)
+        n = len(g.s.eventos)
+        g.s.contar_pessoas()
+        self.assertEqual((g.s._do_guardiao["estado"], g.s.eventos[-1]["texto"], len(g.s.eventos)), ("acordado", historia.NOTICIA_BLOCO_SUBIU, n + 1))
+        r = g.s.entrar_na_zona(t, "fundo")
+        self.assertEqual((r["zona"], r["planta"]["tipo"]), ("fundo", "fundo"))
+        r = g.s.entrar_na_zona(t, "campo_aberto")
+        self.assertEqual(tuple(r["retrato"]["jogador"]["pos"]), gd.DIANTE)
+
+    def test_no_oficial_o_bloco_espera_o_andar_de_baixo(self):
+        g = {**gd.novo(), "elos": 99, "ferro": 99}
+        self.assertFalse(gd.conferir(g, dict.fromkeys("abcdefg", 1), 3, True))
+        self.assertEqual(g["estado"], "pronta")
+        with tempfile.TemporaryDirectory() as d:
+            b = Banco(d + "/x.db")
+            b.tornar_oficial()
+            s = Servico(semente=3, dias=5, n_jogadores=8, banco=b)
+            with self.assertRaises(ErroDoServico):
+                s.acordar_guardiao(1)
+            b.fechar()
+
+    def test_as_metas_seguem_as_pessoas(self):
+        self.assertEqual(gd.metas(1), {"elos": 4, "ferro": 2, "saber": 4})
+        self.assertEqual(gd.metas(10 ** 6), {"elos": 400, "ferro": 30, "saber": 7})
+
+    def test_cair_muda_o_mundo_uma_vez_e_o_resto_e_eco(self):
+        with tempfile.TemporaryDirectory() as d:
+            b = Banco(d + "/x.db")
+            g = Jogo(banco=b)
+            t, zid, v = self.diante(g)
+            g.s.acordar_guardiao(3)
+            zid = g.s.entrar_na_zona(t, "fundo")["zona_viva"]
+            z = g.s.zonas_compartilhadas[g.s.zonas_vivas[zid]["zona"]]["viva"]
+            self.assertIs(z.conta, g.s.ciclo.mundo.guardiao)
+            por(z, v.pid, (0, 31))
+            z._acordar()
+            z.exausto_ate = z.t + 5
+            n = len(g.s.eventos)
+            with g.s.trava:
+                z._ferir(z.jogadores[v.pid], z.ele, 1e9, "x")
+            mundo = g.s.ciclo.mundo.guardiao
+            self.assertEqual((mundo["estado"], mundo["fim"], mundo["vida"]), ("vencido", "luta", 0.0))
+            self.assertEqual([e["texto"] for e in g.s.eventos[n:]], [historia.NOTICIA_GUARDIAO_CAIU])
+            zid = g.s.entrar_na_zona(t, "campo_aberto")["zona_viva"]
+            g.por(v, gd.PEDREIRA)
+            self.assertTrue(g.s.pedreira(t, zid)["receber"])
+            r = g.s.pedreira(t, zid, "receber")
+            self.assertEqual(v.inventario, [gd.PREMIO])
+            self.assertFalse(r["receber"])
+            with self.assertRaises(ErroDoServico):
+                g.s.pedreira(t, zid, "receber")
+            self.assertEqual(r["nomes"], [])
+            self.assertEqual(g.s.pedreira(t, zid, "nome")["nomes"], [v.apelido])
+            self.assertEqual(g.s.pedreira(t, zid, "nome")["nomes"], [])
+            g.s.salvar(com_mundo=True)
+            s2 = Servico(semente=3, dias=5, n_jogadores=8, banco=b)
+            self.assertEqual(s2.ciclo.mundo.guardiao["fim"], "luta")
+            zid = g.s.entrar_na_zona(t, "fundo")["zona_viva"]
+            eco = g.s.zonas_compartilhadas[g.s.zonas_vivas[zid]["zona"]]["viva"]
+            self.assertTrue(eco.eco and eco.conta["vida"] > 0 and not eco.vencida)
+            b.fechar()
+
+    def test_o_fim_de_um_grupo_acaba_a_luta_dos_outros(self):
+        conta = {"vida": TOTAL, "vida_total": TOTAL, "fim": ""}
+        a, b = salao(conta=conta), salao(conta=conta)
+        b._acordar()
+        conta["fim"] = "luta"
+        a.avancar(0.1), b.avancar(0.1)
+        self.assertTrue(a.vencida and b.vencida)
+
+    def test_so_os_do_teste_nao_contam_como_pessoas(self):
+        with tempfile.TemporaryDirectory() as d:
+            b = Banco(d + "/x.db")
+            b.salvar_personagens({"a": {"observa": "teste"}, "b": {"observa": ""}, "c": {"observa": "gente"}})
+            self.assertEqual((b.quantos_jogaram(0), b.quantos_jogaram(9e12)), (2, 0))
+            b.fechar()
+
+
+class TestCompanheiros(unittest.TestCase):
+    def test_um_grupo_de_companheiros_luta_de_verdade(self):
+        from estudos import guardiao as estudo
+        for fase in (1, 2, 3):
+            segundos, tirado = estudo.tentar(fase, 4, 0.9, 11, limite=60.0)
+            self.assertGreater(segundos, 20.0)
+            self.assertGreater(tirado, 150.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

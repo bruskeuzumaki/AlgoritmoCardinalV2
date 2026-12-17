@@ -21,12 +21,12 @@
   },
   "combate": {
     "doc": "combate.md",
-    "arquivos": ["combate", "combate_classico", "combate_gestos", "protocolo", "zona_viva", "masmorra"],
-    "usa": ["base", "personagem", "mundo"]
+    "arquivos": ["combate", "combate_classico", "combate_gestos", "protocolo", "zona_viva", "masmorra", "silencio"],
+    "usa": ["base", "historia", "personagem", "mundo"]
   },
   "mundo": {
     "doc": "mundo.md",
-    "arquivos": ["mundo", "consequencias", "terreno", "bestiario", "cacada_livre", "estouro", "mare", "mutacao", "adaptacao", "rumores", "feitos", "divida", "mapa", "andar", "caravana", "informante"],
+    "arquivos": ["mundo", "consequencias", "terreno", "bestiario", "cacada_livre", "estouro", "mare", "mutacao", "adaptacao", "rumores", "feitos", "divida", "mapa", "andar", "caravana", "informante", "guardiao"],
     "usa": ["base", "historia", "combate", "personagem"]
   },
   "economia": {

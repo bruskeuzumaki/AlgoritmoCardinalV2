@@ -24,7 +24,8 @@ from .raridade import indice
 DE_EMPUNHAR = ("faca", "espada_curta")
 # material da caça -> de que jeito a lâmina brilha (o cliente desenha)
 ENCANTOS = {"presa_afiada": "uivo", "nucleo_de_ferro_selvagem": "furia", "nucleo_de_minerio": "terra", "nucleo_de_brasa": "brasa",
-            "nucleo_de_runa": "runa", "nucleo_do_abismo": "abismo", "nucleo_primordial": "primordial"}
+            "nucleo_de_runa": "runa", "nucleo_do_abismo": "abismo", "nucleo_primordial": "primordial",
+            "lasca_do_silencio": "silencio"}
 # palavra -> (o que conta, quantas vezes)
 PALAVRAS = {"ANDRO": ("levantou", 1), "KAR": ("juntos", 10), "VEL": ("abates", 25)}
 NOTA_QUE_PESA = 40.0

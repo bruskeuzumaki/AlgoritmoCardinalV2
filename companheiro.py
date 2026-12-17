@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from cardinal import masmorra, terreno
+from cardinal import masmorra, silencio, terreno
 
 NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto"]
 CAMINHOS = ["aprendiz", "guerreiro", "ferreiro", "guardiao"]
@@ -75,6 +75,84 @@ def fugir(chao, pos, de):
     return next((s for s in saidas if not chao or chao.livre(tuple(s))), pos)
 
 
+class NoFundo:
+    """Como um companheiro luta no fundo da pedreira. `atencao` (0 a 1): com que frequência ele lembra das regras do lugar."""
+    LEVE, CORRE = 3.0, 6.5
+
+    def __init__(self, rng, barra, atencao=0.85):
+        self.rng, self.barra, self.atencao = rng, barra, atencao
+        self.chao = silencio.terreno_da_planta()
+        self.lembra, self.assunto, self.reage_em = True, "", 0.0
+
+    def _ir(self, pos, ate, parar_a, v):
+        d = math.dist(pos, ate)
+        rota = self.chao.caminho(tuple(pos), tuple(ate)) if d > 0.05 else None
+        rumo = rota[1] if rota and len(rota) > 1 else ate
+        trecho = math.dist(pos, rumo)
+        passo = min(v * PASSO, d - parar_a if tuple(rumo) == tuple(ate) else trecho)
+        return [pos[k] + (rumo[k] - pos[k]) * passo / trecho for k in (0, 1)] if trecho > 0.01 and passo > 0 else list(pos)
+
+    def _longe(self, pos, de, quanto):
+        a = math.atan2(pos[1] - de[1], pos[0] - de[0])
+        s = [[pos[0] + quanto * math.cos(a + k), pos[1] + quanto * math.sin(a + k)] for k in (0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2)]
+        return next((x for x in s if self.chao.livre(tuple(x)) and x[1] > silencio.DO_SALAO + 1), pos)
+
+    def _lembrou(self, t, assunto):
+        """Cada aviso é uma chance de se distrair, e ninguém reage na hora."""
+        if assunto != self.assunto:
+            self.assunto, self.lembra, self.reage_em = assunto, self.rng.random() < self.atencao, t + self.rng.uniform(0.25, 0.7)
+        return self.lembra and t >= self.reage_em
+
+    def decidir(self, r, pos, t):
+        """(nova posição, entradas sem a posição)."""
+        g, j = r["guardiao"], r["jogador"]
+        ele = next(c for c in r["criaturas"] if c["id"] == silencio.ELE)
+        if j["caido"] or g["vencido"]:
+            return pos, []
+        if pos[1] < silencio.DO_SALAO:
+            return (pos if g["fechada"] else self._ir(pos, [pos[0] * 0.5, 18.0], 0.2, self.CORRE)), []
+        d, sou_eu, aberto = math.dist(pos, ele["pos"]), ele["contra_voce"], g["tapando"] > 0 or g["exausto"] > 0
+        guardar = [] if j["embainhada"] else [{"tipo": "arma", "guardada": True}]
+        if g["pedido"]["resta"] > 0 and self._lembrou(t, "pedido"):
+            return pos, guardar
+        cai = min((p for p in g["pancadas"] if math.dist(p["pos"], pos) < p["raio"] + 0.5), key=lambda p: p["resta"], default=None)
+        if cai is not None and self._lembrou(t, f"pancada {cai['pos']}"):
+            falta = cai["raio"] + 0.6 - math.dist(cai["pos"], pos)
+            return self._ir(pos, self._longe(pos, cai["pos"], 5.0), 0.0, self.LEVE if g["fase"] < 3 and falta < self.LEVE * (cai["resta"] - 0.3) else self.CORRE), []
+        if g["grito"]["resta"] > 0 and self._lembrou(t, "grito"):
+            pedras = [a for a, de_pe in zip(silencio.ABRIGOS, g["abrigos"]) if de_pe]
+            lugares = []
+            for a in pedras:
+                k = math.dist(a, ele["pos"]) or 1.0
+                x = (a[0] + (a[0] - ele["pos"][0]) / k * 2.7, a[1] + (a[1] - ele["pos"][1]) / k * 2.7)
+                if (x := self.chao.livre_perto(x)) and silencio.atras_da_pedra(tuple(ele["pos"]), x, a):
+                    lugares.append(x)
+            return (self._ir(pos, min(lugares, key=lambda x: math.dist(pos, x)), 0.0, self.CORRE) if lugares else pos), []
+        if not g["pedido"]["resta"] and not g["grito"]["resta"] and cai is None:
+            self.assunto = ""
+        caido = min((o for o in r["outros"] if o["grupo"] and o["caido"]), key=lambda o: math.dist(pos, o["pos"]), default=None)
+        if caido is not None and not sou_eu and not aberto:
+            if j["conjurando"]["id"] == "reanimar":
+                return pos, []
+            if math.dist(pos, caido["pos"]) > 2.5:
+                return self._ir(pos, caido["pos"], 2.0, self.LEVE if g["fase"] < 3 else self.CORRE), []
+            return pos, [{"tipo": "reanimar", "alvo": caido["id"]}]
+        if sou_eu and not aberto and d < 9.0:
+            if g["fase"] < 3:                               # some do ouvido dele, sem correr
+                return self._ir(pos, self._longe(pos, ele["pos"], 4.0), 0.0, self.LEVE), guardar
+            a = math.atan2(pos[1] - ele["pos"][1], pos[0] - ele["pos"][0]) + 0.5
+            volta = self.chao.livre_perto((ele["pos"][0] + 8.0 * math.cos(a), ele["pos"][1] + 8.0 * math.sin(a)))
+            return (self._ir(pos, volta, 0.0, self.CORRE) if volta else pos), []
+        saida = []
+        prontas = [] if j["conjurando"]["id"] or j["recarga_global"] > 0 else [
+            b for b in self.barra if b["id"] not in {x["id"] for x in j["recargas_lista"]} and b["alcance_min"] <= d <= b["alcance_max"] - 0.3]
+        if prontas and (aberto or g["fase"] == 3 or not ele["alvo_de"] or self.rng.random() < 0.04):
+            saida.append({"tipo": "habilidade", "id": self.rng.choice(prontas)["id"], "alvo": silencio.ELE})
+        if not j["conjurando"]["id"] and d > 2.8:
+            pos = self._ir(pos, ele["pos"], 2.4, self.CORRE if aberto or g["fase"] == 3 else self.LEVE)
+        return pos, saida
+
+
 def personagem(servidor, nome, preset):
     """O mesmo companheiro volta a cada execução: a chave dele fica em dados/companheiros.json."""
     chave = f"{servidor}|{preset}|{nome}"
@@ -109,7 +187,7 @@ def jogar(servidor, nome, preset, parar, limite=None):
     chao = terreno.da_zona("campo_aberto")
     barra, r, desde = z["barra"], z["retrato"], 0
     pos, alvo, descanso = list(r["jogador"]["pos"]), None, 0.0
-    lider, ver_grupo = None, 0.0
+    lider, ver_grupo, fundo = None, 0.0, None
     lado = NOMES.index(nome) * 2.4 + 0.6                  # cada um tem o seu lugar em volta do líder
     print(f"{z['apelido']} entrou no {z['nome']}.")
     try:
@@ -124,14 +202,15 @@ def jogar(servidor, nome, preset, parar, limite=None):
                     g = post(servidor, "/api/grupo/aceitar", {"token": token, "grupo": g["convites"][0]["grupo"]})
                 quem = next((m for m in g["grupo"]["membros"] if m["lider"]), None) if g["grupo"] else None
                 lider = quem["id"] if quem and quem["id"] != j["id"] else None
-                if lider and quem["zona"] in ("campo_aberto", "dungeon") and quem["zona"] != z["zona"]:
+                if lider and quem["zona"] in ("campo_aberto", "dungeon", "fundo") and quem["zona"] != z["zona"]:
                     try:                                  # o líder desceu à masmorra, ou voltou dela: vai atrás
                         z = post(servidor, "/api/zona/entrar", {"token": token, "zona": quem["zona"]})
                     except urllib.error.HTTPError as e:
                         print(f"{nome} não conseguiu acompanhar ({motivo(e)}).")
                     else:
                         print(f"{z['apelido']} foi para o {z['nome']}.")
-                        inicio, chao = time.monotonic(), masmorra.terreno_da_planta() if z["zona"] == "dungeon" else terreno.da_zona(z["zona"])
+                        fundo = NoFundo(rng, z["barra"]) if z["zona"] == "fundo" else None
+                        inicio, chao = time.monotonic(), fundo.chao if fundo else masmorra.terreno_da_planta() if z["zona"] == "dungeon" else terreno.da_zona(z["zona"])
                         limite = None if limite is None else max(0.0, limite - t)
                         r, desde, alvo, descanso, ver_grupo = z["retrato"], 0, None, 0.0, 1.5
                         pos = list(r["jogador"]["pos"])
@@ -141,7 +220,10 @@ def jogar(servidor, nome, preset, parar, limite=None):
             caido = min((o for o in r["outros"] if o["grupo"] and o["caido"]), key=lambda o: math.dist(pos, o["pos"]), default=None)
             chefe = next((o for o in r["outros"] if o["id"] == lider), None)
             perigo = next((p for p in r.get("masmorra", {}).get("pancadas", []) if math.dist(p["pos"], pos) < p["raio"] + 0.6), None)
-            if not j["caido"] and perigo:
+            if fundo is not None and "guardiao" in r:
+                pos, feitas = fundo.decidir(r, pos, t)
+                entradas += [{**e, "t": t} for e in feitas] + [{"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]}]
+            elif not j["caido"] and perigo:
                 pos = andar(chao, pos, fugir(chao, pos, perigo["pos"]), 0.0)
                 entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
             elif not j["caido"] and caido is not None:

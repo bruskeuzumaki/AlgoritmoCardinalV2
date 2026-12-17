@@ -97,6 +97,11 @@ class Banco:
             linhas = self._con.execute("SELECT token, dados FROM personagens").fetchall()
         return next((t for t, d in linhas if str(json.loads(d).get("apelido", "")).casefold() == alvo), None)
 
+    def quantos_jogaram(self, desde: float) -> int:
+        """Personagens que mudaram desde então, sem os companheiros de teste."""
+        with self._trava:
+            return self._con.execute("SELECT COUNT(*) FROM personagens WHERE atualizado_em >= ? AND dados NOT LIKE '%\"observa\": \"teste\"%'", (desde,)).fetchone()[0]
+
     def quantos_personagens(self) -> int:
         with self._trava:
             return self._con.execute("SELECT COUNT(*) FROM personagens").fetchone()[0]

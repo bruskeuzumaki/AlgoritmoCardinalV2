@@ -32,6 +32,8 @@ MATERIAIS: dict[str, tuple[str, str]] = {
                        "Uma palavra gravada por mão paciente: DRAVA. Os estudiosos discutem se é um nome ou uma ordem."),
     "nucleo_do_abismo": ("Núcleo do Abismo",
                          "Quente por fora, gelado por dentro. Quem o parte ao meio encontra geada."),
+    "lasca_do_silencio": ("Lasca do Silêncio",
+                          "Bata nela com o que quiser. Ela não responde. Perto do ouvido, some até o barulho de quem segura."),
     "nucleo_primordial": ("Núcleo Primordial",
                           "Três letras no centro, quase apagadas: VEL. Na escuridão, elas acendem quando o chão treme."),
 }
@@ -279,3 +281,33 @@ INFORMANTE_PEDRA = ("Letra gravada? Não, não me mostre. Diga baixo. Hm. Isso e
 INFORMANTE_PEDRAS = ("São todas do mesmo punho, não são? Você reparou. Os estudiosos não repararam. Ninguém grava a mesma coisa em tantos "
                      "lugares se espera que alguém leia. Grava assim quem tem medo de esquecer.")
 INFORMANTE_CARAVANA = ("A caravana desceu inteira. Teve companhia. Faz diferença, e eles sabem.", "A caravana perdeu a carga na estrada, e ninguém ia com ela. Na vila vai faltar ferro, e vão dizer que foi azar.")
+
+
+# --- o Guardião do primeiro Andar e a pedreira ----------------------------------------------------------------
+GUARDIAO_NOME = "O Que Pediu Silêncio"
+GUARDIAO_ACORDA = ("Ele não abre os olhos. Vira a cabeça. Foi você.",
+                   "\"De novo.\" A voz vem de todas as paredes, e é quase um pedido.",
+                   "Ele não se vira quando você corre. Vira quando você para.")
+GUARDIAO_FASES = ("Ele cai sobre um joelho e põe um dedo diante da boca. \"Por favor.\" As paredes repetem, e repetem o que você fez também.",
+                  "Ele leva as mãos à cabeça e puxa. O que cai no chão não faz som nenhum. Agora é ele quem grita, e não ouve.")
+GUARDIAO_BATIDA = "O chão prende o fôlego. Ele também."
+GUARDIAO_PEDE = ("\"Silêncio.\"", "\"Escutem. Só um instante. Escutem.\"", "\"Parem. Ele está tentando falar.\"")
+GUARDIAO_GRITO = "Ele enche o peito. A poeira corre para dentro dele. Ponha pedra no meio."
+GUARDIAO_CALA = ("Ele abaixa as mãos.", "Ele inclina a cabeça, como quem escuta uma coisa que esperava há muito tempo.", "\"Assim\", ele diz, tão baixo que podia ser a pedra.")
+GUARDIAO_RECOLHE = "Ele ergue as pedras, uma por uma, sem bater uma na outra, e volta a escutar."
+GUARDIAO_CAIU = ("Ele cai devagar, como se ainda quisesse não fazer barulho. A passagem se abre atrás dele. Você espera o silêncio. Não vem. "
+                 "A batida lá de baixo está mais alta do que nunca, e agora não há mais ninguém pedindo que ela pare.")
+GUARDIAO_EM_PAZ = ("Ele se senta. Passa a mão pela parede, e a parede se abre sem um ruído. \"Ouviram?\", pergunta. \"Não é raiva. Nunca foi raiva.\" "
+                   "Depois encosta a cabeça na pedra, e pela primeira vez parece descansar.")
+GUARDIAO_ECO = "O salão se lembra. Por um instante tudo aconteceu de novo, e de novo ninguém lá embaixo respondeu."
+NOTICIA_GUARDIAO_CAIU = "O Que Pediu Silêncio caiu. O caminho para baixo está aberto, e ninguém na pedreira consegue dormir com o barulho."
+NOTICIA_GUARDIAO_PAZ = "O caminho para baixo está aberto, e não houve luta. Quem subiu de lá fala baixo, e pede que os outros falem baixo também."
+NOTICIA_BLOCO_SUBIU = "Na Pedreira Calada, o bloco subiu. Levou a manhã inteira. Embaixo havia uma escada, e ninguém quis ser o primeiro."
+NOTICIA_FASE = ("Quem volta do fundo da pedreira conta que ele se ajoelhou. Não sabem dizer se foi dor.",
+                "Lá no fundo, alguma coisa gritou. Ouviram na vila. Os cães foram os primeiros a se esconder.")
+PEDREIRA_PARADA = ("O bloco está na corda desde aquela manhã. A corrente apodreceu elo por elo, e ninguém veio trocar. Por baixo dele passa um ar morno, "
+                   "e quem fica muito tempo perto acaba falando baixo sem perceber.")
+PEDREIRA_PRONTA = "Está tudo aqui: a corrente, o ferro, e gente que sabe voltar. Ninguém puxa. Ainda não. O que há embaixo não está pronto para ser visto."
+PEDREIRA_ABERTA = "O bloco balança lá no alto. Embaixo, degraus gastos no meio, como se muita gente tivesse descido. Não há marcas de quem subiu."
+PEDREIRA_DEPOIS = "Na pedra do bloco, alguém abriu espaço para nomes. A escada continua lá. Dizem que o salão se lembra, e que dá para descer até a lembrança."
+PEDREIRA_ELO = ("O elo entra na corrente com um estalo. Você pede desculpa, sem saber a quem.", "Mais um elo. A corrente já encosta no chão.")

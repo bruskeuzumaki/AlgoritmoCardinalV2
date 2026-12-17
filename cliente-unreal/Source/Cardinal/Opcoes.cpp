@@ -30,6 +30,7 @@ void FOpcoes::Ler()
 		else if (Nome == TEXT("InverterY")) bInverterY = V > 0.5f;
 		else if (Nome == TEXT("Tremor")) bTremor = V > 0.5f;
 		else if (Nome == TEXT("Realista")) bRealista = V > 0.5f;
+		else if (Nome == TEXT("Observa")) bObserva = V > 0.5f;
 		else if (Nome == TEXT("Quadros")) bQuadros = V > 0.5f;
 		else if (Nome == TEXT("Dicas")) bDicas = V > 0.5f;
 		else if (Nome == TEXT("DicasVistas")) DicasVistas = FCString::Atoi(*Valor);
@@ -38,7 +39,7 @@ void FOpcoes::Ler()
 
 void FOpcoes::Guardar() const
 {
-	const FString Tudo = FString::Printf(TEXT("Volume=%.2f\nCamera=%.2f\nInterface=%.2f\nInverterY=%d\nTremor=%d\nDicas=%d\nRealista=%d\nQuadros=%d\nDicasVistas=%d\n"),
-		Volume, Camera, Interface, bInverterY ? 1 : 0, bTremor ? 1 : 0, bDicas ? 1 : 0, bRealista ? 1 : 0, bQuadros ? 1 : 0, DicasVistas);
+	const FString Tudo = FString::Printf(TEXT("Volume=%.2f\nCamera=%.2f\nInterface=%.2f\nInverterY=%d\nTremor=%d\nDicas=%d\nRealista=%d\nQuadros=%d\nObserva=%d\nDicasVistas=%d\n"),
+		Volume, Camera, Interface, bInverterY ? 1 : 0, bTremor ? 1 : 0, bDicas ? 1 : 0, bRealista ? 1 : 0, bQuadros ? 1 : 0, bObserva ? 1 : 0, DicasVistas);
 	FFileHelper::SaveStringToFile(Tudo, *ArquivoDeOpcoes());
 }

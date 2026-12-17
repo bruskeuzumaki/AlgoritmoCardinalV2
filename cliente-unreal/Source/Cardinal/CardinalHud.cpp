@@ -537,7 +537,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 {
 	FOpcoes& O = FOpcoes::Minhas();
-	const float L = 640.f * S, A = 630.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S;
+	const float L = 640.f * S, A = 716.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Opções"), X + M, Y + 22.f * S, 30.f, Dourado);
 	Botao(TEXT("Fechar (O)"), X + L - M - 120.f * S, Y + 24.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
@@ -566,6 +566,8 @@ void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 	Chave(TEXT("Dicas"), &O.bDicas);
 	Chave(TEXT("Pessoas em proporção real (piloto)"), &O.bRealista);
 	Chave(TEXT("Mostrar quadros por segundo"), &O.bQuadros);
+	Chave(TEXT("Ajudar a melhorar o mundo"), &O.bObserva);
+	Escrever(TEXT("Conta por onde se anda, o que se caça e onde se cai. Sem nome, e só somado com o de outras pessoas."), X + M, C - 14.f * S, 13.f, Suave);
 	Botao(TEXT("Ver as dicas de novo"), X + M, Y + A - 60.f * S, 210.f * S, 36.f * S, false, [Z]() { FOpcoes::Minhas().DicasVistas = 0; FOpcoes::Minhas().bDicas = true; Z->OpcoesMudaram(); });
 }
 

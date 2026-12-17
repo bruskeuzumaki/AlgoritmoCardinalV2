@@ -64,6 +64,10 @@ Para ter companhia: `py companheiro.py --quantos 2` em outro terminal. Convide-o
 
 Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame.ini`. O que você muda nas opções fica em `Saved/opcoes.ini`. O personagem salvo fica em `Saved/personagem_guerreiro.txt`; apagar o arquivo começa outro.
 
+## Ajudar a melhorar o mundo
+
+Em **Opções (O)**, "Ajudar a melhorar o mundo" deixa o servidor contar por onde você anda, o que caça e onde cai. Vem desligado. As contagens são somadas por dia e sem nome, e desligar vale na hora. Para ver o que se juntou: `py estudos/observatorio.py --teste` (companheiros) ou sem `--teste` (gente).
+
 ## Pessoas em proporção real (piloto)
 
 O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já vêm com o seu Unreal 5.9 para `Content/Characters` (a pasta não vai para o repositório). Em **Opções (O)** dá para trocar entre o corpo novo e o boneco na hora, e ligar o contador de quadros por segundo. Para medir com gente na cena: `py companheiro.py --quantos 8`.

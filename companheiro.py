@@ -103,6 +103,7 @@ def personagem(servidor, nome, preset):
 def jogar(servidor, nome, preset, parar, limite=None):
     rng = random.Random(nome)
     token = personagem(servidor, nome, preset)
+    post(servidor, "/api/observatorio", {"token": token, "aceita": True, "teste": True})      # entra nas contagens, do lado dos testes
     z = post(servidor, "/api/zona/entrar", {"token": token, "zona": "campo_aberto"})
     inicio = time.monotonic()
     chao = terreno.da_zona("campo_aberto")

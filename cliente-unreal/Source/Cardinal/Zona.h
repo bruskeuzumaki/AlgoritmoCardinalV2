@@ -227,6 +227,9 @@ private:
 	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;
 	UPROPERTY(Transient) TObjectPtr<ATerras> Terras;
 	bool bViajando = false;
+	/** Conta ao servidor se a pessoa aceita entrar nas contagens. */
+	void Consentir();
+	int32 ConsentiuComo = -1;                  // o que o servidor já sabe: -1 nada, 0 não, 1 sim
 	float ErgueuEm = -1.f;
 
 	TArray<FString> Fila;

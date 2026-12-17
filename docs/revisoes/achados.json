@@ -1,0 +1,152 @@
+[
+ {
+  "id": "S001",
+  "modulo": "plataforma",
+  "gravidade": "media",
+  "situacao": "corrigido",
+  "texto": "Um pedido malformado (por exemplo, uma lista no lugar de um nome) derrubava a conexão sem resposta em cinco rotas. No jogo, isso aparecia como \"sem servidor\".",
+  "evidencia": "estudos/revisar.py, conferência pedido_torto, com lixo em todas as rotas",
+  "saida": "Nome vindo da rede é conferido com _e_um, e erro inesperado vira resposta 500 com o rastro no terminal do servidor.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S002",
+  "modulo": "plataforma",
+  "gravidade": "grave",
+  "situacao": "corrigido",
+  "texto": "O perfil era montado fora da trava e devolvia o dicionário vivo de conquistas. Com outra pessoa causando mudança no mesmo instante, a resposta podia falhar.",
+  "evidencia": "leitura de Servico.perfil; conferência trava_no_servico",
+  "saida": "perfil entra na trava e devolve cópias.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S003",
+  "modulo": "plataforma",
+  "gravidade": "media",
+  "situacao": "corrigido",
+  "texto": "Apelido só era único entre quem tinha entrado desde que o servidor subiu. Depois de um reinício, duas pessoas podiam ficar com o mesmo, e o convite de grupo iria para a errada.",
+  "evidencia": "teste test_apelido_de_quem_esta_fora_continua_dele",
+  "saida": "O banco também é consultado.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S004",
+  "modulo": "plataforma",
+  "gravidade": "media",
+  "situacao": "corrigido",
+  "texto": "A cada 5 segundos, com todo mundo parado esperando, o servidor transformava em texto todos os personagens já vistos, mesmo os que saíram horas antes.",
+  "evidencia": "leitura de Servico._salvar",
+  "saida": "Só olha quem apareceu desde a última vez. Uma vez por minuto, confere todos.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S005",
+  "modulo": "combate",
+  "gravidade": "leve",
+  "situacao": "corrigido",
+  "texto": "Cada retrato percorria os 600 últimos acontecimentos da zona para achar os novos, dez vezes por segundo, por pessoa.",
+  "evidencia": "leitura de ZonaViva.retrato",
+  "saida": "Começa direto no primeiro acontecimento que a pessoa não viu.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "C001",
+  "modulo": "cliente",
+  "gravidade": "media",
+  "situacao": "corrigido",
+  "texto": "Quem acertava um golpe ficava olhando para aquele bicho para sempre, e corria de costas.",
+  "evidencia": "relato do autor; Criatura.cpp",
+  "saida": "Quem corre olha para onde vai.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "C002",
+  "modulo": "cliente",
+  "gravidade": "media",
+  "situacao": "corrigido",
+  "texto": "O mapa e o chão do jogo só aceitavam um terreno. Um segundo chão deixaria as pessoas flutuando ou enterradas.",
+  "evidencia": "leitura de Mundo.cpp ao criar o Andar",
+  "saida": "Mundo aceita vários chãos e usa o mais alto no ponto.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "C003",
+  "modulo": "cliente",
+  "gravidade": "leve",
+  "situacao": "corrigido",
+  "texto": "Criatura que saía da lista do servidor continuava na cena para sempre.",
+  "evidencia": "leitura de ReceberCriaturas",
+  "saida": "Sai da cena quando sai da lista.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S006",
+  "modulo": "plataforma",
+  "gravidade": "media",
+  "situacao": "aberto",
+  "texto": "Personagem carregado nunca sai da memória até o servidor fechar. Com pouca gente não se nota; com milhares, sim.",
+  "evidencia": "leitura de Servico.visitantes",
+  "saida": "Descarregar quem está fora há meia hora, depois de salvo. Precisa conferir grupos, convites e palavra dada.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S007",
+  "modulo": "plataforma",
+  "gravidade": "grave",
+  "situacao": "aberto",
+  "texto": "Qualquer um pode criar quantos personagens quiser e mandar quantos pedidos quiser. Hoje o servidor só atende a própria máquina; aberto para fora, isso o derrubaria.",
+  "evidencia": "leitura das rotas",
+  "saida": "Limites por pessoa junto com conta e conexão cifrada (decisão 6). Pré-requisito para convidar gente de fora.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S008",
+  "modulo": "economia",
+  "gravidade": "media",
+  "situacao": "aberto",
+  "texto": "Contratos de caça pagam moedas sem fim, e para quem joga de verdade quase nada tira moeda do mundo: imóveis, conserto e treino ainda são só dos simulados.",
+  "evidencia": "leitura de aceitar_pedido e entregar_pedido; estudo de economia no resumo do mundo",
+  "saida": "Dar aos jogadores os gastos que os simulados já têm. É decisão de jogo, do autor.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S009",
+  "modulo": "economia",
+  "gravidade": "leve",
+  "situacao": "aberto",
+  "texto": "A mochila do jogador de verdade não tem limite; a dos simulados tem.",
+  "evidencia": "leitura de ao_abater",
+  "saida": "Definir o limite junto com o depósito do imóvel.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "S010",
+  "modulo": "plataforma",
+  "gravidade": "leve",
+  "situacao": "aberto",
+  "texto": "servico.py passa de 1.700 linhas e ciclo.py de 1.000: muita coisa no mesmo lugar, difícil de revisar.",
+  "evidencia": "conferência arquivo_grande",
+  "saida": "Separar por módulo, como já previsto em docs/modulos/README.md, depois da primeira versão.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "C004",
+  "modulo": "cliente",
+  "gravidade": "leve",
+  "situacao": "aberto",
+  "texto": "Zona.cpp passa de 1.200 linhas.",
+  "evidencia": "conferência arquivo_grande",
+  "saida": "Levar o combate para um arquivo próprio, como já foi feito com mapa, grupo e fornalhas.",
+  "quando": "2026-12-17"
+ },
+ {
+  "id": "C005",
+  "modulo": "cliente",
+  "gravidade": "leve",
+  "situacao": "aberto",
+  "texto": "As alturas e a lista de árvores são lidas da pasta Origem do projeto. Num jogo empacotado para distribuir, essa pasta não vai junto.",
+  "evidencia": "Terras.cpp",
+  "saida": "Incluir a pasta no pacote (DirectoriesToAlwaysStageAsNonUFS) quando houver versão para distribuir.",
+  "quando": "2026-12-17"
+ }
+]

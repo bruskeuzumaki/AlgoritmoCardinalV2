@@ -53,6 +53,18 @@ LUGARES = {"campo_aberto": (("mp_casa", "Chalé", (-13.5, 33.0)), ("mp_ruinas", 
                             ("mp_capela", "A capela sem porta", (-18.0, -26.0)), *andar.LUGARES)}
 
 
+def onde(pos: tuple[float, float]) -> str:
+    """O lugar em que alguém está, com um nome que serve para contar."""
+    r = next((r for r in REGIOES["campo_aberto"] if math.dist(pos, r.centro) <= r.raio), None)
+    if r is not None:
+        return r.id
+    if math.hypot(*pos) < 26:
+        return "vila"
+    if math.dist(pos, andar.LUGARES[0][2]) < 60:
+        return "pouso"
+    return "estrada" if min(andar.distancia(pos, c) for c in andar.CAMINHOS) < 7 else "ermo"
+
+
 def regiao_de(monstro: str, zona: str) -> Optional[Regiao]:
     return next((r for r in REGIOES.get(zona, ()) if r.nativo == monstro), None)
 

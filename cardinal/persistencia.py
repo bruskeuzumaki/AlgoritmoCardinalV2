@@ -65,6 +65,8 @@ class Banco:
                            " codigo TEXT NOT NULL, salvo_em REAL NOT NULL, copiado_em REAL NOT NULL, motivo TEXT NOT NULL)",
                            "livro (mundo_id TEXT NOT NULL, n INTEGER NOT NULL, dia INTEGER NOT NULL, tipo TEXT NOT NULL,"
                            " texto TEXT NOT NULL, escrito_em REAL NOT NULL, PRIMARY KEY (mundo_id, n))",
+                           "observacoes (dia TEXT NOT NULL, origem TEXT NOT NULL, tema TEXT NOT NULL, oque TEXT NOT NULL,"
+                           " vezes INTEGER NOT NULL, soma REAL NOT NULL, pessoas INTEGER NOT NULL, PRIMARY KEY (dia, origem, tema, oque))",
                            "meta (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)"):
                 self._con.execute(f"CREATE TABLE IF NOT EXISTS {tabela}")
 
@@ -85,9 +87,30 @@ class Banco:
             linha = self._con.execute("SELECT dados FROM personagens WHERE token = ?", (token,)).fetchone()
         return json.loads(linha[0]) if linha else None
 
+    def dono_do_apelido(self, apelido: str) -> Optional[str]:
+        """A chave de quem já usa este apelido, mesmo que não tenha aparecido desde que o servidor subiu."""
+        alvo = apelido.casefold()
+        with self._trava:
+            linhas = self._con.execute("SELECT token, dados FROM personagens").fetchall()
+        return next((t for t, d in linhas if str(json.loads(d).get("apelido", "")).casefold() == alvo), None)
+
     def quantos_personagens(self) -> int:
         with self._trava:
             return self._con.execute("SELECT COUNT(*) FROM personagens").fetchone()[0]
+
+    # --- o observatório: contagens por dia, sem nome ------------------------------------------------
+    def anotar_observacoes(self, linhas: list[tuple[Any, ...]]) -> None:
+        if not linhas:
+            return
+        with self._trava, self._con:
+            self._con.executemany("INSERT INTO observacoes (dia, origem, tema, oque, vezes, soma, pessoas) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                                  " ON CONFLICT(dia, origem, tema, oque) DO UPDATE SET vezes = vezes + excluded.vezes,"
+                                  " soma = soma + excluded.soma, pessoas = MAX(pessoas, excluded.pessoas)", linhas)
+
+    def observacoes(self, dias: int = 30) -> list[tuple[Any, ...]]:
+        desde = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400 * dias))
+        with self._trava:
+            return self._con.execute("SELECT dia, origem, tema, oque, vezes, soma, pessoas FROM observacoes WHERE dia >= ? ORDER BY dia", (desde,)).fetchall()
 
     # --- o livro: o que aconteceu, para sempre ---------------------------------------------------
     def anotar_no_livro(self, mundo_id: str, eventos: list[dict[str, Any]]) -> None:

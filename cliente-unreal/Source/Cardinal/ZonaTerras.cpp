@@ -1,8 +1,9 @@
-// As fornalhas das estradas: acender com a própria mão e viajar de uma acesa a outra.
+// As fornalhas das estradas: acender com a própria mão e viajar de uma acesa a outra. E o aceite das contagens.
 #include "Zona.h"
 #include "Jogador.h"
 #include "Leitura.h"
 #include "Mundo.h"
+#include "Opcoes.h"
 #include "Terras.h"
 #include "Engine/World.h"
 
@@ -11,6 +12,15 @@ using namespace Leitura;
 namespace
 {
 	const FLinearColor Fogo(1.f, 0.62f, 0.22f);
+}
+
+void ACardinalZona::Consentir()
+{
+	const int32 Quer = FOpcoes::Minhas().bObserva ? 1 : 0;
+	if (Chave.IsEmpty() || Quer == ConsentiuComo) return;
+	PedirComChave(TEXT("/api/observatorio"), Quer ? TEXT(",\"aceita\":true") : TEXT(",\"aceita\":false"),
+		[this, Quer](const FObj&) { ConsentiuComo = Quer; },
+		[this](const FString&) { ConsentiuComo = -1; });        // tenta de novo na próxima entrada ou mudança
 }
 
 const FForno* ACardinalZona::Fornalha() const

@@ -771,7 +771,7 @@ class ZonaViva:
                            "golpe_pesado": round(max(0.0, c.pesado_ate - t), 2) if c.pesado_ate > t else 0.0,
                            "atordoada": round(max(0.0, c.atordoada_ate - t), 2)}
                           for c in self.criaturas if c.dono in (None, pid) and (_dist(c.pos, j.pos) <= VISTA_DOS_BICHOS or c.alvo == pid)],
-            "eventos": [e for e in self.eventos if e["n"] > desde and e.get("para", pid) == pid
+            "eventos": [e for e in self.eventos[max(0, desde + 1 - self.eventos[0]["n"]) if self.eventos else 0:] if e["n"] > desde and e.get("para", pid) == pid
                         and pid not in e.get("fora", ())],
         }
 

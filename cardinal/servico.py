@@ -20,7 +20,9 @@ import mimetypes
 import random
 import re
 import secrets
+import sys
 import threading
+import traceback
 import zlib
 import time
 from dataclasses import dataclass, field
@@ -42,7 +44,7 @@ from .historia import (CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, L
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import andar, divida as divida_, mapa, masmorra, obras, terreno, vestigios
+from . import andar, divida as divida_, mapa, masmorra, obras, observatorio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -118,6 +120,11 @@ class ErroDoServico(Exception):
         self.status = status
 
 
+def _e_um(x: Any, dos: Any) -> bool:
+    """`x in dos` que aceita qualquer coisa vinda da rede: lista e objeto não têm hash, e perguntariam com um erro."""
+    return isinstance(x, str) and x in dos
+
+
 @dataclass
 class Visitante:
     token: str
@@ -133,6 +140,7 @@ class Visitante:
     divida: dict[str, Any] = field(default_factory=divida_.nova)   # a conta com o Cavaleiro (divida.py)
     mapas: dict[str, str] = field(default_factory=dict)            # zona -> o que já viu dela (mapa.py)
     fornalhas: list[str] = field(default_factory=list)             # as que acendeu pelas estradas (andar.py)
+    observa: str = ""                         # aceitou entrar nas contagens: "gente", "teste" ou nada (observatorio.py)
     palavra: str = ""                         # pid de quem tem a sua palavra
     sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
@@ -223,6 +231,8 @@ class Servico:
         self.grupo_de_token: dict[str, str] = {}
         self.convites: dict[str, dict[str, dict[str, Any]]] = {}    # token convidado -> gid -> {"de", "expira"}
         self.eventos: list[dict[str, Any]] = []
+        self.observatorio = observatorio.Observatorio()
+        self._apareceram: set[str] = set()                         # quem falou com o servidor desde o último salvamento
         self._salvos: dict[str, str] = {}          # token -> último JSON gravado (só grava o que mudou)
         self._parar = threading.Event()
         self._fio: Optional[threading.Thread] = None
@@ -256,7 +266,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -273,7 +283,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), observa=str(r.get("observa", "")), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -291,11 +301,16 @@ class Servico:
     def _salvar(self, com_mundo: bool) -> dict[str, Any]:
         with self.trava:
             mudaram = {}
-            for token, v in self.visitantes.items():
+            # só quem apareceu desde a última vez; junto com o mundo, confere todos, para ninguém ficar para trás
+            quem = list(self.visitantes) if com_mundo else [t for t in self._apareceram if t in self.visitantes]
+            self._apareceram = set()
+            for token in quem:
+                v = self.visitantes[token]
                 r = self._registro(v, self.mundo_id)
                 txt = json.dumps(r, sort_keys=True, ensure_ascii=False)
                 if self._salvos.get(token) != txt:
                     mudaram[token] = (r, txt)
+            contagens = self.observatorio.tirar()
             negativo = None
             novos: list[dict[str, Any]] = []
             if com_mundo:
@@ -307,6 +322,7 @@ class Servico:
         self.banco.salvar_personagens({t: r for t, (r, _) in mudaram.items()})
         for t, (_, txt) in mudaram.items():
             self._salvos[t] = txt
+        self.banco.anotar_observacoes(contagens)
         tamanho = 0
         if negativo is not None:
             tamanho = self.banco.salvar_mundo(Banco.revelar(negativo), dia)       # fora da trava: ninguém espera
@@ -383,7 +399,7 @@ class Servico:
 
     # --- visitantes --------------------------------------------------------------------
     def novo_visitante(self, preset: str) -> dict[str, Any]:
-        if preset not in PRESETS:
+        if not _e_um(preset, PRESETS):
             raise ErroDoServico("preset desconhecido")
         p = PRESETS[preset]
         token = secrets.token_hex(8)
@@ -405,17 +421,33 @@ class Servico:
                     self._salvos.setdefault(token, json.dumps(r, sort_keys=True, ensure_ascii=False))
         if v is None:
             raise ErroDoServico("jogador desconhecido", HTTPStatus.UNAUTHORIZED)
+        self._apareceram.add(token)
         return v
 
+    def _notar(self, v: Optional[Visitante], tema: str, oque: str, valor: float = 1.0) -> None:
+        if v is not None and v.observa:
+            self.observatorio.notar(v.observa, v.pid, tema, oque, valor)
+
+    def observar(self, token: Any, aceita: Any, teste: Any = False) -> dict[str, Any]:
+        """A pessoa aceita, ou deixa de aceitar, entrar nas contagens. Deixar de aceitar vale na hora."""
+        with self.trava:
+            v = self._visitante(token)
+            v.observa = "" if aceita is not True else observatorio.TESTE if teste is True else observatorio.GENTE
+            return {"aceita": bool(v.observa)}
+
     def perfil(self, token: str) -> dict[str, Any]:
-        v = self._visitante(token)
+        with self.trava:
+            return self._perfil(self._visitante(token))
+
+    def _perfil(self, v: Visitante) -> dict[str, Any]:
+        # a resposta vira texto depois que a trava é solta: só cópias saem daqui
         p = PRESETS[v.preset]
         return {"preset": v.preset, "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2),
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
-                "obras": v.obras[-8:], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": v.conquistas,
-                "moedas": v.moedas, "diario": vestigios.diario(v.vestigios),
+                "obras": [dict(o) for o in v.obras[-8:]], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
+                "moedas": v.moedas, "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
                 "inventario": [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r),
                                 "valor": self.ciclo.armazem.preco_de_compra(r), **descrever(m)} for m, r in v.inventario],
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
@@ -528,7 +560,7 @@ class Servico:
         """Uma lição do treino: monstro de brinquedo, ritmo lento, nada de XP, drops ou mudança no mundo."""
         with self.trava:
             v = self._visitante(token)
-            if licao not in LICAO:
+            if not _e_um(licao, LICAO):
                 raise ErroDoServico("lição desconhecida")
             lc = LICAO[licao]
             m = next(m for m in BESTIARIO if m.id == "coelho_chifrudo")
@@ -578,11 +610,11 @@ class Servico:
     def iniciar_forja(self, token: str, receita: Any, material: Any, dispositivo: Any = "mouse") -> dict[str, Any]:
         with self.trava:
             self._visitante(token)
-            if receita not in RECEITAS:
+            if not _e_um(receita, RECEITAS):
                 raise ErroDoServico("receita desconhecida")
-            if material not in MATERIAIS:
+            if not _e_um(material, MATERIAIS):
                 raise ErroDoServico("material desconhecido")
-            disp = dispositivo if dispositivo in DISPOSITIVOS else "mouse"     # só para telemetria; não muda regra
+            disp = dispositivo if _e_um(dispositivo, DISPOSITIVOS) else "mouse"     # só para telemetria; não muda regra
             f = Forja(secrets.token_hex(6), token, receita, material, disp, self.relogio())
             self.forjas[f.id] = f
             self._varrer()
@@ -653,6 +685,7 @@ class Servico:
                     "autor": v.pid, "nascenca": secrets.randbits(32)}       # o que faz dela única; a aparência nasce daqui
             obra = obras.completar(obra, PRESETS[v.preset]["classe"])
             v.obras.append(obra)
+            self._notar(v, "forja", f"{f.receita}:{f.material}", item.score)
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]
             return {"obra": obra["id"], "nome": obra["nome"], "de_empunhar": obras.pode_empunhar(obra), "raridade": obra["raridade"],
@@ -827,6 +860,8 @@ class Servico:
                 v.xp += xp
                 v.vitorias += 1
                 v.inventario += drops
+                if zona == "campo_aberto" and pid in zc["viva"].jogadores:
+                    self._notar(v, "abate", mapa.onde(zc["viva"].jogadores[pid].pos))
                 for ses in self.zonas_vivas.values():
                     if ses["token"] == token:
                         ses["abates"] += 1
@@ -846,6 +881,8 @@ class Servico:
             v = self.visitantes.get(self.pids.get(pid, ""))
             if v is not None:
                 v.derrotas += 1
+                if zona == "campo_aberto" and pid in zc["viva"].jogadores:
+                    self._notar(v, "queda", mapa.onde(zc["viva"].jogadores[pid].pos))
 
         def grupo_de(pid: str) -> Optional[str]:
             return self.grupo_de_token.get(self.pids.get(pid, ""))
@@ -1067,6 +1104,7 @@ class Servico:
                 vestigios.examinar(vestigio, z["lugar"], j.pos, v.vestigios)
             if achado is None:
                 raise ErroDoServico("não há nada assim aqui perto")
+            self._notar(v, "vestigio", vestigio)
             return {**achado, "diario": vestigios.diario(v.vestigios)}
 
     @staticmethod
@@ -1089,6 +1127,7 @@ class Servico:
             nova = f.id not in andar.acesas(v.fornalhas)
             if nova:
                 v.fornalhas.append(f.id)
+                self._notar(v, "fornalha", f.id)
             return {"nova": nova, "id": f.id, "nome": f.nome, "texto": f.texto, "fornalhas": self._fornalhas(v)}
 
     def viajar(self, token: Any, zid: Any, para: Any) -> dict[str, Any]:
@@ -1106,6 +1145,7 @@ class Servico:
                 raise ErroDoServico("o fogo não leva quem está lutando")
             onde = andar.chegada(destino)
             viva._levar(j, viva.terreno.livre_perto(onde) or onde if viva.terreno else onde)
+            self._notar(v, "viagem", destino.id)
             return {"id": destino.id, "nome": destino.nome}
 
     def mapa(self, token: Any) -> dict[str, Any]:
@@ -1202,6 +1242,7 @@ class Servico:
                 raise ErroDoServico("no máximo 5 pedidos ao mesmo tempo")
             c = next((c for c in CONTRATOS if c["id"] == pid), None)
             if c is not None:
+                self._notar(v, "contrato", f"aceitou:{self._que_contrato(pid)}")
                 v.aceitos[pid] = {"tipo": "caca", "zona": c["zona"], "monstro": c["monstro"], "feitos": 0,
                                   "total": c["abates"], "titulo": c["titulo"], "recompensa": c["recompensa"]}
                 return self.quadro_da_guilda(token)
@@ -1211,6 +1252,7 @@ class Servico:
             info = self._info_pedido(p, v)
             if not info["disponivel"]:
                 raise ErroDoServico(info["motivo"])
+            self._notar(v, "contrato", f"aceitou:{self._que_contrato(pid)}")
             p.estado = "com_visitante"                     # reservado: os simulados não o veem mais
             self.ciclo.guilda.registrar_aceite(p)
             if p.exigencia is not None:
@@ -1221,11 +1263,16 @@ class Servico:
                                   "total": info["total"], "titulo": info["requisito"], "recompensa": p.recompensa}
             return self.quadro_da_guilda(token)
 
+    @staticmethod
+    def _que_contrato(pid: str) -> str:
+        return pid if any(c["id"] == pid for c in CONTRATOS) else "pedido do mundo"
+
     def abandonar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
         with self.trava:
             v = self._visitante(token)
-            if pid not in v.aceitos:
+            if not _e_um(pid, v.aceitos):
                 raise ErroDoServico("pedido não aceito", HTTPStatus.NOT_FOUND)
+            self._notar(v, "contrato", f"abandonou:{self._que_contrato(pid)}")
             del v.aceitos[pid]
             divida_.anotar(v.divida, "cumpriu", False)
             p = self._pedido_do_mundo(pid)
@@ -1261,6 +1308,7 @@ class Servico:
                 obra = max(boas, key=lambda o: o["nota"])
                 obra["entregue"] = True
             del v.aceitos[pid]
+            self._notar(v, "contrato", f"entregou:{self._que_contrato(pid)}")
             v.moedas += a["recompensa"]
             divida_.anotar(v.divida, "cumpriu")
             mudanca = ""
@@ -1307,7 +1355,7 @@ class Servico:
             viva: zv.ZonaViva = zc["viva"]
             off = z["offset"]
             agora = self.relogio() - z["inicio"]          # no relógio do cliente
-            z["contato"] = self.relogio()
+            passou, z["contato"] = min(1.0, self.relogio() - z["contato"]), self.relogio()
             try:
                 trad = zv.traduzir(novas, self.visitantes[token].combatente)
                 for e in trad:
@@ -1326,6 +1374,14 @@ class Servico:
             j = viva.jogadores.get(z["pid"])
             if j is not None:
                 self.visitantes[token].combatente.calor = max(0.0, j.calor)
+                if z["lugar"] == "campo_aberto" and self.visitantes[token].observa:
+                    for e in trad:
+                        if e["tipo"] == "habilidade":
+                            self._notar(self.visitantes[token], "habilidade", e["id"])
+                    z["demora"] = z.get("demora", 0.0) + passou
+                    if z["demora"] >= 10.0:                      # de dez em dez segundos: contar não pode pesar
+                        self._notar(self.visitantes[token], "tempo", mapa.onde(j.pos), z["demora"])
+                        z["demora"] = 0.0
                 if z["lugar"] == "campo_aberto" and z.get("celula") != mapa.celula(j.pos):
                     z["celula"], mapas = mapa.celula(j.pos), self.visitantes[token].mapas
                     mapas[z["lugar"]] = mapa.olhar(mapas.get(z["lugar"], ""), j.pos)
@@ -1369,6 +1425,9 @@ class Servico:
                 raise ErroDoServico("apelido inválido: 3 a 16 letras, números, espaço, hífen ou apóstrofo")
             apelido = " ".join(apelido.split())
             if any(o.apelido.casefold() == apelido.casefold() and o is not v for o in self.visitantes.values()):
+                raise ErroDoServico("esse apelido já está em uso", HTTPStatus.CONFLICT)
+            dono = self.banco.dono_do_apelido(apelido) if self.banco is not None else None
+            if dono not in (None, token) and dono not in self.visitantes:      # quem está na memória já foi conferido, com o apelido de agora
                 raise ErroDoServico("esse apelido já está em uso", HTTPStatus.CONFLICT)
             v.apelido = apelido
             for zc in self.zonas_compartilhadas.values():
@@ -1625,12 +1684,19 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
         def do_POST(self) -> None:
             r = urlparse(self.path).path
             try:
-                n = int(self.headers.get("Content-Length") or 0)
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    n = -1
+                if n < 0:
+                    self.close_connection = True                # sem saber o tamanho, o resto da conversa não faz sentido
+                    raise ErroDoServico("tamanho inválido")
                 if n > 2_000_000:
+                    self.close_connection = True
                     raise ErroDoServico("corpo grande demais", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
                 try:
                     d = json.loads(self.rfile.read(n) or b"{}")
-                except ValueError:
+                except (ValueError, RecursionError):
                     raise ErroDoServico("JSON inválido")
                 if not isinstance(d, dict):
                     raise ErroDoServico("JSON inválido")
@@ -1671,6 +1737,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.mapa(d.get("token")))
                 if r == "/api/vestigios/examinar":
                     return self._json(servico.examinar(d.get("zona_viva"), d.get("token"), d.get("vestigio")))
+                if r == "/api/observatorio":
+                    return self._json(servico.observar(d.get("token"), d.get("aceita"), d.get("teste")))
                 if r == "/api/apelido":
                     return self._json(servico.mudar_apelido(d.get("token"), d.get("apelido")))
                 if r == "/api/grupo":
@@ -1705,6 +1773,11 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 return self._json({"erro": "não encontrado"}, 404)
             except ErroDoServico as e:
                 return self._json({"erro": str(e)}, int(e.status))
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True                    # quem pediu foi embora
+            except Exception:                                   # erro nosso: quem joga recebe uma resposta, e nós, o rastro
+                print(f"[erro] {r}\n{traceback.format_exc()}", file=sys.stderr)
+                return self._json({"erro": "algo deu errado por aqui"}, 500)
 
     return H
 

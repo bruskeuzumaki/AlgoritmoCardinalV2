@@ -292,6 +292,8 @@ void ACardinalZona::Comecar(const FObj& I)
 	UltimaNoticia = -1;
 	NaGuilda(FString(), FString());
 	BuscarPerfil();
+	ConsentiuComo = -1;
+	Consentir();
 }
 
 bool ACardinalZona::NoRastro(const FVector2D& Onde) const
@@ -901,6 +903,7 @@ void ACardinalZona::AbrirOpcoes()
 void ACardinalZona::OpcoesMudaram()
 {
 	FOpcoes::Minhas().Guardar();
+	Consentir();
 	if (Eu) Eu->Figura->Conferir();
 	for (const auto& Par : Jogadores) if (Par.Value) Par.Value->Figura->Conferir();
 	if (Efeitos) Efeitos->Volume = FOpcoes::Minhas().Volume;

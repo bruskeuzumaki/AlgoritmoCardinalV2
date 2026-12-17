@@ -11,19 +11,21 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 5. O gesto perfeito vale mais que a tecla, e o teclado nunca fica inviável.
 6. Criatura respeita o terreno e desiste a 35 m do seu canto.
 7. O servidor recusa o impossível: velocidade, intervalo, alcance e entrada do futuro.
-
 8. Masmorra é uma cópia por grupo, e chefe se vence entendendo a sala, não só batendo. A sala mostra como; o texto não explica.
 9. Todos caíram: só a luta do chefe recomeça. As portas abertas ficam abertas.
-
 10. Alguns bichos quase vencidos tentam fugir. Deixar ir é uma escolha de verdade: custa a recompensa, e o mundo repara.
 11. Espada guardada não bate sozinha. Guardar a espada é um gesto com sentido na história, não um enfeite.
 12. Ser único tem regra própria, e a luta com ele é só um dos jeitos de resolver. O outro o jogo nunca anuncia.
+13. **Guardião de Andar** (`silencio.py`): três fases distintas e uma vida só, que muda conforme ela baixa (decisão do autor, 17/12/2026). A linha de Guardiões é difícil de propósito: cada fase ensina uma regra, e a última castiga quem só decorou as outras.
+14. A vida de um Guardião é do mundo (`guardiao.py`), não do grupo, e não volta. Quem cai sem ninguém para levantar fica de fora até a tentativa acabar. Nada que uma pessoa faça o atordoa.
+15. Todo golpe que derruba tem aviso no chão ou na tela, com tempo de sair. Difícil não é injusto.
 
 ## Como acrescentar
 
 - Habilidade nova: `habilidades.py` e a técnica em `combate_classico.py`; ícone e som no cliente; teste de alcance, recarga e interrupção.
 - Criatura nova: ver o módulo mundo.
 - Masmorra nova: a planta mora no servidor (`masmorra.py`) e o cliente monta o que recebe; modelos em `gerar_cena.py --masmorra`.
+- Guardião novo: calibre com `python3 estudos/guardiao.py`, que põe grupos de mentira, mais e menos atentos, para tentar cada fase.
 - Regra nova: escreva primeiro o teste com a zona parada e o relógio na mão.
 
 ## O que falta

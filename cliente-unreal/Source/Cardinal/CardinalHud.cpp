@@ -5,6 +5,7 @@
 #include "Forja.h"
 #include "Jogador.h"
 #include "Leitura.h"
+#include "Fundo.h"
 #include "Masmorra.h"
 #include "Mestra.h"
 #include "Mundo.h"
@@ -241,7 +242,8 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	};
 	UTexture2D* T = Textura(bNoVale ? TEXT("mapa") : TEXT("mapa_terras"));
 	const AMasmorra* Fundo_ = Z->Deposito();
-	const bool bMasmorra = Fundo_ && Fundo_->Dentro();
+	const AFundo* Salao = Z->Pedreira();
+	const bool bNoSalao = Salao && Salao->Dentro(), bMasmorra = bNoSalao || (Fundo_ && Fundo_->Dentro());
 	constexpr int32 Fatias = 40;
 	for (int32 i = 0; i < Fatias; ++i)
 	{
@@ -259,7 +261,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 		// lá embaixo o mapa é a planta: cada sala cortada no quadrado que cabe no círculo
 		const FVector2D Meu = Mundo::ParaServidor(Aqui);
 		const double Cabe = Metros * 0.70;
-		for (const FVector4& Sala : Fundo_->Salas)
+		for (const FVector4& Sala : bNoSalao ? Salao->Salas : Fundo_->Salas)
 		{
 			const double X0 = FMath::Clamp(Sala.X - Meu.X, -Cabe, Cabe), X1 = FMath::Clamp(Sala.Z - Meu.X, -Cabe, Cabe);
 			const double Z0 = FMath::Clamp(Sala.Y - Meu.Y, -Cabe, Cabe), Z1 = FMath::Clamp(Sala.W - Meu.Y, -Cabe, Cabe);
@@ -284,7 +286,8 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	for (const auto& Par : Z->Outros()) if (Par.Value) Marcar(Par.Value->GetActorLocation(), Par.Value->bCaido && Par.Value->bDoGrupo ? FLinearColor(1.f, 0.2f, 0.1f) : Par.Value->bDoGrupo ? Verdinho : Celeste, 16.f, Par.Value->bDoGrupo);
 	if (const AMestra* M = Z->QuemAtende()) Marcar(M->GetActorLocation(), FLinearColor(1.f, 0.75f, 0.08f), 18.f, true);
 	if (const AForja* F = Z->Oficina()) Marcar(F->Bigorna(), FLinearColor(1.f, 0.28f, 0.05f), 16.f, false);
-	if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
+	if (bNoSalao) Marcar(Salao->OndeSeSai(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
+	else if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	if (const ACavaleiro* D = Z->Cavaleiro(); D && D->bChamando) Marcar(D->Altar, FLinearColor(0.72f, 0.76f, 0.85f), 18.f, true);
 	for (const FVestigio& V : Z->Vestigios) if (!V.bVisto) Marcar(V.Onde, FLinearColor(0.25f, 0.65f, 1.f), 13.f, false);
 	if (const ACaravana* C = Z->NaEstrada(); C && C->bVisivel) Marcar(C->GetActorLocation(), C->Estado == TEXT("atacada") ? FLinearColor(1.f, 0.25f, 0.1f) : FLinearColor(0.85f, 0.62f, 0.35f), 18.f, true);
@@ -521,7 +524,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 	Caixa(X, Y, L, A);
 	const bool bDaMasmorra = !Txt(V, TEXT("tipo")).IsEmpty();        // o fim da masmorra usa a mesma página, mas não vai para o diário
 	const FString Momento = Txt(V, TEXT("momento"));
-	Escrever(Momento == TEXT("paz") ? FString(TEXT("A dívida está paga")) : Momento == TEXT("venceu") ? FString(TEXT("A conta se fechou")) : bDaMasmorra ? FString(TEXT("O depósito se cala")) : Txt(V, TEXT("nome")), W / 2.f, Y + 28.f * S, 30.f, Dourado, true);
+	Escrever(Momento == TEXT("paz") ? FString(TEXT("A dívida está paga")) : Momento == TEXT("venceu") ? FString(TEXT("A conta se fechou")) : Txt(V, TEXT("tipo")) == TEXT("guardiao_vencido") ? FString(Sim(V, TEXT("eco")) ? TEXT("O salão se lembra") : TEXT("O caminho para baixo")) : bDaMasmorra ? FString(TEXT("O depósito se cala")) : Txt(V, TEXT("nome")), W / 2.f, Y + 28.f * S, 30.f, Dourado, true);
 	float C = Y + 84.f * S;
 	C += Paragrafo(Txt(V, TEXT("texto")), X + M, C, L - 2.f * M, 19.f, Claro) + 22.f * S;
 	if (!Inscricao.IsEmpty())
@@ -685,6 +688,7 @@ void ACardinalHud::DrawHUD()
 		DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.62f), W / 2.f - Largo / 2.f, OY, Largo, 36.f * S);
 		Escrever(Objetivo, W / 2.f, OY + 7.f * S, 18.f, D->Rachada() ? FLinearColor(1.f, 0.6f, 0.15f) : Claro, true);
 	}
+	NoFundo(Z, W, H);
 	Letreiro(Z, W, H);
 	Divida(Z, W, H);
 	NaEstrada(Z, W);
@@ -726,4 +730,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Fornalha) Fornalha(Z, W, H);
 	else if (Z->Painel == EPainel::Casa) Casa(Z, W, H);
 	else if (Z->Painel == EPainel::Informante) Informante(Z, W, H);
+	else if (Z->Painel == EPainel::Pedreira) PainelDaPedreira(Z, W, H);
 }

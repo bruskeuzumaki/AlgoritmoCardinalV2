@@ -219,6 +219,12 @@ class Silencio(ZonaViva):
     def _escolher_alvo(self, c: Criatura) -> None:
         """Quem decide é o som (ou a falta dele), não a ameaça."""
 
+    def aplicar(self, pid: str, e: dict[str, Any]) -> None:
+        super().aplicar(pid, e)
+        j = self.jogadores.get(pid)
+        if j is not None and e["tipo"] == "arma" and not e["guardada"] and self.ele.estado == "combate" and j.pos[1] > DO_SALAO:
+            j.engajado = ELE                                  # quem guardou para calar volta à luta só de sacar
+
     def usar(self, j: Jogador, oque: str) -> None:
         motivo = None
         if j.caido(self.t):

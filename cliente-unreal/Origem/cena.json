@@ -49,6 +49,15 @@
   "ar_greva",
   "ar_sapato",
   "ar_capa",
+  "salao_do_fundo",
+  "salao_do_fundo_teto",
+  "abrigo",
+  "corrente_do_teto",
+  "descida",
+  "bloco_da_corda",
+  "guardiao_1",
+  "guardiao_2",
+  "guardiao_3",
   "terras",
   "agua",
   "moita",
@@ -160,6 +169,26 @@
    0.34,
    0.21,
    0.07
+  ],
+  "calcario_sujo": [
+   0.2,
+   0.195,
+   0.185
+  ],
+  "pedra_funda": [
+   0.075,
+   0.085,
+   0.1
+  ],
+  "calcario": [
+   0.56,
+   0.55,
+   0.5
+  ],
+  "breu": [
+   0.006,
+   0.006,
+   0.008
   ]
  },
  "luzes": {
@@ -168,6 +197,18 @@
    0.3,
    0.05,
    3.5
+  ],
+  "luz_fria": [
+   0.35,
+   0.65,
+   1,
+   4.0
+  ],
+  "ferida": [
+   1,
+   0.16,
+   0.05,
+   5.0
   ]
  },
  "pecas": {
@@ -657,6 +698,81 @@
     "couro_do_punho",
     "escuro",
     "latao"
+   ]
+  },
+  "salao_do_fundo": {
+   "triangulos": 58548,
+   "materiais": [
+    "calcario_sujo",
+    "pedra_funda",
+    "ferro",
+    "luz_fria"
+   ]
+  },
+  "salao_do_fundo_teto": {
+   "triangulos": 964,
+   "materiais": [
+    "calcario_sujo",
+    "pedra_funda"
+   ]
+  },
+  "abrigo": {
+   "triangulos": 182,
+   "materiais": [
+    "calcario_sujo",
+    "pedra_funda"
+   ]
+  },
+  "corrente_do_teto": {
+   "triangulos": 2180,
+   "materiais": [
+    "calcario",
+    "pedra_funda",
+    "ferro"
+   ]
+  },
+  "descida": {
+   "triangulos": 484,
+   "materiais": [
+    "calcario_sujo",
+    "pedra_funda",
+    "ferro",
+    "breu"
+   ]
+  },
+  "bloco_da_corda": {
+   "triangulos": 76,
+   "materiais": [
+    "calcario",
+    "pedra_funda",
+    "ferro"
+   ]
+  },
+  "guardiao_1": {
+   "triangulos": 12844,
+   "materiais": [
+    "calcario",
+    "pedra_funda",
+    "breu",
+    "ferida"
+   ]
+  },
+  "guardiao_2": {
+   "triangulos": 12424,
+   "materiais": [
+    "calcario",
+    "pedra_funda",
+    "breu",
+    "ferida"
+   ]
+  },
+  "guardiao_3": {
+   "triangulos": 13240,
+   "materiais": [
+    "calcario",
+    "pedra_funda",
+    "breu",
+    "ferida"
    ]
   },
   "terras": {

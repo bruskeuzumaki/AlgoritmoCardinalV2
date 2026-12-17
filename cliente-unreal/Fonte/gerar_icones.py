@@ -306,6 +306,8 @@ nucleo_de_runa = nucleo((.62, 1, .88), (.10, .66, .54), (.02, .22, .22), _runa)
 nucleo_do_abismo = nucleo((.76, .52, 1), (.36, .12, .80), (.09, .02, .28), _fenda)
 nucleo_primordial = nucleo((1, 1, .92), (1, .86, .50), (.74, .50, .16), _sol)
 
+lasca_do_silencio = nucleo((.97, .97, 1), (.66, .74, .86), (.22, .25, .33), lambda c: [_risco(c, [(128 - w, 130 + y), (128 + w, 130 + y)], 8) for w, y in ((34, 0),)])
+
 
 def ferradura(c):
     sombra(c)
@@ -465,7 +467,7 @@ def pergaminho(c, lado=1024):
 
 MAPA = {f.__name__: f for f in (mp_guilda, mp_oficina, mp_casa, mp_ruinas, mp_masmorra, mp_capela, mp_vestigio, mp_fornalha, mp_fornalha_fria, mp_marca, mp_certo, mp_boato, mp_ouvido, mp_alvo, mp_area)}
 BOLSA = {f.__name__: f for f in (pele_de_lobo, presa_afiada, ferradura, caco, ic_cabo, ic_guarda_reta, ic_guarda_lua, ic_guarda_asas, ic_guarda_disco, ic_punho_bola, ic_punho_gota, ic_punho_argola, devolvida, espaco, aro, aro_unico)}
-BOLSA.update({n: globals()[n] for n in ("nucleo_de_ferro_selvagem", "nucleo_de_minerio", "nucleo_de_brasa", "nucleo_de_runa", "nucleo_do_abismo", "nucleo_primordial")})
+BOLSA.update({n: globals()[n] for n in ("nucleo_de_ferro_selvagem", "nucleo_de_minerio", "nucleo_de_brasa", "nucleo_de_runa", "nucleo_do_abismo", "nucleo_primordial", "lasca_do_silencio")})
 for q in ("reta", "folha", "larga", "onda", "curva"): BOLSA[f"ic_lamina_{q}"], BOLSA[f"ic_faca_{q}"] = ic_lamina(q, 1), ic_lamina(q, .58)
 
 

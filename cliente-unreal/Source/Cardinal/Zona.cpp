@@ -9,6 +9,7 @@
 #include "Forja.h"
 #include "Jogador.h"
 #include "Leitura.h"
+#include "Fundo.h"
 #include "Masmorra.h"
 #include "Mestra.h"
 #include "Mundo.h"
@@ -65,6 +66,7 @@ void ACardinalZona::BeginPlay()
 	if (Forja) Forja->Zona = this;
 	Mundo::Desvio = 0.0;
 	Masmorra = GetWorld()->SpawnActor<AMasmorra>(AMasmorra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	Salao = GetWorld()->SpawnActor<AFundo>(AFundo::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Terras = GetWorld()->SpawnActor<ATerras>(ATerras::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	if (Terras) Terras->Efeitos = Efeitos.Get();
 	Caravana = GetWorld()->SpawnActor<ACaravana>(ACaravana::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
@@ -227,10 +229,12 @@ void ACardinalZona::Comecar(const FObj& I)
 	const bool bMudouDeLugar = ZonaViva.Len() > 0 && (Sub(I, TEXT("planta")).IsValid() != (Mundo::Desvio > 0.0));
 	Lugar = Txt(I, TEXT("zona"));
 	const FObj Planta = Sub(I, TEXT("planta"));
-	Mundo::Desvio = Planta.IsValid() ? AMasmorra::Longe : 0.0;
+	const bool bNoSalao = Txt(Planta, TEXT("tipo")) == TEXT("fundo");
+	Mundo::Desvio = bNoSalao ? AFundo::Longe : Planta.IsValid() ? AMasmorra::Longe : 0.0;
+	AbrirFundo(I, bNoSalao);
 	if (Masmorra)
 	{
-		Masmorra->Abrir(Planta);
+		Masmorra->Abrir(bNoSalao ? FObj() : Planta);
 		const FObj Regras = Sub(I, TEXT("regras"));
 		const TArray<TSharedPtr<FJsonValue>>* Boca = nullptr;
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("boca"), Boca) && Boca && Boca->Num() >= 2) Masmorra->PorABoca(Posicao(Regras, TEXT("boca")));
@@ -243,7 +247,7 @@ void ACardinalZona::Comecar(const FObj& I)
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("informante"), Posto) && Posto && Posto->Num() >= 2) Terras->PorOuvinte(Posicao(Regras, TEXT("informante")));
 	}
 	AcharSoleira(Sub(I, TEXT("regras")));
-	bViajando = bNaCasa = bPerguntando = false;
+	bViajando = bNaCasa = bPerguntando = bNaPedreira = false;
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
 	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo
@@ -399,6 +403,7 @@ void ACardinalZona::Receber(const FObj& R)
 		if (Devedor->Pode != TEXT("golpear")) ErgueuEm = -1.f;
 	}
 	if (Masmorra) Masmorra->Receber(Sub(R, TEXT("masmorra")));
+	if (Salao) Salao->Receber(Sub(R, TEXT("guardiao")));
 	if (Caravana) Caravana->Receber(Sub(R, TEXT("caravana")));
 	ReceberJogadores(R);
 	ReceberCriaturas(R);
@@ -444,6 +449,7 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		const FVector Onde = Posicao(D, TEXT("pos"));
 		FString Traje = Txt(D, TEXT("monstro"));
 		if (Traje == TEXT("rei_golem") && Masmorra && Masmorra->Rachada()) Traje = TEXT("rei_golem_rachado");
+		if (Traje == TEXT("silencio")) Traje = FString::Printf(TEXT("guardiao_%d"), Salao ? Salao->Fase : 1);
 		if (Traje == TEXT("cavaleiro_da_divida")) Traje = Num(D, TEXT("golpe_pesado")) > 0.0 ? TEXT("cavaleiro_golpe") : TEXT("cavaleiro_luta");
 		const bool bMorta = Estado == TEXT("morta");
 		ACriatura* C = Criatura(Id);
@@ -639,7 +645,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
-	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E)) return;
+	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
 	else if (Tipo == TEXT("fugiu"))
 	{
 		Flutuar(TEXT("Foge!"), OndeEsta(Quem), Azul, 22.f);
@@ -780,6 +786,9 @@ void ACardinalZona::Teclas()
 		else if (PertoDaMestra()) AbrirGuilda();
 		else if (PertoDaForja()) Forja->Abrir();
 		else if (Masmorra && Eu && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Masmorra->AoAlcance(Eu->GetActorLocation()));
+		else if (Salao && Eu && !Salao->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Salao->AoAlcance(Eu->GetActorLocation()));
+		else if (Salao && Eu && Salao->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
+		else if (PertoDaPedreira()) NaPedreira(TEXT("ver"));
 		else if (Fornalha()) NaFornalha();
 		else if (NaSoleira()) NaCasa(TEXT("ver"));
 		else if (PertoDaInformante()) NaInformante(TEXT("ouvir"));
@@ -1019,6 +1028,11 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (PertoDaForja()) Dica = LaminaPedeConserto() ? TEXT("E   usar a bigorna        K   consertar a sua lâmina") : TEXT("E   usar a bigorna");
 	else if (Masmorra && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty())
 		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
+	else if (Salao && !Salao->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Dica = Salao->Fase < 3 ? TEXT("E   puxar a corrente: o barulho o leva para lá") : TEXT("E   puxar a corrente");
+	else if (Salao && Salao->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   subir de volta à pedreira");
+	else if (PertoDaPedreira()) Dica = TEXT("E   olhar o bloco na corda");
+	else if (NoFundo() && Salao->bFechada && Mundo::ParaServidor(Eu->GetActorLocation()).Y < 14.0) Dica = TEXT("A passagem se fechou. Espere a tentativa acabar");
+	else if (NoFundo() && !Salao->bLuta && !Salao->bVencido) Dica = Salao->Fase < 3 ? TEXT("Ctrl anda sem barulho. Ele está escutando") : TEXT("Ele não ouve mais. Não fique parado");
 	else if (const FForno* F = Fornalha()) Dica = F->bAcesa ? FString(TEXT("E   olhar para dentro do fogo")) : TEXT("E   acender a ") + F->Nome;
 	else if (NaSoleira()) Dica = Sim(Perfil, TEXT("casa")) ? TEXT("E   entrar em casa") : TEXT("E   olhar o casebre à venda");
 	else if (PertoDaInformante()) Dica = TEXT("E   falar com Ória, a que escuta");
@@ -1034,7 +1048,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (!(V & Agrupou) && Jogadores.Num() > 0) Dica = TEXT("Tem mais gente no campo. G mostra quem está por perto e convida para um grupo");
 	else if (!(V & Examinou) && bAlgoBrilha) Dica = TEXT("Alguma coisa brilha em azul aqui perto. Vá olhar");
 	else if (!(V & Falou)) Dica = TEXT("A Mestra da Guilda, ao lado do quadro de avisos, tem trabalho para você");
-	else if (Masmorra && Masmorra->Dentro()) return;
+	else if (Embaixo()) return;
 	else if (!(V & Guardou) && !bCriaturaPerto && (V & Bateu)) Dica = TEXT("X guarda e saca a espada. Nem todo lugar pede uma na mão");
 	else if (!(V & Forjou) && FVector::Dist2D(Eu->GetActorLocation(), Forja ? Forja->Bigorna() : FVector::ZeroVector) < 1800.0) Dica = TEXT("A oficina da vila está aberta. O fogo é de quem quiser usar");
 }

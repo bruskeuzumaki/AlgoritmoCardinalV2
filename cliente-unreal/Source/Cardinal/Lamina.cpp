@@ -13,7 +13,7 @@ namespace
 
 	struct FTomDeEncanto { const TCHAR* Nome; FLinearColor Cor; };
 	const FTomDeEncanto Encantos[] = {{TEXT("uivo"), FLinearColor(0.35f, 0.75f, 1.f)}, {TEXT("furia"), FLinearColor(1.f, 0.16f, 0.06f)}, {TEXT("terra"), FLinearColor(0.75f, 0.62f, 0.18f)},
-		{TEXT("brasa"), FLinearColor(1.f, 0.36f, 0.04f)}, {TEXT("runa"), FLinearColor(0.2f, 0.95f, 0.75f)}, {TEXT("abismo"), FLinearColor(0.5f, 0.12f, 1.f)}, {TEXT("primordial"), FLinearColor(1.f, 0.9f, 0.65f)}};
+		{TEXT("brasa"), FLinearColor(1.f, 0.36f, 0.04f)}, {TEXT("runa"), FLinearColor(0.2f, 0.95f, 0.75f)}, {TEXT("abismo"), FLinearColor(0.5f, 0.12f, 1.f)}, {TEXT("primordial"), FLinearColor(1.f, 0.9f, 0.65f)}, {TEXT("silencio"), FLinearColor(0.55f, 0.72f, 1.f)}};
 }
 
 int32 FLamina::QualRaridade(const FString& Nome)

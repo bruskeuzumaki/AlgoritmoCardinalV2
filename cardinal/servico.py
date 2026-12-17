@@ -244,6 +244,7 @@ class Servico:
         self.convites: dict[str, dict[str, dict[str, Any]]] = {}    # token convidado -> gid -> {"de", "expira"}
         self.eventos: list[dict[str, Any]] = []
         self.observatorio = observatorio.Observatorio()
+        self.atalho_de_teste = False
         self.conselho = conselho.Conselho()                         # o que o autor aprovou para os campos de caça
         self._conselho_lido, self._conselho_em = -1, ""             # a revisão que está valendo e o dia da última análise
         self._ferro_da_estrada = self._perda_da_estrada = -1         # o último dia do mundo em que a caravana mudou alguma coisa
@@ -298,6 +299,7 @@ class Servico:
             raise ErroDoServico("no mundo oficial ninguém acorda o Guardião por comando")
         with self.trava:
             guardiao.acordar(self._do_guardiao, self.ciclo.dia, fase)
+            self.atalho_de_teste = True                             # quem entrar já conhece a fornalha da pedreira
 
     def pedreira(self, token: Any, zid: Any, acao: Any = "ver", obra: Any = None) -> dict[str, Any]:
         """Diante do bloco: ver o que falta, dar um elo, pedir o nome na pedra ou receber o que é seu."""
@@ -1288,6 +1290,8 @@ class Servico:
             if not _e_um(zona, (*ZONAS, "fundo")):
                 raise ErroDoServico("zona desconhecida")
             antes = next((z for z in self.zonas_vivas.values() if z["token"] == token), None)
+            if self.atalho_de_teste and "pedreira" not in v.fornalhas:
+                v.fornalhas.append("pedreira")
             lugar, chave = zona, zona
             if zona == "dungeon":
                 chave = self._porta_da_masmorra(token, antes)

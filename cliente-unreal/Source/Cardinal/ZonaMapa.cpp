@@ -59,7 +59,7 @@ TSet<FString> ACardinalZona::RegioesDasMissoes() const
 void ACardinalZona::OndeVocePisa()
 {
 	if (Painel == EPainel::Mapa && Agora() >= ProximoMapa) BuscarMapa();
-	if (!Eu || (Masmorra && Masmorra->Dentro())) return;
+	if (!Eu || Embaixo()) return;
 	const FVector Aqui = Eu->GetActorLocation();
 	if (bBandeira && FVector::Dist2D(Aqui, Bandeira) < 350.0)
 	{

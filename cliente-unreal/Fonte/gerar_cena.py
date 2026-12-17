@@ -785,6 +785,121 @@ def pecas_da_masmorra(pedra_, ferro, madeira, brasa, minerio):
             peca("rei_golem", [pedra_, minerio, brasa, ferro], rei(True)), peca("rei_golem_rachado", [pedra_, minerio, brasa, ferro], rei(False))]
 
 
+# ---------------------------------------------------------------- o fundo da pedreira e quem pediu silêncio
+ALTO_DO_FUNDO = 11.0
+
+
+def salao_do_fundo(mats, mats_teto):
+    """O salão que a pedreira escondia (cardinal/silencio.py manda a planta). 0 pedra clara, 1 pedra escura, 2 ferro, 3 luz fria."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from cardinal import silencio as P
+    m, t = Malha(), Malha()
+    dentro = lambda x, y: any(a < x < c and b < y < d for a, b, c, d in P.SALAS)
+    alto = lambda y: ALTO_DO_FUNDO if y > 14 else 5.0
+    for a, b, c, d in P.SALAS:
+        nx, ny = max(1, round((c - a) / 2.5)), max(1, round((d - b) / 2.5)); lx, ly = (c - a) / nx, (d - b) / ny
+        for i in range(nx):
+            for j in range(ny): bloco(m, (a + (i + .5) * lx, b + (j + .5) * ly, -.2 + rng.uniform(-.012, .012)), (lx - .02, ly - .02, .4), None, 0 if (i + j) % 5 else 1, chanfro=.03, torto=.006)
+        h = alto((b + d) / 2)
+        bloco(m, ((a + c) / 2, (b + d) / 2, -.5), (c - a + 2, d - b + 2, .2), None, 1, chanfro=.005, torto=0); bloco(t, ((a + c) / 2, (b + d) / 2, h + .2), (c - a + 2, d - b + 2, .4), None, 1, chanfro=.005, torto=0)
+        for eixo, fixo, ini, fim, sinal in (("x", a, b, d, -1), ("x", c, b, d, 1), ("y", b, a, c, -1), ("y", d, a, c, 1)):
+            n = max(1, round((fim - ini) / 2.5)); l = (fim - ini) / n
+            for i in range(n):
+                q = ini + (i + .5) * l; fora = fixo + sinal * .3; px, py = (fora, q) if eixo == "x" else (q, fora); aberto = dentro(px, py)
+                z0 = 4.2 if aberto else -.6; f2 = fixo + sinal * .72
+                bloco(m, ((f2, q, (z0 + h + .4) / 2) if eixo == "x" else (q, f2, (z0 + h + .4) / 2)), ((.2, l + .3, h + .4 - z0) if eixo == "x" else (l + .3, .2, h + .4 - z0)), None, 1, chanfro=.005, torto=0)
+                for k in range(int(h / 1.5) + 1):              # fiadas cortadas, umas mais fundas que as outras: alguém parou no meio
+                    z = .75 + k * 1.5
+                    if aberto and z < 4.4: continue
+                    f = .55 + rng.uniform(0, .35) * (k % 2); bloco(m, (px, py, z), (f, l - .02, 1.48) if eixo == "x" else (l - .02, f, 1.48), None, 0, chanfro=.05, torto=.015)
+        for x, y in ((a - .5, b - .5), (a - .5, d + .5), (c + .5, b - .5), (c + .5, d + .5)):
+            if not dentro(x, y): bloco(m, (x, y, h / 2 - .1), (.98, .98, h + 1), None, 1, chanfro=.04, torto=0)
+    for s in (-1, 1):                                          # duas mãos enormes, talhadas na parede do fundo, tapando a passagem
+        bloco(m, (s * 3.0, 53.75, 2.6), (3.0, .7, 3.4), rot(0, s * .12), 0, chanfro=.4)
+        for k in range(4):
+            z = 1.5 + k * .85; tubo(m, [(s * 3.6, 53.6, z), (s * 1.7, 53.35, z + .25), (s * .25, 53.45, z + .38)], [.42, .40, .30], 8, 0)
+        tubo(m, [(s * 3.2, 53.6, 4.4), (s * 2.1, 53.3, 5.2), (s * 1.2, 53.4, 5.5)], [.46, .42, .3], 8, 0)
+    for x, y in P.LUZES:                                       # lampiões de mineiro que alguém cobriu com pano
+        tubo(m, [(x, y, 0), (x, y, 1.5)], [.07, .05], 6, 2); bola(m, (x, y, 1.75), (.2, .2, .26), 3, sub=1); bloco(m, (x, y, 2.05), (.5, .5, .06), rot(.4), 2, chanfro=.01)
+    for _ in range(46):                                        # lascas pelo chão, perto das paredes
+        s, r = rng.choice((-1, 1)), rng.uniform(.12, .4); pedra(m, (s * rng.uniform(17.5, 19.4), rng.uniform(15, 53), r * .5), (r, r, r * .7), int(rng.random() < .4))
+    for _ in range(26):
+        a, b = rng.uniform(-18, 18), rng.uniform(16, 52); r = rng.uniform(.3, .8); cone(t, (a, b, ALTO_DO_FUNDO + .1), (a + rng.uniform(-.2, .2), b, ALTO_DO_FUNDO - rng.uniform(1.0, 3.2)), r, 0)
+    return m.objeto("salao_do_fundo", mats, suave=False), t.objeto("salao_do_fundo_teto", mats_teto, suave=False)
+
+
+def pecas_do_fundo(clara, suja, escura, ferro, madeira, sangue):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from cardinal import silencio as P
+    def peca(nome, mats, f):
+        m = Malha(); f(m); return m.objeto(nome, mats, suave=False)
+    mx, my = P.MEIO_ABRIGO
+    def abrigo(m):                                             # blocos que ninguém terminou de cortar
+        for k, (l, z) in enumerate(((1.0, .75), (.97, 2.2), (.9, 3.5))): bloco(m, (rng.uniform(-.06, .06), 0, z), (2 * mx * l, 2 * my * l, 1.42 if k < 2 else 1.2), rot(rng.normal(0, .02)), 0, chanfro=.09)
+        for i in range(5): tubo(m, [(-mx * .7 + i * .6, -my * .95, 3.0), (-mx * .7 + i * .6, -my * .95, 3.5)], [.05, .05], 5, 1)
+    def corrente(m):                                           # pende do teto até a altura da mão
+        for k in range(27):
+            z = 1.2 + k * .36; a = np.linspace(0, 6.283, 9); r = np.stack([.12 * np.cos(a), np.zeros(9), z + .2 * np.sin(a)], 1) if k % 2 else np.stack([np.zeros(9), .12 * np.cos(a), z + .2 * np.sin(a)], 1)
+            tubo(m, r, np.full(9, .035), 5, 2)
+        bola(m, (0, 0, 1.0), (.2, .2, .14), 2, sub=1)
+    def descida(m):                                            # o buraco que o bloco tapava: boca de pedra e degraus gastos
+        for s in (-1, 1): bloco(m, (s * 1.75, 0, .12), (.7, 4.4, .5), rot(rng.normal(0, .02)), 0); bloco(m, (0, s * 2.0, .12), (4.2, .6, .5), None, 0)
+        for i in range(6): bloco(m, (0, 1.5 - i * .5, -.02 - i * .03), (2.7, .48, .1), None, 0 if i < 2 else 1, chanfro=.02)
+        bloco(m, (0, -.75, .0), (2.7, 1.9, .06), None, 3, chanfro=.005, torto=0)
+    def bloco_da_corda(m):
+        bloco(m, (0, 0, .95), (3.0, 3.6, 1.7), rot(.06), 0, chanfro=.12)
+        for s in (-1, 1): tubo(m, [(s * 1.52, -1.8, 1.0), (s * 1.52, 1.8, 1.0)], [.05, .05], 5, 2)
+        tubo(m, [(0, 0, 1.7), (0, 0, 6.2)], [.06, .06], 6, 2)
+    def ele(fase):
+        """Alto e magro, de pedra clara, como quem foi talhado de dentro de um bloco. Os dedos são compridos demais."""
+        def membro(m, pts, r):                                 # cada osso reto, com uma junta de pedra em cada ponta
+            for (a, b), (ra, rb) in zip(zip(pts, pts[1:]), zip(r, r[1:])):
+                a, b = np.array(a, float), np.array(b, float); meio = (a + b) / 2 + np.array([0, .02, 0]); tubo(m, [a, meio], [ra * .92, (ra + rb) * .56], 10, 0); tubo(m, [meio, b], [(ra + rb) * .56, rb * .92], 10, 0)
+            for q, w in zip(pts, r):
+                if w > .08: pedra(m, q, np.full(3, w * 1.28), 0)
+                else: bola(m, q, np.full(3, w * 1.1), 0, sub=1)
+        def mao(m, c, para, abre):
+            c, d = np.array(c, float), np.array(para, float)
+            pedra(m, c, (.24, .20, .26), 0)
+            lado = np.cross(d, (0, 1, 0)) if abs(d[1]) < .9 else np.array([1.0, 0, 0]); lado = lado / (np.linalg.norm(lado) or 1)
+            for k in range(4):
+                o = lado * (k - 1.5) * .12 * abre; membro(m, [c + o, c + o * 1.3 + d * .38, c + o * 1.5 + d * .72 + np.array([0, -.06, 0])], [.075, .062, .04])
+        def f(m):
+            joelho = fase == 2
+            q = 1.35 if joelho else 2.35                       # altura do quadril
+            pedra(m, (0, .05, q + 1.05), (.62, .46, .95), 0); pedra(m, (0, .10, q + .15), (.48, .40, .40), 0); pedra(m, (0, -.02, q + 1.80), (1.0, .46, .42), 0); pedra(m, (0, .18, q + 1.35), (.74, .42, .80), 0)
+            for k in range(4): tubo(m, [(-.44, -.30, q + .82 + k * .24), (0, -.425, q + .76 + k * .24), (.44, -.30, q + .82 + k * .24)], [.015, .028, .015], 5, 1)       # costelas
+            membro(m, [(0, 0, q + 2.0), (0, -.14, q + 2.45)], [.17, .14])
+            cab = np.array([0, -.28 if fase < 3 else -.10, q + 2.85])
+            pedra(m, cab, (.36, .42, .52), 0)
+            if fase < 3:                                       # olhos fechados, boca que mal é um risco
+                for s in (-1, 1): tubo(m, [cab + (s * .24, -.33, .06), cab + (s * .14, -.40, .02), cab + (s * .05, -.39, .06)], [.02, .03, .02], 5, 1)
+                bloco(m, cab + (0, -.40, -.22), (.16, .04, .025), None, 1, chanfro=.005, torto=0)
+            else:
+                bola(m, cab + (0, -.30, -.24), (.17, .16, .27), 2)
+                for s in (-1, 1): bola(m, cab + (s * .15, -.36, .10), (.07, .05, .05), 3, sub=1); bola(m, cab + (s * .36, .0, .0), (.07, .13, .17), 2, sub=1); tubo(m, [cab + (s * .38, 0, -.12), cab + (s * .40, -.04, -.7), cab + (s * .34, -.1, -1.2)], [.035, .03, .012], 5, 3)
+            for s in (-1, 1):
+                om = np.array([s * .88, -.02, q + 1.82])
+                if joelho:
+                    membro(m, [(s * .36, .05, 1.3), (s * .50, -.85 if s < 0 else -.2, 1.05 if s < 0 else .35), (s * .50, -.80 if s < 0 else .95, .12)], [.27, .22, .15]); pedra(m, (s * .5, -1.0 if s < 0 else 1.1, .12), (.2, .36, .13), 0)
+                else:
+                    membro(m, [(s * .34, .05, 2.35), (s * .46, -.18, 1.25), (s * .50, .05, .16)], [.28, .22, .15]); pedra(m, (s * .5, -.16, .13), (.21, .40, .14), 0)
+                if fase == 1:                                   # as mãos nos ouvidos
+                    membro(m, [om, om + (s * .70, -.30, .10), cab + (s * .58, -.04, -.22)], [.25, .18, .12]); mao(m, cab + (s * .46, -.06, -.06), (-s * .10, -.30, .80), .8)
+                elif fase == 2 and s > 0:                       # um dedo diante da boca
+                    membro(m, [om, om + (.28, -.55, -.62), cab + (.10, -.72, -.55)], [.25, .18, .12]); pedra(m, cab + (.04, -.68, -.40), (.17, .15, .18), 0); membro(m, [cab + (.02, -.66, -.34), cab + (0, -.60, -.10), cab + (0, -.56, .14)], [.07, .06, .035])
+                elif fase == 2:                                 # a outra apoiada no chão
+                    membro(m, [om, om + (-.30, -.50, -.95), (-1.1, -1.25, .34)], [.25, .18, .12]); mao(m, (-1.1, -1.25, .26), (-.1, -.9, -.12), 1.4)
+                else:                                           # braços abertos, e o que ele arrancou ainda na mão
+                    membro(m, [om, om + (s * .75, -.1, -.45), om + (s * 1.35, -.55, .15)], [.25, .18, .12]); mao(m, om + (s * 1.45, -.62, .25), (s * .5, -.45, .6), 1.5)
+            for _ in range(12): pedra(m, (rng.uniform(-.55, .55), rng.uniform(.42, .60), q + rng.uniform(.8, 1.9)), np.full(3, rng.uniform(.16, .30)), int(rng.random() < .3))       # as costas ainda são bloco
+            if fase == 3:
+                for _ in range(14): a, z = rng.uniform(0, 6.283), rng.uniform(.6, 2.0); bola(m, (.50 * math.cos(a), .05 + .40 * math.sin(a), q + z), (.04, .04, rng.uniform(.12, .3)), 3, rot(0, rng.uniform(-.8, .8)), sub=1)
+        return f
+    return [peca("abrigo", [suja, escura], abrigo), peca("corrente_do_teto", [clara, escura, ferro], corrente), peca("descida", [suja, escura, ferro, madeira], descida), peca("bloco_da_corda", [clara, escura, ferro], bloco_da_corda),
+            *(peca(f"guardiao_{k}", [clara, escura, madeira, sangue], ele(k)) for k in (1, 2, 3))]
+
+
 # ---------------------------------------------------------------- a capela sem porta e o cavaleiro
 CAPELA = (-20.3, -26.0, .62)                             # centro em metros do servidor; altura do piso (o terreno ali é quase plano)
 
@@ -1047,7 +1162,9 @@ def principal():
               capela([M["pedra"], M["madeira"], M["telhado"], M["ferro"], M["brasa"]]),
               *cavaleiro_da_divida([cor_lisa("aco_gasto", .115, .118, .125), cor_lisa("manto", .085, .020, .018), cor_lisa("pele", .42, .25, .18), M["couro_do_punho"] if "couro_do_punho" in M else cor_lisa("couro_do_punho", .075, .032, .018),
                                     cor_lisa("grisalho", .10, .092, .085), cor_lisa("fio", .42, .43, .45)]),
-              *armadura([M["aco_gasto"], M["manto"], cor_lisa("malha_de_aco", .035, .035, .040), M["couro_do_punho"], cor_lisa("escuro", .008, .008, .010), cor_lisa("latao", .34, .21, .07)])]
+              *armadura([M["aco_gasto"], M["manto"], cor_lisa("malha_de_aco", .035, .035, .040), M["couro_do_punho"], cor_lisa("escuro", .008, .008, .010), cor_lisa("latao", .34, .21, .07)]),
+              *salao_do_fundo([cor_lisa("calcario_sujo", .20, .195, .185), cor_lisa("pedra_funda", .075, .085, .10), M["ferro"], luz_lisa("luz_fria", .35, .65, 1, 4.0)], [M["calcario_sujo"], cor_lisa("pedra_funda", .075, .085, .10)]),
+              *pecas_do_fundo(cor_lisa("calcario", .56, .55, .50), M["calcario_sujo"], M["pedra_funda"], M["ferro"], cor_lisa("breu", .006, .006, .008), luz_lisa("ferida", 1, .16, .05, 5.0))]
     objs += soltos
     info = {}
     for o in objs:
@@ -1089,6 +1206,26 @@ def principal():
         por("boca", 60, 0); por("rei_golem_rachado", 66, 0); por("placa", 69, -1); por("golem", 71, 0)
         vista = sys.argv[sys.argv.index("--masmorra") + 1]
         cena.update(dict(salao=dict(camera=[2.5, 69.5, 3.2], olhar=[-.5, 86, 2.4]), minerio=dict(camera=[3, 17.5, 3.4], olhar=[-2, 32, 1.2]), fora=dict(camera=[65, -11, 3], olhar=[65, 0, 2]))[vista], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
+    if "--fundo" in sys.argv:                            # as três formas, ou o salão
+        from cardinal import silencio as P
+        nomes = {o.name: o for o in soltos}; vista = sys.argv[sys.argv.index("--fundo") + 1]
+        for o in list(bpy.data.objects): o.hide_render = True
+        def por(nome, x, y, z=0.0, g=0.0):
+            o = nomes[nome].copy(); bpy.context.collection.objects.link(o); o.hide_render = False; o.location = (x, y, z); o.rotation_euler = (0, 0, g)
+        def luz(x, y, z, e, cor):
+            l = bpy.data.lights.new("b", "POINT"); l.energy = e; l.color = cor; l.shadow_soft_size = .4; q = bpy.data.objects.new("b", l); q.location = (x, y, z); bpy.context.collection.objects.link(q)
+        if vista == "formas":
+            k = Malha(); bloco(k, (4, 1, -.1), (24, 12, .2), torto=0); k.objeto("chao", [M["pedra"]])
+            for i in (1, 2, 3): por(f"guardiao_{i}", (i - 1) * 4.2, 0, 0, .25)
+            por("abrigo", 12.6, .5, 0, .2)
+            cena.update(camera=[5.4, -12.5, 2.6], olhar=[5.4, 0, 2.5], fresta=[0, 0, -90], lampiao=[2, -5, 5], janela=[0, 0, -90])
+        else:
+            por("salao_do_fundo", 0, 0); por("salao_do_fundo_teto", 0, 0); por("guardiao_" + vista, 0, 34)
+            for x, y in P.ABRIGOS: por("abrigo", x, y)
+            for x, y in P.CORRENTES.values(): por("corrente_do_teto", x, y)
+            for x, y in P.LUZES: luz(x, y, 2.3, 1400, (.45, .7, 1))
+            luz(0, 33, 9.5, 5200, (.75, .85, 1))
+            cena.update(camera=[2.6, 15.6, 2.5], olhar=[-.4, 36, 3.0], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
     if "--armadura" in sys.argv:                         # vestida nas juntas do manequim do Unreal (json com as posições, em cm)
         from mathutils import Matrix, Vector
         J = {k: Vector((v[0], -v[1], v[2])) / 100 for k, v in json.loads(Path(sys.argv[sys.argv.index("--armadura") + 1]).read_text()).items()}; nomes = {o.name: o for o in soltos}

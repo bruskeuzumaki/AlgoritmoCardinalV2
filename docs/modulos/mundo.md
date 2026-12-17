@@ -22,6 +22,8 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 14. A caravana (`caravana.py`) vai e volta sozinha. Acompanhar é andar perto e desistir é parar de andar: não há contrato nem castigo. Sem ninguém, às vezes ela perde a carga, e a vila fica sem aquele ferro. Ela muda o mundo no máximo uma vez por dia dele.
 15. O casebre (`andar.CASEBRE`) é uma construção só, e cada pessoa encontra dentro dela a própria casa. A luz na entrada só aparece para quem tem a chave.
 16. A informante (`informante.py`) só tem como certo o que uma pessoa de verdade foi ver e contou; o resto ela vende como boato, e diz que é boato. O mundo guarda quantos contaram, nunca quem. Inscrição e encontro secreto ela escuta e não vende: a regra 10 vale para ela também.
+17. O Guardião de um Andar (`guardiao.py`) só aparece quando o Andar inteiro trabalhou: as metas seguem quantas pessoas jogaram na semana, sem contar companheiros de teste. Ele cai uma vez, para sempre; quem chega depois vive o eco. No mundo oficial o bloco só sobe quando existir o Andar de baixo (`ANDAR_DE_BAIXO`).
+18. O mundo guarda quem ajudou pelo id público. Nome na pedra, só de quem pedir, e dá para tirar.
 
 ## Como acrescentar
 

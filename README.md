@@ -77,7 +77,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 
 | Já se joga no protótipo | Vem pela frente |
 |---|---|
-| O Campo Aberto, com caça, vestígios e outros jogadores | O primeiro Guardião e a descida |
+| O Campo Aberto, com caça, vestígios e outros jogadores | O segundo Andar |
 | A vila, com a Guilda e a oficina | Informantes em outros cantos, e gente que mente melhor |
 | A forja com as próprias mãos e lâminas únicas | Criaturas e construções no mesmo realismo das pessoas |
 | A primeira masmorra, o Depósito do Rei Golem | Os cinco povos e as suas línguas |
@@ -88,6 +88,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | A caravana, que conta histórias a quem anda ao lado e precisa dele quando os lobos vêm | |
 | Um casebre para chamar de seu, e uma lâmina que pede cuidado | |
 | A primeira informante, que vive do que as pessoas descobrem | |
+| O primeiro Guardião, e o trabalho de um Andar inteiro para chegar a ele | |
 
 ## Diário da construção
 
@@ -97,6 +98,8 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **O primeiro Guardião** | Na Pedreira Calada há um bloco pendurado desde uma certa manhã, e alguma coisa embaixo dele. Para o bloco subir, o Andar inteiro trabalha: quem forja, quem guarda a estrada e quem descobre. A luta tem três fases e uma vida só, a mesma para todos os grupos do mundo, e o que se tira dela não volta. É difícil. | Na bancada |
+| **Passo leve** | Ctrl anda sem barulho, V deixa ligado. Há lugares em que isso importa. | Na bancada |
 | **Ória, a que escuta** | Ao lado do poço do Pouso mora a primeira informante. Ela compra o que você viu e vende o que os outros viram. O que ninguém confirmou custa menos, e pode apontar para o lado errado. Quando alguém vai lá e volta para contar, vira certeza para todo mundo. | Na bancada |
 | **Um lugar para voltar** | O Casebre da Encruzilhada está à venda. Todos entram pelo mesmo lugar, e cada um encontra a própria casa, com um baú que a Guilda não leva. Não dá poder nenhum. A cada dia, alguma coisa pequena espera na soleira. | Na bancada |
 | **O fio da espada** | Cair gasta a lâmina da mão, e a bigorna da vila a conserta por algumas moedas. Quem forjou a própria espada a devolve inteira. | Na bancada |
@@ -106,7 +109,15 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **A caravana** | Vai e volta pela estrada, conta histórias a quem anda ao lado e precisa de ajuda quando os lobos vêm. | Na bancada |
 | **Um quilômetro de Andar** | Estrada, rio, ponte, bosques, o Pouso das Três Fumaças e seis fornalhas para acender e viajar. | Na bancada |
 
-**Para ver no jogo**, em cinco passos: feche o Unreal, atualize o repositório, ligue o `servidor.py` e abra pelo `atualizar.bat`.
+**Para ver o Guardião**, em cinco passos (só no mundo de teste; no oficial, o bloco espera o segundo Andar ficar pronto):
+
+1. Ligue com `py servidor.py --guardiao 1`. O número escolhe a fase: 1, 2 ou 3.
+2. Em outra janela, `py companheiro.py --quantos 3`. No jogo, aperte **G** e chame os três para o grupo.
+3. Na fornalha da vila, aperte **E** e viaje para a Pedreira Calada, no sudeste. Aperte **E** diante do bloco e desça.
+4. Ande com **Ctrl** e veja o medidor de barulho, na parte de baixo da tela. Depois corra.
+5. Conte o que achou: difícil demais, fácil demais ou injusto em algum golpe.
+
+**Para ver o resto do dia**, em cinco passos: feche o Unreal, atualize o repositório, ligue o `servidor.py` e abra pelo `atualizar.bat`.
 
 1. Desça a estrada ao sul da vila até a encruzilhada e aperte **E** na entrada do casebre.
 2. Caia uma vez com uma lâmina forjada na mão. Depois, perto da bigorna da vila, aperte **K** e conserte.

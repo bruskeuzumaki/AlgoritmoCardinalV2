@@ -3,6 +3,7 @@
 #include "Criatura.h"
 #include "Jogador.h"
 #include "Leitura.h"
+#include "Fundo.h"
 #include "Masmorra.h"
 #include "Zona.h"
 #include "Engine/Canvas.h"
@@ -51,9 +52,9 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 	Botao(TEXT("Fechar (M)"), X + L - M - 120.f * S, Y + 18.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
 	// a janela segue você, sem sair da borda do Andar; lá embaixo, na masmorra, ela para na boca do Depósito
 	const AMasmorra* Fundo_ = Z->Deposito();
-	const bool bEmbaixo = Fundo_ && Fundo_->Dentro();
+	const bool bEmbaixo = Z->Embaixo();
 	const double Vista = VistaDoMapa;
-	const FVector Foco = bEmbaixo ? Fundo_->OndeSeEntra() : Z->Voce() ? Z->Voce()->GetActorLocation() : FVector::ZeroVector;
+	const FVector Foco = Z->NoFundo() ? Z->Pedreira()->OndeSeEntra() : bEmbaixo ? Fundo_->OndeSeEntra() : Z->Voce() ? Z->Voce()->GetActorLocation() : FVector::ZeroVector;
 	const FVector2D Janela(FMath::Clamp(Foco.X - Vista / 2.0, MundoX, MundoX + Mundo_ - Vista), FMath::Clamp(Foco.Y - Vista / 2.0, MundoY, MundoY + Mundo_ - Vista));
 	PedacoDoMundo(TEXT("mapa_terras"), FVector2D(MundoX, MundoY), Mundo_, Janela, Vista, MX, MY, Lado);
 	if (Vista < 60000.0) PedacoDoMundo(TEXT("mapa"), FVector2D(-8000.0, -8000.0), 16000.0, Janela, Vista, MX, MY, Lado);

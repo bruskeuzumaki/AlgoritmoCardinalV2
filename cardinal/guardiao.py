@@ -45,7 +45,7 @@ def completar(g: dict[str, Any]) -> dict[str, Any]:
 
 
 def ao_alcance(pos: andar.Ponto) -> bool:
-    return math.dist(pos, PEDREIRA) <= 5.0
+    return math.dist(pos, PEDREIRA) <= 6.5
 
 
 def metas(pessoas: int) -> dict[str, int]:

@@ -82,6 +82,7 @@ class TestBarulho(unittest.TestCase):
         self.assertEqual(z.ele.alvo, "p0")
         por(z, "p0", (-15, 18)), por(z, "p1", (15, 18))
         z.batida_em = math.inf
+        z.ele.pos = (0.0, 50.0)                               # longe: de perto ele acha pelo tato, sem precisar ouvir
         visto = []
         for _ in range(12):
             z.avancar(z.t + 0.5)
@@ -203,6 +204,14 @@ class TestFases(unittest.TestCase):
         z.aplicar("p0", {"tipo": "habilidade", "id": "investida", "alvo": si.ELE})
         self.assertLessEqual(z.ele.atordoada_ate, z.t)
         self.assertGreater(z.jogadores["p0"].salto, 0)
+
+    def test_sacar_a_espada_volta_a_luta(self):
+        z = salao()
+        z._acordar()
+        z.aplicar("p0", {"tipo": "arma", "guardada": True})
+        self.assertIsNone(z.jogadores["p0"].engajado)
+        z.aplicar("p0", {"tipo": "arma", "guardada": False})
+        self.assertEqual(z.jogadores["p0"].engajado, si.ELE)
 
     def test_textos(self):
         textos = [historia.GUARDIAO_BATIDA, historia.GUARDIAO_GRITO, historia.GUARDIAO_RECOLHE, historia.GUARDIAO_CAIU, historia.GUARDIAO_EM_PAZ, historia.GUARDIAO_ECO, historia.NOTICIA_GUARDIAO_CAIU,

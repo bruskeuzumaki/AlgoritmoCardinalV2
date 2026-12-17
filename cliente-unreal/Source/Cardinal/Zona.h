@@ -10,6 +10,7 @@ class ACriatura;
 class AEfeitos;
 class ACavaleiro;
 class AForja;
+class AFundo;
 class AMasmorra;
 class AJogador;
 class ACaravana;
@@ -40,7 +41,7 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -121,6 +122,16 @@ public:
 	bool PertoDaInformante() const;
 	/** ouvir, comprar ou contar. */
 	void NaInformante(const FString& Acao, const FString& Sobre = FString());
+	// --- a pedreira e o primeiro Guardião (ZonaGuardiao.cpp) ---
+	/** Resposta de /api/pedreira. */
+	TSharedPtr<FJsonObject> Bloco;
+	const AFundo* Pedreira() const { return Salao; }
+	bool NoFundo() const;
+	/** Debaixo da terra, em qualquer um dos lugares de lá. */
+	bool Embaixo() const;
+	bool PertoDaPedreira() const;
+	/** ver, elo, nome ou receber. */
+	void NaPedreira(const FString& Acao, int32 Obra = 0);
 	const ACaravana* NaEstrada() const { return Caravana; }
 	bool EventoDaCaravana(const TSharedPtr<FJsonObject>& E);
 	// --- o Cavaleiro da Dívida (ZonaCavaleiro.cpp) ---
@@ -241,6 +252,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AMestra> Mestra;
 	UPROPERTY(Transient) TObjectPtr<AForja> Forja;
 	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;
+	UPROPERTY(Transient) TObjectPtr<AFundo> Salao;
 	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;
 	UPROPERTY(Transient) TObjectPtr<ATerras> Terras;
 	UPROPERTY(Transient) TObjectPtr<ACaravana> Caravana;
@@ -249,7 +261,9 @@ private:
 	bool EventoDaCasa(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	FVector Soleira = FVector::ZeroVector;
 	bool bTemSoleira = false;
-	bool bNaCasa = false, bPerguntando = false;
+	bool bNaCasa = false, bPerguntando = false, bNaPedreira = false;
+	void AbrirFundo(const TSharedPtr<FJsonObject>& I, bool bNoSalao);
+	bool EventoDoGuardiao(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	float BolsaCheiaEm = -100.f;
 	/** Conta ao servidor se a pessoa aceita entrar nas contagens. */
 	void Consentir();

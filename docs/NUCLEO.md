@@ -471,6 +471,20 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 - 10 anos (sementes 3 e 7): nível médio 4,9 e 4,4; classe épica de combate 34 e 30 de 60 (mais 6 e 9 de legado); **lendária 2 e 3 (3% e 5%)**, antes 1 e 5; híbridos 9 e 12. As mutações de chefe ficaram em 17 e 15 em 10 anos (com 13 e 10 derrotadas) e os estouros em 16 e 12.
 - Não apertei mais a lendária: com os grupos por poder ela fica em 3% a 5%, perto do prestígio desejado; o alerta ao Admin (5%) segue como proteção.
 
+## O primeiro Guardião (segredo)
+
+`cardinal/guardiao.py` e `cardinal/silencio.py`. **O Que Pediu Silêncio** guarda a descida embaixo da Pedreira Calada.
+Três fases numa vida só: ele escuta (caça o som), ele pede (quem cala respira, quem não cala apanha, e o salão repete as
+habilidades) e ele não ouve mais (procura quem está quieto; o grito só para na pedra). A vida é do mundo, dividida em terços.
+
+**O outro fim.** Só na segunda fase: três pessoas ou mais, todo o grupo no salão, a até 12 m dele, de espada guardada e sem
+barulho nenhum por 75 segundos. Ele abre a passagem, e o mundo guarda que foi em paz. Três falas (`GUARDIAO_CALA`) dizem que
+algo está acontecendo, sem dizer o quê. Na terceira fase já não há como: ele não ouve o silêncio de ninguém. Nenhum retrato,
+erro ou rota o denuncia.
+
+**Calibração** (`estudos/guardiao.py`, quatro de mentira com 85% de atenção): cerca de 6 mil de vida por tentativa na primeira
+fase, mil na segunda e 3,5 mil na terceira. A vida para quatro pessoas é 18 mil: umas dez tentativas de um grupo bom.
+
 ## O Cavaleiro da Dívida (segredo)
 
 `cardinal/divida.py`. O primeiro dos sete, e o modelo dos outros.

@@ -40,6 +40,8 @@ public:
 	/** Na bancada da forja, as teclas são da forja. */
 	bool bMaosOcupadas = false;
 
+	/** Passo leve: segurando Ctrl, ou ligado com V. */
+	bool bDeLeve = false;
 	bool bPodeAndar = true;
 	TWeakObjectPtr<AEfeitos> Efeitos;
 
@@ -48,5 +50,6 @@ private:
 	FRotator Vista = FRotator(-18.f, -90.f, 0.f);       // começa olhando para o norte, para a Porta
 	float Distancia = 620.f, DeslizeHa = 1.f, DuracaoDoDeslize = 0.25f, Tremor = 0.f, Andado = 0.f;
 	int32 Passada = 0;
+	bool bLeveLigado = false;
 	TArray<FVector> Trajeto;
 };

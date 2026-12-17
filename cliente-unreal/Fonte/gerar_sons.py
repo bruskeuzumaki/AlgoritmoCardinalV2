@@ -107,6 +107,12 @@ def gongo():                     # bronze grande, devagar para calar
     return sum(a * seno(f * k * (1 + .004 * np.exp(-t * 3)), t) * cai(t, d, .006) for k, a, d in ((1, 1, .9), (1.48, .7, 1.3), (2.09, .6, 1.7), (2.83, .4, 2.6), (3.9, .25, 4), (5.3, .16, 6.5))) + ruido(t, 900, 5000) * cai(t, 38) * .18
 
 
+def grito():                     # quem não ouve mais, gritando: duas vozes que não se acertam
+    t = tempo(2.2); k = t / t[-1]; f = 150 + 260 * np.minimum(1, k * 5) - 120 * k ** 2
+    voz = sum(a * np.tanh(2.2 * seno(f * n + 9 * seno(6.3 + n, t), t)) for n, a in ((1, .8), (1.06, .7), (2.02, .45), (3.1, .3)))
+    return (voz * .4 + ruido(t, 500, 3800) * .7 + ruido(t, 40, 160) * .8) * np.minimum(1, t / .05) * (1 - k) ** .7
+
+
 def desaba():                    # pedra que cede e cai
     t = tempo(1.7); r = np.random.default_rng(5); s = ruido(t, 40, 380) * cai(t, 2.4, .02)
     for _ in range(22):
@@ -136,7 +142,7 @@ def passo(semente):              # bota na grama
 
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
-    sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, bigorna, chiado, fole, lixa, batida, gongo, desaba, pagina, erro, alvo)}
+    sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, bigorna, chiado, fole, lixa, batida, gongo, grito, desaba, pagina, erro, alvo)}
     sons.update({f"passo_{i + 1}": passo(i) for i in range(3)})
     for nome, s in sons.items():
         s = s - s.mean()

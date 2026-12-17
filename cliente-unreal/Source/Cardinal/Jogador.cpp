@@ -157,6 +157,9 @@ void AJogador::Tick(float DeltaSeconds)
 		return;
 	}
 
+	if (C->WasInputKeyJustPressed(EKeys::V)) bLeveLigado = !bLeveLigado;
+	bDeLeve = bLeveLigado || C->IsInputKeyDown(EKeys::LeftControl);
+	GetCharacterMovement()->MaxWalkSpeed = bDeLeve ? 280.f : 700.f;      // até 3,6 m/s o servidor não conta barulho
 	if (bPodeAndar)
 	{
 		const FRotationMatrix Giro(FRotator(0.f, Vista.Yaw, 0.f));
@@ -176,7 +179,7 @@ void AJogador::Tick(float DeltaSeconds)
 	{
 		Andado = 0.f;
 		Passada = (Passada + 1) % 3;
-		if (Efeitos.IsValid()) Efeitos->Som(FName(*FString::Printf(TEXT("passo_%d"), Passada + 1)), GetActorLocation() - FVector(0.f, 0.f, 90.f));
+		if (Efeitos.IsValid() && !bDeLeve) Efeitos->Som(FName(*FString::Printf(TEXT("passo_%d"), Passada + 1)), GetActorLocation() - FVector(0.f, 0.f, 90.f));
 	}
 
 	// caiu para fora do mundo: volta para cima do terreno

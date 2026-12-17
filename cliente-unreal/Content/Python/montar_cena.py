@@ -25,7 +25,7 @@ ANIMACOES = ("rig_medium_general", "rig_medium_movementbasic", "rig_medium_comba
 
 # sem esta permissão o Unreal troca o material por um cinza em modelos com esqueleto
 DE_ESQUELETO = ("M_cavaleiro", "M_mestra", "M_pelo_cinza", "M_clarao", "M_malha_de_aco")
-DE_INSTANCIA_DAS_TERRAS = ("M_folhas", "M_casca", "M_capim", "M_pedra")      # árvores, rochas e capim do Andar: muitas cópias da mesma peça
+DE_INSTANCIA_DAS_TERRAS = ("M_folhas", "M_copa_aberta", "M_casca", "M_capim", "M_pedra")      # árvores, rochas e capim do Andar: muitas cópias da mesma peça
 DE_INSTANCIA = ("M_faisca_ouro", "M_faisca_fogo", "M_faisca_azul")
 
 PROJETO = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
@@ -182,6 +182,62 @@ def material_textura(nome, textura, detalhe=None, repete=64.0):
         m.sair(luz, P.MP_SUBSURFACE_COLOR)
         tentar(f"vento em {nome}", vento, m, 2.0 if nome == "folhas" else 7.0)
     return m.pronto()
+
+
+ABRE_A_COPA = """
+// Pos e Alvo saem da camera: Pos e a folha, Alvo e quem joga. Abre um cone entre os dois; atras da pessoa a copa fica inteira.
+float Longe = length(Alvo.xyz);
+float3 Rumo = Alvo.xyz / max(Longe, 1.0);
+float Frente = dot(Pos.xyz, Rumo);
+float Lado = length(Pos.xyz - Rumo * Frente);
+float Raio = 170.0 + 0.35 * max(Frente, 0.0);
+float Fica = max(smoothstep(Raio * 0.75, Raio * 1.15, Lado), smoothstep(Longe - 40.0, Longe + 80.0, Frente));
+float2 Ponto = Parameters.SvPosition.xy + 5.588238 * fmod(floor(Tempo * 60.0), 8.0);
+float Grao = frac(52.9829189 * frac(dot(Ponto, float2(0.06711056, 0.00583715))));
+return Fica > Grao ? 1.0 : 0.0;
+"""
+
+
+def material_copa_aberta():
+    """As mesmas folhas, que se abrem entre a câmera e a pessoa. O jogo só a usa nas copas de perto; a sombra fica inteira."""
+    m = Material("copa_aberta")
+    m.m.set_editor_property("two_sided", True)
+    m.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    m.m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    t = m.no("TextureSample", texture=unreal.load_asset(f"{PASTA}/Texturas/folhas"))
+    m.sair(t, P.MP_BASE_COLOR, "RGB")
+    m.sair(m.numero(.88), P.MP_ROUGHNESS)
+    m.sair(m.numero(.2), P.MP_SPECULAR)
+    luz = m.no("Multiply")
+    m.ligar(t, luz, "A", "RGB")
+    m.ligar(m.numero(.55), luz, "B")
+    m.sair(luz, P.MP_SUBSURFACE_COLOR)
+    tentar("vento em copa_aberta", vento, m, 2.0)
+    entradas = []
+    for nome in ("Pos", "Alvo", "Tempo"):
+        e = unreal.CustomInput()
+        e.set_editor_property("input_name", nome)
+        entradas.append(e)
+    abre = m.no("Custom", code=ABRE_A_COPA, inputs=entradas, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    m.ligar(m.no("WorldPosition", world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE), abre, "Pos")
+    m.ligar(m.no("VectorParameter", parameter_name="Alvo", default_value=unreal.LinearColor(0, 0, 0, 0)), abre, "Alvo")
+    m.ligar(m.no("Time"), abre, "Tempo")
+    sombra = m.no("ShadowReplace")
+    m.ligar(abre, sombra, "Default")
+    m.ligar(m.numero(1.0), sombra, "Shadow")
+    m.sair(sombra, P.MP_OPACITY_MASK)
+    return m.pronto()
+
+
+def copa_aberta():
+    """Se algo falha no meio, nada fica pela metade: sem ela o jogo usa a folha de sempre."""
+    caminho = f"{PASTA}/Materiais/M_copa_aberta"
+    try:
+        material_copa_aberta()
+    except Exception:
+        if biblio.does_asset_exist(caminho):
+            biblio.delete_asset(caminho)
+        raise
 
 
 def material_luz(nome, r, g, b, forca):
@@ -464,6 +520,7 @@ def _montar():
                 if not tex:
                     raise RuntimeError(f"a textura {arq.name} não entrou")
                 mats[arq.stem] = material_textura(arq.stem, tex[0], grao if arq.stem in ("terreno", "terras") else None, 410.0 if arq.stem == "terras" else 64.0)
+        tentar("copa que se abre", copa_aberta)
         malhas = {}
         for nome in cena["pecas"]:
             barra.enter_progress_frame(1, f"Modelo: {nome}")
@@ -535,6 +592,8 @@ def consertar():
     if any(not biblio.does_asset_exist(f"{PASTA}/Icones/{a.stem}") for a in (ORIGEM / "Icones").glob("*.png")):
         tarefas.append(("ícones", icones, ()))
     tarefas += [(f"modelo {n}", modelo_solto, (n, cena)) for n in cena["soltos"] if not biblio.does_asset_exist(f"{PASTA}/Modelos/{n}")]
+    if biblio.does_asset_exist(f"{PASTA}/Texturas/folhas") and not biblio.does_asset_exist(f"{PASTA}/Materiais/M_copa_aberta"):
+        tarefas.append(("copa que se abre", copa_aberta, ()))
     if achar_fbx("mage") and not biblio.does_asset_exist(f"{PASTA}/Bonecos/Mestra/Mage"):
         tarefas.append(("Mestra da Guilda", mestra, ()))
     if not tarefas:

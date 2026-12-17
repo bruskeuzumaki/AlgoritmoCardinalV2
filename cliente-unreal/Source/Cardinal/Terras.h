@@ -8,8 +8,11 @@
 
 class AEfeitos;
 class FJsonObject;
+class APlayerController;
 class UFigura;
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class UPointLightComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -59,6 +62,8 @@ private:
 	void Capinar(const FVector& Aqui);
 	void Semear(const FIntPoint& Celula, UInstancedStaticMeshComponent* Onde);
 	void PorGente();
+	/** As copas perto da câmera se abrem para a pessoa aparecer. */
+	void AbrirCopas(const APlayerController* C, const FVector& Aqui);
 	/** Altura do chão (cm) num ponto do Unreal (cm), pelos mesmos triângulos da malha. */
 	double Altura(double X, double Y) const;
 	float Verde(double X, double Y) const;
@@ -68,6 +73,9 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Grupos;
 	UPROPERTY(Transient) TMap<FIntPoint, TObjectPtr<UInstancedStaticMeshComponent>> Capim;
 	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> CapimLivre;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Copas;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> Folhas;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CopaAberta;
 	UPROPERTY(Transient) TArray<TObjectPtr<UFigura>> Vigias;
 	UPROPERTY(Transient) TArray<FForno> Fogos;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> Moita;

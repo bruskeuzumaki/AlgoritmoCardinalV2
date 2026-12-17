@@ -17,6 +17,7 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 11. Cada item tem ícone próprio. Lâmina forjada mostra no ícone as mesmas peças que tem na mão; o que é único no mundo tem desenho e moldura só dele.
 12. Quem corre olha para onde vai. Encarar o adversário é só para quem está parado, ou quase. A posição dos outros chega aos saltos: o corpo a segue com velocidade contínua, nunca direto.
 13. Espada corta com o fio, e o corpo inteiro entra no golpe: quadril, pés plantados e a outra mão. Som, faíscas e número esperam a lâmina encostar; o dano já valeu no servidor.
+14. Nada do cenário esconde a pessoa dela mesma: tronco e parede empurram a câmera, copa se abre entre as duas. Só as copas perto da câmera usam a folha que se abre (`M_copa_aberta`), para o bosque inteiro não pagar por isso.
 
 ## Como acrescentar
 

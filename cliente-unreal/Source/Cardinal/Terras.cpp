@@ -3,13 +3,17 @@
 #include "Figura.h"
 #include "Leitura.h"
 #include "Mundo.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "PhysicsEngine/BodySetup.h"
@@ -66,6 +70,15 @@ void ATerras::BeginPlay()
 	if (UStaticMesh* Agua = Modelo(TEXT("agua"))) Por(Agua, false)->SetCastShadow(false);
 	Moita = Modelo(TEXT("moita"));
 	Plantar();
+	// as árvores do vale da vila vêm numa peça só, que já está na fase
+	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+	{
+		UStaticMeshComponent* C = It->GetStaticMeshComponent();
+		if (C && C->GetStaticMesh() && C->GetStaticMesh()->GetName() == TEXT("copas")) Copas.Add(C);
+	}
+	Folhas = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Cena/Materiais/M_folhas.M_folhas"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Cena/Materiais/M_copa_aberta.M_copa_aberta"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		CopaAberta = UMaterialInstanceDynamic::Create(Base, this);
 	PorGente();
 }
 
@@ -180,6 +193,7 @@ void ATerras::Plantar()
 			UInstancedStaticMeshComponent* F = Grupo(Copa, false, Nome == TEXT("pinheiro") ? 60000 : 48000);
 			F->AddInstances(Talhao_.Value, false, true);
 			Grupos.Add(F);
+			Copas.Add(F);
 		}
 	}
 }
@@ -332,6 +346,23 @@ void ATerras::Capinar(const FVector& Aqui)
 			}
 }
 
+void ATerras::AbrirCopas(const APlayerController* C, const FVector& Aqui)
+{
+	if (!CopaAberta || !Folhas || !C->PlayerCameraManager) return;
+	const FVector Olho = C->PlayerCameraManager->GetCameraLocation();
+	const FVector Ate = Aqui + FVector(0.0, 0.0, 40.0) - Olho;
+	CopaAberta->SetVectorParameterValue(TEXT("Alvo"), FLinearColor(static_cast<float>(Ate.X), static_cast<float>(Ate.Y), static_cast<float>(Ate.Z), 0.f));
+	for (UStaticMeshComponent* Copa : Copas)
+	{
+		if (!Copa) continue;
+		// só os bosques em volta pagam por folhas que se abrem. A folga entre 15 e 25 m evita trocar a toda hora
+		const bool bAberta = Copa->GetMaterial(0) == CopaAberta.Get();
+		const double Longe = FMath::Sqrt(Copa->Bounds.GetBox().ComputeSquaredDistanceToPoint(Olho));
+		if (!bAberta && Longe < 1500.0) Copa->SetMaterial(0, CopaAberta);
+		else if (bAberta && Longe > 2500.0) Copa->SetMaterial(0, Folhas);
+	}
+}
+
 void ATerras::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -340,6 +371,7 @@ void ATerras::Tick(float DeltaSeconds)
 	if (!P) return;
 	const FVector Aqui = P->GetActorLocation();
 	if (Mundo::Desvio == 0.0) Capinar(Aqui);
+	AbrirCopas(C, Aqui);
 	const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
 	const bool bFagulha = T >= ProximaFagulha;
 	if (bFagulha) ProximaFagulha = T + 0.35f;

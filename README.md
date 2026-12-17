@@ -98,6 +98,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **A mata abre caminho para os olhos** | Quando uma copa fica entre a câmera e você, as folhas se abrem e a sombra dela continua no chão. | Na bancada |
 | **A ponte segura quem passa** | A caravana e os companheiros caíam no rio ao cruzar a Ponte do Meio. Agora andam por cima dela. | Na bancada |
 | **O primeiro Guardião** | Na Pedreira Calada há um bloco pendurado desde uma certa manhã, e alguma coisa embaixo dele. Para o bloco subir, o Andar inteiro trabalha: quem forja, quem guarda a estrada e quem descobre. A luta tem três fases e uma vida só, a mesma para todos os grupos do mundo, e o que se tira dela não volta. É difícil. | Na bancada |
 | **Passo leve** | Ctrl anda sem barulho, V deixa ligado. Há lugares em que isso importa. | Na bancada |

@@ -41,10 +41,11 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from .historia import (CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
-                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
+                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra,
+                       NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import andar, divida as divida_, mapa, masmorra, obras, observatorio, terreno, vestigios
+from . import andar, caravana, divida as divida_, mapa, masmorra, obras, observatorio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -56,6 +57,8 @@ from .protocolo import (ErroDeProtocolo, parametros_do_ponto_fraco, ponto_fraco,
 TOLERANCIA_FUTURO = 0.6      # s: o cliente não age no futuro do servidor (além do atraso da rede)
 TOLERANCIA_ATRASO = 0.4      # s: nem manda, depois de ver o resultado, uma ação datada do passado
 VALIDADE_DA_LUTA = 600.0
+PAGA_DA_CARAVANA = 36               # moedas, com a carga inteira, para quem andou junto
+FERRO_DA_CARAVANA = 16.0            # o que chega à vila por dia do mundo, se alguém acompanhou
 TIPOS_PUBLICOS = ("rumor", "estouro", "mare", "mutacao", "feito")
 
 NOMES = {"campo_aberto": "Campo Aberto", "dungeon": "Dungeon do Rei Golem", "ruinas_antigas": "Ruínas Antigas",
@@ -232,6 +235,7 @@ class Servico:
         self.convites: dict[str, dict[str, dict[str, Any]]] = {}    # token convidado -> gid -> {"de", "expira"}
         self.eventos: list[dict[str, Any]] = []
         self.observatorio = observatorio.Observatorio()
+        self._ferro_da_estrada = self._perda_da_estrada = -1         # o último dia do mundo em que a caravana mudou alguma coisa
         self._apareceram: set[str] = set()                         # quem falou com o servidor desde o último salvamento
         self._salvos: dict[str, str] = {}          # token -> último JSON gravado (só grava o que mudou)
         self._parar = threading.Event()
@@ -929,6 +933,29 @@ class Servico:
                 return enc.usar(zc["viva"], j, oque, self.ciclo.dia) if enc else "não há nada assim aqui"
 
             zc["viva"].fogem, zc["viva"].ao_poupar, zc["viva"].ao_usar = True, ao_poupar, ao_usar
+
+            def ao_chegar(destino: str, carga: float, pids: list[str]) -> None:
+                for pid in pids:
+                    v = self.visitantes.get(self.pids.get(pid, ""))
+                    if v is not None:
+                        paga = round(PAGA_DA_CARAVANA * (0.4 + 0.6 * carga))
+                        v.moedas += paga
+                        self._notar(v, "caravana", "acompanhou")
+                        zc["viva"]._ev("caravana", para=pid, momento="pagamento", moedas=paga, texto="", destino=destino)
+                if destino == "vila" and pids and self._ferro_da_estrada != self.ciclo.dia:
+                    self._ferro_da_estrada = self.ciclo.dia          # no máximo uma vez por dia do mundo
+                    self.ciclo.mundo.aplicar_rendimento({"recurso": "ferro", "quantidade": round(FERRO_DA_CARAVANA * carga, 1)})
+                    self._registrar_evento("caravana", NOTICIA_CARAVANA_FERRO)
+
+            def ao_perder(destino: str, pids: list[str]) -> None:
+                for pid in pids:
+                    self._notar(self.visitantes.get(self.pids.get(pid, "")), "caravana", "perdeu")
+                if destino == "vila" and not pids and self._perda_da_estrada != self.ciclo.dia:
+                    self._perda_da_estrada = self.ciclo.dia
+                    self._registrar_evento("caravana", NOTICIA_CARAVANA_PERDIDA)
+
+            zc["caravana"] = caravana.Caravana(self.rng.randrange(1, 2 ** 31), ao_chegar, ao_perder)
+            zc["viva"].ao_passar = zc["caravana"].passar
             for c in zc["viva"].criaturas:
                 if c.viva:
                     c.foge = 0.0 < c.monstro.perigo <= 0.35 and zc["viva"].rng_do_medo.random() < zv.CHANCE_DE_FUGIR
@@ -1091,6 +1118,9 @@ class Servico:
         enc = ses.get("encontro")
         if enc is not None:
             r["cavaleiro"] = enc.retrato(viva, viva.jogadores[ses["pid"]], self.ciclo.dia)
+        carroca = self.zonas_compartilhadas[ses["zona"]].get("caravana")
+        if carroca is not None:
+            r["caravana"] = carroca.retrato(viva, ses["pid"])
         r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
         return r
 

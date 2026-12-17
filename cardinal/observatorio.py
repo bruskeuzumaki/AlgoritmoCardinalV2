@@ -20,7 +20,7 @@ from typing import Any, Callable, Iterable
 from .constituicao import CONSTITUICAO
 
 GENTE, TESTE = "gente", "teste"
-TEMAS = ("tempo", "abate", "queda", "habilidade", "contrato", "forja", "fornalha", "viagem", "vestigio")
+TEMAS = ("tempo", "abate", "queda", "habilidade", "contrato", "forja", "fornalha", "viagem", "vestigio", "caravana")
 AMOSTRA_MINIMA = 30                     # antes disso, uma proporção não quer dizer nada
 Chave = tuple[str, str, str, str]       # (dia de verdade, origem, tema, o quê)
 

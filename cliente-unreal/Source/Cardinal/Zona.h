@@ -12,6 +12,7 @@ class ACavaleiro;
 class AForja;
 class AMasmorra;
 class AJogador;
+class ACaravana;
 class ATerras;
 struct FForno;
 class AMestra;
@@ -106,6 +107,8 @@ public:
 	/** E diante dela: acende, ou mostra para onde leva. */
 	void NaFornalha();
 	void Viajar(const FString& Para);
+	const ACaravana* NaEstrada() const { return Caravana; }
+	bool EventoDaCaravana(const TSharedPtr<FJsonObject>& E);
 	// --- o Cavaleiro da Dívida (ZonaCavaleiro.cpp) ---
 	const ACavaleiro* Cavaleiro() const { return Devedor; }
 	/** De 0 a 1, o quanto a espada já subiu; negativo se não está subindo. */
@@ -226,6 +229,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;
 	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;
 	UPROPERTY(Transient) TObjectPtr<ATerras> Terras;
+	UPROPERTY(Transient) TObjectPtr<ACaravana> Caravana;
 	bool bViajando = false;
 	/** Conta ao servidor se a pessoa aceita entrar nas contagens. */
 	void Consentir();

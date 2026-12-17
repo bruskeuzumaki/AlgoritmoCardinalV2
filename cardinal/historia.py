@@ -185,3 +185,27 @@ CAMADAS = (("juramentada", JURAMENTADA, 400), ("proibida", PROIBIDA, 60), ("povo
 def descrever(material: str) -> dict[str, str]:
     nome, texto = MATERIAIS.get(material, (material.replace("_", " ").capitalize(), ""))
     return {"nome": nome, "texto": texto}
+
+
+# --- a caravana da estrada --------------------------------------------------------------------------
+CARAVANA_PARTE = ("\"Rédea curta e olho no mato. Quem quiser companhia, é só andar do lado.\"",
+                  "\"Vamos indo. Se ouvirem uivo, finjam que não ouviram. Se uivarem de volta, corram.\"",
+                  "\"Carga amarrada, pão no bolso. A estrada é comprida para quem vai calado.\"")
+CARAVANA_CONVERSA = (
+    "\"Sabe por que o Pouso tem três chaminés? Eram três irmãos, e nenhum queria acender o fogo do outro. Hoje é um fogo só. Ninguém conta como acabou a briga.\"",
+    "\"O vigia da torre era cego, sim. Puseram ele lá de propósito. Dizem que quem vigia o que vem de baixo não precisa dos olhos.\"",
+    "\"A pedreira parou num dia de semana, no meio da manhã. O bloco ainda está na corda. Meu avô jurava que eles ouviram alguém pedir silêncio.\"",
+    "\"Não bebo do Olho d'Água. A água é boa. É que, quando o chão bate, ela treme antes.\"",
+    "\"Naquele bosque as árvores crescem em roda, de costas para fora. Feito mãe com criança no meio.\"",
+    "\"No Cinzal não houve incêndio. Pergunte a qualquer um. A cinza já estava lá quando plantaram.\"",
+    "\"As fornalhas da estrada? Ninguém construiu. Quer dizer, alguém construiu. Mas ninguém se lembra de ter construído.\"",
+    "\"Meu pai fazia este caminho e contava as batidas. Um dia me disse que elas estavam mais perto uma da outra. Depois não quis mais contar.\"",
+    "\"Forasteiro, é? Vocês acordam sempre no mesmo trecho da estrada. Nunca achou estranho? Eu acho. Mas são boa gente.\"",
+    "\"Ferro bom vem de baixo, e ferro muito bom não devia ter vindo. A gente carrega assim mesmo. Boca para alimentar não pergunta.\"",
+)
+CARAVANA_ATAQUE = ("\"Lobos! Cortem o caminho deles para a carroça!\"", "\"No mato, dos dois lados! Não deixem chegar na carga!\"")
+CARAVANA_SALVA = ("\"Foram embora. Amarrem isso de novo, e vamos, antes que contem para os primos.\"", "\"Ainda tenho os dedos todos. Estou devendo uma a vocês.\"")
+CARAVANA_PERDEU = ("\"Levaram tudo. Larguem, larguem! Saco se costura. A gente, não.\"", "\"Era o ferro do mês. Paciência. A carroça ainda roda, e amanhã tem estrada de novo.\"")
+CARAVANA_CHEGOU = ("\"Chegamos. Parece pouco, dito assim. Quem faz a estrada sabe.\"", "\"Inteiros, e com carga! Isso merece sopa.\"")
+NOTICIA_CARAVANA_FERRO = "A caravana do Pouso chegou à vila, e chegou acompanhada. O ferreiro descarregou o ferro antes de dar bom-dia."
+NOTICIA_CARAVANA_PERDIDA = "A caravana do Pouso chegou à vila de carroça vazia. Ninguém ia com ela."

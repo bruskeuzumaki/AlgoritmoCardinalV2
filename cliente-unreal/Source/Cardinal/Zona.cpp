@@ -1,5 +1,6 @@
 #include "Zona.h"
 #include "TimerManager.h"
+#include "Caravana.h"
 #include "CardinalHud.h"
 #include "Cavaleiro.h"
 #include "Criatura.h"
@@ -71,6 +72,7 @@ void ACardinalZona::BeginPlay()
 	Masmorra = GetWorld()->SpawnActor<AMasmorra>(AMasmorra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Terras = GetWorld()->SpawnActor<ATerras>(ATerras::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	if (Terras) Terras->Efeitos = Efeitos.Get();
+	Caravana = GetWorld()->SpawnActor<ACaravana>(ACaravana::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Devedor = GetWorld()->SpawnActor<ACavaleiro>(ACavaleiro::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	FOpcoes::Minhas() = FOpcoes();
 	FOpcoes::Minhas().Volume = FMath::Clamp(Volume, 0.f, 1.f);
@@ -395,6 +397,7 @@ void ACardinalZona::Receber(const FObj& R)
 		if (Devedor->Pode != TEXT("golpear")) ErgueuEm = -1.f;
 	}
 	if (Masmorra) Masmorra->Receber(Sub(R, TEXT("masmorra")));
+	if (Caravana) Caravana->Receber(Sub(R, TEXT("caravana")));
 	ReceberJogadores(R);
 	ReceberCriaturas(R);
 	Vestigios.Reset();
@@ -529,6 +532,7 @@ void ACardinalZona::Evento(const FObj& E)
 	const FVector Meio = C ? C->Peito() : Eu ? Eu->GetActorLocation() : FVector::ZeroVector;
 	const FString NomeDela = C ? C->Nome : TEXT("A criatura");
 
+	if (Tipo == TEXT("caravana") && EventoDaCaravana(E)) return;
 	if (Tipo == TEXT("dano"))
 	{
 		const FString De = Txt(E, TEXT("de")), Fonte = Txt(E, TEXT("fonte"));

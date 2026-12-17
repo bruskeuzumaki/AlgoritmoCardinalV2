@@ -100,6 +100,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `ZonaMapa`, `HudMapa` | o mapa, as regiões e as missões marcadas |
 | `FiguraReal` | o piloto realista: corpo humano do Unreal vestido com a nossa armadura |
 | `Terras`, `ZonaTerras`, `HudTerras` | as terras do Andar: chão, bosques, capim em volta de quem anda, Pouso e fornalhas |
+| `Caravana` | a carroça da estrada e os dois que a puxam |
 | `Opcoes` | preferências de quem joga |
 | `CardinalHud` | interface |
 | `Mundo` | mapa do servidor em metros para o do Unreal |

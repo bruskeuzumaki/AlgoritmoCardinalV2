@@ -215,6 +215,7 @@ class ZonaViva:
         self.ao_usar: Optional[Callable[[Jogador, str], Optional[str]]] = None       # None = valeu; senão, o motivo
         self.avisados: set[str] = set()                                # a quem nenhum bicho pega de surpresa
         self.palavra_de: Callable[[str], Optional[str]] = lambda pid: None             # com quem esta pessoa tem a palavra dada
+        self.ao_passar: Optional[Callable[["ZonaViva"], None]] = None    # o que anda sozinho na zona (a caravana)
         self.t = 0.0
         self.jogadores: dict[str, Jogador] = {}
         self.chegada, self.ponto_de_renascer = INICIO_DO_JOGADOR, PONTO_DE_RENASCER
@@ -534,6 +535,8 @@ class ZonaViva:
 
     def _passo(self) -> None:
         t = self.t
+        if self.ao_passar is not None:
+            self.ao_passar(self)
         for j in self.jogadores.values():
             if j.caido_ate > 0 and t >= j.caido_ate:
                 self._renascer(j)

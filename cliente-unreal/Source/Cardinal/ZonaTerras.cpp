@@ -14,6 +14,23 @@ namespace
 	const FLinearColor Fogo(1.f, 0.62f, 0.22f);
 }
 
+bool ACardinalZona::EventoDaCaravana(const FObj& E)
+{
+	const FString Momento = Txt(E, TEXT("momento"));
+	if (Momento == TEXT("pagamento"))
+	{
+		Registrar(FString::Printf(TEXT("Os carregadores dividem com você: %d moedas."), Int(E, TEXT("moedas"))), Fogo);
+		SomDaTela(TEXT("pagina"), 1.3f);
+		BuscarPerfil();
+		return true;
+	}
+	Falar(Txt(E, TEXT("texto")));
+	if (Momento == TEXT("ataque")) SomDaTela(TEXT("aviso"), 0.7f);
+	else if (Momento == TEXT("perdeu")) SomDaTela(TEXT("erro"), 0.6f);
+	else if (Momento == TEXT("chegou")) SomDaTela(TEXT("abate"), 0.9f);
+	return true;
+}
+
 void ACardinalZona::Consentir()
 {
 	const int32 Quer = FOpcoes::Minhas().bObserva ? 1 : 0;

@@ -1,5 +1,6 @@
-// O painel da fornalha: para onde o fogo leva.
+// O painel da fornalha, para onde o fogo leva, e a carroça na estrada.
 #include "CardinalHud.h"
+#include "Caravana.h"
 #include "Jogador.h"
 #include "Terras.h"
 #include "Zona.h"
@@ -33,4 +34,30 @@ void ACardinalHud::Fornalha(ACardinalZona* Z, float W, float H)
 		C += 58.f * S;
 	}
 	Escrever(Frias > 0 ? TEXT("Há outras, frias, pelas estradas. Só leva a elas quem já as acendeu.") : TEXT("Todas as fornalhas deste Andar conhecem a sua mão."), X + M, Y + A - 44.f * S, 15.f, Fraco);
+}
+
+void ACardinalHud::NaEstrada(ACardinalZona* Z, float W)
+{
+	const ACaravana* C = Z->NaEstrada();
+	if (!C || !C->bVisivel) return;
+	const FLinearColor Texto(0.93f, 0.88f, 0.76f), Fraco(0.58f, 0.52f, 0.43f), Madeira(0.85f, 0.62f, 0.35f), Perigo(1.f, 0.3f, 0.12f);
+	const bool bAtacada = C->Estado == TEXT("atacada"), bParada = C->Estado == TEXT("parada");
+	const FString Para = C->Destino == TEXT("vila") ? TEXT("para a vila") : TEXT("para o Pouso");
+	const FVector P = Project(C->Topo(), false);
+	const float X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
+	if (P.Z > 0.0 && !(X > W - 320.f * S && Y < 400.f * S))
+	{
+		Escrever(TEXT("Caravana ") + Para, X, Y - 24.f * S, 16.f, bAtacada ? Perigo : Madeira, true);
+		if (C->Carga < 0.99f) Medidor(X - 60.f * S, Y, 120.f * S, 7.f * S, C->Carga, bAtacada ? Perigo : Madeira);
+	}
+	if (!C->bJunto && !bAtacada) return;
+	FString Linha;
+	if (bAtacada) Linha = TEXT("Os lobos querem a carga. Tire-os de perto da carroça");
+	else if (bParada) Linha = C->ParteEm > 1.f ? FString::Printf(TEXT("A carroça parte em %d s, %s. Para ir junto, é só andar ao lado"), FMath::CeilToInt32(C->ParteEm), *Para) : FString(TEXT("A carroça está de partida"));
+	else if (C->Carga <= 0.f) Linha = TEXT("A carroça vai vazia. Mas vai");
+	else Linha = C->Andou >= 1.f ? TEXT("Você fez a estrada com eles. Chegue junto") : TEXT("Você acompanha a caravana ") + Para;
+	const float Largo = (Linha.Len() * 9.6f + 50.f) * S, OY = 158.f * S;
+	DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.62f), W / 2.f - Largo / 2.f, OY, Largo, 34.f * S);
+	Escrever(Linha, W / 2.f, OY + 7.f * S, 16.f, bAtacada ? Perigo : C->Carga <= 0.f ? Fraco : Texto, true);
+	if (!bAtacada && !bParada && C->Carga > 0.f && C->Andou < 1.f) Medidor(W / 2.f - 90.f * S, OY + 40.f * S, 180.f * S, 5.f * S, C->Andou, Madeira);
 }

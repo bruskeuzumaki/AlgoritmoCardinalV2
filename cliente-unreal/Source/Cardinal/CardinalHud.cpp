@@ -1,4 +1,5 @@
 #include "CardinalHud.h"
+#include "Caravana.h"
 #include "Cavaleiro.h"
 #include "Criatura.h"
 #include "Forja.h"
@@ -286,6 +287,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	if (const ACavaleiro* D = Z->Cavaleiro(); D && D->bChamando) Marcar(D->Altar, FLinearColor(0.72f, 0.76f, 0.85f), 18.f, true);
 	for (const FVestigio& V : Z->Vestigios) if (!V.bVisto) Marcar(V.Onde, FLinearColor(0.25f, 0.65f, 1.f), 13.f, false);
+	if (const ACaravana* C = Z->NaEstrada(); C && C->bVisivel) Marcar(C->GetActorLocation(), C->Estado == TEXT("atacada") ? FLinearColor(1.f, 0.25f, 0.1f) : FLinearColor(0.85f, 0.62f, 0.35f), 18.f, true);
 	if (!bMasmorra)
 	{
 		for (const FString& Id : Z->RegioesDasMissoes())
@@ -684,6 +686,7 @@ void ACardinalHud::DrawHUD()
 	}
 	Letreiro(Z, W, H);
 	Divida(Z, W, H);
+	NaEstrada(Z, W);
 	Aliados(Z);
 	Convite(Z, W);
 	Minimapa(Z, W);

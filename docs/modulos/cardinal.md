@@ -9,8 +9,13 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 3. Ele só enxerga dados agregados, com consentimento e grupos grandes o bastante.
 4. Não lê classes, sorte, mercado nem o registro de feitos.
 5. Só propõe com amostra que sustente a conclusão.
-6. O observatório só soma: contagem por dia, com consentimento, sem nome, e gente separada de companheiro de teste. Nenhuma regra do jogo depende dele, e o Cardinal ainda não o lê: ligar os dois é decisão do autor.
+6. O observatório só soma: contagem por dia, com consentimento, sem nome, e gente separada de companheiro de teste. Nenhuma regra do jogo depende dele sozinho.
 7. Tudo é versionado, tem volta e entra na auditoria.
+8. O conselho (`conselho.py`) é a única ponte entre o observatório e o jogo, e só fala de **dificuldade** e **quantidade de criaturas** dos campos de caça (decisão do autor, 17/12/2026). Assunto novo é decisão dele.
+9. A decisão só se dá na máquina do servidor, com `python3 conselho.py`. Não existe rota de rede para ela, e não deve existir.
+10. Companheiro de teste nunca vira proposta. Com `--treino` se vê o que o Cardinal diria, sem guardar nada.
+11. Os campos da vila são de quem começa: nunca ficam mais difíceis que o normal. Endurecer qualquer outro pede muito mais amostra do que aliviar.
+12. Depois de uma mudança a conta do campo recomeça, e o resultado é medido contra o que havia antes. O mundo fica sabendo por boato, sem número.
 
 ## Como acrescentar
 
@@ -20,5 +25,6 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 
 ## O que falta
 
-- Ligar o observatório ao motor de propostas. Antes disso: amostra de gente de verdade, e o autor dizer sobre o que o Cardinal pode opinar.
-- O Admin ainda é uma classe com política roteirizada; falta a tela.
+- Amostra de gente de verdade: até lá o conselho fica calado, e está certo.
+- As margens (`CAI_DEMAIS`, `CAI_DE_MENOS`, `POUCA_CACA`) são palpites à espera de dados.
+- O Admin dos contratos simulados ainda é uma política roteirizada. Para o conselho, a tela é a linha de comando.

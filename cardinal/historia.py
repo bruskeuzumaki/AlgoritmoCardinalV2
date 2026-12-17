@@ -209,3 +209,18 @@ CARAVANA_PERDEU = ("\"Levaram tudo. Larguem, larguem! Saco se costura. A gente, 
 CARAVANA_CHEGOU = ("\"Chegamos. Parece pouco, dito assim. Quem faz a estrada sabe.\"", "\"Inteiros, e com carga! Isso merece sopa.\"")
 NOTICIA_CARAVANA_FERRO = "A caravana do Pouso chegou à vila, e chegou acompanhada. O ferreiro descarregou o ferro antes de dar bom-dia."
 NOTICIA_CARAVANA_PERDIDA = "A caravana do Pouso chegou à vila de carroça vazia. Ninguém ia com ela."
+
+# O que se conta quando um campo de caça muda de verdade: (piorou ou minguou, endureceu ou encheu)
+_CAMPO_MUDOU = {
+    "dificuldade": (("Os bichos de {lugar} andam de barriga cheia. Os caçadores dizem que dá para voltar inteiro.",
+                     "Dizem que {lugar} amansou. Ninguém sabe por quê, e quem vive da caça prefere não perguntar."),
+                    ("Quem voltou de {lugar} voltou mancando, e com a bolsa mais pesada. O bicho de lá aprendeu a morder.",
+                     "Os velhos da vila mandam ir acompanhado a {lugar}. Os de lá acordaram de mau humor.")),
+    "criaturas": (("O rastro em {lugar} está mais ralo. Alguma coisa os fez mudar de caminho.",),
+                  ("Há rastro novo em {lugar}, e mais de um. Vieram de longe, e parecem ter vindo para ficar.",
+                   "Contam que {lugar} amanheceu com mais olhos no mato do que na véspera."))}
+
+
+def campo_mudou(oque: str, para_mais: bool, lugar: str) -> str:
+    falas = _CAMPO_MUDOU[oque][1 if para_mais else 0]
+    return falas[sum(map(ord, lugar)) % len(falas)].replace("{lugar}", lugar)

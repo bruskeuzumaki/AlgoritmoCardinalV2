@@ -14,6 +14,7 @@ Princípios (os mesmos do resto do projeto):
 
 from __future__ import annotations
 
+import datetime
 import json
 import math
 import mimetypes
@@ -45,7 +46,7 @@ from .historia import (CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, L
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import andar, caravana, divida as divida_, mapa, masmorra, obras, observatorio, terreno, vestigios
+from . import andar, caravana, conselho, divida as divida_, mapa, masmorra, obras, observatorio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -235,6 +236,8 @@ class Servico:
         self.convites: dict[str, dict[str, dict[str, Any]]] = {}    # token convidado -> gid -> {"de", "expira"}
         self.eventos: list[dict[str, Any]] = []
         self.observatorio = observatorio.Observatorio()
+        self.conselho = conselho.Conselho()                         # o que o autor aprovou para os campos de caça
+        self._conselho_lido, self._conselho_em = -1, ""             # a revisão que está valendo e o dia da última análise
         self._ferro_da_estrada = self._perda_da_estrada = -1         # o último dia do mundo em que a caravana mudou alguma coisa
         self._apareceram: set[str] = set()                         # quem falou com o servidor desde o último salvamento
         self._salvos: dict[str, str] = {}          # token -> último JSON gravado (só grava o que mudou)
@@ -262,6 +265,36 @@ class Servico:
             self.mundo_id = secrets.token_hex(6)
             if banco:
                 self.salvar(com_mundo=True)             # o mundo existe desde o primeiro instante
+        self.ouvir_conselho()
+
+    def ouvir_conselho(self, hoje: Optional[datetime.date] = None) -> None:
+        """Uma vez por dia o Cardinal lê as contagens e propõe; a cada chamada, o que o autor decidiu passa a valer."""
+        if self.banco is None:
+            return
+        hoje = hoje or datetime.date.today()
+        if self._conselho_em != hoje.isoformat():
+            linhas = self.banco.observacoes(conselho.JANELA)
+
+            def analisar(d: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+                c = conselho.Conselho(d)
+                return c.para_guardar() if c.analisar(linhas, hoje) else None
+            self.banco.mudar_conselho(analisar)
+            self._conselho_em = hoje.isoformat()
+        if self.banco.conselho()[0] == self._conselho_lido:
+            return
+        boatos: list[str] = []
+        novo: list[conselho.Conselho] = []
+
+        def contar(d: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+            c = conselho.Conselho(d)
+            novo.append(c)
+            boatos.extend(c.por_contar())
+            return c.para_guardar() if boatos else None
+        self._conselho_lido = self.banco.mudar_conselho(contar)
+        with self.trava:
+            self.conselho = novo[0]                 # as criaturas vivas terminam a vida como são; as próximas já vêm com a regra nova
+            for b in boatos:
+                self._registrar_evento("rumor", b)
 
     # --- persistência -----------------------------------------------------------------
     @staticmethod
@@ -344,6 +377,7 @@ class Servico:
                 n += 1
                 try:
                     self.salvar(com_mundo=(n % mundo_a_cada == 0))
+                    self.ouvir_conselho()
                 except Exception as e:                    # o jogo segue; o próximo salvamento tenta de novo
                     print(f"[banco] falha ao salvar: {e}")
         self._fio_do_banco = threading.Thread(target=laco, daemon=True)
@@ -845,7 +879,7 @@ class Servico:
                 errante, m = nativo not in livres, nativo
             else:
                 errante, m = not livres, self.rng.choice(livres or todos)
-            pat = m.patamar
+            pat = m.patamar * (self.conselho.campo(regiao)["dificuldade"] if regiao else 1.0)
             nivel = ab.mutacao.get(zona, 0)
             if nivel:
                 pat *= 1.0 + nivel * CONSTITUICAO.mutacao_fator_comuns
@@ -908,7 +942,7 @@ class Servico:
         else:
             zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
                                      terreno.da_zona(zona), tuple((r.id, r.centro, r.raio) for r in mapa.REGIOES.get(zona, ())),
-                                     mapa.PONTOS_POR_REGIAO)
+                                     CONSTITUICAO.campo_criaturas_max, lambda rid: self.conselho.campo(rid)["criaturas"])
 
         def ao_levantar(pid: str) -> None:
             v = self.visitantes.get(self.pids.get(pid, ""))

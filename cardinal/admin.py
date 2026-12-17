@@ -31,7 +31,7 @@ class Admin:
 
     # --- entrada --------------------------------------------------------
     def submeter(self, p: Proposta) -> Proposta:
-        p.violacoes = self.c.validar_proposta(p.alvo_tipo, p.diffs)
+        p.violacoes = self.c.validar_proposta(p.alvo_tipo, p.diffs, p.alvo_chave)
         p.risco = self.c.classificar_risco(p.alvo_tipo, p.diffs)
         if p.violacoes:
             p.estado = "bloqueada"

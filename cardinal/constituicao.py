@@ -34,6 +34,10 @@ CAMINHOS_CONSEQUENCIA = (
 )
 
 
+# O que o conselho (conselho.py) pode propor sobre um campo de caça. Nada além disto.
+CAMINHOS_CAMPO = (("dificuldade",), ("criaturas",))
+
+
 def _casa(caminho: Sequence[Any], padrao: Sequence[Any]) -> bool:
     return len(caminho) == len(padrao) and all(
         p == "*" or p == c for c, p in zip(caminho, padrao)
@@ -207,6 +211,14 @@ class Constituicao:
     mercado_validade_dias: int = 14
     mercado_sucata: float = 0.1            # fração do valor paga pela Guilda por oferta vencida
 
+    # Campos de caça: até onde o Cardinal pode propor. Os da vila são de quem está começando, e nunca endurecem
+    campo_dificuldade_min: float = 0.7
+    campo_dificuldade_max: float = 1.3
+    campo_variacao_max: float = 0.15
+    campo_criaturas_min: int = 2
+    campo_criaturas_max: int = 5
+    campos_mansos: tuple = ("baixada", "mata", "lombada")
+
     # Privacidade
     k_anonimato: int = 5
 
@@ -237,8 +249,28 @@ class Constituicao:
     # ------------------------------------------------------------------
     # Validação e classificação de propostas
     # ------------------------------------------------------------------
-    def validar_proposta(self, alvo_tipo: str, diffs: Iterable[dict]) -> list[str]:
+    def teto_do_campo(self, rid: str) -> float:
+        return 1.0 if rid in self.campos_mansos else self.campo_dificuldade_max
+
+    def _validar_campo(self, diffs: Iterable[dict], chave: str) -> list[str]:
+        violacoes = []
+        for d in diffs:
+            caminho, de, para = tuple(d["caminho"]), d["de"], d["para"]
+            if caminho not in CAMINHOS_CAMPO:
+                violacoes.append(f"caminho não editável pelo Cardinal: {caminho}")
+            elif caminho == ("dificuldade",):
+                if not self.campo_dificuldade_min <= para <= self.teto_do_campo(chave.partition(":")[2]):
+                    violacoes.append("dificuldade do campo fora dos limites da Constituição")
+                if abs(para - de) > self.campo_variacao_max + 1e-9:
+                    violacoes.append("variação de dificuldade do campo acima do permitido")
+            elif not isinstance(para, int) or not self.campo_criaturas_min <= para <= self.campo_criaturas_max or abs(para - de) > 1:
+                violacoes.append("criaturas do campo: uma por vez, dentro dos limites da Constituição")
+        return violacoes
+
+    def validar_proposta(self, alvo_tipo: str, diffs: Iterable[dict], chave: str = "") -> list[str]:
         """Devolve a lista de violações (vazia = proposta admissível)."""
+        if alvo_tipo == "campo":
+            return self._validar_campo(diffs, chave)
         if alvo_tipo == "modelo":
             permitidos = CAMINHOS_MODELO
         elif alvo_tipo == "consequencia":
@@ -304,6 +336,8 @@ class Constituicao:
                 if raiz in ("efeitos", "reversivel", "gatilho", "delta_tensao"):
                     return "alto"
             return "medio"
+        if alvo_tipo == "campo":           # endurecer um lugar pesa mais do que aliviar
+            return "medio" if any(d["caminho"][-1] == "dificuldade" and d["para"] > d["de"] for d in diffs) else "baixo"
         risco = "baixo"
         for d in diffs:
             campo = d["caminho"][-1]

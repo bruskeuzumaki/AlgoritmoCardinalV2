@@ -87,11 +87,30 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | Um quilômetro de estrada, rio, bosques e fornalhas a acender | |
 | A caravana, que conta histórias a quem anda ao lado e precisa dele quando os lobos vêm | |
 
+## Diário da construção
+
+O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: passou nos testes automáticos, e ainda falta ver no jogo.
+
+### 17 de dezembro de 2026
+
+| | O que mudou | Situação |
+|---|---|---|
+| **O conselho do Cardinal** | Ele lê o que as pessoas fazem, sempre somado e sem nome, e opina sobre duas coisas: quão duro é um campo de caça e quantas criaturas vivem nele. Só muda com o sim do autor, e aí o mundo comenta a mudança em boatos. Quem está começando fica protegido: os campos perto da vila nunca endurecem. | Na bancada |
+| **A caravana** | Vai e volta pela estrada, conta histórias a quem anda ao lado e precisa de ajuda quando os lobos vêm. | Na bancada |
+| **Um quilômetro de Andar** | Estrada, rio, ponte, bosques, o Pouso das Três Fumaças e seis fornalhas para acender e viajar. | Na bancada |
+
+### 16 de dezembro de 2026
+
+| | O que mudou | Situação |
+|---|---|---|
+| **Corpo e postura** | Pessoas em proporção real, quatro guardas, golpes de espada com fio e peso. | Vista no jogo, em melhoria |
+| **O mapa** | Desenha-se andando e marca a região da missão. | Vista no jogo |
+
 ---
 
 ## Para quem vai mexer no projeto
 
-O mundo roda sobre o **Cardinal**, um núcleo em Python que simula a economia, as facções, as criaturas e os rumores mesmo quando ninguém está jogando. Ele percebe o que funciona e **sugere** mudanças; quem aprova é sempre uma pessoa.
+O mundo roda sobre o **Cardinal**, um núcleo em Python que simula a economia, as facções, as criaturas e os rumores mesmo quando ninguém está jogando. Ele percebe o que funciona e **sugere** mudanças; quem aprova é sempre uma pessoa (`py conselho.py`).
 
 ```bash
 py servidor.py                      # liga o mundo (no Linux e no Mac: python3)

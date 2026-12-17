@@ -142,6 +142,7 @@ class Criatura:
     cobra: bool = False              # o golpe pesado devolve o que ela recebeu desde o último
     recebido: float = 0.0
     regiao: str = ""                 # o campo de caça a que o ponto dela pertence
+    ordem: int = 0                   # qual ponto do campo de caça é o dela, a partir de 0
     mao: float = 1.0                 # quanto pesam os golpes dela
 
     @property
@@ -200,8 +201,11 @@ AoAbater = Callable[[Criatura, list[str]], dict[str, dict[str, Any]]]     # -> {
 class ZonaViva:
     def __init__(self, zona: str, semente: int, escolher: Escolher, ao_abater: AoAbater,
                  ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None,
-                 terreno: Optional[Terreno] = None, regioes: tuple = (), por_regiao: int = 3):
-        """`regioes` (id, centro, raio): as criaturas nascem nelas, e `escolher` passa a receber o id de uma."""
+                 terreno: Optional[Terreno] = None, regioes: tuple = (), por_regiao: int = 3,
+                 quantas: Optional[Callable[[str], int]] = None):
+        """`regioes` (id, centro, raio): as criaturas nascem nelas, e `escolher` passa a receber o id de uma.
+        `quantas(região)`: até onde os pontos dela estão em uso agora, de `por_regiao` que existem; sem isso, todos."""
+        self.quantas = quantas
         self.zona = zona
         self.regioes, self.por_regiao = regioes, por_regiao
         self.terreno = terreno
@@ -231,7 +235,8 @@ class ZonaViva:
             onde: list[tuple[tuple[float, float], str]] = []
             for k, (rid, centro, raio) in enumerate(self.regioes):
                 onde += [(p, rid) for p in pontos_de_origem(semente + k, self.por_regiao, self.terreno, (centro, raio), tuple(q for q, _ in onde))]
-            return [Criatura(f"c{i + 1}", p, regiao=rid) for i, (p, rid) in enumerate(onde)]
+            ordem = [sum(1 for _, o in onde[:i] if o == rid) for i, (_, rid) in enumerate(onde)]
+            return [Criatura(f"c{i + 1}", p, regiao=rid, ordem=ordem[i]) for i, (p, rid) in enumerate(onde)]
         return [Criatura(f"c{i + 1}", p) for i, p in enumerate(pontos_de_origem(semente, terreno=self.terreno))]
 
     def _raio(self, c: Criatura) -> float:
@@ -303,9 +308,10 @@ class ZonaViva:
         return DANO_DO_JOGADOR * j.cb.poder * min(1.0, 1.2 * (j.cb.poder / M) ** 0.7)
 
     def _povoar(self, c: Criatura) -> None:
-        esc = self.escolher(c.regiao) if self.regioes else self.escolher()
+        vago = self.quantas is not None and c.regiao != "" and c.ordem >= self.quantas(c.regiao)
+        esc = None if vago else self.escolher(c.regiao) if self.regioes else self.escolher()
         if esc is None:
-            c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
+            c.monstro = None                  # ponto vazio: nem o corpo do último fica            c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
             return
         self._vestir_criatura(c, *esc)
 
@@ -773,7 +779,7 @@ class ZonaViva:
                            "pacifica": bool(c.monstro and c.monstro.perigo <= 0), "errante": c.errante,
                            "golpe_pesado": round(max(0.0, c.pesado_ate - t), 2) if c.pesado_ate > t else 0.0,
                            "atordoada": round(max(0.0, c.atordoada_ate - t), 2)}
-                          for c in self.criaturas if c.dono in (None, pid) and (_dist(c.pos, j.pos) <= VISTA_DOS_BICHOS or c.alvo == pid)],
+                          for c in self.criaturas if c.monstro is not None and c.dono in (None, pid) and (_dist(c.pos, j.pos) <= VISTA_DOS_BICHOS or c.alvo == pid)],
             "eventos": [e for e in self.eventos[max(0, desde + 1 - self.eventos[0]["n"]) if self.eventos else 0:] if e["n"] > desde and e.get("para", pid) == pid
                         and pid not in e.get("fora", ())],
         }

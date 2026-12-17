@@ -45,6 +45,8 @@ class TestRegioes(unittest.TestCase):
         for _ in range(60):
             for c in viva.criaturas:
                 viva._povoar(c)
+                if c.monstro is None:
+                    continue                  # um ponto a mais, que o conselho pode ocupar um dia
                 total += 1
                 certo += c.monstro.id == next(r.nativo for r in mapa.REGIOES["campo_aberto"] if r.id == c.regiao)
         self.assertGreater(certo / total, 0.8)

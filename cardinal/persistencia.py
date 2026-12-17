@@ -5,6 +5,8 @@ Um arquivo SQLite (biblioteca padrão):
   - mundo_atual: a foto mais recente do mundo, no formato de `foto.py`, que sobrevive às mudanças do código.
   - copias: fotos guardadas por segurança (antes de cada atualização do código e a cada 6 horas).
   - livro: os acontecimentos públicos do mundo. Só se acrescenta; nunca se apaga.
+  - observacoes: as contagens do observatório, por dia e sem nome.
+  - conselho: as propostas do Cardinal sobre os campos de caça e o que o autor decidiu.
   - meta: se o banco é OFICIAL, e se o mundo já nasceu.
 
 Banco de teste: se a foto não abrir, ela vai para `copias` e o mundo é simulado de novo.
@@ -67,6 +69,7 @@ class Banco:
                            " texto TEXT NOT NULL, escrito_em REAL NOT NULL, PRIMARY KEY (mundo_id, n))",
                            "observacoes (dia TEXT NOT NULL, origem TEXT NOT NULL, tema TEXT NOT NULL, oque TEXT NOT NULL,"
                            " vezes INTEGER NOT NULL, soma REAL NOT NULL, pessoas INTEGER NOT NULL, PRIMARY KEY (dia, origem, tema, oque))",
+                           "conselho (id INTEGER PRIMARY KEY CHECK (id = 1), revisao INTEGER NOT NULL, dados TEXT NOT NULL)",
                            "meta (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)"):
                 self._con.execute(f"CREATE TABLE IF NOT EXISTS {tabela}")
 
@@ -111,6 +114,25 @@ class Banco:
         desde = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400 * dias))
         with self._trava:
             return self._con.execute("SELECT dia, origem, tema, oque, vezes, soma, pessoas FROM observacoes WHERE dia >= ? ORDER BY dia", (desde,)).fetchall()
+
+    # --- o conselho: o servidor e o `conselho.py` mexem nele, cada um na sua vez ------------------------
+    def conselho(self) -> tuple[int, Optional[dict[str, Any]]]:
+        """(revisão, dados). A revisão muda a cada gravação: é só por ela que o servidor sabe que o autor decidiu."""
+        with self._trava:
+            linha = self._con.execute("SELECT revisao, dados FROM conselho WHERE id = 1").fetchone()
+        return (linha[0], json.loads(linha[1])) if linha else (0, None)
+
+    def mudar_conselho(self, mudar: Callable[[Optional[dict[str, Any]]], Optional[dict[str, Any]]]) -> int:
+        """Lê, muda e grava de uma vez só, com o arquivo reservado. `mudar` devolve None para não gravar nada."""
+        with self._trava, self._con:
+            self._con.execute("BEGIN IMMEDIATE")
+            linha = self._con.execute("SELECT revisao, dados FROM conselho WHERE id = 1").fetchone()
+            novo = mudar(json.loads(linha[1]) if linha else None)
+            if novo is None:
+                return linha[0] if linha else 0
+            revisao = (linha[0] if linha else 0) + 1
+            self._con.execute("INSERT OR REPLACE INTO conselho (id, revisao, dados) VALUES (1, ?, ?)", (revisao, json.dumps(novo, ensure_ascii=False)))
+            return revisao
 
     # --- o livro: o que aconteceu, para sempre ---------------------------------------------------
     def anotar_no_livro(self, mundo_id: str, eventos: list[dict[str, Any]]) -> None:

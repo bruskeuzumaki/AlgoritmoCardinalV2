@@ -67,7 +67,7 @@ class TestMapaLargo(unittest.TestCase):
         g = Jogo()
         t, zid, v = g.novo()
         viva = g.s.zonas_compartilhadas["campo_aberto"]["viva"]
-        self.assertEqual(len(viva.criaturas), 27)
+        self.assertEqual(sum(c.viva for c in viva.criaturas), 27)
         r = g.passo(t, zid)
         self.assertLess(len(r["criaturas"]), 14)
         longe = next(c for c in viva.criaturas if c.regiao == "cinzal")

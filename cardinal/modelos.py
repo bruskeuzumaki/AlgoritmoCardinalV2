@@ -89,7 +89,7 @@ class Faccao:
 class Proposta:
     id: int
     criada_em: int
-    alvo_tipo: str  # "modelo" | "consequencia"
+    alvo_tipo: str  # "modelo" | "consequencia" | "campo"
     alvo_chave: str
     versao_base: int
     diffs: list[dict[str, Any]]

@@ -1,4 +1,4 @@
-"""O observatório: o que as pessoas fazem no mundo de verdade, somado e sem nome, para um dia o Cardinal ter o que ler.
+"""O observatório: o que as pessoas fazem no mundo de verdade, somado e sem nome, para o Cardinal ter o que ler.
 
 Regras (docs/modulos/cardinal.md):
   - Sem consentimento, nada é anotado. Não existe "anota e depois esconde".
@@ -6,7 +6,7 @@ Regras (docs/modulos/cardinal.md):
     cifrado com um sal que só vive na memória e muda todo dia: nem nós sabemos ligar um dia ao outro.
   - O que vem de companheiro de teste fica separado do que vem de gente.
   - Contagem de gente com poucas pessoas diferentes não sai em nenhum relatório.
-Aqui só se junta e se lê. Nenhuma regra do jogo depende disto, e nada aqui muda o mundo.
+Aqui só se junta e se lê; nada aqui muda o mundo. Quem opina com isto é o conselho (conselho.py), e quem decide é o autor.
 """
 
 from __future__ import annotations

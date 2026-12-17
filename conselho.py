@@ -1,0 +1,100 @@
+"""O conselho: o que o Cardinal propõe sobre os campos de caça, e a sua decisão.
+
+  python3 conselho.py                  o que espera a sua decisão e como foram as decisões passadas
+  python3 conselho.py aprovar 3        passa a valer (com o servidor ligado, em poucos segundos)
+  python3 conselho.py rejeitar 3
+  python3 conselho.py desfazer 3       volta ao que era antes da proposta 3
+  python3 conselho.py --treino         o que ele diria lendo só os companheiros de teste; não guarda nem muda nada
+
+Com --oficial, fala do mundo oficial. Sem isso, do mundo de teste. Pode ser usado com o servidor ligado.
+O Cardinal só opina sobre dificuldade e quantidade de criaturas, só lê gente que aceitou as contagens, e nunca aplica nada sozinho.
+"""
+import argparse
+import datetime
+import os
+import sys
+
+from cardinal import conselho as cs
+from cardinal import observatorio
+from cardinal.admin import ErroDeGovernanca
+from cardinal.persistencia import Banco
+
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("acao", nargs="?", choices=("ver", "aprovar", "rejeitar", "desfazer"), default="ver")
+ap.add_argument("numero", nargs="?", type=int)
+ap.add_argument("nota", nargs="?", default="")
+ap.add_argument("--treino", action="store_true")
+ap.add_argument("--oficial", action="store_true")
+ap.add_argument("--banco", default=None)
+a = ap.parse_args()
+caminho = a.banco or ("dados/veldrava.db" if a.oficial else "dados/cardinal.db")
+if not os.path.exists(caminho):
+    ap.error(f"não existe {caminho}: ligue o servidor uma vez antes")
+if a.acao != "ver" and (a.numero is None or a.treino):
+    ap.error("diga o número da proposta, sem --treino")
+banco, hoje = Banco(caminho), datetime.date.today()
+NOMES = {"dificuldade": "dificuldade", "criaturas": "criaturas"}
+
+
+def por_cento(x):
+    return f"{x:.0%}"
+
+
+def mostrar(p):
+    d = p.diffs[0]
+    print(f"\n  nº {p.id}   {p.motivo}" if p.id else f"\n  {p.motivo}")
+    print(f"        {NOMES[d['caminho'][0]]}: {d['de']} -> {d['para']}   (risco {p.risco})")
+    if "taxa_de_queda" in p.simulacao:
+        print(f"        hoje cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas; o palpite é {por_cento(p.simulacao['taxa_de_queda'])}, com pouca certeza")
+
+
+def decidir(guardado):
+    c = cs.Conselho(guardado)
+    faz = {"aprovar": c.admin.aprovar, "rejeitar": c.admin.rejeitar, "desfazer": c.admin.reverter}[a.acao]
+    p = faz(a.numero, cs.AUTOR, cs.dia_de(hoje), a.nota)
+    print(f"Proposta {p.id}: {p.estado}. {p.nota}".rstrip())
+    return c.para_guardar()
+
+
+try:
+    linhas = banco.observacoes(3 * cs.JANELA)
+    if a.acao != "ver":
+        banco.mudar_conselho(decidir)
+    elif a.treino:
+        ditas = cs.Conselho(banco.conselho()[1]).opinar(linhas, hoje, observatorio.TESTE)
+        print("Ensaio: o que eu diria se os companheiros de teste fossem gente. Nada disto vira proposta.")
+        for p in ditas:
+            mostrar(p)
+        if not ditas:
+            print("\n  Nada a dizer: falta amostra, ou está tudo dentro do esperado.")
+    else:
+        def analisar(guardado):
+            c = cs.Conselho(guardado)
+            return c.para_guardar() if c.analisar(linhas, hoje) else None
+        banco.mudar_conselho(analisar)
+        c = cs.Conselho(banco.conselho()[1])
+        esperam = c.admin.pendentes()
+        print(f"{len(esperam)} proposta(s) esperando você." if esperam else "Nenhuma proposta esperando. O Cardinal só fala quando os números sustentam.")
+        for p in esperam:
+            mostrar(p)
+        feitas = [p for p in c.admin.propostas.values() if p.estado != "pendente"]
+        if feitas:
+            print("\nJá decididas")
+        for p in feitas[-10:]:
+            d = p.diffs[0]
+            print(f"  nº {p.id}   {cs.CAMPOS[p.alvo_chave.split(':')[1]].nome}, {NOMES[d['caminho'][0]]} {d['de']} -> {d['para']}: {p.estado}")
+            if p.versao_aplicada:
+                m = c.medir_depois(p, linhas, hoje)
+                print(f"        {m['medida']}: antes {m['antes'] if m['antes'] is not None else '?'}, depois {m['depois'] if m['depois'] is not None else '?'}. {m['veredito'].capitalize()}.")
+        print("\nOs campos agora")
+        for rid, r in cs.CAMPOS.items():
+            x = c.campo(rid)
+            print(f"  {r.nome:22s} dificuldade {x['dificuldade']:.2f}   {x['criaturas']} criaturas")
+except KeyError:
+    print(f"Não existe a proposta {a.numero}.")
+    sys.exit(1)
+except ErroDeGovernanca as e:
+    print(f"Não deu: {e}.")
+    sys.exit(1)
+finally:
+    banco.fechar()

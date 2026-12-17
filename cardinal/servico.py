@@ -42,7 +42,7 @@ from .historia import (CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, L
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import divida as divida_, masmorra, obras, terreno, vestigios
+from . import divida as divida_, mapa, masmorra, obras, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -131,6 +131,7 @@ class Visitante:
     obras: list[dict[str, Any]] = field(default_factory=list)
     conquistas: dict[str, int] = field(default_factory=dict)      # masmorra -> quantas vezes
     divida: dict[str, Any] = field(default_factory=divida_.nova)   # a conta com o Cavaleiro (divida.py)
+    mapas: dict[str, str] = field(default_factory=dict)            # zona -> o que já viu dela (mapa.py)
     palavra: str = ""                         # pid de quem tem a sua palavra
     sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
@@ -168,6 +169,7 @@ class Forja:
     concluida: bool = False
 
 
+CHANCE_DO_NATIVO = 0.85      # numa região de caça, quantos são do bicho que mora nela
 ZONA_OCIOSA = 60.0           # s sem contato: o visitante sai da zona (numa zona compartilhada, não fica parado lá)
 TOLERANCIA_DA_ZONA = 1.0     # s: entrada atrasada até isto é aplicada no instante atual
 
@@ -253,7 +255,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -270,7 +272,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
-                      palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -794,11 +796,16 @@ class Servico:
                         cont[c.monstro.id] = cont.get(c.monstro.id, 0) + 1
             return cont
 
-        def escolher():
+        def escolher(regiao: str = ""):
             usados = ocupados()
-            livres = [m for m in monstros_da_zona(zona, False) if ab.disponivel(m.id) - usados.get(m.id, 0) >= 1]
-            errante = not livres
-            m = self.rng.choice(livres or list(monstros_da_zona(zona, False)))
+            todos = list(monstros_da_zona(zona, False))
+            livres = [m for m in todos if ab.disponivel(m.id) - usados.get(m.id, 0) >= 1]
+            nativo = next((m for r in mapa.REGIOES.get(zona, ()) if r.id == regiao for m in todos if m.id == r.nativo), None)
+            if nativo is not None and self.rng.random() < CHANCE_DO_NATIVO:
+                # o bicho do lugar vem primeiro; se o território se esgotou, passa um de fora, que não conta nele
+                errante, m = nativo not in livres, nativo
+            else:
+                errante, m = not livres, self.rng.choice(livres or todos)
             pat = m.patamar
             nivel = ab.mutacao.get(zona, 0)
             if nivel:
@@ -857,7 +864,8 @@ class Servico:
             zc["viva"] = masmorra.Masmorra(self.rng.randrange(1, 2 ** 31), ao_abater, ao_cair, grupo_de, ao_vencer)
         else:
             zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
-                                     terreno.da_zona(zona))
+                                     terreno.da_zona(zona), tuple((r.id, r.centro, r.raio) for r in mapa.REGIOES.get(zona, ())),
+                                     mapa.PONTOS_POR_REGIAO)
 
         def ao_levantar(pid: str) -> None:
             v = self.visitantes.get(self.pids.get(pid, ""))
@@ -928,6 +936,7 @@ class Servico:
                                "coleira": zv.COLEIRA, "renascimento": zv.RENASCIMENTO,
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),
                                "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX, "boca": list(masmorra.BOCA) if lugar == "campo_aberto" else [],
+                               "regioes": mapa.publicas(lugar),
                                "tempo_de_reanimar": zv.TEMPO_DE_REANIMAR, "alcance_de_reanimar": zv.ALCANCE_DE_REANIMAR},
                     **({"planta": masmorra.planta_publica()} if lugar == "dungeon" else {}),
                     "retrato": self._retrato_da_sessao(sessao, 0)}
@@ -1058,6 +1067,15 @@ class Servico:
                 raise ErroDoServico("não há nada assim aqui perto")
             return {**achado, "diario": vestigios.diario(v.vestigios)}
 
+    def mapa(self, token: Any) -> dict[str, Any]:
+        """O mapa desta pessoa: só o que ela já viu, e o que se conta da caça em cada região."""
+        with self.trava:
+            v = self._visitante(token)
+            zona = "campo_aberto"
+            ab = self.ciclo.aberto
+            return {"zona": zona, "nome": NOMES[zona], "canto": list(mapa.CANTO), "lado": mapa.LADO, **mapa.desenhar(zona, v.mapas.get(zona, ""), v.vestigios),
+                    "fartura": {r.id: mapa.fartura(ab.disponivel(r.nativo)) for r in mapa.REGIOES[zona]}}
+
     # --- a Guilda de Aventureiros para o jogador real ------------------------------------------
     # Contratos de caça (sempre há, repetíveis, sem efeito no mundo além dos abates) e os pedidos do mundo que o
     # jogador consegue cumprir de verdade: caçadas (contam os abates na zona viva) e encomendas de equipamento
@@ -1125,7 +1143,8 @@ class Servico:
             for pid, a in v.aceitos.items():
                 pronto = a["feitos"] >= a["total"] if a["tipo"] == "caca" else bool(self._para_entregar(v, a)[1])
                 meus.append({"id": pid, "titulo": a["titulo"], "tipo": a["tipo"], "feitos": a["feitos"], "total": a["total"],
-                             "receita": a.get("receita", ""), "recompensa": a["recompensa"], "pronto": pronto})
+                             "receita": a.get("receita", ""), "recompensa": a["recompensa"], "pronto": pronto,
+                             "monstro": a.get("monstro", ""), "regioes": mapa.regioes_da_missao(a)})
             saque = sum(self.ciclo.armazem.preco_de_compra(r) for _, r in v.inventario)
             fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(v.inventario))
             return {"dia": self.ciclo.dia, "fala": fala, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
@@ -1266,6 +1285,9 @@ class Servico:
             j = viva.jogadores.get(z["pid"])
             if j is not None:
                 self.visitantes[token].combatente.calor = max(0.0, j.calor)
+                if z["lugar"] == "campo_aberto" and z.get("celula") != mapa.celula(j.pos):
+                    z["celula"], mapas = mapa.celula(j.pos), self.visitantes[token].mapas
+                    mapas[z["lugar"]] = mapa.olhar(mapas.get(z["lugar"], ""), j.pos)
                 if z.get("encontro") is not None:
                     z["encontro"].passar(viva, j, self.ciclo.dia)
                     (viva.avisados.add if self.visitantes[token].divida["fase"] in ("devida", "cobranca") else viva.avisados.discard)(j.pid)
@@ -1600,6 +1622,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                                                                d.get("desde", 0)))
                 if r == "/api/zona/sair":
                     return self._json(servico.sair_da_zona(d.get("zona_viva"), d.get("token")))
+                if r == "/api/mapa":
+                    return self._json(servico.mapa(d.get("token")))
                 if r == "/api/vestigios/examinar":
                     return self._json(servico.examinar(d.get("zona_viva"), d.get("token"), d.get("vestigio")))
                 if r == "/api/apelido":

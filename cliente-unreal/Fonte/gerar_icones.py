@@ -406,6 +406,53 @@ def aro_unico(c):
         r = 22 if x != 128 else 14; forma(c, [(x, y - r), (x + r, y), (x, y + r), (x - r, y)], (1, 1, 1), (.75, .75, .75), contorno=4)
 
 
+# --- o mapa: sinais de cartógrafo, à pena, e o pergaminho do que ainda não se viu
+def _tinta(c, w=13):
+    """Traço de pena com uma borda clara, para se ler sobre mato e sobre papel."""
+    c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.set_line_width(w + 13); c.set_source_rgba(.98, .92, .76, .95); c.stroke_preserve(); c.set_line_width(w); c.set_source_rgb(.20, .10, .06); c.stroke()
+
+
+def _sinal(c, pontos, cor=(.98, .92, .76)):
+    c.move_to(*pontos[0]); [c.line_to(*p) for p in pontos[1:]]; c.close_path(); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    c.set_line_width(26); c.set_source_rgba(.98, .92, .76, .95); c.stroke_preserve(); c.set_line_width(13); c.set_source_rgb(.20, .10, .06); c.stroke_preserve(); c.set_source_rgb(*cor); c.fill()
+
+
+def mp_guilda(c): _sinal(c, [(62, 44), (194, 44), (194, 150), (128, 214), (62, 150)], (.95, .72, .22)); _risco(c, [(128, 78), (128, 128)], 18, (.20, .10, .06, 1)); c.arc(128, 160, 11, 0, math.tau); c.set_source_rgb(.20, .10, .06); c.fill()
+def mp_oficina(c): _sinal(c, [(34, 84), (222, 84), (206, 124), (158, 134), (158, 170), (190, 204), (66, 204), (98, 170), (98, 134), (60, 122)], (.86, .40, .16))
+def mp_casa(c): _sinal(c, [(128, 42), (222, 124), (192, 124), (192, 208), (64, 208), (64, 124), (34, 124)], (.80, .48, .36)); c.rectangle(110, 150, 36, 58); c.set_source_rgb(.20, .10, .06); c.fill()
+def mp_ruinas(c): _sinal(c, [(50, 212), (50, 110), (72, 62), (128, 40), (184, 62), (206, 110), (206, 212), (160, 212), (160, 122), (128, 92), (96, 122), (96, 212)], (.72, .72, .70))
+def mp_masmorra(c): _sinal(c, [(28, 210), (62, 98), (128, 46), (194, 98), (228, 210)], (.50, .44, .44)); c.new_path(); c.arc(128, 168, 34, math.pi, 0); c.line_to(162, 210); c.line_to(94, 210); c.close_path(); c.set_source_rgb(.10, .04, .03); c.fill()
+def mp_capela(c): _sinal(c, [(128, 28), (170, 92), (170, 124), (210, 150), (210, 216), (46, 216), (46, 150), (86, 124), (86, 92)], (.66, .68, .76)); c.rectangle(106, 156, 44, 60); c.set_source_rgb(.20, .10, .06); c.fill()
+def mp_vestigio(c): c.new_path(); c.move_to(36, 128); c.curve_to(84, 62, 172, 62, 220, 128); c.curve_to(172, 194, 84, 194, 36, 128); c.close_path(); c.set_line_width(26); c.set_source_rgba(.98, .92, .76, .95); c.stroke_preserve(); c.set_line_width(13); c.set_source_rgb(.10, .20, .38); c.stroke_preserve(); c.set_source_rgb(.72, .86, 1); c.fill(); c.arc(128, 128, 27, 0, math.tau); c.set_source_rgb(.10, .20, .38); c.fill()
+def mp_marca(c): _sinal(c, [(86, 232), (86, 30), (98, 30), (206, 72), (98, 118), (98, 232)], (.88, .16, .10))
+def mp_alvo(c): forma(c, [(128, 26), (214, 128), (128, 230), (42, 128)], (1, .92, .50), (.96, .66, .14), contorno=14)
+
+
+def mp_area(c):
+    """Em branco, para o jogo tingir: miolo quase transparente e borda tracejada."""
+    g = cairo.RadialGradient(128, 128, 40, 128, 128, 122); g.add_color_stop_rgba(0, 1, 1, 1, .16); g.add_color_stop_rgba(1, 1, 1, 1, .34); c.set_source(g); c.arc(128, 128, 122, 0, math.tau); c.fill()
+    c.arc(128, 128, 120, 0, math.tau); c.set_line_width(7); c.set_source_rgba(0, 0, 0, .55); c.stroke(); c.set_dash([17, 11]); c.arc(128, 128, 120, 0, math.tau); c.set_line_width(5); c.set_source_rgba(1, 1, 1, 1); c.stroke(); c.set_dash([])
+
+
+def pergaminho(c, lado=1024):
+    """Papel velho, com montes e matas que o cartógrafo só ouviu contar."""
+    import random
+    r = random.Random(11); c.set_source_rgb(.60, .49, .33); c.paint()
+    for _ in range(900):
+        x, y, q = r.random() * lado, r.random() * lado, r.uniform(20, 130); g = cairo.RadialGradient(x, y, 0, x, y, q); t = r.random() < .5
+        g.add_color_stop_rgba(0, *((.74, .62, .43) if t else (.44, .33, .20)), r.uniform(.03, .10)); g.add_color_stop_rgba(1, .6, .5, .3, 0); c.set_source(g); c.arc(x, y, q, 0, math.tau); c.fill()
+    c.set_line_width(1)
+    for _ in range(2600): x, y, a, l = r.random() * lado, r.random() * lado, r.uniform(-.2, .2), r.uniform(6, 34); c.move_to(x, y); c.line_to(x + l * math.cos(a), y + l * math.sin(a)); c.set_source_rgba(.25, .16, .08, r.uniform(.05, .16)); c.stroke()
+    c.set_line_width(2.4); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for _ in range(95):
+        x, y, e = r.random() * lado, r.random() * lado, r.uniform(9, 20); c.set_source_rgba(.28, .17, .09, .34)
+        if r.random() < .45: c.move_to(x - e, y + e * .8); c.line_to(x, y - e); c.line_to(x + e, y + e * .8); c.move_to(x, y - e); c.line_to(x + e * .3, y + e * .2)
+        else: c.arc(x, y, e * .6, 2.6, 6.8); c.move_to(x, y + e * .5); c.line_to(x, y + e * 1.1)
+        c.stroke()
+
+
+MAPA = {f.__name__: f for f in (mp_guilda, mp_oficina, mp_casa, mp_ruinas, mp_masmorra, mp_capela, mp_vestigio, mp_marca, mp_alvo, mp_area)}
 BOLSA = {f.__name__: f for f in (pele_de_lobo, presa_afiada, ferradura, caco, ic_cabo, ic_guarda_reta, ic_guarda_lua, ic_guarda_asas, ic_guarda_disco, ic_punho_bola, ic_punho_gota, ic_punho_argola, devolvida, espaco, aro, aro_unico)}
 BOLSA.update({n: globals()[n] for n in ("nucleo_de_ferro_selvagem", "nucleo_de_minerio", "nucleo_de_brasa", "nucleo_de_runa", "nucleo_do_abismo", "nucleo_primordial")})
 for q in ("reta", "folha", "larga", "onda", "curva"): BOLSA[f"ic_lamina_{q}"], BOLSA[f"ic_faca_{q}"] = ic_lamina(q, 1), ic_lamina(q, .58)
@@ -426,7 +473,8 @@ if __name__ == "__main__":
             acabar(c)
         s.write_to_png(str(SAIDA / f"{d.__name__}.png"))
         f.set_source_surface(s, (i % 6) * (N + 16) + 8, (i // 6) * (N + 16) + 8); f.paint()
-    for nome, d in BOLSA.items():
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1024, 1024); pergaminho(cairo.Context(s)); s.write_to_png(str(SAIDA / "pergaminho.png"))
+    for nome, d in {**BOLSA, **MAPA}.items():
         s = cairo.ImageSurface(cairo.FORMAT_ARGB32, N, N); d(cairo.Context(s)); s.write_to_png(str(SAIDA / f"{nome}.png"))
     if "--bolsa" in sys.argv:                           # como a bolsa fica no jogo: cor de raridade e lâminas montadas
         W = N + 12; m = cairo.ImageSurface(cairo.FORMAT_ARGB32, W * 7, W * 3); f = cairo.Context(m); f.set_source_rgb(.06, .05, .06); f.paint()

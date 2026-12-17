@@ -150,7 +150,7 @@ bool ACardinalHud::Clicar(float X, float Y)
 
 // --- no mundo ------------------------------------------------------------------------------------------
 
-void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo)
+void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo, bool bProcurada)
 {
 	if (!C || C->Morta()) return;
 	const FVector P = Project(C->Topo(), false);
@@ -160,6 +160,7 @@ void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo
 	if (D > 4500.0 && !bAlvo) return;
 	const float L = (bAlvo ? 120.f : 84.f) * S, X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
 	Escrever(C->Nome + (C->bVoltando ? TEXT(" (voltando)") : C->bCaido ? TEXT(" (no chão)") : TEXT("")), X, Y - 24.f * S, bAlvo ? 18.f : 15.f, Cor, true);
+	if (bProcurada) Imagem(TEXT("mp_alvo"), X - 9.f * S, Y - 46.f * S, 18.f * S, 18.f * S);      // conta para uma missão sua
 	if (C->Vida < 0.999f || bAlvo) Medidor(X - L / 2.f, Y, L, 7.f * S, C->Vida, Cor);
 }
 
@@ -277,6 +278,12 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	if (const ACavaleiro* D = Z->Cavaleiro(); D && D->bChamando) Marcar(D->Altar, FLinearColor(0.72f, 0.76f, 0.85f), 18.f, true);
 	for (const FVestigio& V : Z->Vestigios) if (!V.bVisto) Marcar(V.Onde, FLinearColor(0.25f, 0.65f, 1.f), 13.f, false);
+	if (!bMasmorra)
+	{
+		for (const FString& Id : Z->RegioesDasMissoes())
+			if (const FRegiao* G = Z->Regiao(Id); G && FVector::Dist2D(G->Centro, Aqui) > G->Raio) Marcar(G->Centro, FLinearColor(1.f, 0.72f, 0.12f), 22.f, true);
+		if (Z->bBandeira) Marcar(Z->Bandeira, FLinearColor(1.f, 0.12f, 0.06f), 19.f, true);
+	}
 	Imagem(TEXT("seta"), CX - 12.f * S, CY - 12.f * S, 24.f * S, 24.f * S, FLinearColor::White, static_cast<float>(Eu->GetActorRotation().Yaw) + 90.f);
 	const float Aro = R * 2.f * 256.f / 220.f;
 	Imagem(TEXT("moldura_mapa"), CX - Aro / 2.f, CY - Aro / 2.f, Aro, Aro);
@@ -299,6 +306,13 @@ void ACardinalHud::Contratos(ACardinalZona* Z, float W)
 		Y += Paragrafo(Txt(M, TEXT("titulo")), X, Y, 280.f * S, 15.f, Claro);
 		Escrever(bPronto ? FString(TEXT("Pronto: volte à Mestra da Guilda")) : Txt(M, TEXT("tipo")) == TEXT("caca") ? FString::Printf(TEXT("%d de %d abatidos"), Int(M, TEXT("feitos")), Int(M, TEXT("total")))
 			: FString(TEXT("Encomenda da forja")), X + 10.f * S, Y, 14.f, bPronto ? FLinearColor(0.3f, 0.85f, 0.35f) : Suave);
+		const TArray<TSharedPtr<FJsonValue>>* Rs = nullptr;
+		if (!bPronto && M->TryGetArrayField(TEXT("regioes"), Rs) && Rs && Rs->Num() == 1)
+			if (const FRegiao* G = Z->Regiao((*Rs)[0]->AsString()))
+			{
+				Y += 19.f * S;
+				Escrever(G->Nome, X + 10.f * S, Y, 14.f, FLinearColor(1.f, 0.72f, 0.12f));
+			}
 		Y += 26.f * S;
 	}
 }
@@ -434,7 +448,7 @@ void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
 void ACardinalHud::Abas(ACardinalZona* Z, float X, float Y, float L)
 {
 	const EPainel Aqui = Z->Painel;
-	Botao(TEXT("Você (M)"), X + 22.f * S, Y + 20.f * S, 92.f * S, 36.f * S, Aqui == EPainel::Personagem, [Z, Aqui]() { if (Aqui != EPainel::Personagem) Z->AbrirPersonagem(); });
+	Botao(TEXT("Você (C)"), X + 22.f * S, Y + 20.f * S, 92.f * S, 36.f * S, Aqui == EPainel::Personagem, [Z, Aqui]() { if (Aqui != EPainel::Personagem) Z->AbrirPersonagem(); });
 	Botao(TEXT("Bolsa (B)"), X + 119.f * S, Y + 20.f * S, 96.f * S, 36.f * S, Aqui == EPainel::Bolsa, [Z, Aqui]() { if (Aqui != EPainel::Bolsa) Z->AbrirBolsa(); });
 	Botao(TEXT("Armas (K)"), X + 220.f * S, Y + 20.f * S, 98.f * S, 36.f * S, Aqui == EPainel::Armas, [Z, Aqui]() { if (Aqui != EPainel::Armas) Z->AbrirArmas(); });
 	Botao(TEXT("Diário (J)"), X + 323.f * S, Y + 20.f * S, 98.f * S, 36.f * S, Aqui == EPainel::Diario, [Z, Aqui]() { if (Aqui != EPainel::Diario) Z->AbrirDiario(); });
@@ -577,7 +591,7 @@ void ACardinalHud::DrawHUD()
 	}
 
 	for (const auto& Par : Z->Todas())
-		if (const ACriatura* C = Par.Value) Placa(C, CorDe(C), Par.Key == Z->Alvo);
+		if (const ACriatura* C = Par.Value) Placa(C, CorDe(C), Par.Key == Z->Alvo, Z->Procurada(C->Monstro));
 	for (const auto& Par : Z->Outros()) if (Par.Value) Placa(Par.Value, Par.Value->bCaido ? FLinearColor(1.f, 0.3f, 0.16f) : Par.Value->bDoGrupo ? Verdinho : Celeste, false);
 	PlacaDaMestra(Z);
 	LetreiroDaForja(Z);
@@ -631,6 +645,7 @@ void ACardinalHud::DrawHUD()
 		DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.62f), W / 2.f - Largo / 2.f, OY, Largo, 36.f * S);
 		Escrever(Objetivo, W / 2.f, OY + 7.f * S, 18.f, D->Rachada() ? FLinearColor(1.f, 0.6f, 0.15f) : Claro, true);
 	}
+	Letreiro(Z, W, H);
 	Divida(Z, W, H);
 	Aliados(Z);
 	Convite(Z, W);
@@ -666,4 +681,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Grupo) Grupo(Z, W, H);
 	else if (Z->Painel == EPainel::Armas) Armas(Z, H);
 	else if (Z->Painel == EPainel::Bolsa) Bolsa(Z, H);
+	else if (Z->Painel == EPainel::Mapa) Mapa(Z, W, H);
 }

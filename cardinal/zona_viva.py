@@ -83,18 +83,24 @@ def raio_de_aggro(m: Monstro) -> float:
     return 0.0 if m.perigo <= 0 else 6.0 + 8.0 * m.perigo
 
 
-def pontos_de_origem(semente: int, n: int = PONTOS, terreno: Optional[Terreno] = None) -> list[tuple[float, float]]:
-    """Pontos espalhados pelo campo, a pelo menos 9 m um do outro e em chão livre (com folga em volta)."""
+def pontos_de_origem(semente: int, n: int = PONTOS, terreno: Optional[Terreno] = None,
+                     circulo: Optional[tuple[tuple[float, float], float]] = None, longe_de: tuple = ()) -> list[tuple[float, float]]:
+    """Pontos espalhados pelo campo (ou por um círculo dele), a pelo menos 9 m um do outro e em chão livre, com folga em volta."""
     rng = random.Random(semente)
     x0, x1, z0, z1 = AREA
+    if circulo is not None:
+        (cx, cz), r = circulo
+        x0, x1, z0, z1 = max(x0, cx - r), min(x1, cx + r), max(z0, cz - r), min(z1, cz + r)
     pts: list[tuple[float, float]] = []
     tentativas = 0
     while len(pts) < n and tentativas < 5000:
         tentativas += 1
         p = (round(rng.uniform(x0, x1), 2), round(rng.uniform(z0, z1), 2))
+        if circulo is not None and math.dist(p, circulo[0]) > circulo[1]:
+            continue
         if terreno is not None and not all(terreno.livre((p[0] + a, p[1] + b)) for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))):
             continue
-        if all(math.dist(p, q) >= 9.0 for q in pts):
+        if all(math.dist(p, q) >= 9.0 for q in (*pts, *longe_de)):
             pts.append(p)
     return pts
 
@@ -131,6 +137,7 @@ class Criatura:
     dono: Optional[str] = None       # só esta pessoa a vê, a fere e é ferida por ela
     cobra: bool = False              # o golpe pesado devolve o que ela recebeu desde o último
     recebido: float = 0.0
+    regiao: str = ""                 # o campo de caça a que o ponto dela pertence
     mao: float = 1.0                 # quanto pesam os golpes dela
 
     @property
@@ -181,15 +188,17 @@ def _rumo(de, para, passo, parar_a=0.0):
     return (de[0] + (para[0] - de[0]) * anda / d, de[1] + (para[1] - de[1]) * anda / d)
 
 
-Escolher = Callable[[], Optional[tuple[Monstro, float, bool]]]           # -> (monstro, patamar, errante) ou None
+Escolher = Callable[..., Optional[tuple[Monstro, float, bool]]]           # -> (monstro, patamar, errante) ou None
 AoAbater = Callable[[Criatura, list[str]], dict[str, dict[str, Any]]]     # -> {pid: {"xp":..., "drops": [...], ...}}
 
 
 class ZonaViva:
     def __init__(self, zona: str, semente: int, escolher: Escolher, ao_abater: AoAbater,
                  ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None,
-                 terreno: Optional[Terreno] = None):
+                 terreno: Optional[Terreno] = None, regioes: tuple = (), por_regiao: int = 3):
+        """`regioes` (id, centro, raio): as criaturas nascem nelas, e `escolher` passa a receber o id de uma."""
         self.zona = zona
+        self.regioes, self.por_regiao = regioes, por_regiao
         self.terreno = terreno
         self.escolher, self.ao_abater, self.ao_cair = escolher, ao_abater, ao_cair
         self.grupo_de = grupo_de or (lambda pid: None)
@@ -212,6 +221,11 @@ class ZonaViva:
 
     # --- o que uma masmorra faz diferente ------------------------------------------------------
     def _criar_criaturas(self, semente: int) -> list[Criatura]:
+        if self.regioes:
+            onde: list[tuple[tuple[float, float], str]] = []
+            for k, (rid, centro, raio) in enumerate(self.regioes):
+                onde += [(p, rid) for p in pontos_de_origem(semente + k, self.por_regiao, self.terreno, (centro, raio), tuple(q for q, _ in onde))]
+            return [Criatura(f"c{i + 1}", p, regiao=rid) for i, (p, rid) in enumerate(onde)]
         return [Criatura(f"c{i + 1}", p) for i, p in enumerate(pontos_de_origem(semente, terreno=self.terreno))]
 
     def _raio(self, c: Criatura) -> float:
@@ -283,7 +297,7 @@ class ZonaViva:
         return DANO_DO_JOGADOR * j.cb.poder * min(1.0, 1.2 * (j.cb.poder / M) ** 0.7)
 
     def _povoar(self, c: Criatura) -> None:
-        esc = self.escolher()
+        esc = self.escolher(c.regiao) if self.regioes else self.escolher()
         if esc is None:
             c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
             return

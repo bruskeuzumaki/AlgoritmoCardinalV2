@@ -14,9 +14,13 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 7. Juramento desfeito muda o mundo uma vez, para sempre (`mundo.juramentos_desfeitos`). Quem chega depois vive a lembrança, sem mudar nada.
 8. Encontro secreto fecha sempre a conta: nenhum fim deixa o personagem preso ou marcado para sempre.
 
+9. Cada região de caça tem dono: é o bicho dela que aparece ali. É isso que faz valer a marca de uma missão.
+10. Missão marca uma região, nunca um ponto. O mapa não denuncia segredo: lugar que a pessoa não viu não aparece, nem como dúvida.
+
 ## Como acrescentar
 
 - Criatura nova: `bestiario.py`, nome e história do material em `historia.py`, modelo no cliente.
+- Região nova: `mapa.py` (nome, centro, raio, bicho), longe da vila e sem encostar em outra.
 - Zona nova: território, mapa de terreno gerado da cena (`gerar_cena.py --caminhos`) e pontos de origem livres.
 - Encontro de uma pessoa só: `divida.py` é o modelo; criatura com `dono` não existe para os outros.
 - Evento novo: rode um estudo de 360 dias em duas sementes antes e depois.

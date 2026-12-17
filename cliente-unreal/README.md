@@ -30,7 +30,8 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | Tab ou clique esquerdo | escolhe o alvo (o clique também usa os botões e as habilidades) |
 | 1, 2, 3... | habilidades (o golpe comum é automático, de perto) |
 | E | levanta um aliado caído; fala com a Mestra; usa a bigorna; entra e sai da masmorra; toca placas e gongo; examina; fecha o painel aberto |
-| M | personagem e obras |
+| M | mapa: o que você já viu, as regiões de caça e as suas missões. Clique para pôr uma bandeira |
+| C | personagem e obras |
 | B | bolsa: equipamento, obras e materiais. Clique numa lâmina para empunhar |
 | K | suas lâminas: empunhar, guardar e engastar um núcleo |
 | J | diário |
@@ -88,6 +89,7 @@ Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame
 | `Lamina`, `HudArmas`, `HudBolsa` | a aparência de cada lâmina (na mão e no ícone), o painel delas e a bolsa |
 | `Masmorra` | a boca no campo e o Depósito do Rei Golem por dentro |
 | `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |
+| `ZonaMapa`, `HudMapa` | o mapa, as regiões e as missões marcadas |
 | `Opcoes` | preferências de quem joga |
 | `CardinalHud` | interface |
 | `Mundo` | mapa do servidor em metros para o do Unreal |

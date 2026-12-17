@@ -37,7 +37,7 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -45,6 +45,14 @@ struct FVestigio
 	FString Id, Nome;
 	FVector Onde = FVector::ZeroVector;
 	bool bVisto = false, bAoAlcance = false;
+};
+
+/** Um campo de caça. */
+struct FRegiao
+{
+	FString Id, Nome, Nativo;
+	FVector Centro = FVector::ZeroVector;
+	float Raio = 0.f;                 // cm
 };
 
 UCLASS(Config = Game)
@@ -101,6 +109,22 @@ public:
 	// --- a lâmina ---
 	void AbrirArmas();
 	void AbrirBolsa();
+	// --- o mapa (ZonaMapa.cpp) ---
+	void AbrirMapa();
+	/** Resposta de /api/mapa: visto, lugares e o que se conta da caça. */
+	TSharedPtr<FJsonObject> MapaVisto;
+	TArray<FRegiao> Regioes;
+	/** A bandeira que você mesmo põe no mapa. */
+	FVector Bandeira = FVector::ZeroVector;
+	bool bBandeira = false;
+	/** O nome da região em que você acabou de entrar. */
+	FString Letreiro, LetreiroMenor;
+	float LetreiroEm = -100.f;
+	const FRegiao* Regiao(const FString& Id) const;
+	/** Esta criatura conta para alguma missão que ainda não terminou? */
+	bool Procurada(const FString& Monstro) const;
+	/** As regiões que as missões abertas pedem; as que já deram conta não entram. */
+	TSet<FString> RegioesDasMissoes() const;
 	/** 0 guarda a lâmina e volta à espada comum. */
 	void Empunhar(int32 Obra);
 	void Engastar(int32 Obra, const FString& Material, const FString& Raridade);
@@ -171,6 +195,11 @@ private:
 	void Examinar(const FString& Id);
 	void Bater(int32 Vezes);
 	void Dicas(float DeltaSeconds);
+	void BuscarMapa();
+	void OndeVocePisa();
+	FString RegiaoAtual;
+	TMap<FString, float> Anunciada;
+	float ProximoMapa = 0.f;
 
 	void Flutuar(const FString& Texto, const FVector& Onde, const FLinearColor& Cor, float Tamanho);
 	void Registrar(const FString& Texto, const FLinearColor& Cor);

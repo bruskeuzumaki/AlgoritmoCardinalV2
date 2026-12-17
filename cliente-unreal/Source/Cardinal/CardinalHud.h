@@ -35,7 +35,7 @@ private:
 	UTexture2D* Textura(FName Nome);
 	ACardinalZona* Zona();
 
-	void Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo);
+	void Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo, bool bProcurada = false);
 	void PlacaDaMestra(ACardinalZona* Z);
 	void Barra(ACardinalZona* Z, float W, float H);
 	void Minimapa(ACardinalZona* Z, float W);
@@ -47,6 +47,10 @@ private:
 	void Opcoes(ACardinalZona* Z, float W, float H);
 	// --- HudCavaleiro.cpp ---
 	void Divida(ACardinalZona* Z, float W, float H);
+	// --- HudMapa.cpp ---
+	void Mapa(ACardinalZona* Z, float W, float H);
+	/** O nome do lugar, grande, quando você entra nele. */
+	void Letreiro(ACardinalZona* Z, float W, float H);
 	// --- HudBolsa.cpp ---
 	void Bolsa(ACardinalZona* Z, float H);
 	/** O quadrado de um item: fundo, brilho, o que estiver dentro (Desenho) e a borda da raridade. Verdadeiro se o mouse está nele. */

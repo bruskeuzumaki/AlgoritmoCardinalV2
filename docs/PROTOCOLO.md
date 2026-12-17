@@ -151,6 +151,14 @@ Eventos só seus: `hesitou` (o golpe de surpresa não veio), `aggro`, `ferido` (
 **Posição e atraso:** o retrato sempre fala do passado. O cliente guarda por onde passou nos últimos 2,5 s e só corrige o jogador se o servidor
 o vê num ponto onde ele nunca esteve (ou se `salto` mudou). O servidor recupera até 0,7 s de corrida de uma vez; a média nunca passa da velocidade máxima.
 
+### O mapa
+Implementação: `cardinal/mapa.py`. As criaturas do Campo Aberto nascem em três **regiões**, cada uma com o seu bicho. `regras.regioes`, na entrada, traz `id`,
+`nome`, `pos`, `raio` e `nativo`. Em `/api/guilda`, cada item de `meus` traz `monstro` (vazio = qualquer um) e `regioes` (para onde a missão aponta).
+
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/mapa` | `{token}` | `visto` (32 linhas de 0 e 1, do sul para o norte), `lugares` (só os que a pessoa já viu, com `icone`, `nome` e `pos`), `fartura` por região, `canto` e `lado` em metros. |
+
 ### A masmorra
 Implementação: `cardinal/masmorra.py`. `POST /api/zona/entrar` com `zona: "dungeon"` abre o Depósito do Rei Golem: **uma cópia por grupo**
 (ou por pessoa sozinha), que fecha quando fica vazia. Só entra quem está a até 8 m de `regras.boca` no Campo Aberto, ou quem tem o grupo lá

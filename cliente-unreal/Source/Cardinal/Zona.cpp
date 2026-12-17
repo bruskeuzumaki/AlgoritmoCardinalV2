@@ -234,6 +234,19 @@ void ACardinalZona::Comecar(const FObj& I)
 		const TArray<TSharedPtr<FJsonValue>>* Boca = nullptr;
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("boca"), Boca) && Boca && Boca->Num() >= 2) Masmorra->PorABoca(Posicao(Regras, TEXT("boca")));
 	}
+	RegiaoAtual.Empty();
+	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
+	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo
+	for (const FObj& G : Novas)
+	{
+		FRegiao Nova;
+		Nova.Id = Txt(G, TEXT("id"));
+		Nova.Nome = Txt(G, TEXT("nome"));
+		Nova.Nativo = Txt(G, TEXT("nativo"));
+		Nova.Centro = Posicao(G, TEXT("pos"));
+		Nova.Raio = static_cast<float>(Num(G, TEXT("raio"))) * 100.f;
+		Regioes.Add(Nova);
+	}
 	MeuId = Txt(I, TEXT("id"));
 	MeuApelido = Txt(I, TEXT("apelido"));
 	ZonaViva = Txt(I, TEXT("zona_viva"));
@@ -660,6 +673,7 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		for (const FVestigio& V : Vestigios) if (!V.bVisto) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
 	}
 	if (bAtivo) Dicas(DeltaSeconds);
+	if (bAtivo) OndeVocePisa();
 	if (bAtivo && Eu)
 	{
 		Rastro.RemoveAll([T](const FPegada& P) { return T - P.Quando > 2.5f; });
@@ -703,7 +717,8 @@ void ACardinalZona::Teclas()
 		ACardinalHud* Tela = Cast<ACardinalHud>(C->GetHUD());
 		if (!Tela || !C->GetMousePosition(X, Y) || !Tela->Clicar(X, Y)) AlvoNoCursor();
 	}
-	if (C->WasInputKeyJustPressed(EKeys::M)) AbrirPersonagem();
+	if (C->WasInputKeyJustPressed(EKeys::M)) AbrirMapa();
+	if (C->WasInputKeyJustPressed(EKeys::C)) AbrirPersonagem();
 	if (C->WasInputKeyJustPressed(EKeys::J)) AbrirDiario();
 	if (C->WasInputKeyJustPressed(EKeys::K)) AbrirArmas();
 	if (C->WasInputKeyJustPressed(EKeys::B)) AbrirBolsa();
@@ -1118,9 +1133,17 @@ void ACardinalZona::NaGuilda(const FString& Acao, const FString& IdDoPedido)
 	const FString Rota = Acao.IsEmpty() ? FString(TEXT("/api/guilda")) : TEXT("/api/guilda/") + Acao;
 	const FString Corpo = TEXT("{\"token\":") + Aspas(Chave) + (IdDoPedido.IsEmpty() ? FString() : TEXT(",\"pedido\":") + Aspas(IdDoPedido)) + TEXT("}");
 	Pedir(Rota, Corpo,
-		[this](const FObj& Q)
+		[this, Acao, IdDoPedido](const FObj& Q)
 		{
 			Quadro = Q;
+			if (Acao == TEXT("aceitar"))
+				for (const FObj& Minha : Lista(Q, TEXT("meus")))
+				{
+					const TArray<TSharedPtr<FJsonValue>>* Onde = nullptr;
+					if (Txt(Minha, TEXT("id")) != IdDoPedido || !Minha->TryGetArrayField(TEXT("regioes"), Onde) || !Onde || Onde->Num() == 0) continue;
+					const FRegiao* Uma = Regiao((*Onde)[0]->AsString());
+					Registrar(Onde->Num() > 1 ? FString(TEXT("Marcado no mapa (M): qualquer campo de caça serve.")) : TEXT("Marcado no mapa (M): ") + (Uma ? Uma->Nome : FString()) + TEXT("."), Ouro);
+				}
 			FString Nova;
 			if (const FObj Entregue = Sub(Q, TEXT("entregue")); Entregue.IsValid())
 			{

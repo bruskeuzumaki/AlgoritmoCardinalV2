@@ -39,7 +39,9 @@ private:
 	void PlacaDaMestra(ACardinalZona* Z);
 	void Barra(ACardinalZona* Z, float W, float H);
 	void Minimapa(ACardinalZona* Z, float W);
-	void Contratos(ACardinalZona* Z, float W);
+	void Contratos(ACardinalZona* Z, float W, float Y);
+	/** Desenha o passo da jornada e devolve a altura em que ele acaba. */
+	float PassoDaJornada(ACardinalZona* Z, float W, float Y);
 	void Personagem(ACardinalZona* Z, float H);
 	void Guilda(ACardinalZona* Z, float W, float H);
 	void Diario(ACardinalZona* Z, float H);

@@ -41,6 +41,7 @@ from .combate_classico import (ALCANCE_CORPO, ALCANCE_DO_MONSTRO, FATOR_AUTOMATI
 from .combate_gestos import DANO_DO_JOGADOR, DANO_DO_MONSTRO, HP_DO_JOGADOR, NORMAL, VIDA_DO_MONSTRO, Combatente, Ritmo
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES, Habilidade
+from .historia import dito_do_avanco
 from .terreno import Terreno, comprimento, cortar_no_fim
 
 PASSO = 0.05
@@ -453,7 +454,7 @@ class ZonaViva:
         if c.estado == "ociosa":
             c.estado = "combate"
             c.proximo_ataque = self.t + 1.0
-            self._ev("aggro", para=pid, criatura=c.id, jogador=pid)
+            self._ev("aggro", para=pid, criatura=c.id, jogador=pid, dito=dito_do_avanco(c.monstro.id, c.monstro.nome, int(self.t)) if c.monstro is not None else "")
         self._escolher_alvo(c)
 
     def _escolher_alvo(self, c: Criatura) -> None:

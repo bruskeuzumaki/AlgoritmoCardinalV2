@@ -169,6 +169,14 @@ void ACardinalZona::CriarPersonagem()
 		[this](const FObj& P)
 		{
 			Chave = Txt(P, TEXT("token"));
+			// a chave é o personagem: a de antes nunca se joga fora, porque o servidor que a conhece pode voltar
+			FString Antiga, Todas;
+			const FString Guardadas = FPaths::ProjectSavedDir() / TEXT("personagens_anteriores.txt");
+			if (FFileHelper::LoadFileToString(Antiga, *ArquivoDaChave()) && !Antiga.TrimStartAndEnd().IsEmpty())
+			{
+				FFileHelper::LoadFileToString(Todas, *Guardadas);
+				FFileHelper::SaveStringToFile(Todas + Antiga.TrimStartAndEnd() + TEXT("\n"), *Guardadas);
+			}
 			FFileHelper::SaveStringToFile(Chave, *ArquivoDaChave());
 			EntrarNaZona();
 		},
@@ -405,6 +413,7 @@ void ACardinalZona::Receber(const FObj& R)
 	if (Masmorra) Masmorra->Receber(Sub(R, TEXT("masmorra")));
 	if (Salao) Salao->Receber(Sub(R, TEXT("guardiao")));
 	if (Caravana) Caravana->Receber(Sub(R, TEXT("caravana")));
+	Jornada = Sub(R, TEXT("jornada"));
 	ReceberJogadores(R);
 	ReceberCriaturas(R);
 	Vestigios.Reset();
@@ -616,9 +625,10 @@ void ACardinalZona::Evento(const FObj& E)
 	}
 	else if (Tipo == TEXT("abateu"))
 	{
-		FString Linha = FString::Printf(TEXT("%s caiu. +%.1f XP"), *Txt(E, TEXT("nome")), Num(E, TEXT("xp")));
-		for (const FObj& D : Lista(E, TEXT("drops"))) Linha += TEXT("  ·  ") + Txt(D, TEXT("material")).Replace(TEXT("_"), TEXT(" ")) + TEXT(" (") + Txt(D, TEXT("raridade")) + TEXT(")");
-		Registrar(Linha, Verde);
+		// o registro conta como o mundo contaria; o número sobe de quem caiu, e some
+		const FString Dito = Txt(E, TEXT("dito"));
+		Registrar(Dito.IsEmpty() ? Txt(E, TEXT("nome")) + TEXT(" caiu.") : Dito, Verde);
+		Flutuar(FString::Printf(TEXT("+%.1f XP"), Num(E, TEXT("xp"))), OndeEsta(Txt(E, TEXT("criatura"))), Verde, 20.f);
 		NaGuilda(FString(), FString());                     // o contrato pode ter andado
 		if (Painel == EPainel::Personagem || Painel == EPainel::Armas || Painel == EPainel::Bolsa) BuscarPerfil();
 		if (Efeitos) Efeitos->SomDaTela(TEXT("abate"));
@@ -637,7 +647,11 @@ void ACardinalZona::Evento(const FObj& E)
 			Efeitos->Faiscas(Meio, ETipoDeFaisca::Azul, 28, 1.1f);
 		}
 	}
-	else if (Tipo == TEXT("aggro")) Registrar(NomeDela + TEXT(" avança contra você."), Ouro);
+	else if (Tipo == TEXT("aggro")) 
+	{
+		const FString Dito = Txt(E, TEXT("dito"));
+		Registrar(Dito.IsEmpty() ? NomeDela + TEXT(" avança contra você.") : Dito, Ouro);
+	}
 	else if (Tipo == TEXT("desistiu")) Registrar(NomeDela + TEXT(" desistiu e voltou para o seu canto."), Areia);
 	else if (Tipo == TEXT("falhou"))
 	{
@@ -645,7 +659,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
-	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
+	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
 	else if (Tipo == TEXT("fugiu"))
 	{
 		Flutuar(TEXT("Foge!"), OndeEsta(Quem), Azul, 22.f);

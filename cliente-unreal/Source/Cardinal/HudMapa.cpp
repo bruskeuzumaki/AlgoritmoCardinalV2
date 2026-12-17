@@ -150,6 +150,15 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 			FichaCaca.Empty();
 		}
 	}
+	FVector DaJornada;
+	float Largura = 0.f;
+	if (Z->TemMarcaDaJornada(DaJornada, Largura) && NaJanela(Na(DaJornada), 10.f * S))
+	{
+		// uma luz que respira: o próximo passo
+		const FVector2D P = Na(DaJornada);
+		const float I = (40.f + 8.f * FMath::Sin(T * 3.f)) * S;
+		Imagem(TEXT("ponto"), static_cast<float>(P.X) - I / 2.f, static_cast<float>(P.Y) - I / 2.f, I, I, FLinearColor(1.f, 0.9f, 0.55f, 0.55f));
+	}
 	if (Z->bBandeira && NaJanela(Na(Z->Bandeira), 4.f * S))
 	{
 		const FVector2D P = Na(Z->Bandeira);
@@ -176,6 +185,19 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 	const float FX = MX + Lado + M;
 	float C = MY;
 	if (bEmbaixo) C += Paragrafo(TEXT("Você está debaixo da terra. Daqui, este mapa só serve para lembrar o caminho de volta."), FX, C, Faixa, 16.f, FLinearColor(0.75f, 0.5f, 1.f)) + 16.f * S;
+	if (Z->Jornada.IsValid())
+	{
+		Escrever(Txt(Z->Jornada, TEXT("titulo")), FX, C, 22.f, Titulo);
+		C += 34.f * S;
+		C += Paragrafo(Txt(Z->Jornada, TEXT("texto")), FX, C, Faixa, 15.f, Texto) + 8.f * S;
+		Botao(TEXT("Seguir sem guia"), FX, C, 150.f * S, 32.f * S, false, [Z]() { Z->SeguirJornada(false); });
+		C += 52.f * S;
+	}
+	else if (!bEmbaixo)
+	{
+		Botao(TEXT("Chamar a jornada"), FX, C, 170.f * S, 32.f * S, false, [Z]() { Z->SeguirJornada(true); });
+		C += 48.f * S;
+	}
 	Escrever(TEXT("Suas missões"), FX, C, 22.f, Titulo);
 	C += 38.f * S;
 	const TArray<FObj> Meus = Lista(Z->Quadro, TEXT("meus"));

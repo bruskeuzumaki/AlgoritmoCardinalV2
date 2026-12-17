@@ -478,18 +478,27 @@ Três fases numa vida só: ele escuta (caça o som), ele pede (quem cala respira
 habilidades) e ele não ouve mais (procura quem está quieto; o grito só para na pedra). A vida é do mundo, dividida em terços.
 
 **A escala (17/12/2026, decisão do autor).** A primeira versão caía com quatro pessoas em umas dez tentativas, e o chefe que muda a
-temporada não pode caber numa mesa. Agora é um assalto de até 40 no mesmo salão, e o que separa um grupo de um mundo é **o Peso**: três
-blocos descem em três lugares distantes, e cada um pede seis pessoas embaixo. Quem desce com menos espia, aprende e cai. A preparação
-nunca pede menos do que 40 pessoas dariam, e a vida dele é de 60 assaltos cheios ou mais (0,3 por pessoa da semana).
+temporada não pode caber numa mesa. Agora é um assalto de 10 a 40 no mesmo salão, e o que separa um grupo de um mundo é **o Peso**: três
+blocos descem em três lugares distantes, e cada um pede 15% do assalto embaixo (duas pessoas em dez, seis em quarenta). A luta se mede
+por quem desceu quando a passagem se fecha: peso, pedras e mãos. Com menos de dez, vale a medida de dez.
+**Para o mundo não congelar** (decisão do autor, 17/12/2026): a vida é de 60 boas tentativas do maior assalto que a população da semana
+consegue juntar (de 10 a 40), e 0,3 por pessoa acima de duzentas. Se as pessoas somem ou chegam, a vida muda de medida e a PARTE que resta
+fica igual: o que o mundo tirou nunca volta. A preparação segue a mesma conta.
 
-**O outro fim.** Só na segunda fase: um quarto do assalto ou mais (dez pessoas; no ensaio e no eco, três), todos os que desceram no salão, a até 12 m dele, de espada guardada e sem
+**O outro fim.** Só na segunda fase: um quarto do assalto ou mais, e nunca menos de três (dez pessoas em quarenta), todos os que desceram no salão, a até 12 m dele, de espada guardada e sem
 barulho nenhum por 75 segundos. Ele abre a passagem, e o mundo guarda que foi em paz. Três falas (`GUARDIAO_CALA`) dizem que
 algo está acontecendo, sem dizer o quê. Na terceira fase já não há como: ele não ouve o silêncio de ninguém. Nenhum retrato,
 erro ou rota o denuncia.
 
-**Calibração** (`estudos/guardiao.py 5 40`, quarenta de mentira com 85% de atenção): por pessoa e por tentativa, 1.090 de vida na
-primeira fase, 238 na segunda e 281 na terceira; na conta dos três terços, 350. A vida mínima é 840 mil. Quatro pessoas na luta de
-verdade duram 34 s e tiram uns 800: seriam mais de mil tentativas. Os de mentira se amontoam mais do que gente; a conta é um começo.
+**Calibração** (`estudos/guardiao.py`, gente de mentira com 85% de atenção; vida tirada por pessoa e por tentativa):
+
+| Assalto | Fase 1 | Fase 2 | Fase 3 | Na conta dos três terços |
+|---|---|---|---|---|
+| 40 | 1.090 | 238 | 281 | 350 |
+| 10 | 672 | 264 | 1.050 | 480 |
+
+A vida mínima, num mundo de até dez pessoas, é 210 mil; com quarenta, 840 mil. Quatro pessoas tiram uns 1.200 por tentativa na luta de
+dez: seriam quase duzentas tentativas. Os de mentira se amontoam mais do que gente; a conta é um começo.
 
 ## O Cavaleiro da Dívida (segredo)
 

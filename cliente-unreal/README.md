@@ -100,6 +100,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |
 | `ZonaMapa`, `HudMapa` | o mapa, as regiões e as missões marcadas |
 | `FiguraReal` | o piloto realista: corpo humano do Unreal vestido com a nossa armadura |
+| `ZonaJornada`, `HudJornada` | o passo da jornada, a marca e a distância |
 | `Fundo`, `ZonaGuardiao`, `HudGuardiao` | a Pedreira Calada, o salão embaixo dela e a luta do Guardião |
 | `ZonaInformante`, `HudInformante` | Ória, a que escuta: comprar notícia e contar o que se viu |
 | `ZonaCasa`, `HudCasa` | o casebre, o baú, a bolsa cheia e o conserto das lâminas |

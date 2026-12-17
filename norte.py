@@ -22,10 +22,10 @@ def contar() -> dict[str, int]:
     bichos = {r.nativo for r in mapa.REGIOES["campo_aberto"]} | {m.id for z in NO_JOGO[1:] for m in bestiario.BESTIARIO if m.zona == z}
     achados = sum(v.zona in NO_JOGO for v in vestigios.VESTIGIOS) + len(informante.SABERES)
     return {
-        "passos_da_jornada": len(getattr(historia, "JORNADA", ())),
+        "passos_da_jornada": len(historia.JORNADA),
         "bichos_em_jogo": len(bichos) + 2,                  # e os dois que não são bicho: o Cavaleiro e o Guardião
         "masmorras_em_jogo": sum(z in NO_JOGO for z in bestiario.ZONAS_DE_MASMORRA),
-        "pessoas_no_assalto": guardiao.ASSALTO,
+        "pessoas_no_assalto": guardiao.ASSALTO_MAX,
         "receitas": len(RECEITAS),
         "mercado_entre_pessoas": int(tem("mercado")),
         "oficios": 1,

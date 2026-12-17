@@ -45,11 +45,11 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
-                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra,
+                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import andar, caravana, casebre, conselho, divida as divida_, guardiao, informante, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
+from . import andar, caravana, casebre, conselho, divida as divida_, guardiao, informante, jornada, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -153,6 +153,7 @@ class Visitante:
     palavra: str = ""                         # pid de quem tem a sua palavra
     sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
     casa: dict[str, Any] = field(default_factory=casebre.nova)      # o casebre e o baú (casebre.py)
+    jornada: dict[str, Any] = field(default_factory=jornada.nova)        # em que passo da jornada está (jornada.py)
     ouvido: dict[str, Any] = field(default_factory=informante.novo)     # o que contou à informante e o que comprou dela
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
     moedas: int = 0
@@ -287,18 +288,19 @@ class Servico:
         n = self.banco.quantos_jogaram(time.time() - SEMANA) if self.banco is not None else sum(v.observa != "teste" for v in self.visitantes.values())
         with self.trava:
             self._do_guardiao["pessoas"] = max(1, n)
+            guardiao.reescalar(self._do_guardiao)
             self._olhar_a_pedreira()
 
     def _olhar_a_pedreira(self) -> None:
         if guardiao.conferir(self._do_guardiao, self.ciclo.mundo.saberes, self.ciclo.dia, self.banco is not None and self.banco.oficial):
             self._registrar_evento("guardiao", NOTICIA_BLOCO_SUBIU)
 
-    def acordar_guardiao(self, fase: int, tamanho: int = guardiao.ASSALTO) -> None:
-        """Só para testar a luta: pula a preparação, e pode ensaiá-la na medida de menos gente. O mundo oficial não aceita."""
+    def acordar_guardiao(self, fase: int, ensaio: int = 0) -> None:
+        """Só para testar a luta: pula a preparação, e pode fixar para quantos ela é medida (0: segue quem descer). O mundo oficial não aceita."""
         if self.banco is not None and self.banco.oficial:
             raise ErroDoServico("no mundo oficial ninguém acorda o Guardião por comando")
         with self.trava:
-            self._do_guardiao["tamanho"] = max(1, min(guardiao.ASSALTO, tamanho))
+            self._do_guardiao["ensaio"] = max(0, min(guardiao.ASSALTO_MAX, ensaio))
             guardiao.acordar(self._do_guardiao, self.ciclo.dia, fase)
             self.atalho_de_teste = True                             # quem entrar já conhece a fornalha da pedreira
 
@@ -428,7 +430,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "jornada": v.jornada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -445,7 +447,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, observa=str(r.get("observa", "")), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -709,6 +711,7 @@ class Servico:
             j, v = viva.jogadores[z["pid"]], self._visitante(token)
             if z["lugar"] != "campo_aberto" or j.caido(viva.t) or not informante.ao_alcance(j.pos):
                 raise ErroDoServico("ela fala baixo: chegue perto")
+            jornada.viver(v.jornada, "oria")
             if not _e_um(acao, ("ouvir", "comprar", "contar")):
                 raise ErroDoServico("ação desconhecida")
             saberes, visto, dia = self.ciclo.mundo.saberes, v.mapas.get("campo_aberto", ""), self.ciclo.dia
@@ -1002,6 +1005,8 @@ class Servico:
                     "autor": v.pid, "nascenca": secrets.randbits(32)}       # o que faz dela única; a aparência nasce daqui
             obra = obras.completar(obra, PRESETS[v.preset]["classe"])
             v.obras.append(obra)
+            if obra["receita"] in jornada.LAMINAS and not obra["trincou"]:
+                jornada.viver(v.jornada, "lamina")
             self._notar(v, "forja", f"{f.receita}:{f.material}", item.score)
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]
@@ -1184,7 +1189,9 @@ class Servico:
                 for ses in self.zonas_vivas.values():
                     if ses["token"] == token:
                         ses["abates"] += 1
-                out[pid] = {"xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops],
+                if zona == "campo_aberto" and c.monstro.id == "lobo_cinzento" and (lamina := self._na_mao(v)) is not None and lamina["autor"] == v.pid:
+                    jornada.viver(v.jornada, "lobo")
+                out[pid] = {"dito": dito_do_abate(c.monstro.id, c.monstro.nome, drops, v.vitorias), "xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops],
                             "contratos": self._progresso_de_caca(v, zona, c.monstro.id)}
                 self._a_lamina_viu(v, "abates", zc["viva"])
                 if any(o != pid and grupo_de(pid) is not None and grupo_de(o) == grupo_de(pid) for o in pids):
@@ -1456,8 +1463,33 @@ class Servico:
         carroca = self.zonas_compartilhadas[ses["zona"]].get("caravana")
         if carroca is not None:
             r["caravana"] = carroca.retrato(viva, ses["pid"])
+        if ses["lugar"] == "campo_aberto":
+            r["jornada"] = self._na_jornada(ses, viva, carroca)
         r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
         return r
+
+    def _na_jornada(self, ses: dict[str, Any], viva: zv.ZonaViva, carroca: Optional[caravana.Caravana]) -> Optional[dict[str, Any]]:
+        v = self.visitantes[ses["token"]]
+        dela = v.jornada
+        if dela["passo"] < len(jornada.PASSOS):
+            if carroca is not None and carroca.juntos.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
+                jornada.viver(dela, "caravana")
+            if jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido):
+                fim = dela["passo"] >= len(jornada.PASSOS)
+                if fim:
+                    v.moedas += jornada.MOEDAS_NO_FIM
+                if not dela["dispensada"]:
+                    viva._ev("jornada", para=v.pid, texto=jornada.ao_cumprir(dela), fim=fim, moedas=jornada.MOEDAS_NO_FIM if fim else 0)
+        return jornada.para_ver(dela, carroca.pos if carroca is not None else None)
+
+    def seguir_jornada(self, token: Any, seguir: Any) -> dict[str, Any]:
+        """Dispensar a guia, ou chamá-la de volta. O que já se fez continua feito."""
+        with self.trava:
+            v = self._visitante(token)
+            if not isinstance(seguir, bool):
+                raise ErroDoServico("diga se quer seguir a jornada")
+            v.jornada["dispensada"] = not seguir
+            return {"seguindo": seguir, "acabou": v.jornada["passo"] >= len(jornada.PASSOS)}
 
     def examinar(self, zid: Any, token: Any, vestigio: Any) -> dict[str, Any]:
         """Examinar algo do mundo. O servidor confere se o jogador está mesmo ali e de pé."""
@@ -1578,6 +1610,9 @@ class Servico:
     def quadro_da_guilda(self, token: str) -> dict[str, Any]:
         with self.trava:
             v = self._visitante(token)
+            ses = next((z for z in self.zonas_vivas.values() if z["token"] == token and z["lugar"] == "campo_aberto"), None)
+            if ses is not None and math.dist(self.zonas_compartilhadas[ses["zona"]]["viva"].jogadores[v.pid].pos, jornada.MESTRA) <= jornada.PERTO_DA_MESTRA:
+                jornada.viver(v.jornada, "mestra")
             expirados = self._expirar_aceitos(v)
             contratos = []
             for c in CONTRATOS:
@@ -1703,6 +1738,7 @@ class Servico:
             n = len(v.inventario)
             v.inventario.clear()
             v.moedas += total
+            jornada.viver(v.jornada, "venda")
             out = self.quadro_da_guilda(token)
             out["venda"] = {"itens": n, "moedas": total}
             return out
@@ -2098,6 +2134,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.acender_fornalha(d.get("token"), d.get("zona_viva")))
                 if r == "/api/fornalha/viajar":
                     return self._json(servico.viajar(d.get("token"), d.get("zona_viva"), d.get("para")))
+                if r == "/api/jornada":
+                    return self._json(servico.seguir_jornada(d.get("token"), d.get("seguir")))
                 if r == "/api/mapa":
                     return self._json(servico.mapa(d.get("token")))
                 if r == "/api/vestigios/examinar":

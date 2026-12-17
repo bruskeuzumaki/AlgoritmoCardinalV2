@@ -26,7 +26,7 @@
   },
   "mundo": {
     "doc": "mundo.md",
-    "arquivos": ["mundo", "consequencias", "terreno", "bestiario", "cacada_livre", "estouro", "mare", "mutacao", "adaptacao", "rumores", "feitos", "divida", "mapa", "andar", "caravana", "informante", "guardiao"],
+    "arquivos": ["mundo", "consequencias", "terreno", "bestiario", "cacada_livre", "estouro", "mare", "mutacao", "adaptacao", "rumores", "feitos", "divida", "mapa", "andar", "caravana", "informante", "guardiao", "jornada"],
     "usa": ["base", "historia", "combate", "personagem"]
   },
   "economia": {

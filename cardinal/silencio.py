@@ -1,6 +1,7 @@
 """O fundo da pedreira: a luta com o Guardião do primeiro Andar, em três fases e uma vida só.
 
-Desce um ASSALTO: até quarenta pessoas, de vários grupos, no mesmo salão. Se ele já luta ou encheu, abre-se outra cópia. A VIDA é uma
+Desce um ASSALTO: de dez a quarenta pessoas, de vários grupos, no mesmo salão, e a luta se mede por quantos
+desceram quando a passagem se fecha. Se ele já luta ou encheu, abre-se outra cópia. A VIDA é uma
 só para o mundo inteiro: o que um assalto tira fica tirado, e a fase muda para todos quando o mundo tira cada terço (guardiao.py
 guarda essa conta). Ninguém é barrado na porta por ser pouco: quem barra é o PESO.
 
@@ -69,7 +70,8 @@ GOLPES = {"mao": (4.5, 1.5, 3.4), "pedra": (3.0, 1.4, 2.2), "eco": (RAIO_DO_ECO,
 DO_PEDIDO, DO_GRITO = 3.6, 8.5       # a força do que se evita calando, e do que só uma pedra segura
 IMPACIENCIA = 0.10              # quanto a mão dele pesa a mais a cada minuto da mesma tentativa
 TATO = 3.2                      # m: tão perto assim, ele nem precisa ouvir
-TAMANHO = 5                     # para quantas pessoas a luta foi medida, quando a conta não diz (o eco, e os testes)
+MENOR, MAIOR = 10, 40           # para quantas pessoas a luta pode ser medida; quem desce com menos enfrenta a de dez
+DO_ECO = 5                      # a lembrança é de um grupo
 FECHA_EM = 12.0                 # s entre ele acordar e a passagem se fechar: o tempo de o assalto inteiro entrar
 
 # --- o peso: o que separa um grupo de um mundo
@@ -132,8 +134,8 @@ class Silencio(ZonaViva):
                  ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None, eco: bool = False):
         """`conta`: {"vida", "vida_total", "fim"}, a mesma para todos os grupos (ou só desta tentativa, no eco)."""
         self.conta, self.ao_ferir, self.ao_vencer, self.eco = conta, ao_ferir, ao_vencer, eco
-        self.tamanho = max(1, int(conta.get("tamanho", TAMANHO)))
-        self.maos = max(1, round(self.tamanho * MAOS_POR_PESSOA))
+        self.fixo = DO_ECO if eco else int(conta.get("ensaio", DO_ECO) or 0)      # 0: segue quem descer
+        self._medir_para(self.fixo or MENOR)
         self.barulho: dict[str, float] = {}
         self.agito: dict[str, float] = {}                    # o barulho médio dos últimos segundos, para a terceira fase
         self._passo_de: dict[str, float] = {}
@@ -144,6 +146,10 @@ class Silencio(ZonaViva):
         self.chegada = self.ponto_de_renascer = CHEGADA
         self.ele = self.criaturas[0]
         self._limpar()
+
+    def _medir_para(self, quantos: int) -> None:
+        self.tamanho = self.fixo or max(MENOR, min(MAIOR, quantos))
+        self.maos = max(1, round(self.tamanho * MAOS_POR_PESSOA))
 
     def _criar_criaturas(self, semente: int) -> list[Criatura]:
         return [Criatura(ELE, TRONO, renasce_em=math.inf)]
@@ -322,6 +328,9 @@ class Silencio(ZonaViva):
         return self.ele.estado == "combate" and self.t >= self.acordou_em + FECHA_EM
 
     def _passo(self) -> None:
+        if self.ele.estado != "combate" or self.t < self.acordou_em + FECHA_EM:
+            self._medir_para(len(self.jogadores))             # enquanto dá para entrar, a medida acompanha; depois, quem cair não a alivia
+        self.ele.vida_total = self.conta["vida_total"]
         if self._fechada():                                     # a passagem se fecha para quem está fora
             for j in self.jogadores.values():
                 if j.pos[1] < PASSAGEM and j.desejado[1] > PASSAGEM - 0.5:

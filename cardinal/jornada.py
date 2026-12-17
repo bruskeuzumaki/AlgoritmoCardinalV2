@@ -1,0 +1,77 @@
+"""A jornada: o que fazer agora, e o que vem depois, para quem acabou de acordar na estrada.
+
+Oito passos que levam da vila ao Pouso usando só o que o mundo já tem. Um de cada vez: uma frase na tela e uma marca no mapa.
+  - Não tranca nada. Quem faz o mundo noutra ordem encontra o passo já cumprido, e quem não quer ser guiado dispensa.
+  - Quem diz que um passo foi cumprido é o que a pessoa fez, e não um botão.
+  - Segredo nunca entra aqui: a jornada mostra a estrada, não o que há fora dela.
+Os textos moram em historia.JORNADA, na mesma ordem.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Iterable, Optional
+
+from . import andar, informante, mapa
+from .historia import JORNADA
+
+MESTRA, OFICINA = (p for _, _, p in mapa.DA_VILA)
+PERTO_DA_MESTRA = 4.6
+ABATES = 3
+METROS_COM_A_CARAVANA = 40.0
+MOEDAS_NO_FIM = 30
+LAMINAS = ("faca", "espada_curta")
+PASSOS = ("mestra", "caca", "venda", "lamina", "lobo", "fornalha", "caravana", "oria")
+_R = {r.id: r for r in mapa.REGIOES["campo_aberto"]}
+_F = {f.id: f for f in andar.FORNALHAS}
+ONDE: dict[str, tuple[andar.Ponto, float]] = {                 # a marca: um ponto, ou um campo largo
+    "mestra": (MESTRA, 0.0), "caca": (_R["baixada"].centro, _R["baixada"].raio), "venda": (MESTRA, 0.0), "lamina": (OFICINA, 0.0),
+    "lobo": (_R["mata"].centro, _R["mata"].raio), "fornalha": (_F["encruzilhada"].pos, 0.0), "oria": (informante.POSTO, 0.0)}
+
+
+def nova() -> dict[str, Any]:
+    return {"passo": 0, "fatos": [], "dispensada": False}
+
+
+def viver(dela: dict[str, Any], fato: str) -> None:
+    if fato in PASSOS and fato not in dela["fatos"]:
+        dela["fatos"].append(fato)
+
+
+def _feito(passo: str, dela: dict[str, Any], abates: int, moedas: int, obras: Iterable[dict[str, Any]], pid: str, fornalhas: Iterable[str], ouvido: dict[str, Any]) -> bool:
+    if passo in dela["fatos"]:
+        return True
+    if passo == "caca":
+        return abates >= ABATES
+    if passo == "venda":
+        return moedas > 0
+    if passo == "lamina":
+        return any(o["autor"] == pid and o["receita"] in LAMINAS and not o["trincou"] for o in obras)
+    if passo == "fornalha":
+        return "encruzilhada" in fornalhas
+    if passo == "caravana":                                      # quem chegou ao Pouso por conta própria não volta atrás por ela
+        return "oria" in dela["fatos"] or bool(ouvido["contou"] or ouvido["sabe"])
+    return passo == "oria" and bool(ouvido["contou"] or ouvido["sabe"])
+
+
+def andar_nela(dela: dict[str, Any], **vida: Any) -> int:
+    """Avança até o primeiro passo por fazer. Devolve quantos se cumpriram agora."""
+    antes = dela["passo"]
+    while dela["passo"] < len(PASSOS) and _feito(PASSOS[dela["passo"]], dela, **vida):
+        dela["passo"] += 1
+    return dela["passo"] - antes
+
+
+def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None) -> Optional[dict[str, Any]]:
+    """O passo de agora, ou nada: ela acabou, ou a pessoa a dispensou."""
+    n = dela["passo"]
+    if dela["dispensada"] or n >= len(PASSOS):
+        return None
+    titulo, texto, _ = JORNADA[n]
+    onde = (caravana, 0.0) if PASSOS[n] == "caravana" and caravana is not None else ONDE.get(PASSOS[n])
+    return {"passo": n + 1, "total": len(PASSOS), "titulo": titulo, "texto": texto,
+            "marca": {"pos": [round(onde[0][0], 1), round(onde[0][1], 1)], "raio": onde[1]} if onde else None}
+
+
+def ao_cumprir(dela: dict[str, Any]) -> str:
+    """O que o mundo diz do último passo cumprido."""
+    return JORNADA[dela["passo"] - 1][2]

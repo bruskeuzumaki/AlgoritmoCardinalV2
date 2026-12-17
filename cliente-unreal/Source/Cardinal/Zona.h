@@ -84,6 +84,10 @@ public:
 	bool bAtivo = false, bCaido = false;
 	EPainel Painel = EPainel::Nenhum;
 	TSharedPtr<FJsonObject> Perfil, Quadro;
+	/** O passo de agora na jornada; vazio se acabou, se foi dispensada ou se você está debaixo da terra. */
+	TSharedPtr<FJsonObject> Jornada;
+	bool TemMarcaDaJornada(FVector& Onde, float& Raio) const;
+	void SeguirJornada(bool bSeguir);
 	TSharedPtr<FJsonObject> Achado;
 	TArray<FVestigio> Vestigios;
 	FString AvisoDaGuilda, Selos, Dica;
@@ -216,6 +220,7 @@ private:
 	void Evento(const TSharedPtr<FJsonObject>& E);
 	/** Verdadeiro se o evento era da masmorra. */
 	bool EventoDaMasmorra(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	bool EventoDaJornada(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	bool EventoDoCavaleiro(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	/** E diante do cavaleiro. Verdadeiro se a tecla era para ele. */
 	bool TeclasDoCavaleiro(const APlayerController* C);

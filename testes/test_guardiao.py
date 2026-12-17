@@ -231,7 +231,7 @@ class TestFases(unittest.TestCase):
 
 class TestOPeso(unittest.TestCase):
     def com_peso(self, n, tamanho, lugares):
-        z = salao(n, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "tamanho": tamanho})
+        z = salao(n, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "ensaio": tamanho})
         z._acordar()
         z.batida_em, z.ele.proximo_ataque, z._chuva_em, z.peso_em = math.inf, math.inf, math.inf, z.t
         z.avancar(0.2)
@@ -254,8 +254,20 @@ class TestOPeso(unittest.TestCase):
         z = self.com_peso(4, 4, [0, 1, 2, 0])
         self.assertEqual([e["seguraram"] for e in tipos(z, "peso_caiu")], [True])
 
+    def test_a_luta_se_mede_por_quem_desce_de_dez_a_quarenta(self):
+        z = salao(25, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "ensaio": 0})
+        z.avancar(0.1)
+        self.assertEqual((z.tamanho, z.maos), (25, 4))
+        z._acordar()
+        z.avancar(z.t + si.FECHA_EM + 0.2)
+        for i in range(20):
+            z.jogadores.pop(f"p{i}")                                             # quem cai, ou some, não alivia os outros
+        z.avancar(z.t + 0.2)
+        self.assertEqual((z.tamanho, z.maos), (25, 4))
+        self.assertEqual(salao(2, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "ensaio": 0}).tamanho, si.MENOR)
+
     def test_o_retrato_conta_as_maos(self):
-        z = salao(2, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "tamanho": 40})
+        z = salao(2, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "ensaio": 40})
         z._acordar()
         z.peso_em = z.t
         z.avancar(0.2)
@@ -307,7 +319,7 @@ class TestPreparacao(unittest.TestCase):
 
     def test_do_bloco_parado_ao_bloco_no_alto(self):
         g = Jogo()
-        g.s._do_guardiao["tamanho"] = 1                              # um ensaio: a preparação de uma pessoa
+        g.s._do_guardiao["ensaio"] = 1                              # um ensaio: a preparação de uma pessoa
         t, zid, v = self.diante(g)
         self.assertEqual(g.s.pedreira(t, zid)["estado"], "parada")
         with self.assertRaisesRegex(ErroDoServico, "tapa a descida"):
@@ -357,14 +369,14 @@ class TestPreparacao(unittest.TestCase):
             b.fechar()
 
     def test_as_metas_seguem_as_pessoas(self):
-        self.assertEqual(gd.metas(1), {"elos": 120, "ferro": 14, "saber": 7})        # nunca menos do que um assalto inteiro daria
+        self.assertEqual(gd.metas(1), {"elos": 30, "ferro": 4, "saber": 6})          # nunca menos do que o menor assalto daria
         self.assertEqual(gd.metas(1, 1), {"elos": 3, "ferro": 2, "saber": 4})
         self.assertEqual(gd.metas(10 ** 6), {"elos": 2000, "ferro": 30, "saber": 7})
 
     def test_ninguem_faz_a_corrente_sozinho(self):
         g = gd.novo()
         limite = gd.elos_por_pessoa(g)
-        self.assertEqual(limite, 10)
+        self.assertEqual(limite, 3)
         peca = lambda i: {"id": i, "trincou": False, "nota": 60, "nome": "", "autor": "a"}
         for i in range(limite):
             gd.por_elo(g, "a", peca(i + 1), 0)
@@ -374,14 +386,26 @@ class TestPreparacao(unittest.TestCase):
         self.assertEqual(g["elos"], limite + 1)
 
     def test_a_vida_e_a_de_um_mundo(self):
-        um_assalto = gd.VIDA_POR_LUGAR * gd.ASSALTO
-        self.assertEqual(gd.vida_total(1), gd.TENTATIVAS * um_assalto)
-        self.assertEqual(gd.vida_total(1000), 300 * um_assalto)
-        self.assertLess(gd.vida_total(1, 4), um_assalto)                        # o ensaio cabe numa noite
+        self.assertEqual(gd.vida_total(1), gd.TENTATIVAS * gd.VIDA_POR_LUGAR * 10)
+        self.assertEqual(gd.vida_total(25), gd.TENTATIVAS * gd.VIDA_POR_LUGAR * 25)
+        self.assertEqual(gd.vida_total(1000), 300 * gd.VIDA_POR_LUGAR * 40)
+        self.assertLess(gd.vida_total(1, 4), gd.vida_total(1) / 10)             # o ensaio cabe numa noite
         g = gd.novo()
         gd.acordar(g, 1)
         self.assertEqual(g["vida"], gd.vida_total(1))
-        self.assertEqual(gd.completar({"estado": "parada"})["tamanho"], gd.ASSALTO)
+        self.assertEqual(gd.completar({"estado": "parada"})["ensaio"], 0)
+
+    def test_se_as_pessoas_somem_ele_nao_congela_e_o_que_se_tirou_nao_volta(self):
+        g = {**gd.novo(), "pessoas": 400}
+        gd.acordar(g, 1)
+        g["vida"] *= 0.4
+        g["pessoas"] = 12
+        gd.reescalar(g)
+        self.assertEqual(g["vida_total"], gd.vida_total(12))
+        self.assertAlmostEqual(g["vida"] / g["vida_total"], 0.4)
+        g["pessoas"] = 900
+        gd.reescalar(g)
+        self.assertAlmostEqual(g["vida"] / g["vida_total"], 0.4)
 
     def test_quem_desce_encontra_os_outros_no_mesmo_salao(self):
         g = Jogo()
@@ -392,7 +416,7 @@ class TestPreparacao(unittest.TestCase):
             onde.append(g.s.zonas_vivas[g.s.entrar_na_zona(t, "fundo")["zona_viva"]]["zona"])
         self.assertEqual(len(set(onde)), 1)
         z = g.s.zonas_compartilhadas[onde[0]]["viva"]
-        self.assertEqual((z.tamanho, z.maos), (40, 6))
+        self.assertEqual((z.tamanho, z.maos), (10, 2))                           # três desceram: a luta é a de dez
         z._acordar()                                                             # quem chega com a luta começada abre outro salão
         t, _, v = self.diante(g)
         outro = g.s.zonas_vivas[g.s.entrar_na_zona(t, "fundo")["zona_viva"]]["zona"]

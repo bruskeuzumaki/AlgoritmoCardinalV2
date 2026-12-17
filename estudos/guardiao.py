@@ -1,7 +1,7 @@
 """Quanto pesa a luta do fundo da pedreira: grupos de mentira, com mais ou menos atenção às regras, tentam várias vezes.
 
 Uso: python3 estudos/guardiao.py [tentativas] [pessoas]
-Com 10 pessoas ou mais, a luta é medida para esse tanto de gente; com menos, para o assalto de 40, que é o de verdade. Um terceiro número
+A luta é medida para esse tanto de gente, e nunca para menos de 10. Um terceiro número
 muda isso: python3 estudos/guardiao.py 6 4 4 é um ensaio de quatro.
 Mostra, por fase, quanto tempo um grupo aguenta e quanto tira por tentativa. É uma régua para calibrar, não uma promessa: gente de verdade
 erra de outros jeitos, e aprende.
@@ -31,7 +31,7 @@ def combatente(preset):
 
 def tentar(fase, pessoas, atencao, semente, limite=600.0, tamanho=None):
     """(segundos de luta, vida tirada). A vida começa no alto da fase pedida e é grande demais para acabar."""
-    conta = {"vida": TOTAL * {1: 1.0, 2: 0.66, 3: 0.33}[fase], "vida_total": TOTAL, "fim": "", "tamanho": tamanho or (pessoas if pessoas >= 10 else 40)}
+    conta = {"vida": TOTAL * {1: 1.0, 2: 0.66, 3: 0.33}[fase], "vida_total": TOTAL, "fim": "", "ensaio": tamanho or max(10, pessoas)}
     antes = conta["vida"]
     z = silencio.Silencio(semente, conta, lambda p, v: None, lambda p, e: {}, grupo_de=lambda p: "g")
     rng = random.Random(semente)

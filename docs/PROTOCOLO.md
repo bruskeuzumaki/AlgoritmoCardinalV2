@@ -189,6 +189,12 @@ retrato e nos eventos de quem é dono dela. O que leva ao encontro não se docum
 
 Grupos não são salvos (duram enquanto o servidor está de pé); apelido e id público são salvos com o personagem.
 
+## A jornada
+
+Implementação: `cardinal/jornada.py`. No Campo Aberto, o retrato traz `jornada`: `{passo, total, titulo, texto, marca: {pos, raio} | null}`, ou nulo se ela acabou ou foi dispensada. `raio` zero é um ponto; maior, um campo.
+Cumprir um passo gera o evento privado `jornada {texto, fim, moedas}`. `POST /api/jornada {token, seguir}` dispensa (`false`) ou chama de volta (`true`), e devolve `seguindo` e `acabou`.
+`abateu` e `aggro` trazem `dito`: a frase do registro, já na voz do mundo. O número fica em `xp` e `drops`.
+
 ## A pedreira e o Guardião
 
 Implementação: `cardinal/guardiao.py` (o mundo) e `cardinal/silencio.py` (a luta). `regras.pedreira` diz onde fica e se está `aberta`.

@@ -77,7 +77,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 
 | Já se joga no protótipo | Vem pela frente |
 |---|---|
-| O Campo Aberto, com caça, vestígios e outros jogadores | O segundo Andar |
+| O Campo Aberto, com caça, vestígios e outros jogadores | O segundo Andar, e os capítulos seguintes da jornada |
 | A vila, com a Guilda e a oficina | Informantes em outros cantos, e gente que mente melhor |
 | A forja com as próprias mãos e lâminas únicas | Criaturas e construções no mesmo realismo das pessoas |
 | A primeira masmorra, o Depósito do Rei Golem | Os cinco povos e as suas línguas |
@@ -98,7 +98,9 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
-| **O Guardião agora é de um mundo inteiro** | Até quarenta pessoas descem juntas ao mesmo salão, de vários grupos. De tempos em tempos o teto desce em três lugares, e só para nas mãos de muita gente. Poucos podem espiar. Vencer é trabalho de semanas, de todos. | Na bancada |
+| **A jornada do primeiro Andar** | Quem acorda na estrada agora tem um norte: oito passos, um de cada vez, da Mestra da Guilda ao Pouso das Três Fumaças. Cada um com uma frase, uma marca no mapa e a distância. Quem prefere andar sem guia, dispensa. | Na bancada |
+| **O registro fala como o mundo** | "O lobo tomba, e a mata fica quieta por um instante." O número saiu da frase e sobe de quem caiu. | Na bancada |
+| **O Guardião agora é de um mundo inteiro** | De dez a quarenta pessoas descem juntas ao mesmo salão, e a luta se mede por quantas desceram. De tempos em tempos o teto desce em três lugares, e só para nas mãos de muita gente. Poucos podem espiar. Vencer é trabalho de semanas, de todos. | Na bancada |
 | **O norte do Cardinal** | Ele lê as nossas inspirações, veste a pele de sete tipos de jogador e diz o que falta ao jogo, e por onde começar. | Pronto: `py norte.py` |
 | **A mata abre caminho para os olhos** | Quando uma copa fica entre a câmera e você, as folhas se abrem e a sombra dela continua no chão. | Na bancada |
 | **A ponte segura quem passa** | A caravana e os companheiros caíam no rio ao cruzar a Ponte do Meio. Agora andam por cima dela. | Na bancada |
@@ -121,7 +123,14 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 4. Na entrada, os companheiros esperam por você. Entre no salão devagar, com **Ctrl**, e eles vão atrás.
 5. Quando o teto descer, corra para um círculo dourado. Depois conte: deu para entender o que fazer?
 
-Para ensaiar com pouca gente, `py servidor.py --guardiao 1 --gente 4` mede a mesma luta para quatro.
+**Para ver a jornada**, em quatro passos:
+
+1. Ligue o servidor e abra o jogo. Abaixo do mapa redondo aparecem o passo, o texto e a distância.
+2. Fale com a Mestra (**E**). Quem já jogou pula o que já fez e continua do primeiro passo que falta.
+3. Derrube um bicho e leia o registro: a frase mudou, e o número sobe dele.
+4. Abra o mapa (**M**): a luz que respira é o próximo passo. Ali também se dispensa a guia, ou se chama de volta.
+
+Para ensaiar o Guardião com pouca gente, `py servidor.py --guardiao 1 --gente 4` mede a mesma luta para quatro.
 
 **Para ver o resto do dia**, em cinco passos: feche o Unreal, atualize o repositório, ligue o `servidor.py` e abra pelo `atualizar.bat`.
 

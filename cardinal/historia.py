@@ -312,3 +312,65 @@ PEDREIRA_PRONTA = "Está tudo aqui: a corrente, o ferro, e gente que sabe voltar
 PEDREIRA_ABERTA = "O bloco balança lá no alto. Embaixo, degraus gastos no meio, como se muita gente tivesse descido. Não há marcas de quem subiu."
 PEDREIRA_DEPOIS = "Na pedra do bloco, alguém abriu espaço para nomes. A escada continua lá. Dizem que o salão se lembra, e que dá para descer até a lembrança."
 PEDREIRA_ELO = ("O elo entra na corrente com um estalo. Você pede desculpa, sem saber a quem.", "Mais um elo. A corrente já encosta no chão.")
+
+
+# --- a jornada do primeiro Andar: (título, o que fazer, o que se diz quando está feito), na ordem de jornada.PASSOS ---------
+JORNADA = (
+    ("Você acordou na estrada",
+     "Sem passado, e com uma espada que não se lembra de ter comprado. Há uma mulher atrás de um balcão, ali na vila, que já viu muitos assim. Fale com ela.",
+     "Ela anotou o seu nome antes de perguntar. Parece que já esperava por alguém."),
+    ("O primeiro sangue",
+     "A Mestra quer saber se a espada é enfeite. Na Baixada Mansa, ao norte da vila, os coelhos têm chifre e pouca paciência. Traga alguns.",
+     "Sua mão sabia o que fazer antes de você. Isso devia assustar mais."),
+    ("O que vale uma pele",
+     "Aqui tudo serve para alguém. Leve à Mestra o que você tirou do campo, e descubra quanto vale uma manhã de trabalho.",
+     "Moeda de ferro, gasta de um lado só. Todo mundo aqui confere o peso antes de guardar."),
+    ("Feita por você",
+     "O ferreiro velho largou a oficina aberta e foi embora resmungando. Acenda o fogo e faça uma faca, ou uma espada curta. Não precisa ser bonita. Precisa ser sua.",
+     "Está morna ainda. Entre tantas lâminas do mundo, nenhuma outra é igual a esta."),
+    ("O fio e o lobo",
+     "Empunhe o que você forjou. Depois suba até a Mata do Uivo e ponha a lâmina à prova contra quem não foge.",
+     "O lobo caiu pela sua lâmina, não pela da estrada. Na vila, vão querer ver o fio."),
+    ("Um fogo que espera",
+     "Ao sul, onde o caminho se divide, há uma fornalha apagada. Ninguém se lembra de quem a construiu. Acenda-a, e o fogo da vila saberá onde você está.",
+     "Agora há dois fogos que conhecem você. De um se chega ao outro."),
+    ("Quem faz a estrada",
+     "Uma carroça vai e volta entre a vila e o Pouso. Ande ao lado dela um bom pedaço. Os carregadores falam mais quando alguém escuta, e os lobos pensam duas vezes.",
+     "Eles não agradecem. Só diminuem o passo, para você não ficar para trás."),
+    ("A que escuta",
+     "No fim da estrada ficam as três fumaças do Pouso. Procure Ória, ao lado do poço. Ela vai lhe contar o que há neste Andar, e vai cobrar por isso.",
+     "\"Há uma pedreira a nordeste daqui\", ela diz, sem que você pergunte. \"Parou numa manhã, com o bloco ainda na corda. Vão precisar de todo mundo. Até de você.\""),
+)
+
+# --- o registro fala como o mundo: o número fica na barra, na bolsa e no painel --------------------------------------------
+_TOMBA = {
+    "coelho_chifrudo": ("O coelho tomba de lado, e o mato se fecha em volta.", "Um salto a menos na baixada.", "O chifre cravou no chão, e o coelho não se levantou.", "Ele ainda tentou correr. Só tentou."),
+    "lobo_cinzento": ("O lobo tomba, e a mata fica quieta por um instante.", "O uivo parou no meio.", "Ele caiu olhando para você, como quem decora um rosto.", "O lobo desaba. Em algum lugar, outro responde."),
+    "javali_de_ferro": ("O javali cai como cai uma bigorna.", "As cerdas de ferro ainda vibram quando ele para.", "O chão sentiu o tombo antes de você.", "Ele bufa, dobra as patas e não carrega mais nada."),
+}
+_TOMBA_OUTRO = ("{nome} caiu, e o pó demora a baixar.", "{nome} parou. O silêncio chega devagar.", "{nome} não se levanta mais.")
+_AVANCA = {
+    "coelho_chifrudo": ("O coelho abaixa o chifre. Ele está falando sério.", "O coelho bate a pata no chão e vem."),
+    "lobo_cinzento": ("O lobo baixa a cabeça e vem.", "Você ouve o rosnado antes de ver os dentes.", "Dois olhos no mato. Agora, mais perto."),
+    "javali_de_ferro": ("O javali raspa o casco e escolhe você.", "O mato se abre em linha reta, na sua direção."),
+}
+_AVANCA_OUTRO = ("{nome} se vira para você.", "{nome} percebeu você.")
+_RENDEU = ("Dá para aproveitar: {coisas}.", "Você recolhe {coisas}.", "Na bolsa: {coisas}.")
+_RARIDADE_DITA = {"normal": "", "incomum": ", melhor que o comum", "rara": ", coisa rara", "epica": ", de fazer a Mestra se levantar", "lendaria": ", e você confere duas vezes se é verdade"}
+
+
+def _um(frases: tuple[str, ...], qual: int, nome: str = "") -> str:
+    return frases[qual % len(frases)].replace("{nome}", nome)
+
+
+def dito_do_abate(monstro: str, nome: str, drops: list[tuple[str, str]], qual: int) -> str:
+    """O que o registro diz quando um bicho cai. `qual` gira as frases, para ninguém ler a mesma duas vezes seguidas."""
+    frase = _um(_TOMBA.get(monstro, _TOMBA_OUTRO), qual, nome)
+    if not drops:
+        return frase
+    coisas = [descrever(m)["nome"].lower() + _RARIDADE_DITA.get(r, "") for m, r in drops]
+    return frase + " " + _um(_RENDEU, qual // 2).replace("{coisas}", coisas[0] if len(coisas) == 1 else "; ".join(coisas[:-1]) + "; e " + coisas[-1])
+
+
+def dito_do_avanco(monstro: str, nome: str, qual: int) -> str:
+    return _um(_AVANCA.get(monstro, _AVANCA_OUTRO), qual, nome)

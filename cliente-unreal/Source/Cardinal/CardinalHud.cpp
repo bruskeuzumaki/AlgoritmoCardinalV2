@@ -295,6 +295,9 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	{
 		for (const FString& Id : Z->RegioesDasMissoes())
 			if (const FRegiao* G = Z->Regiao(Id); G && FVector::Dist2D(G->Centro, Aqui) > G->Raio) Marcar(G->Centro, FLinearColor(1.f, 0.72f, 0.12f), 22.f, true);
+		FVector DaJornada;
+		float Largura = 0.f;
+		if (Z->TemMarcaDaJornada(DaJornada, Largura) && FVector::Dist2D(DaJornada, Aqui) > Largura) Marcar(DaJornada, FLinearColor(1.f, 0.9f, 0.55f), 24.f, true);
 		if (Z->bBandeira) Marcar(Z->Bandeira, FLinearColor(1.f, 0.12f, 0.06f), 19.f, true);
 	}
 	Imagem(TEXT("seta"), CX - 12.f * S, CY - 12.f * S, 24.f * S, 24.f * S, FLinearColor::White, static_cast<float>(Eu->GetActorRotation().Yaw) + 90.f);
@@ -305,12 +308,11 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	if (!Z->Selos.IsEmpty()) Escrever(Z->Selos, CX, CY + R + 66.f * S, 15.f, FLinearColor(1.f, 0.3f, 0.12f), true);
 }
 
-void ACardinalHud::Contratos(ACardinalZona* Z, float W)
+void ACardinalHud::Contratos(ACardinalZona* Z, float W, float Y)
 {
 	const TArray<FObj> Meus = Lista(Z->Quadro, TEXT("meus"));
 	if (Meus.Num() == 0) return;
 	const float X = W - 300.f * S;
-	float Y = 354.f * S;
 	Escrever(TEXT("Contratos"), X, Y, 18.f, Dourado);
 	Y += 27.f * S;
 	for (const FObj& M : Meus)
@@ -695,7 +697,7 @@ void ACardinalHud::DrawHUD()
 	Aliados(Z);
 	Convite(Z, W);
 	Minimapa(Z, W);
-	Contratos(Z, W);
+	Contratos(Z, W, PassoDaJornada(Z, W, 354.f * S));
 	Barra(Z, W, H);
 
 	// registro e avisos

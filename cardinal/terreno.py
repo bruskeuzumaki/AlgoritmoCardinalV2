@@ -15,6 +15,7 @@ from typing import Optional
 
 Ponto = tuple[float, float]
 
+_LIVRE = bytes(1 if b == ord("1") else 0 for b in range(256))      # uma linha vira bytes: as terras largas têm 4 milhões de células
 PASTA = Path(__file__).resolve().parent / "mapas"
 MAX_CELULAS = 6000                  # quanto uma busca pode abrir antes de desistir (uns 40 m de rodeio)
 _VIZINHOS = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0),
@@ -42,7 +43,7 @@ def cortar_no_fim(pontos: list[Ponto], sobra: float) -> list[Ponto]:
 
 
 class Terreno:
-    def __init__(self, origem: Ponto, celula: float, linhas: list[list[bool]]):
+    def __init__(self, origem: Ponto, celula: float, linhas: list):
         self.ox, self.oz = origem
         self.cel = celula
         self.linhas = linhas                       # linhas[0] é a borda sul
@@ -52,7 +53,7 @@ class Terreno:
     def ler(cls, arquivo: Path) -> "Terreno":
         d = json.loads(arquivo.read_text(encoding="utf-8"))
         c = d["colunas"]
-        return cls(tuple(d["origem"]), d["celula"], [[b == "1" for b in format(int(x, 16), f"0{c}b")] for x in d["linhas"]])
+        return cls(tuple(d["origem"]), d["celula"], [format(int(x, 16), f"0{c}b").encode().translate(_LIVRE) for x in d["linhas"]])
 
     # --- células ---------------------------------------------------------------------------------
     def _celula(self, p: Ponto) -> tuple[int, int]:
@@ -62,7 +63,7 @@ class Terreno:
         return self.ox + (c[1] + 0.5) * self.cel, self.oz + (c[0] + 0.5) * self.cel
 
     def _ok(self, i: int, j: int) -> bool:
-        return 0 <= i < self.n and 0 <= j < self.m and self.linhas[i][j]
+        return 0 <= i < self.n and 0 <= j < self.m and bool(self.linhas[i][j])
 
     def livre(self, p: Ponto) -> bool:
         return self._ok(*self._celula(p))

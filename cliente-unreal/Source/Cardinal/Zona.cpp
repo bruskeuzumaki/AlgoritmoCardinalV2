@@ -12,6 +12,7 @@
 #include "Mestra.h"
 #include "Mundo.h"
 #include "Opcoes.h"
+#include "Terras.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
@@ -68,6 +69,8 @@ void ACardinalZona::BeginPlay()
 	if (Forja) Forja->Zona = this;
 	Mundo::Desvio = 0.0;
 	Masmorra = GetWorld()->SpawnActor<AMasmorra>(AMasmorra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	Terras = GetWorld()->SpawnActor<ATerras>(ATerras::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	if (Terras) Terras->Efeitos = Efeitos.Get();
 	Devedor = GetWorld()->SpawnActor<ACavaleiro>(ACavaleiro::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	FOpcoes::Minhas() = FOpcoes();
 	FOpcoes::Minhas().Volume = FMath::Clamp(Volume, 0.f, 1.f);
@@ -235,6 +238,8 @@ void ACardinalZona::Comecar(const FObj& I)
 		const TArray<TSharedPtr<FJsonValue>>* Boca = nullptr;
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("boca"), Boca) && Boca && Boca->Num() >= 2) Masmorra->PorABoca(Posicao(Regras, TEXT("boca")));
 	}
+	if (Terras) Terras->Receber(Lista(Sub(I, TEXT("regras")), TEXT("fornalhas")));
+	bViajando = false;
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
 	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo
@@ -417,6 +422,15 @@ ACriatura* ACardinalZona::Criar(bool bJogador)
 
 void ACardinalZona::ReceberCriaturas(const FObj& R)
 {
+	// o servidor só conta os bichos que estão perto; quem ficou para trás sai da cena
+	TSet<FString> Vistas;
+	for (const FObj& D : Lista(R, TEXT("criaturas"))) Vistas.Add(Txt(D, TEXT("id")));
+	for (auto It = Criaturas.CreateIterator(); It; ++It)
+		if (!Vistas.Contains(It.Key()))
+		{
+			if (It.Value()) It.Value()->Destroy();
+			It.RemoveCurrent();
+		}
 	for (const FObj& D : Lista(R, TEXT("criaturas")))
 	{
 		const FString Id = Txt(D, TEXT("id")), Estado = Txt(D, TEXT("estado"));
@@ -654,6 +668,7 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		NoGrupo(FString(), FString());
 	}
 	if (Painel == EPainel::Guilda && !PertoDaMestra(1.5f)) Painel = EPainel::Nenhum;
+	if (Painel == EPainel::Fornalha && !Fornalha()) Painel = EPainel::Nenhum;
 	if (BatidasQueFaltam > 0 && T >= ProximaBatida)
 	{
 		--BatidasQueFaltam;
@@ -756,6 +771,7 @@ void ACardinalZona::Teclas()
 		else if (PertoDaMestra()) AbrirGuilda();
 		else if (PertoDaForja()) Forja->Abrir();
 		else if (Masmorra && Eu && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Masmorra->AoAlcance(Eu->GetActorLocation()));
+		else if (Fornalha()) NaFornalha();
 		else if (V) Examinar(V->Id);
 		else if (Masmorra && Eu && Masmorra->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
 		else if (Masmorra && Eu && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) IrPara(TEXT("dungeon"));
@@ -991,6 +1007,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (PertoDaForja()) Dica = TEXT("E   usar a bigorna");
 	else if (Masmorra && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty())
 		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
+	else if (const FForno* F = Fornalha()) Dica = F->bAcesa ? TEXT("E   olhar para dentro do fogo") : TEXT("E   acender a ") + F->Nome;
 	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;
 	else if (Masmorra && Masmorra->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   voltar ao Campo Aberto");
 	else if (Masmorra && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) Dica = TEXT("E   descer ao Depósito do Rei Golem");

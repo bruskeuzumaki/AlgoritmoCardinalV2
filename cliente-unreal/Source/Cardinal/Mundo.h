@@ -23,6 +23,8 @@ namespace Mundo
 	FVector NoPiso(UWorld* W, const FVector& P, double AlturaDeQuem);
 	/** Faz terreno, pedras, troncos e construções segurarem quem anda. */
 	void PrepararColisao(UWorld* W);
+	/** Uma peça criada pelo jogo em que também se pisa: o chão de outras terras, ou uma ponte. */
+	void Acrescentar(UStaticMeshComponent* C, bool bChao);
 	/** O mesmo para uma peça criada pelo jogo. */
 	void Solidificar(UStaticMeshComponent* C);
 }

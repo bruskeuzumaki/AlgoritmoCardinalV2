@@ -63,7 +63,10 @@ PONTO_DE_RENASCER = (0.0, -6.0)
 INICIO_DO_JOGADOR = (0.0, 0.0)
 AREA = (-38.0, 38.0, 16.0, 78.0)   # x0, x1, z0, z1 das criaturas (o campo ao norte da vila)
 PONTOS = 9
-LIMITE_DO_MAPA = 200.0
+LIMITE_DO_MAPA = 1000.0
+VISTA_DOS_BICHOS = 130.0        # m: o que cada pessoa recebe no retrato
+VISTA_DAS_PESSOAS = 170.0
+SONO = 150.0                    # m: bicho sem ninguém por perto não gasta o servidor
 MAX_EVENTOS = 600
 MAX_ATRASO = 120.0              # s: depois de muito tempo sem ninguém, a zona pula para perto do agora
 MAX_JOGADORES = 40
@@ -90,7 +93,8 @@ def pontos_de_origem(semente: int, n: int = PONTOS, terreno: Optional[Terreno] =
     x0, x1, z0, z1 = AREA
     if circulo is not None:
         (cx, cz), r = circulo
-        x0, x1, z0, z1 = max(x0, cx - r), min(x1, cx + r), max(z0, cz - r), min(z1, cz + r)
+        no_campo = x0 <= cx <= x1 and z0 <= cz <= z1          # perto da vila há um limite; nas terras largas, só o círculo
+        x0, x1, z0, z1 = (max(x0, cx - r), min(x1, cx + r), max(z0, cz - r), min(z1, cz + r)) if no_campo else (cx - r, cx + r, cz - r, cz + r)
     pts: list[tuple[float, float]] = []
     tentativas = 0
     while len(pts) < n and tentativas < 5000:
@@ -637,6 +641,8 @@ class ZonaViva:
                         self.ao_poupar(p)
             return
         if c.estado == "ociosa":
+            if not any(_dist(c.pos, j.pos) < SONO for j in self.jogadores.values()):
+                return
             if t >= c.proxima_vagada:
                 ang, r = self.rng.uniform(0, 2 * math.pi), self.rng.uniform(0, RAIO_DE_VAGAR)
                 d = (c.ponto[0] + r * math.cos(ang), c.ponto[1] + r * math.sin(ang))
@@ -756,7 +762,7 @@ class ZonaViva:
                         "vida": round(o.hp / HP_DO_JOGADOR, 3), "caido": o.caido(t),
                         "grupo": g is not None and self.grupo_de(o.pid) == g,
                         "conjurando": (o.conj or {}).get("id", ""), "arma": o.arma, "embainhada": o.embainhada, "postura": o.postura}
-                       for o in self.jogadores.values() if o.pid != pid],
+                       for o in self.jogadores.values() if o.pid != pid and (_dist(o.pos, j.pos) <= VISTA_DAS_PESSOAS or (g is not None and self.grupo_de(o.pid) == g))],
             "criaturas": [{"id": c.id, "monstro": c.monstro.id if c.monstro else "", "nome": c.monstro.nome if c.monstro else "",
                            "pos": [round(c.pos[0], 3), round(c.pos[1], 3)], "estado": c.estado,
                            "vida": round(max(0.0, c.vida) / c.vida_total, 4) if c.viva else 0.0,
@@ -764,7 +770,7 @@ class ZonaViva:
                            "pacifica": bool(c.monstro and c.monstro.perigo <= 0), "errante": c.errante,
                            "golpe_pesado": round(max(0.0, c.pesado_ate - t), 2) if c.pesado_ate > t else 0.0,
                            "atordoada": round(max(0.0, c.atordoada_ate - t), 2)}
-                          for c in self.criaturas if c.dono in (None, pid)],
+                          for c in self.criaturas if c.dono in (None, pid) and (_dist(c.pos, j.pos) <= VISTA_DOS_BICHOS or c.alvo == pid)],
             "eventos": [e for e in self.eventos if e["n"] > desde and e.get("para", pid) == pid
                         and pid not in e.get("fora", ())],
         }

@@ -78,12 +78,13 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | Já se joga no protótipo | Vem pela frente |
 |---|---|
 | O Campo Aberto, com caça, vestígios e outros jogadores | O primeiro Guardião e a descida |
-| A vila, com a Guilda e a oficina | Um Andar em tamanho de viagem, com fornalhas a acender e caravanas na estrada |
+| A vila, com a Guilda e a oficina | Caravanas na estrada e quem tenha o que contar |
 | A forja com as próprias mãos e lâminas únicas | Criaturas e construções no mesmo realismo das pessoas |
 | A primeira masmorra, o Depósito do Rei Golem | Os cinco povos e as suas línguas |
 | O mapa que se desenha andando, com as missões marcadas | Novos caminhos, entre eles a magia |
 | O primeiro dos que juraram | Os outros seis |
 | Pessoas em proporção real, com armadura, capa e guarda própria | |
+| Um quilômetro de estrada, rio, bosques e fornalhas a acender | |
 
 ---
 

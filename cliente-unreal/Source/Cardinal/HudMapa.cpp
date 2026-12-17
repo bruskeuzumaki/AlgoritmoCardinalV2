@@ -14,7 +14,7 @@ using namespace Leitura;
 namespace
 {
 	const FLinearColor Texto(0.93f, 0.88f, 0.76f), Titulo(0.95f, 0.65f, 0.2f), Fraco(0.58f, 0.52f, 0.43f), Ouro(1.f, 0.72f, 0.12f), Pronta(0.3f, 0.85f, 0.35f), DoGrupo(0.25f, 0.85f, 0.4f);
-	constexpr double Lado_ = 16000.0;                     // cm do terreno; o centro dele é a origem do Unreal
+	constexpr double Mundo_ = 102400.0, MundoX = -51200.0, MundoY = -8000.0;       // cm: o lado do Andar e o canto noroeste dele no Unreal
 }
 
 void ACardinalHud::Letreiro(ACardinalZona* Z, float W, float H)
@@ -27,17 +27,38 @@ void ACardinalHud::Letreiro(ACardinalZona* Z, float W, float H)
 	Escrever(Z->LetreiroMenor, W / 2.f, Y + 74.f * S, 19.f, FLinearColor(0.93f, 0.88f, 0.76f, Alfa), true);
 }
 
+void ACardinalHud::PedacoDoMundo(FName Nome, const FVector2D& Canto, double Lado, const FVector2D& Janela, double Vista, float MX, float MY, float Tela)
+{
+	UTexture2D* T = Textura(Nome);
+	const double X0 = FMath::Max(Canto.X, Janela.X), Y0 = FMath::Max(Canto.Y, Janela.Y), X1 = FMath::Min(Canto.X + Lado, Janela.X + Vista), Y1 = FMath::Min(Canto.Y + Lado, Janela.Y + Vista);
+	if (!T || X1 <= X0 || Y1 <= Y0) return;
+	const double K = Tela / Vista;
+	DrawTexture(T, MX + static_cast<float>((X0 - Janela.X) * K), MY + static_cast<float>((Y0 - Janela.Y) * K), static_cast<float>((X1 - X0) * K), static_cast<float>((Y1 - Y0) * K),
+		static_cast<float>((X0 - Canto.X) / Lado), static_cast<float>((Y0 - Canto.Y) / Lado), static_cast<float>((X1 - X0) / Lado), static_cast<float>((Y1 - Y0) / Lado), FLinearColor::White, BLEND_Opaque);
+}
+
 void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 {
 	const float Lado = FMath::Min(H - 190.f * S, 860.f * S), Faixa = 372.f * S, M = 24.f * S;
 	const float L = Lado + Faixa + 3.f * M, A = Lado + 2.f * M + 44.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f - 14.f * S;
 	Caixa(X, Y, L, A);
 	const float MX = X + M, MY = Y + M + 44.f * S, T = static_cast<float>(GetWorld()->GetTimeSeconds());
-	Escrever(TEXT("Campo Aberto"), MX, Y + 18.f * S, 28.f, Titulo);
-	Escrever(TEXT("clique no mapa para pôr ou tirar uma bandeira"), MX + 230.f * S, Y + 30.f * S, 14.f, Fraco);
+	Escrever(TEXT("O primeiro Andar"), MX, Y + 18.f * S, 28.f, Titulo);
+	Escrever(TEXT("clique para pôr ou tirar uma bandeira"), MX + 250.f * S, Y + 30.f * S, 14.f, Fraco);
+	Botao(TEXT("Perto"), MX + Lado - 248.f * S, Y + 18.f * S, 78.f * S, 34.f * S, VistaDoMapa < 30000.0, [this]() { VistaDoMapa = 18000.0; });
+	Botao(TEXT("Longe"), MX + Lado - 164.f * S, Y + 18.f * S, 78.f * S, 34.f * S, VistaDoMapa >= 30000.0 && VistaDoMapa < 90000.0, [this]() { VistaDoMapa = 42000.0; });
+	Botao(TEXT("Tudo"), MX + Lado - 80.f * S, Y + 18.f * S, 80.f * S, 34.f * S, VistaDoMapa > 90000.0, [this]() { VistaDoMapa = Mundo_; });
 	Botao(TEXT("Fechar (M)"), X + L - M - 120.f * S, Y + 18.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
-	Imagem(TEXT("mapa"), MX, MY, Lado, Lado);
-	const auto Na = [&](const FVector& P) { return FVector2D(MX + (P.X / Lado_ + 0.5) * Lado, MY + (P.Y / Lado_ + 0.5) * Lado); };
+	// a janela segue você, sem sair da borda do Andar; lá embaixo, na masmorra, ela para na boca do Depósito
+	const AMasmorra* Fundo_ = Z->Deposito();
+	const bool bEmbaixo = Fundo_ && Fundo_->Dentro();
+	const double Vista = VistaDoMapa;
+	const FVector Foco = bEmbaixo ? Fundo_->OndeSeEntra() : Z->Voce() ? Z->Voce()->GetActorLocation() : FVector::ZeroVector;
+	const FVector2D Janela(FMath::Clamp(Foco.X - Vista / 2.0, MundoX, MundoX + Mundo_ - Vista), FMath::Clamp(Foco.Y - Vista / 2.0, MundoY, MundoY + Mundo_ - Vista));
+	PedacoDoMundo(TEXT("mapa_terras"), FVector2D(MundoX, MundoY), Mundo_, Janela, Vista, MX, MY, Lado);
+	if (Vista < 60000.0) PedacoDoMundo(TEXT("mapa"), FVector2D(-8000.0, -8000.0), 16000.0, Janela, Vista, MX, MY, Lado);
+	const auto Na = [&](const FVector& P) { return FVector2D(MX + (P.X - Janela.X) / Vista * Lado, MY + (P.Y - Janela.Y) / Vista * Lado); };
+	const auto NaJanela = [&](const FVector2D& P, float Folga) { return P.X > MX + Folga && P.X < MX + Lado - Folga && P.Y > MY + Folga && P.Y < MY + Lado - Folga; };
 
 	// o que falta ver: pergaminho, com a borda desfeita entre uma célula e outra
 	TArray<FString> Visto;
@@ -62,7 +83,8 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 				if (N > 0)
 				{
 					// J cresce para o norte; V, para o sul
-					const float FI = (static_cast<float>(U) + 0.5f) / Partes * N - 0.5f, FJ = (1.f - (static_cast<float>(V) + 0.5f) / Partes) * N - 0.5f;
+					const float FI = static_cast<float>((Janela.X + (U + 0.5) / Partes * Vista - MundoX) / Mundo_ * N - 0.5);
+					const float FJ = static_cast<float>((1.0 - (Janela.Y + (V + 0.5) / Partes * Vista - MundoY) / Mundo_) * N - 0.5);
 					const int32 I = FMath::FloorToInt32(FI), J = FMath::FloorToInt32(FJ);
 					const float A_ = FI - I, B_ = FJ - J;
 					Alfa = 1.f - FMath::Lerp(FMath::Lerp(Viu(I, J), Viu(I + 1, J), A_), FMath::Lerp(Viu(I, J + 1), Viu(I + 1, J + 1), A_), B_);
@@ -80,10 +102,10 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 			Anterior = Alfa;
 		}
 	}
-	Botoes.Add({MX, MY, Lado, Lado, [this, Z, MX, MY, Lado]()
+	Botoes.Add({MX, MY, Lado, Lado, [this, Z, MX, MY, Lado, Janela, Vista]()
 	{
-		const FVector Onde((static_cast<double>((MouseX - MX) / Lado) - 0.5) * Lado_, (static_cast<double>((MouseY - MY) / Lado) - 0.5) * Lado_, 0.0);
-		Z->bBandeira = !(Z->bBandeira && FVector::Dist2D(Z->Bandeira, Onde) < 500.0);
+		const FVector Onde(Janela.X + static_cast<double>((MouseX - MX) / Lado) * Vista, Janela.Y + static_cast<double>((MouseY - MY) / Lado) * Vista, 0.0);
+		Z->bBandeira = !(Z->bBandeira && FVector::Dist2D(Z->Bandeira, Onde) < Vista * 0.03);
 		Z->Bandeira = Onde;
 		Z->SomDaTela(TEXT("alvo"));
 	}});
@@ -95,10 +117,11 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 	for (const FRegiao& R : Z->Regioes)
 	{
 		const bool bPedida = Pedidas.Contains(R.Id);
-		const int32 CI = FMath::FloorToInt32((R.Centro.X / Lado_ + 0.5) * N), CJ = FMath::FloorToInt32((0.5 - R.Centro.Y / Lado_) * N);
+		const int32 CI = FMath::FloorToInt32((R.Centro.X - MundoX) / Mundo_ * N), CJ = FMath::FloorToInt32((1.0 - (R.Centro.Y - MundoY) / Mundo_) * N);
 		if (!bPedida && Viu(CI, CJ) < 0.5f) continue;
 		const FVector2D P = Na(R.Centro);
-		const float Raio = R.Raio / static_cast<float>(Lado_) * Lado, PX = static_cast<float>(P.X), PY = static_cast<float>(P.Y);
+		const float Raio = R.Raio / static_cast<float>(Vista) * Lado, PX = static_cast<float>(P.X), PY = static_cast<float>(P.Y);
+		if (!NaJanela(P, Raio * 0.6f)) continue;
 		const float Respira = bPedida ? 0.82f + 0.18f * FMath::Sin(T * 2.4f) : 0.42f;
 		Imagem(TEXT("mp_area"), PX - Raio, PY - Raio, 2.f * Raio, 2.f * Raio, bPedida ? FLinearColor(Ouro.R, Ouro.G, Ouro.B, Respira) : FLinearColor(1.f, 0.95f, 0.8f, Respira));
 		Escrever(R.Nome, PX, PY - 14.f * S, bPedida ? 20.f : 16.f, bPedida ? FLinearColor(1.f, 0.88f, 0.5f) : Texto, true);
@@ -115,29 +138,29 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 		if (!U->TryGetArrayField(TEXT("pos"), V) || !V || V->Num() < 2) continue;
 		// o servidor fala em metros a partir da vila, que fica 40 m ao sul do centro
 		const FVector2D P = Na(FVector((*V)[0]->AsNumber() * 100.0, (40.0 - (*V)[1]->AsNumber()) * 100.0, 0.0));
+		if (!NaJanela(P, 10.f * S)) continue;
 		const FString Icone = Txt(U, TEXT("icone"));
 		const float I = (Icone == TEXT("mp_vestigio") ? 24.f : 38.f) * S, PX = static_cast<float>(P.X) - I / 2.f, PY = static_cast<float>(P.Y) - I / 2.f;
 		Imagem(FName(*Icone), PX, PY, I, I);
 		if (MouseEm(PX, PY, I, I))
 		{
 			Ficha = Txt(U, TEXT("nome"));
-			FichaMenor = Icone == TEXT("mp_vestigio") ? TEXT("Você já examinou. Está no diário (J)") : TEXT("");
+			FichaMenor = Icone == TEXT("mp_vestigio") ? TEXT("Você já examinou. Está no diário (J)") : Icone == TEXT("mp_fornalha") ? TEXT("Acesa. De outra fornalha se chega aqui") : Icone == TEXT("mp_fornalha_fria") ? TEXT("Está fria") : TEXT("");
 			FichaCaca.Empty();
 		}
 	}
-	if (Z->bBandeira)
+	if (Z->bBandeira && NaJanela(Na(Z->Bandeira), 4.f * S))
 	{
 		const FVector2D P = Na(Z->Bandeira);
 		Imagem(TEXT("mp_marca"), static_cast<float>(P.X) - 13.f * S, static_cast<float>(P.Y) - 34.f * S, 38.f * S, 38.f * S);
 	}
-	const AMasmorra* Fundo_ = Z->Deposito();
-	const bool bEmbaixo = Fundo_ && Fundo_->Dentro();
 	if (!bEmbaixo)
 	{
 		for (const auto& Par : Z->Outros())
 			if (Par.Value && Par.Value->bDoGrupo)
 			{
 				const FVector2D P = Na(Par.Value->GetActorLocation());
+				if (!NaJanela(P, 6.f * S)) continue;
 				Imagem(TEXT("ponto"), static_cast<float>(P.X) - 10.f * S, static_cast<float>(P.Y) - 10.f * S, 20.f * S, 20.f * S, DoGrupo);
 				Escrever(Par.Value->Nome, static_cast<float>(P.X), static_cast<float>(P.Y) + 10.f * S, 13.f, DoGrupo, true);
 			}
@@ -167,8 +190,11 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 		const TArray<TSharedPtr<FJsonValue>>* Rs = nullptr;
 		if (!bPronto && U->TryGetArrayField(TEXT("regioes"), Rs) && Rs && Rs->Num() > 0)
 		{
-			const FRegiao* Uma = Z->Regiao((*Rs)[0]->AsString());
-			Onde = Rs->Num() > 1 ? FString(TEXT("Em qualquer campo de caça")) : Uma ? Uma->Nome : FString();
+			// o mesmo bicho vive em mais de um lugar: conta o nome do mais perto
+			const FRegiao* Uma = nullptr;
+			for (const TSharedPtr<FJsonValue>& Id : *Rs)
+				if (const FRegiao* G = Z->Regiao(Id->AsString()); G && (!Uma || FVector::Dist2D(G->Centro, Foco) < FVector::Dist2D(Uma->Centro, Foco))) Uma = G;
+			Onde = Uma ? Uma->Nome + (Rs->Num() > 1 ? TEXT(", entre outros lugares") : TEXT("")) : FString();
 		}
 		Escrever(Onde, FX + 4.f * S, C + 47.f * S, 15.f, bPronto ? Pronta : Ouro);
 		C += 96.f * S;

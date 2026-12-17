@@ -12,6 +12,8 @@ class ACavaleiro;
 class AForja;
 class AMasmorra;
 class AJogador;
+class ATerras;
+struct FForno;
 class AMestra;
 class APlayerController;
 class FJsonObject;
@@ -37,7 +39,7 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -97,6 +99,13 @@ public:
 	AMasmorra* Deposito() const { return Masmorra; }
 	void IrPara(const FString& Onde);
 	void Tocar(const FString& Oque);
+	// --- as terras do Andar (ZonaTerras.cpp) ---
+	const ATerras* AsTerras() const { return Terras; }
+	/** A fornalha ao alcance da mão, acesa ou não. */
+	const FForno* Fornalha() const;
+	/** E diante dela: acende, ou mostra para onde leva. */
+	void NaFornalha();
+	void Viajar(const FString& Para);
 	// --- o Cavaleiro da Dívida (ZonaCavaleiro.cpp) ---
 	const ACavaleiro* Cavaleiro() const { return Devedor; }
 	/** De 0 a 1, o quanto a espada já subiu; negativo se não está subindo. */
@@ -216,6 +225,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AForja> Forja;
 	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;
 	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;
+	UPROPERTY(Transient) TObjectPtr<ATerras> Terras;
+	bool bViajando = false;
 	float ErgueuEm = -1.f;
 
 	TArray<FString> Fila;

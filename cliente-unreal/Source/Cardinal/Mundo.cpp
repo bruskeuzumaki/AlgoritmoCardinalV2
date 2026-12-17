@@ -8,7 +8,7 @@
 
 namespace
 {
-	TWeakObjectPtr<UStaticMeshComponent> Terreno;
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> Terrenos;       // o vale da vila e as terras em volta dele
 	TArray<TWeakObjectPtr<UStaticMeshComponent>> Solidos;
 }
 
@@ -16,10 +16,15 @@ FVector Mundo::NoChao(UWorld* W, const FVector& P)
 {
 	FHitResult Batida;
 	FCollisionQueryParams Regras(SCENE_QUERY_STAT(CardinalChao), true);
-	if (Terreno.IsValid() && Terreno->GetWorld() == W &&
-		Terreno->LineTraceComponent(Batida, FVector(P.X, P.Y, 20000.0), FVector(P.X, P.Y, -20000.0), Regras))
-		return FVector(P.X, P.Y, Batida.ImpactPoint.Z);
-	return FVector(P.X, P.Y, 0.0);
+	bool bAchou = false;
+	double Z = 0.0;
+	for (const TWeakObjectPtr<UStaticMeshComponent>& T : Terrenos)
+		if (T.IsValid() && T->GetWorld() == W && T->LineTraceComponent(Batida, FVector(P.X, P.Y, 20000.0), FVector(P.X, P.Y, -20000.0), Regras))
+		{
+			Z = bAchou ? FMath::Max(Z, Batida.ImpactPoint.Z) : Batida.ImpactPoint.Z;      // na emenda os dois se cobrem: vale o de cima
+			bAchou = true;
+		}
+	return FVector(P.X, P.Y, Z);
 }
 
 FVector Mundo::NoPiso(UWorld* W, const FVector& P, double AlturaDeQuem)
@@ -47,9 +52,14 @@ void Mundo::Solidificar(UStaticMeshComponent* C)
 	C->RecreatePhysicsState();
 }
 
+void Mundo::Acrescentar(UStaticMeshComponent* C, bool bChao)
+{
+	if (C) (bChao ? Terrenos : Solidos).Add(C);
+}
+
 void Mundo::PrepararColisao(UWorld* W)
 {
-	Terreno.Reset();
+	Terrenos.Empty();
 	Solidos.Empty();
 	for (TActorIterator<AStaticMeshActor> It(W); It; ++It)
 	{
@@ -59,8 +69,8 @@ void Mundo::PrepararColisao(UWorld* W)
 		UStaticMesh* M = C ? C->GetStaticMesh() : nullptr;
 		if (!M) continue;
 		Solidificar(C);
-		if (bChao) Terreno = C;
+		if (bChao) Terrenos.Add(C);
 		else Solidos.Add(C);
 	}
-	if (!Terreno.IsValid()) UE_LOG(LogTemp, Warning, TEXT("Cardinal: não achei o terreno. Rode o menu Cardinal > Montar mundo."));
+	if (Terrenos.Num() == 0) UE_LOG(LogTemp, Warning, TEXT("Cardinal: não achei o terreno. Rode o menu Cardinal > Montar mundo."));
 }

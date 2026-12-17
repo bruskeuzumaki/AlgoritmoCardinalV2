@@ -425,6 +425,12 @@ def mp_ruinas(c): _sinal(c, [(50, 212), (50, 110), (72, 62), (128, 40), (184, 62
 def mp_masmorra(c): _sinal(c, [(28, 210), (62, 98), (128, 46), (194, 98), (228, 210)], (.50, .44, .44)); c.new_path(); c.arc(128, 168, 34, math.pi, 0); c.line_to(162, 210); c.line_to(94, 210); c.close_path(); c.set_source_rgb(.10, .04, .03); c.fill()
 def mp_capela(c): _sinal(c, [(128, 28), (170, 92), (170, 124), (210, 150), (210, 216), (46, 216), (46, 150), (86, 124), (86, 92)], (.66, .68, .76)); c.rectangle(106, 156, 44, 60); c.set_source_rgb(.20, .10, .06); c.fill()
 def mp_vestigio(c): c.new_path(); c.move_to(36, 128); c.curve_to(84, 62, 172, 62, 220, 128); c.curve_to(172, 194, 84, 194, 36, 128); c.close_path(); c.set_line_width(26); c.set_source_rgba(.98, .92, .76, .95); c.stroke_preserve(); c.set_line_width(13); c.set_source_rgb(.10, .20, .38); c.stroke_preserve(); c.set_source_rgb(.72, .86, 1); c.fill(); c.arc(128, 128, 27, 0, math.tau); c.set_source_rgb(.10, .20, .38); c.fill()
+def _fogo(c, quente):
+    _sinal(c, [(60, 216), (72, 128), (98, 104), (98, 52), (158, 52), (158, 104), (184, 128), (196, 216)], (.62, .60, .58) if quente else (.42, .42, .44))
+    c.new_path(); c.arc(128, 176, 30, math.pi, 0); c.line_to(158, 210); c.line_to(98, 210); c.close_path(); c.set_source_rgb(*((1, .58, .12) if quente else (.07, .07, .09))); c.fill()
+    if quente: c.new_path(); c.arc(128, 188, 14, 0, math.tau); c.set_source_rgb(1, .92, .55); c.fill()
+def mp_fornalha(c): _fogo(c, True)
+def mp_fornalha_fria(c): _fogo(c, False)
 def mp_marca(c): _sinal(c, [(86, 232), (86, 30), (98, 30), (206, 72), (98, 118), (98, 232)], (.88, .16, .10))
 def mp_alvo(c): forma(c, [(128, 26), (214, 128), (128, 230), (42, 128)], (1, .92, .50), (.96, .66, .14), contorno=14)
 
@@ -452,7 +458,7 @@ def pergaminho(c, lado=1024):
         c.stroke()
 
 
-MAPA = {f.__name__: f for f in (mp_guilda, mp_oficina, mp_casa, mp_ruinas, mp_masmorra, mp_capela, mp_vestigio, mp_marca, mp_alvo, mp_area)}
+MAPA = {f.__name__: f for f in (mp_guilda, mp_oficina, mp_casa, mp_ruinas, mp_masmorra, mp_capela, mp_vestigio, mp_fornalha, mp_fornalha_fria, mp_marca, mp_alvo, mp_area)}
 BOLSA = {f.__name__: f for f in (pele_de_lobo, presa_afiada, ferradura, caco, ic_cabo, ic_guarda_reta, ic_guarda_lua, ic_guarda_asas, ic_guarda_disco, ic_punho_bola, ic_punho_gota, ic_punho_argola, devolvida, espaco, aro, aro_unico)}
 BOLSA.update({n: globals()[n] for n in ("nucleo_de_ferro_selvagem", "nucleo_de_minerio", "nucleo_de_brasa", "nucleo_de_runa", "nucleo_do_abismo", "nucleo_primordial")})
 for q in ("reta", "folha", "larga", "onda", "curva"): BOLSA[f"ic_lamina_{q}"], BOLSA[f"ic_faca_{q}"] = ic_lamina(q, 1), ic_lamina(q, .58)

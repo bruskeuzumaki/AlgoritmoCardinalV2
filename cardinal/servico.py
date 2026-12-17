@@ -42,7 +42,7 @@ from .historia import (CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, L
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import divida as divida_, mapa, masmorra, obras, terreno, vestigios
+from . import andar, divida as divida_, mapa, masmorra, obras, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -132,6 +132,7 @@ class Visitante:
     conquistas: dict[str, int] = field(default_factory=dict)      # masmorra -> quantas vezes
     divida: dict[str, Any] = field(default_factory=divida_.nova)   # a conta com o Cavaleiro (divida.py)
     mapas: dict[str, str] = field(default_factory=dict)            # zona -> o que já viu dela (mapa.py)
+    fornalhas: list[str] = field(default_factory=list)             # as que acendeu pelas estradas (andar.py)
     palavra: str = ""                         # pid de quem tem a sua palavra
     sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
@@ -255,7 +256,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -272,7 +273,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
-                      mapas=dict(r.get("mapas", {})), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -937,7 +938,7 @@ class Servico:
                                "coleira": zv.COLEIRA, "renascimento": zv.RENASCIMENTO,
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),
                                "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX, "boca": list(masmorra.BOCA) if lugar == "campo_aberto" else [],
-                               "regioes": mapa.publicas(lugar),
+                               "regioes": mapa.publicas(lugar), "fornalhas": self._fornalhas(v) if lugar == "campo_aberto" else [],
                                "tempo_de_reanimar": zv.TEMPO_DE_REANIMAR, "alcance_de_reanimar": zv.ALCANCE_DE_REANIMAR},
                     **({"planta": masmorra.planta_publica()} if lugar == "dungeon" else {}),
                     "retrato": self._retrato_da_sessao(sessao, 0)}
@@ -1068,13 +1069,52 @@ class Servico:
                 raise ErroDoServico("não há nada assim aqui perto")
             return {**achado, "diario": vestigios.diario(v.vestigios)}
 
+    @staticmethod
+    def _fornalhas(v: Visitante) -> list[dict[str, Any]]:
+        dela = set(andar.acesas(v.fornalhas))
+        return [{"id": f.id, "nome": f.nome, "pos": list(f.pos), "acesa": f.id in dela} for f in andar.FORNALHAS]
+
+    def _diante_do_fogo(self, zid: Any, token: Any) -> tuple[Visitante, zv.ZonaViva, zv.Jogador, andar.Fornalha]:
+        z = self._zona(zid, token)
+        viva = self.zonas_compartilhadas[z["zona"]]["viva"]
+        j = viva.jogadores[z["pid"]]
+        f = andar.ao_alcance(j.pos) if z["lugar"] == "campo_aberto" and not j.caido(viva.t) else None
+        if f is None:
+            raise ErroDoServico("não há fornalha aqui perto")
+        return self._visitante(token), viva, j, f
+
+    def acender_fornalha(self, token: Any, zid: Any) -> dict[str, Any]:
+        with self.trava:
+            v, _, _, f = self._diante_do_fogo(zid, token)
+            nova = f.id not in andar.acesas(v.fornalhas)
+            if nova:
+                v.fornalhas.append(f.id)
+            return {"nova": nova, "id": f.id, "nome": f.nome, "texto": f.texto, "fornalhas": self._fornalhas(v)}
+
+    def viajar(self, token: Any, zid: Any, para: Any) -> dict[str, Any]:
+        """De uma fornalha acesa a outra. O fogo não leva quem está lutando."""
+        with self.trava:
+            v, viva, j, f = self._diante_do_fogo(zid, token)
+            dela, destino = andar.acesas(v.fornalhas), andar._de(para)
+            if f.id not in dela:
+                raise ErroDoServico("esta fornalha está apagada")
+            if destino is None or destino.id not in dela:
+                raise ErroDoServico("você ainda não acendeu essa fornalha")
+            if destino.id == f.id:
+                raise ErroDoServico("você já está aqui")
+            if viva.em_combate(j.pid) or j.conj is not None:
+                raise ErroDoServico("o fogo não leva quem está lutando")
+            onde = andar.chegada(destino)
+            viva._levar(j, viva.terreno.livre_perto(onde) or onde if viva.terreno else onde)
+            return {"id": destino.id, "nome": destino.nome}
+
     def mapa(self, token: Any) -> dict[str, Any]:
         """O mapa desta pessoa: só o que ela já viu, e o que se conta da caça em cada região."""
         with self.trava:
             v = self._visitante(token)
             zona = "campo_aberto"
             ab = self.ciclo.aberto
-            return {"zona": zona, "nome": NOMES[zona], "canto": list(mapa.CANTO), "lado": mapa.LADO, **mapa.desenhar(zona, v.mapas.get(zona, ""), v.vestigios),
+            return {"zona": zona, "nome": NOMES[zona], "canto": list(mapa.CANTO), "lado": mapa.LADO, **mapa.desenhar(zona, v.mapas.get(zona, ""), v.vestigios, v.fornalhas),
                     "fartura": {r.id: mapa.fartura(ab.disponivel(r.nativo)) for r in mapa.REGIOES[zona]}}
 
     # --- a Guilda de Aventureiros para o jogador real ------------------------------------------
@@ -1623,6 +1663,10 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                                                                d.get("desde", 0)))
                 if r == "/api/zona/sair":
                     return self._json(servico.sair_da_zona(d.get("zona_viva"), d.get("token")))
+                if r == "/api/fornalha/acender":
+                    return self._json(servico.acender_fornalha(d.get("token"), d.get("zona_viva")))
+                if r == "/api/fornalha/viajar":
+                    return self._json(servico.viajar(d.get("token"), d.get("zona_viva"), d.get("para")))
                 if r == "/api/mapa":
                     return self._json(servico.mapa(d.get("token")))
                 if r == "/api/vestigios/examinar":

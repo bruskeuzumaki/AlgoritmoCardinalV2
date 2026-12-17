@@ -231,9 +231,14 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	constexpr float Metros = 30.f;                      // raio mostrado
 	const float R = 112.f * S, CX = W - 146.f * S, CY = 146.f * S;
 	const FVector Aqui = Eu->GetActorLocation();
-	// a imagem cobre os 160 m do terreno, com o norte para cima (Y do Unreal cresce para o sul)
-	const auto Uv = [&Aqui](double MX, double MY) { return FVector2D((Aqui.X / 100.0 + MX + 80.0) / 160.0, (Aqui.Y / 100.0 + MY + 80.0) / 160.0); };
-	UTexture2D* T = Textura(TEXT("mapa"));
+	// no miolo do vale da vila há uma imagem dele, mais nítida; fora, a do Andar inteiro. O norte fica para cima (Y do Unreal cresce para o sul)
+	const bool bNoVale = FMath::Abs(Aqui.X) < 5000.0 && FMath::Abs(Aqui.Y) < 5000.0;
+	const auto Uv = [&Aqui, bNoVale](double MX, double MY)
+	{
+		const double PX = Aqui.X / 100.0 + MX, PY = Aqui.Y / 100.0 + MY;
+		return bNoVale ? FVector2D((PX + 80.0) / 160.0, (PY + 80.0) / 160.0) : FVector2D((PX + 512.0) / 1024.0, (PY + 80.0) / 1024.0);
+	};
+	UTexture2D* T = Textura(bNoVale ? TEXT("mapa") : TEXT("mapa_terras"));
 	const AMasmorra* Fundo_ = Z->Deposito();
 	const bool bMasmorra = Fundo_ && Fundo_->Dentro();
 	constexpr int32 Fatias = 40;
@@ -310,12 +315,18 @@ void ACardinalHud::Contratos(ACardinalZona* Z, float W)
 		Escrever(bPronto ? FString(TEXT("Pronto: volte à Mestra da Guilda")) : Txt(M, TEXT("tipo")) == TEXT("caca") ? FString::Printf(TEXT("%d de %d abatidos"), Int(M, TEXT("feitos")), Int(M, TEXT("total")))
 			: FString(TEXT("Encomenda da forja")), X + 10.f * S, Y, 14.f, bPronto ? FLinearColor(0.3f, 0.85f, 0.35f) : Suave);
 		const TArray<TSharedPtr<FJsonValue>>* Rs = nullptr;
-		if (!bPronto && M->TryGetArrayField(TEXT("regioes"), Rs) && Rs && Rs->Num() == 1)
-			if (const FRegiao* G = Z->Regiao((*Rs)[0]->AsString()))
+		if (!bPronto && M->TryGetArrayField(TEXT("regioes"), Rs) && Rs)
+		{
+			const FRegiao* G = nullptr;                        // o campo mais perto em que esse bicho vive
+			const FVector Aqui = Z->Voce() ? Z->Voce()->GetActorLocation() : FVector::ZeroVector;
+			for (const TSharedPtr<FJsonValue>& Id : *Rs)
+				if (const FRegiao* Uma = Z->Regiao(Id->AsString()); Uma && (!G || FVector::Dist2D(Uma->Centro, Aqui) < FVector::Dist2D(G->Centro, Aqui))) G = Uma;
+			if (G)
 			{
 				Y += 19.f * S;
 				Escrever(G->Nome, X + 10.f * S, Y, 14.f, FLinearColor(1.f, 0.72f, 0.12f));
 			}
+		}
 		Y += 26.f * S;
 	}
 }
@@ -706,4 +717,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Armas) Armas(Z, H);
 	else if (Z->Painel == EPainel::Bolsa) Bolsa(Z, H);
 	else if (Z->Painel == EPainel::Mapa) Mapa(Z, W, H);
+	else if (Z->Painel == EPainel::Fornalha) Fornalha(Z, W, H);
 }

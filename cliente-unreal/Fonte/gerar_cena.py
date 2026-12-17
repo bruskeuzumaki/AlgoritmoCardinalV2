@@ -1059,12 +1059,14 @@ def principal():
             "fresta": [float(RUINA[0]), float(RUINA[1] + .6), 5.0], "camera": [2.2, -37.5, float(altura(2.2, -37.5)) + 2.3], "olhar": [2.6, 30, 5.2],
             "lobo": [6.8, -12.0, float(altura(6.8, -12.0))], "lobo_altura": 1.1,
             "cavaleiro": [float(caminho_x(-25)), -25.0, float(altura(caminho_x(-25), -25.0))], "cavaleiro_altura": 1.9}
+    antes = json.loads((SAIDA / "cena.json").read_text(encoding="utf-8")) if (SAIDA / "cena.json").exists() else {}
+    cena["terras"] = antes.get("terras", []); cena["soltos"] += cena["terras"]; info.update({n: antes["pecas"][n] for n in cena["terras"]})      # as peças de gerar_terras.py continuam na lista
     (SAIDA / "cena.json").write_text(json.dumps(cena, indent=1, ensure_ascii=False), encoding="utf-8")
     print({k: v["triangulos"] for k, v in info.items()}, "total", sum(v["triangulos"] for v in info.values()))
     bpy.data.objects.remove(marca, do_unlink=True)
     if "--caminhos" in sys.argv:
         i = sys.argv.index("--caminhos")
-        caminhos(Path(__file__).resolve().parents[2] / "cardinal" / "mapas" / "campo_aberto.json", sys.argv[i + 1] if len(sys.argv) > i + 1 else None)
+        caminhos(Path(__file__).resolve().parents[2] / "cardinal" / "mapas" / "vale_da_vila.json", sys.argv[i + 1] if len(sys.argv) > i + 1 else None)
     if "--mapa" in sys.argv:
         for o in soltos:
             o.hide_render = True
@@ -1222,7 +1224,7 @@ def mapa(arquivo):
     bpy.ops.render.render(write_still=True)
 
 
-def previa(arquivo, cena):
+def previa(arquivo, cena, nevoa=True):
     from mathutils import Vector
     s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.samples = 40; s.cycles.use_denoising = True
     s.cycles.max_bounces = 5; s.render.resolution_x, s.render.resolution_y = 1280, 720; s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"
@@ -1242,6 +1244,7 @@ def previa(arquivo, cena):
     vl = s.view_layers[0]; vl.use_pass_mist = True; w.mist_settings.start, w.mist_settings.depth = 22, 130
     s.render.filepath = arquivo; s.render.use_persistent_data = False
     bpy.ops.render.render(write_still=True)
+    if not nevoa: return                                 # com milhares de árvores, medir a distância ponto a ponto leva muitos minutos
     # névoa dourada ao longe: distância pela geometria da câmera (só para a prévia)
     im = np.asarray(Image.open(arquivo).convert("RGB"), float); dg = bpy.context.evaluated_depsgraph_get()
     h, w_ = 360, 640; z = np.full((h, w_), 170.0); q = [c.matrix_world @ p for p in cam.view_frame(scene=s)]; org = c.matrix_world.translation

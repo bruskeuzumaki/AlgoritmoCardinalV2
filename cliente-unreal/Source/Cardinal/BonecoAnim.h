@@ -65,6 +65,7 @@ public:
 	FPasso Golpe, GolpeDeOnde;
 	EGuarda Guarda = EGuarda::Guerreiro;
 	int32 Alterna = 0;
+	float Folego = -1.f;                            // o relógio da respiração; cada pessoa começa num ponto
 	float PesoDaGuarda = 0.f, Firme = 0.f, GuardaPedida = 0.f, FirmePedido = 0.f;
 	FVector PeEsquerdo = FVector::ZeroVector, PeDireito = FVector::ZeroVector;
 	EGolpe QualGolpe = EGolpe::Nenhum;

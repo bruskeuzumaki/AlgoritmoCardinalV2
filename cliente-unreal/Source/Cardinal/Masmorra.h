@@ -35,7 +35,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** A masmorra fica a 400 m do campo no mapa do Unreal, com a própria contagem de metros. */
-	static constexpr double Longe = 400.0;
+	static constexpr double Longe = 2000.0;
 
 	/** Entrou (com a planta do servidor) ou saiu (nulo). */
 	void Abrir(const TSharedPtr<FJsonObject>& Planta);

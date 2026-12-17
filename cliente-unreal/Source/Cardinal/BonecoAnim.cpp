@@ -394,6 +394,16 @@ void UBonecoAnim::NativeUpdateAnimation(float DeltaSeconds)
 		PeDireito = PeDireito + (Minha.PeDireito - PeDireito) * static_cast<double>(FMath::Min(1.f, DeltaSeconds * 8.f));
 		FPasso Base = Minha.Passo;
 		Base.Peso = PesoDaGuarda;
+		// ninguém fica em guarda como estátua: o peito respira, o peso passa de um pé para o outro e a ponta da espada passeia
+		if (Folego < 0.f) Folego = FMath::FRandRange(0.f, 40.f);
+		Folego += DeltaSeconds;
+		const double Ar = FMath::Sin(Folego * 1.75f), Peso_ = FMath::Sin(Folego * 0.83f), Outro = FMath::Sin(Folego * 0.47f + 1.3f);
+		Base.Quadril = Base.Quadril + FVector(2.6 * Peso_, 1.3 * Outro, -1.2 * FMath::Abs(Peso_) + 0.5 * Ar);
+		Base.Giro += static_cast<float>(2.8 * Peso_ + 1.2 * Outro);
+		Base.Inclina += static_cast<float>(1.1 * Ar);
+		Base.Mao = Base.Mao + FVector(1.1 * Peso_, 1.8 * Outro, 1.5 * Ar + 0.9 * Peso_);
+		Base.Outra = Base.Outra + FVector(-0.8 * Peso_, 1.5 * Outro, 1.3 * Ar);
+		Base.Lamina = Base.Lamina + FVector(0.05 * Outro, 0.0, 0.05 * Peso_ + 0.03 * Ar);
 		if (QualGolpe == EGolpe::Nenhum) Golpe = Base;
 		else
 		{

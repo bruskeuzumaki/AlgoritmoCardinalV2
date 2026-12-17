@@ -16,11 +16,15 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 
 9. Cada região de caça tem dono: é o bicho dela que aparece ali. É isso que faz valer a marca de uma missão.
 10. Missão marca uma região, nunca um ponto. O mapa não denuncia segredo: lugar que a pessoa não viu não aparece, nem como dúvida.
+11. O primeiro Andar é um lugar só, de um quilômetro, desenhado em `cardinal/andar.py`: estradas, rio, fornalhas e lugares. Paisagem e regras leem dali; posição nenhuma se repete em outro arquivo.
+12. Viagem rápida se conquista andando. Só leva a uma fornalha quem já a acendeu, nunca no meio de uma luta, e o mapa não conta que existe uma que a pessoa não viu.
+13. Bicho longe de todo mundo dorme, e cada pessoa só recebe o que está perto dela. Sem isso, um mundo largo pesaria para todos.
 
 ## Como acrescentar
 
 - Criatura nova: `bestiario.py`, nome e história do material em `historia.py`, modelo no cliente.
 - Região nova: `mapa.py` (nome, centro, raio, bicho), longe da vila e sem encostar em outra.
+- Lugar ou estrada nova no Andar: `andar.py`, depois `python3 cliente-unreal/Fonte/gerar_terras.py` (uns 6 minutos), que refaz o chão, as árvores, o mapa e o chão livre do servidor. `testes/test_andar.py` confere se dá para chegar a tudo a pé.
 - Zona nova: território, mapa de terreno gerado da cena (`gerar_cena.py --caminhos`) e pontos de origem livres.
 - Encontro de uma pessoa só: `divida.py` é o modelo; criatura com `dono` não existe para os outros.
 - Evento novo: rode um estudo de 360 dias em duas sementes antes e depois.

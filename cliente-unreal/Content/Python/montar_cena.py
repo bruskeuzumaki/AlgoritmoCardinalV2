@@ -25,6 +25,7 @@ ANIMACOES = ("rig_medium_general", "rig_medium_movementbasic", "rig_medium_comba
 
 # sem esta permissão o Unreal troca o material por um cinza em modelos com esqueleto
 DE_ESQUELETO = ("M_cavaleiro", "M_mestra", "M_pelo_cinza", "M_clarao", "M_malha_de_aco")
+DE_INSTANCIA_DAS_TERRAS = ("M_folhas", "M_casca", "M_capim", "M_pedra")      # árvores, rochas e capim do Andar: muitas cópias da mesma peça
 DE_INSTANCIA = ("M_faisca_ouro", "M_faisca_fogo", "M_faisca_azul")
 
 PROJETO = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
@@ -138,7 +139,7 @@ class Material:
     def pronto(self):
         if self.m.get_name() in DE_ESQUELETO:
             mel.set_material_usage(self.m, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
-        if self.m.get_name() in DE_INSTANCIA:
+        if self.m.get_name() in DE_INSTANCIA + DE_INSTANCIA_DAS_TERRAS:
             mel.set_material_usage(self.m, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
         mel.recompile_material(self.m)
         return self.m
@@ -153,7 +154,7 @@ def vento(m, forca):
     m.sair(m.conta("Multiply", m.conta("Multiply", seno, ponta), m.cor(forca, forca * .6, 0)), P.MP_WORLD_POSITION_OFFSET)
 
 
-def material_textura(nome, textura, detalhe=None):
+def material_textura(nome, textura, detalhe=None, repete=64.0):
     m = Material(nome)
     folha = nome in ("folhas", "capim", "flores")
     if folha:
@@ -163,7 +164,7 @@ def material_textura(nome, textura, detalhe=None):
     if detalhe:
         # o terreno usa uma imagem só para 160 m; o grão repetido a cada 2,5 m devolve a nitidez de perto
         g = m.no("TextureSample", texture=detalhe)
-        m.ligar(m.no("TextureCoordinate", u_tiling=64.0, v_tiling=64.0), g, "UVs")
+        m.ligar(m.no("TextureCoordinate", u_tiling=repete, v_tiling=repete), g, "UVs")
         soma = m.no("Multiply")
         m.ligar(t, soma, "A", "RGB")
         m.ligar(g, soma, "B", "RGB")
@@ -257,6 +258,29 @@ def tintas_de_lamina():
         caminho = f"{PASTA}/Materiais/M_{nome}"
         prontas[nome] = unreal.load_asset(caminho) if biblio.does_asset_exist(caminho) else tentar(f"tinta {nome}", f)
     return {k: v for k, v in prontas.items() if v}
+
+
+def material_agua():
+    """Água parada, escura no fundo e espelhada por cima, com uma ondulação lenta."""
+    m = Material("agua")
+    m.sair(m.cor(.012, .050, .055), P.MP_BASE_COLOR)
+    m.sair(m.numero(.07), P.MP_ROUGHNESS)
+    m.sair(m.numero(.6), P.MP_SPECULAR)
+    return m.pronto()
+
+
+def material_de_solto(m, cena):
+    """O material de uma peça avulsa, quando o mundo montado ainda não o tem."""
+    if m in cena["luzes"]:
+        return material_luz(m, *cena["luzes"][m])
+    if m == "agua":
+        return material_agua()
+    pintura = ORIGEM / "Texturas" / f"{m}.jpg"
+    if pintura.exists():
+        tex = do_tipo(importar(pintura, f"{PASTA}/Texturas"), unreal.Texture2D)[0]
+        grao = f"{PASTA}/Texturas/detalhe"
+        return material_textura(m, tex, unreal.load_asset(grao) if biblio.does_asset_exist(grao) else None, 410.0)
+    return material_liso(m, *cena["lisas"][m])
 
 
 def efeitos():
@@ -429,6 +453,7 @@ def _montar():
         barra.enter_progress_frame(1, "Texturas e materiais")
         mats = {"janela": material_luz("janela", 1, .5, .15, 14), "brasa": material_luz("brasa", 1, .22, .03, 45), "anel_de_alvo": material_luz("anel_de_alvo", 1, .6, .12, 9)}
         mats.update(tintas_de_lamina())
+        mats["agua"] = material_agua()
         mats.update({n: material_luz(n, *c) for n, c in cena["luzes"].items()})
         for nome, (r, g, b) in cena["lisas"].items():
             mats[nome] = material_liso(nome, r, g, b)
@@ -438,7 +463,7 @@ def _montar():
                 tex = do_tipo(importar(arq, f"{PASTA}/Texturas"), unreal.Texture2D)
                 if not tex:
                     raise RuntimeError(f"a textura {arq.name} não entrou")
-                mats[arq.stem] = material_textura(arq.stem, tex[0], grao if arq.stem == "terreno" else None)
+                mats[arq.stem] = material_textura(arq.stem, tex[0], grao if arq.stem in ("terreno", "terras") else None, 410.0 if arq.stem == "terras" else 64.0)
         malhas = {}
         for nome in cena["pecas"]:
             barra.enter_progress_frame(1, f"Modelo: {nome}")
@@ -495,6 +520,13 @@ def consertar():
             mel.recompile_material(m)
             biblio.save_asset(f"{PASTA}/Materiais/{nome}")
             unreal.log(f"Cardinal: {nome} agora serve para modelos com esqueleto")
+    for nome in DE_INSTANCIA_DAS_TERRAS:
+        m = unreal.load_asset(f"{PASTA}/Materiais/{nome}") if biblio.does_asset_exist(f"{PASTA}/Materiais/{nome}") else None
+        if m and not mel.has_material_usage(m, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES):
+            mel.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+            mel.recompile_material(m)
+            biblio.save_asset(f"{PASTA}/Materiais/{nome}")
+            unreal.log(f"Cardinal: {nome} agora serve para muitas cópias")
     avisos.clear()
     cena = json.loads((ORIGEM / "cena.json").read_text(encoding="utf-8"))
     tarefas = []
@@ -560,7 +592,7 @@ def modelo_solto(nome, cena):
         if m in mats:
             continue
         caminho = f"{PASTA}/Materiais/M_{m}"
-        mats[m] = unreal.load_asset(caminho) if biblio.does_asset_exist(caminho) else material_luz(m, *cena["luzes"][m]) if m in cena["luzes"] else material_liso(m, *cena["lisas"][m])
+        mats[m] = unreal.load_asset(caminho) if biblio.does_asset_exist(caminho) else material_de_solto(m, cena)
     malha = do_tipo(importar(ORIGEM / "Modelos" / f"{nome}.fbx", f"{PASTA}/Modelos", opcoes_malha()), unreal.StaticMesh)
     if not malha:
         raise RuntimeError(f"o modelo {nome}.fbx não entrou")

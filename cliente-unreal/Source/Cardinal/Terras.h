@@ -1,0 +1,72 @@
+// As terras do primeiro Andar: o chão, a água, os bosques, as casas do Pouso e as fornalhas das estradas.
+// Tudo vem de Origem/terras.* (Fonte/gerar_terras.py). Aqui só se põe no lugar; quem sabe de regra é o servidor.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Terras.generated.h"
+
+class AEfeitos;
+class FJsonObject;
+class UFigura;
+class UInstancedStaticMeshComponent;
+class UPointLightComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+
+/** Uma fornalha de estrada. Acesa ou não é coisa de cada pessoa. */
+USTRUCT()
+struct FForno
+{
+	GENERATED_BODY()
+
+	FString Id, Nome;
+	FVector Onde = FVector::ZeroVector;
+	bool bAcesa = false;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Brasas;
+	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Luz;
+};
+
+UCLASS()
+class CARDINAL_API ATerras : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ATerras();
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** A lista que o servidor manda ao entrar e cada vez que uma se acende. */
+	void Receber(const TArray<TSharedPtr<FJsonObject>>& Lista);
+	/** A que está ao alcance da mão; nulo se não há. */
+	const FForno* AoAlcance(const FVector& Aqui) const;
+	const TArray<FForno>& Fornos() const { return Fogos; }
+	TWeakObjectPtr<AEfeitos> Efeitos;
+
+private:
+	UStaticMesh* Modelo(const FString& Nome) const;
+	bool LerAlturas();
+	void Plantar();
+	UInstancedStaticMeshComponent* Grupo(UStaticMesh* Malha, bool bSolido, int32 Some);
+	void Capinar(const FVector& Aqui);
+	void Semear(const FIntPoint& Celula, UInstancedStaticMeshComponent* Onde);
+	void PorGente();
+	/** Altura do chão (cm) num ponto do Unreal (cm), pelos mesmos triângulos da malha. */
+	double Altura(double X, double Y) const;
+	float Verde(double X, double Y) const;
+
+	UPROPERTY(Transient) TObjectPtr<USceneComponent> Raiz;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Pecas;
+	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> Grupos;
+	UPROPERTY(Transient) TMap<FIntPoint, TObjectPtr<UInstancedStaticMeshComponent>> Capim;
+	UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> CapimLivre;
+	UPROPERTY(Transient) TArray<TObjectPtr<UFigura>> Vigias;
+	UPROPERTY(Transient) TArray<FForno> Fogos;
+	UPROPERTY(Transient) TObjectPtr<UStaticMesh> Moita;
+
+	TArray<uint8> Alturas, Verdes;
+	int32 Lado = 0;
+	double Passo = 1.0, CantoX = 0.0, CantoY = 0.0;
+	float ProximaFagulha = 0.f;
+};

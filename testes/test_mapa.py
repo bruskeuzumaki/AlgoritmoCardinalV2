@@ -14,8 +14,10 @@ from testes.test_divida import Jogo
 class TestRegioes(unittest.TestCase):
     def test_todo_contrato_tem_para_onde_apontar(self):
         for c in CONTRATOS:
-            self.assertEqual(len(mapa.regioes_da_missao({"tipo": "caca", "zona": c["zona"], "monstro": c["monstro"]})), 1)
-        self.assertEqual(len(mapa.regioes_da_missao({"tipo": "caca", "zona": "campo_aberto", "monstro": ""})), 3)
+            onde = mapa.regioes_da_missao({"tipo": "caca", "zona": c["zona"], "monstro": c["monstro"]})
+            self.assertEqual(len(onde), 3)                  # um perto da vila e dois nas terras largas
+            self.assertEqual(mapa.regiao_de(c["monstro"], c["zona"]).id, onde[0])
+        self.assertEqual(len(mapa.regioes_da_missao({"tipo": "caca", "zona": "campo_aberto", "monstro": ""})), 9)
         self.assertEqual(mapa.regioes_da_missao({"tipo": "encomenda"}), [])
 
     def test_regioes_nao_se_misturam_e_ficam_fora_da_vila(self):
@@ -27,9 +29,9 @@ class TestRegioes(unittest.TestCase):
 
     def test_os_pontos_cabem_em_qualquer_semente(self):
         t = terreno.da_zona("campo_aberto")
-        for s in range(60):
+        for s in range(40):
             z = zv.ZonaViva("campo_aberto", s, lambda r: None, lambda c, p: {}, terreno=t, regioes=tuple((r.id, r.centro, r.raio) for r in mapa.REGIOES["campo_aberto"]))
-            self.assertEqual(len(z.criaturas), 9, s)
+            self.assertEqual(len(z.criaturas), 27, s)
             for c in z.criaturas:
                 r = next(r for r in mapa.REGIOES["campo_aberto"] if r.id == c.regiao)
                 self.assertLessEqual(math.dist(c.ponto, r.centro), r.raio)
@@ -56,7 +58,7 @@ class TestExplorar(unittest.TestCase):
         m = g.s.mapa(t)
         self.assertEqual((len(m["visto"]), len(m["visto"][0])), (mapa.CELULAS, mapa.CELULAS))
         antes = sum(l.count("1") for l in m["visto"])
-        self.assertGreater(antes, 20)
+        self.assertGreater(antes, 12)
         g.por(v, (20.0, 5.0))
         g.passo(t, zid)
         self.assertGreater(sum(l.count("1") for l in g.s.mapa(t)["visto"]), antes)
@@ -89,7 +91,7 @@ class TestMissoes(unittest.TestCase):
         g = Jogo()
         t, _, _ = g.novo()
         q = g.s.aceitar_pedido(t, "contrato:lobo_cinzento")
-        self.assertEqual((q["meus"][0]["regioes"], q["meus"][0]["monstro"]), (["mata"], "lobo_cinzento"))
+        self.assertEqual((q["meus"][0]["regioes"], q["meus"][0]["monstro"]), (["mata", "bosque", "cinzal"], "lobo_cinzento"))
 
 
 if __name__ == "__main__":

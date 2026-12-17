@@ -48,7 +48,32 @@
   "ar_coxa",
   "ar_greva",
   "ar_sapato",
-  "ar_capa"
+  "ar_capa",
+  "terras",
+  "agua",
+  "moita",
+  "arvore_1_tronco",
+  "arvore_1_copa",
+  "arvore_2_tronco",
+  "arvore_2_copa",
+  "arvore_3_tronco",
+  "arvore_3_copa",
+  "pinheiro_tronco",
+  "pinheiro_copa",
+  "rocha_1",
+  "rocha_2",
+  "rocha_3",
+  "casa_alta",
+  "casa_baixa",
+  "torre",
+  "ponte",
+  "fornalha_da_estrada",
+  "brasas_da_fornalha",
+  "guindaste",
+  "poco",
+  "placa_de_estrada",
+  "cerca",
+  "carroca"
  ],
  "lisas": {
   "pelo": [
@@ -633,6 +658,181 @@
     "escuro",
     "latao"
    ]
+  },
+  "terras": {
+   "triangulos": 314072,
+   "materiais": [
+    "terras"
+   ]
+  },
+  "agua": {
+   "triangulos": 6366,
+   "materiais": [
+    "agua"
+   ]
+  },
+  "moita": {
+   "triangulos": 51,
+   "materiais": [
+    "capim"
+   ]
+  },
+  "arvore_1_tronco": {
+   "triangulos": 382,
+   "materiais": [
+    "casca"
+   ]
+  },
+  "arvore_1_copa": {
+   "triangulos": 1774,
+   "materiais": [
+    "folhas"
+   ]
+  },
+  "arvore_2_tronco": {
+   "triangulos": 412,
+   "materiais": [
+    "casca"
+   ]
+  },
+  "arvore_2_copa": {
+   "triangulos": 2076,
+   "materiais": [
+    "folhas"
+   ]
+  },
+  "arvore_3_tronco": {
+   "triangulos": 382,
+   "materiais": [
+    "casca"
+   ]
+  },
+  "arvore_3_copa": {
+   "triangulos": 1896,
+   "materiais": [
+    "folhas"
+   ]
+  },
+  "pinheiro_tronco": {
+   "triangulos": 96,
+   "materiais": [
+    "casca"
+   ]
+  },
+  "pinheiro_copa": {
+   "triangulos": 1200,
+   "materiais": [
+    "folhas"
+   ]
+  },
+  "rocha_1": {
+   "triangulos": 320,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "rocha_2": {
+   "triangulos": 320,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "rocha_3": {
+   "triangulos": 320,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "casa_alta": {
+   "triangulos": 5710,
+   "materiais": [
+    "pedra",
+    "reboco",
+    "madeira",
+    "telhado",
+    "janela"
+   ]
+  },
+  "casa_baixa": {
+   "triangulos": 4170,
+   "materiais": [
+    "pedra",
+    "reboco",
+    "madeira",
+    "telhado",
+    "janela"
+   ]
+  },
+  "torre": {
+   "triangulos": 10208,
+   "materiais": [
+    "pedra",
+    "madeira"
+   ]
+  },
+  "ponte": {
+   "triangulos": 6556,
+   "materiais": [
+    "pedra"
+   ]
+  },
+  "fornalha_da_estrada": {
+   "triangulos": 3448,
+   "materiais": [
+    "pedra",
+    "ferro",
+    "madeira"
+   ]
+  },
+  "brasas_da_fornalha": {
+   "triangulos": 740,
+   "materiais": [
+    "brasa"
+   ]
+  },
+  "guindaste": {
+   "triangulos": 372,
+   "materiais": [
+    "madeira",
+    "ferro",
+    "pedra"
+   ]
+  },
+  "poco": {
+   "triangulos": 1674,
+   "materiais": [
+    "madeira",
+    "pedra",
+    "ferro",
+    "telhado"
+   ]
+  },
+  "placa_de_estrada": {
+   "triangulos": 132,
+   "materiais": [
+    "madeira",
+    "pedra",
+    "ferro",
+    "telhado"
+   ]
+  },
+  "cerca": {
+   "triangulos": 176,
+   "materiais": [
+    "madeira",
+    "pedra",
+    "ferro",
+    "telhado"
+   ]
+  },
+  "carroca": {
+   "triangulos": 1256,
+   "materiais": [
+    "madeira",
+    "pedra",
+    "ferro",
+    "telhado"
+   ]
   }
  },
  "marcador": [
@@ -676,5 +876,32 @@
   -25.0,
   0.02972575312722922
  ],
- "cavaleiro_altura": 1.9
+ "cavaleiro_altura": 1.9,
+ "terras": [
+  "terras",
+  "agua",
+  "moita",
+  "arvore_1_tronco",
+  "arvore_1_copa",
+  "arvore_2_tronco",
+  "arvore_2_copa",
+  "arvore_3_tronco",
+  "arvore_3_copa",
+  "pinheiro_tronco",
+  "pinheiro_copa",
+  "rocha_1",
+  "rocha_2",
+  "rocha_3",
+  "casa_alta",
+  "casa_baixa",
+  "torre",
+  "ponte",
+  "fornalha_da_estrada",
+  "brasas_da_fornalha",
+  "guindaste",
+  "poco",
+  "placa_de_estrada",
+  "cerca",
+  "carroca"
+ ]
 }

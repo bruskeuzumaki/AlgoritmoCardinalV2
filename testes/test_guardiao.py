@@ -361,6 +361,18 @@ class TestPreparacao(unittest.TestCase):
         self.assertEqual(gd.metas(1, 1), {"elos": 3, "ferro": 2, "saber": 4})
         self.assertEqual(gd.metas(10 ** 6), {"elos": 2000, "ferro": 30, "saber": 7})
 
+    def test_ninguem_faz_a_corrente_sozinho(self):
+        g = gd.novo()
+        limite = gd.elos_por_pessoa(g)
+        self.assertEqual(limite, 10)
+        peca = lambda i: {"id": i, "trincou": False, "nota": 60, "nome": "", "autor": "a"}
+        for i in range(limite):
+            gd.por_elo(g, "a", peca(i + 1), 0)
+        with self.assertRaisesRegex(gd.ErroDaPedreira, "outras mãos"):
+            gd.por_elo(g, "a", peca(99), 0)
+        gd.por_elo(g, "b", peca(1), 0)
+        self.assertEqual(g["elos"], limite + 1)
+
     def test_a_vida_e_a_de_um_mundo(self):
         um_assalto = gd.VIDA_POR_LUGAR * gd.ASSALTO
         self.assertEqual(gd.vida_total(1), gd.TENTATIVAS * um_assalto)

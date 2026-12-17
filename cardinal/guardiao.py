@@ -20,6 +20,7 @@ PEDREIRA: andar.Ponto = (322.0, -562.0)         # onde o bloco está pendurado; 
 DIANTE: andar.Ponto = (318.5, -560.0)           # onde se reaparece ao subir
 ANDAR_DE_BAIXO = False                          # existe o segundo Andar?
 NOTA_DO_ELO = 50
+MAOS_NA_CORRENTE = 12                           # ninguém faz a corrente sozinho: são precisas pelo menos tantas pessoas
 ASSALTO = 40                                    # para quantas pessoas, juntas no mesmo salão, a luta foi feita
 VIDA_POR_LUGAR = 350.0                          # o que cada lugar de um bom assalto tira numa tentativa (medido em estudos/guardiao.py)
 TENTATIVAS, TENTATIVAS_POR_PESSOA = 60, 0.3     # de um assalto inteiro: o mínimo, e o que cada pessoa da semana soma
@@ -36,7 +37,7 @@ class ErroDaPedreira(ValueError):
 
 def novo() -> dict[str, Any]:
     return {"estado": PARADA, "elos": 0, "ferro": 0, "feitos": [], "pessoas": 1, "tamanho": ASSALTO, "vida": 0.0, "vida_total": 0.0, "fase": 1, "fim": "", "dia": -1,
-            "ajudaram": {}, "nomes": {}}
+            "ajudaram": {}, "nomes": {}, "deram": {}}
 
 
 def completar(g: dict[str, Any]) -> dict[str, Any]:
@@ -62,6 +63,11 @@ def vida_total(pessoas: int, tamanho: int = ASSALTO) -> float:
     if tamanho < ASSALTO:
         return VIDA_POR_LUGAR * tamanho * 8
     return VIDA_POR_LUGAR * tamanho * max(TENTATIVAS, TENTATIVAS_POR_PESSOA * pessoas)
+
+
+def elos_por_pessoa(g: dict[str, Any]) -> int:
+    """Se um só pudesse dar tudo, o feito seria dele, e não do mundo."""
+    return max(3, math.ceil(metas(g["pessoas"], g["tamanho"])["elos"] / MAOS_NA_CORRENTE))
 
 
 def feito(g: dict[str, Any], trabalho: str, saberes: dict[str, int]) -> int:
@@ -104,8 +110,11 @@ def por_elo(g: dict[str, Any], pid: str, obra: Optional[dict[str, Any]], empunha
         raise ErroDaPedreira(f"para virar elo, a peça precisa ser inteira e ter nota {NOTA_DO_ELO} ou mais")
     if obra["id"] == empunhada:
         raise ErroDaPedreira("guarde a lâmina antes: ela está na sua mão")
+    if g["deram"].get(pid, 0) >= elos_por_pessoa(g):
+        raise ErroDaPedreira("a corrente já tem muito de você. Agora ela precisa de outras mãos")
     obra["entregue"] = True
     g["elos"] += 1
+    g["deram"][pid] = g["deram"].get(pid, 0) + 1
     ajudar(g, pid, 1.0)
 
 

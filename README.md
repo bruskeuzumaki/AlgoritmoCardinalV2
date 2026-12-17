@@ -3,8 +3,8 @@
 > *O chão bate. Compassado demais para ser trovão.*
 > *Os velhos da vila mudam de assunto. Os cães ficam em silêncio. E, lá embaixo, alguém espera a resposta.*
 
-![O Campo Aberto, com a Mestra da Guilda à esquerda, a oficina à direita e a passagem das ruínas acesa ao fundo](docs/imagens/campo_aberto.jpg)
-*O protótipo rodando no Unreal. O visual ainda vai mudar: o plano é um mundo realista, em proporção humana.*
+![Um cavaleiro de capa na estrada, com a lâmina acesa em violeta, diante da passagem das ruínas](docs/imagens/capa.jpg)
+*Captura do protótipo, rodando no Unreal.*
 
 ## O mundo
 
@@ -42,11 +42,30 @@ Encontrá-los depende de como você joga, não de quanto. Dá para lutar com ele
 
 Quando um desses juramentos se desfaz, **o mundo muda para todos, e não volta atrás**.
 
+## O caminho de cada um
+
+A espada é a mesma. A mão, não. Quem conhece Veldrava sabe com quem está falando só de ver como a pessoa espera o primeiro golpe.
+
+![As quatro guardas, da esquerda para a direita: Aprendiz, Guerreiro, Ferreiro de batalha e Guardião do aço](docs/imagens/guardas.jpg)
+
+| Caminho | Como espera o golpe |
+|---|---|
+| **Aprendiz** | Ponta baixa, as duas mãos perto do cabo. Ainda está pensando no que fazer. |
+| **Guerreiro** | Ponta nos olhos do outro. Já decidiu. |
+| **Ferreiro de batalha** | A espada no ombro, como um martelo. Ferro é ferro. |
+| **Guardião do aço** | A lâmina em pé diante do corpo. Por ali ninguém passa. |
+
+Estes são os caminhos que se conhecem. Os outros não estão escritos em lugar nenhum: abrem-se para quem faz por merecer, e muitas vezes sem aviso.
+
+![Um corte, do armar ao fim: o quadril gira, os pés ficam e o fio vai na frente](docs/imagens/corte.jpg)
+*Estudos de movimento, feitos fora do jogo com as mesmas armaduras e os mesmos golpes dele.*
+
 ## O que esperar de Veldrava
 
 - **Um mundo que não espera por você.** A vila tem necessidades de verdade. Ignore um pedido e alguém paga por isso.
 - **Segredo que é segredo.** O jogo não traduz as inscrições nem confirma os seus palpites. O diário guarda o que você achou; juntar as pontas é com você.
 - **A sua mão conta.** Forja-se esquentando, martelando e temperando o metal. A nota vem da técnica, e nenhuma lâmina sai igual a outra.
+- **Golpe tem corpo.** O quadril gira, o peso desce e a lâmina corta com o fio. Cada caminho luta do seu jeito.
 - **Escolhas com peso.** Guardar a espada, poupar quem já foge e cumprir o que prometeu são coisas que alguém repara.
 - **Nenhum beco sem saída.** Toda falha muda alguma coisa, e sempre sobra um caminho.
 
@@ -59,11 +78,12 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | Já se joga no protótipo | Vem pela frente |
 |---|---|
 | O Campo Aberto, com caça, vestígios e outros jogadores | O primeiro Guardião e a descida |
-| A vila, com a Guilda e a oficina | Um Andar em tamanho de viagem |
-| A forja com as próprias mãos e lâminas únicas | Visual realista, em proporção humana |
+| A vila, com a Guilda e a oficina | Um Andar em tamanho de viagem, com fornalhas a acender e caravanas na estrada |
+| A forja com as próprias mãos e lâminas únicas | Criaturas e construções no mesmo realismo das pessoas |
 | A primeira masmorra, o Depósito do Rei Golem | Os cinco povos e as suas línguas |
-| O mapa que se desenha andando, com as missões marcadas | |
+| O mapa que se desenha andando, com as missões marcadas | Novos caminhos, entre eles a magia |
 | O primeiro dos que juraram | Os outros seis |
+| Pessoas em proporção real, com armadura, capa e guarda própria | |
 
 ---
 
@@ -84,4 +104,4 @@ Depois, com o Unreal 5.9 fechado, abra `cliente-unreal/atualizar.bat` e aperte *
 
 ## Créditos
 
-O cavaleiro e as suas animações são da [KayKit](https://kaylousberg.itch.io), de Kay Lousberg, e o lobo é da [Quaternius](https://quaternius.com), ambos com licença CC0. O resto do cenário, os ícones e os sons são gerados por código deste repositório.
+O corpo humano e parte das animações vêm com o [Unreal Engine](https://www.unrealengine.com), da Epic Games, e não são distribuídos aqui. O boneco antigo, ainda disponível nas opções, e as suas animações são da [KayKit](https://kaylousberg.itch.io), de Kay Lousberg, e o lobo é da [Quaternius](https://quaternius.com), ambos com licença CC0. As armaduras, as lâminas, os golpes de espada, o cenário, os ícones e os sons são gerados por código deste repositório.

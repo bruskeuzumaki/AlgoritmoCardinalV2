@@ -140,12 +140,12 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 		const FVector2D P = Na(FVector((*V)[0]->AsNumber() * 100.0, (40.0 - (*V)[1]->AsNumber()) * 100.0, 0.0));
 		if (!NaJanela(P, 10.f * S)) continue;
 		const FString Icone = Txt(U, TEXT("icone"));
-		const float I = (Icone == TEXT("mp_vestigio") ? 24.f : 38.f) * S, PX = static_cast<float>(P.X) - I / 2.f, PY = static_cast<float>(P.Y) - I / 2.f;
+		const float I = (Icone == TEXT("mp_vestigio") ? 24.f : Icone == TEXT("mp_boato") ? 58.f : 38.f) * S, PX = static_cast<float>(P.X) - I / 2.f, PY = static_cast<float>(P.Y) - I / 2.f;
 		Imagem(FName(*Icone), PX, PY, I, I);
 		if (MouseEm(PX, PY, I, I))
 		{
 			Ficha = Txt(U, TEXT("nome"));
-			FichaMenor = Icone == TEXT("mp_vestigio") ? TEXT("Você já examinou. Está no diário (J)") : Icone == TEXT("mp_fornalha") ? TEXT("Acesa. De outra fornalha se chega aqui") : Icone == TEXT("mp_fornalha_fria") ? TEXT("Está fria") : TEXT("");
+			FichaMenor = Icone == TEXT("mp_vestigio") ? TEXT("Você já examinou. Está no diário (J)") : Icone == TEXT("mp_fornalha") ? TEXT("Acesa. De outra fornalha se chega aqui") : Icone == TEXT("mp_fornalha_fria") ? TEXT("Está fria") : Icone == TEXT("mp_boato") ? TEXT("Boato. Pode ser por aqui, ou não") : Icone == TEXT("mp_certo") ? TEXT("Ória garante que é aqui") : Icone == TEXT("mp_ouvido") ? TEXT("Compra e vende o que se viu") : TEXT("");
 			FichaCaca.Empty();
 		}
 	}

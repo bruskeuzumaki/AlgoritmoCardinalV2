@@ -134,6 +134,11 @@ class Constituicao:
     imovel_folga: float = 2.5                  # só compra se o saldo for pelo menos isto vezes o preço
     entrada_margem_de_poder: float = 0.6       # até este poder acima do mínimo da zona, a saída é de entrada
     entrada_encontros: int = 2
+    # A informante do Pouso: quanto cobra por notícia sem e com confirmação, e quanto paga por notícia nova e repetida
+    informante_boato: int = 4
+    informante_certo: int = 12
+    informante_novidade: int = 15
+    informante_repetida: int = 3
     bolsa_max: int = 40                        # materiais que cabem na bolsa de quem joga; o casebre guarda o resto
     mochila_de_saque_max: int = 30             # saque guardado por jogador quando a Guilda já gastou o orçamento do dia
     orcamento_diario_guilda_cacada: int = 150  # moedas que a Guilda gasta por dia com caça livre

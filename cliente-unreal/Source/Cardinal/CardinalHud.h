@@ -52,6 +52,9 @@ private:
 	void Fornalha(ACardinalZona* Z, float W, float H);
 	// --- HudCasa.cpp ---
 	void Casa(ACardinalZona* Z, float W, float H);
+	// --- HudInformante.cpp ---
+	void PlacaDaInformante(ACardinalZona* Z);
+	void Informante(ACardinalZona* Z, float W, float H);
 	void NaEstrada(ACardinalZona* Z, float W);
 	/** Um pedaço de uma imagem do mundo, cortado na janela do mapa. Tudo em cm do Unreal. */
 	void PedacoDoMundo(FName Nome, const FVector2D& Canto, double Lado, const FVector2D& Janela, double Vista, float MX, float MY, float Tela);

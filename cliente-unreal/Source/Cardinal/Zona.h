@@ -40,7 +40,7 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -115,6 +115,12 @@ public:
 	void NaCasa(const FString& Acao, const FString& Material = FString(), const FString& Raridade = FString(), int32 Quantos = 1);
 	void Consertar(int32 Obra);
 	bool LaminaPedeConserto() const;
+	// --- a informante do Pouso (ZonaInformante.cpp) ---
+	/** Resposta de /api/informante. */
+	TSharedPtr<FJsonObject> Conversa;
+	bool PertoDaInformante() const;
+	/** ouvir, comprar ou contar. */
+	void NaInformante(const FString& Acao, const FString& Sobre = FString());
 	const ACaravana* NaEstrada() const { return Caravana; }
 	bool EventoDaCaravana(const TSharedPtr<FJsonObject>& E);
 	// --- o Cavaleiro da Dívida (ZonaCavaleiro.cpp) ---
@@ -243,7 +249,7 @@ private:
 	bool EventoDaCasa(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	FVector Soleira = FVector::ZeroVector;
 	bool bTemSoleira = false;
-	bool bNaCasa = false;
+	bool bNaCasa = false, bPerguntando = false;
 	float BolsaCheiaEm = -100.f;
 	/** Conta ao servidor se a pessoa aceita entrar nas contagens. */
 	void Consentir();

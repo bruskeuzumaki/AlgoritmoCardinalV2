@@ -248,3 +248,34 @@ LAMINA_GASTA = {"inteira": "O fio está como no dia em que nasceu.", "marcada": 
 LAMINA_CAIU = "{nome} bateu na pedra quando você caiu. O fio sentiu."
 CONSERTO_DA_SUA_MAO = "A mão que a fez conhece cada defeito dela. Ficou inteira."
 CONSERTO_DE_OUTRA_MAO = "O ferreiro faz o que pode. Quem a forjou sabia alguma coisa que ele não sabe, e ele é o primeiro a dizer."
+
+
+# --- Ória, a que escuta: mora ao lado do poço do Pouso e troca o que ouve por moeda. Do poço ela não fala ----------
+INFORMANTE_NOME = "Ória, a que escuta"
+INFORMANTE_PRIMEIRA = ("Chegue mais perto, que eu não grito. Eu compro o que você viu e vendo o que os outros viram. O que ninguém confirmou "
+                       "eu vendo barato, e aviso que é conversa. Mentira eu não vendo. Vendo só o que me contaram.")
+INFORMANTE_DIAS = (
+    "Todo mundo acha que segredo é o que não se conta. Segredo é o que se conta e ninguém acredita.",
+    "Um homem me vendeu a mesma estrada duas vezes. Na segunda, ela ia para outro lado. Paguei as duas.",
+    "Os vigias olham para fora. Alguém devia olhar para os vigias. Mas disso eu não vivo.",
+    "Se lhe disserem que viram tudo, compre barato. Se disserem que não viram nada, pague bem.",
+    "Escolhi este lugar por causa do poço. Água parada carrega voz de muito longe.",
+    "Tem gente que volta da estrada com a bolsa cheia e tem gente que volta com a cara branca. Eu pago mais pelos segundos.",
+    "A Mestra da vila faz lista das batidas. Eu também. Um dia vamos comparar, e nenhuma das duas vai dormir.",
+)
+INFORMANTE_FUNDO = (
+    "Hoje não cheguei perto do poço. Ele estava contando, e eu não quis saber até quanto.",
+    "Há um caminho para baixo, neste Andar. Não me pergunte onde. Pergunte por que ninguém que o procura volta com pressa.",
+    "Ontem à noite joguei uma pedra no poço. Alguém a devolveu, com cuidado, na beirada.",
+)
+INFORMANTE_NOVIDADE = ("{nome}? Ninguém tinha me contado isso ainda. Sente-se. Comece do começo, e não enfeite.",
+                       "Espere. {nome}. Você esteve lá, com os próprios pés? Então deixa de ser conversa. Isto é seu.")
+INFORMANTE_JA_SABIA = ("{nome}. Já me falaram, mas a sua versão tem menos medo. Vale alguma coisa.",
+                       "Bate com o que os outros viram. {nome} fica mais de pé a cada um que volta.")
+INFORMANTE_CONFIRMOU = "Lembra do que lhe vendi barato? Era verdade. {nome}. Voltou gente de lá. Corrigi a sua marca, e esta é por minha conta."
+INFORMANTE_MENTIRA = "Lembra do que lhe vendi barato? O lugar existe, o lado é que era outro. {nome}. Refiz a sua marca. Boato é assim, e eu avisei."
+INFORMANTE_PEDRA = ("Letra gravada? Não, não me mostre. Diga baixo. Hm. Isso eu não compro, e não vendo. Mas volte se achar mais. "
+                    "E não leia em voz alta perto do poço.")
+INFORMANTE_PEDRAS = ("São todas do mesmo punho, não são? Você reparou. Os estudiosos não repararam. Ninguém grava a mesma coisa em tantos "
+                     "lugares se espera que alguém leia. Grava assim quem tem medo de esquecer.")
+INFORMANTE_CARAVANA = ("A caravana desceu inteira. Teve companhia. Faz diferença, e eles sabem.", "A caravana perdeu a carga na estrada, e ninguém ia com ela. Na vila vai faltar ferro, e vão dizer que foi azar.")

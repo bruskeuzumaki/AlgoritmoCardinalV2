@@ -432,6 +432,11 @@ def _fogo(c, quente):
 def mp_fornalha(c): _fogo(c, True)
 def mp_fornalha_fria(c): _fogo(c, False)
 def mp_marca(c): _sinal(c, [(86, 232), (86, 30), (98, 30), (206, 72), (98, 118), (98, 232)], (.88, .16, .10))
+def mp_certo(c): _sinal(c, [(128, 236), (62, 138), (54, 96), (78, 48), (128, 28), (178, 48), (202, 96), (194, 138)], (.30, .62, .86)); c.arc(128, 98, 27, 0, math.tau); c.set_source_rgb(.95, .97, 1); c.fill()
+def mp_boato(c):
+    c.arc(128, 128, 84, 0, math.tau); c.set_source_rgba(.16, .10, .30, .55); c.fill_preserve(); c.set_line_width(13); c.set_dash([30, 20]); c.set_source_rgb(.80, .70, 1); c.stroke(); c.set_dash([])
+    c.new_path(); c.arc(128, 106, 28, math.pi * .95, math.pi * 2.28); c.line_to(128, 148); c.set_line_width(17); c.set_source_rgb(.95, .90, 1); c.stroke(); c.arc(128, 178, 11, 0, math.tau); c.fill()
+def mp_ouvido(c): _sinal(c, [(50, 60), (206, 60), (206, 158), (142, 158), (100, 208), (104, 158), (50, 158)], (.62, .46, .84)); [_risco(c, [(80, y), (x, y)], 11, (.16, .08, .26, 1)) for y, x in ((90, 176), (124, 150))]
 def mp_alvo(c): forma(c, [(128, 26), (214, 128), (128, 230), (42, 128)], (1, .92, .50), (.96, .66, .14), contorno=14)
 
 
@@ -458,7 +463,7 @@ def pergaminho(c, lado=1024):
         c.stroke()
 
 
-MAPA = {f.__name__: f for f in (mp_guilda, mp_oficina, mp_casa, mp_ruinas, mp_masmorra, mp_capela, mp_vestigio, mp_fornalha, mp_fornalha_fria, mp_marca, mp_alvo, mp_area)}
+MAPA = {f.__name__: f for f in (mp_guilda, mp_oficina, mp_casa, mp_ruinas, mp_masmorra, mp_capela, mp_vestigio, mp_fornalha, mp_fornalha_fria, mp_marca, mp_certo, mp_boato, mp_ouvido, mp_alvo, mp_area)}
 BOLSA = {f.__name__: f for f in (pele_de_lobo, presa_afiada, ferradura, caco, ic_cabo, ic_guarda_reta, ic_guarda_lua, ic_guarda_asas, ic_guarda_disco, ic_punho_bola, ic_punho_gota, ic_punho_argola, devolvida, espaco, aro, aro_unico)}
 BOLSA.update({n: globals()[n] for n in ("nucleo_de_ferro_selvagem", "nucleo_de_minerio", "nucleo_de_brasa", "nucleo_de_runa", "nucleo_do_abismo", "nucleo_primordial")})
 for q in ("reta", "folha", "larga", "onda", "curva"): BOLSA[f"ic_lamina_{q}"], BOLSA[f"ic_faca_{q}"] = ic_lamina(q, 1), ic_lamina(q, .58)

@@ -134,11 +134,13 @@ def fartura(quantos: float) -> str:
             else "Quase não se vê mais nada por lá. O campo está cansado.")
 
 
-def desenhar(zona: str, visto: str, vestigios_vistos: Iterable[str], fornalhas: Iterable[str] = ()) -> dict[str, Any]:
+def desenhar(zona: str, visto: str, vestigios_vistos: Iterable[str], fornalhas: Iterable[str] = (), ouvidos: Iterable[tuple] = ()) -> dict[str, Any]:
+    """`ouvidos`: o que a informante contou e a pessoa ainda não foi ver (informante.no_mapa)."""
     vistos = set(vestigios_vistos)
     lugares = list(DA_VILA if zona == "campo_aberto" else ()) + [p for p in LUGARES.get(zona, ()) if viu(visto, p[2])]
     lugares += [("mp_vestigio", v.nome, v.pos) for v in VESTIGIOS if v.zona == zona and v.id in vistos]
     dela = set(andar.acesas(fornalhas))
     if zona == "campo_aberto":
         lugares += [("mp_fornalha" if f.id in dela else "mp_fornalha_fria", f.nome, f.pos) for f in andar.FORNALHAS if f.id in dela or viu(visto, f.pos)]
+    lugares += list(ouvidos)
     return {"visto": linhas(visto), "lugares": [{"icone": i, "nome": n, "pos": list(p)} for i, n, p in lugares]}

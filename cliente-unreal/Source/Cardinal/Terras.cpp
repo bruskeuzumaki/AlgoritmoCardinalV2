@@ -243,6 +243,25 @@ void ATerras::Receber(const TArray<FObj>& Lista)
 	}
 }
 
+void ATerras::PorOuvinte(const FVector& Onde)
+{
+	if (Oria || Lado <= 0) return;
+	OndeOuve = FVector(Onde.X, Onde.Y, Altura(Onde.X, Onde.Y));
+	USceneComponent* Pe = NewObject<USceneComponent>(this);
+	Pe->SetupAttachment(Raiz);
+	Pe->RegisterComponent();
+	Pe->SetWorldLocationAndRotation(OndeOuve, FRotator(0.0, -110.0, 0.0).Quaternion());      // de costas para o poço, de frente para quem chega pela estrada
+	Oria = NewObject<UFigura>(this);
+	Oria->SetupAttachment(Pe);
+	Oria->RegisterComponent();
+	Oria->VestirMestra(1.68f);
+}
+
+void ATerras::OuvinteFala()
+{
+	if (Oria) Oria->Golpe(TEXT("conversa"));
+}
+
 void ATerras::Morar(const FVector& Soleira, bool bMinha)
 {
 	if (Lado <= 0 || (!Lareira && !bMinha)) return;

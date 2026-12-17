@@ -634,6 +634,7 @@ void ACardinalHud::DrawHUD()
 	for (const auto& Par : Z->Outros()) if (Par.Value) Placa(Par.Value, Par.Value->bCaido ? FLinearColor(1.f, 0.3f, 0.16f) : Par.Value->bDoGrupo ? Verdinho : Celeste, false);
 	PlacaDaMestra(Z);
 	LetreiroDaForja(Z);
+	PlacaDaInformante(Z);
 
 	for (const FFlutuante& F : Z->Flutuantes)
 	{
@@ -724,4 +725,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Mapa) Mapa(Z, W, H);
 	else if (Z->Painel == EPainel::Fornalha) Fornalha(Z, W, H);
 	else if (Z->Painel == EPainel::Casa) Casa(Z, W, H);
+	else if (Z->Painel == EPainel::Informante) Informante(Z, W, H);
 }

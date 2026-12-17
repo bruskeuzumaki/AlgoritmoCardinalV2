@@ -21,12 +21,14 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 13. Bicho longe de todo mundo dorme, e cada pessoa só recebe o que está perto dela. Sem isso, um mundo largo pesaria para todos.
 14. A caravana (`caravana.py`) vai e volta sozinha. Acompanhar é andar perto e desistir é parar de andar: não há contrato nem castigo. Sem ninguém, às vezes ela perde a carga, e a vila fica sem aquele ferro. Ela muda o mundo no máximo uma vez por dia dele.
 15. O casebre (`andar.CASEBRE`) é uma construção só, e cada pessoa encontra dentro dela a própria casa. A luz na entrada só aparece para quem tem a chave.
+16. A informante (`informante.py`) só tem como certo o que uma pessoa de verdade foi ver e contou; o resto ela vende como boato, e diz que é boato. O mundo guarda quantos contaram, nunca quem. Inscrição e encontro secreto ela escuta e não vende: a regra 10 vale para ela também.
 
 ## Como acrescentar
 
 - Criatura nova: `bestiario.py`, nome e história do material em `historia.py`, modelo no cliente.
 - Região nova: `mapa.py` (nome, centro, raio, bicho), longe da vila e sem encostar em outra.
 - Lugar ou estrada nova no Andar: `andar.py`, depois `python3 cliente-unreal/Fonte/gerar_terras.py` (uns 6 minutos), que refaz o chão, as árvores, o mapa e o chão livre do servidor. `testes/test_andar.py` confere se dá para chegar a tudo a pé.
+- Lugar novo em `andar.LUGARES` ou fornalha nova já entra sozinho no que a informante compra e vende.
 - Zona nova: território, mapa de terreno gerado da cena (`gerar_cena.py --caminhos`) e pontos de origem livres.
 - Encontro de uma pessoa só: `divida.py` é o modelo; criatura com `dono` não existe para os outros.
 - Evento novo: rode um estudo de 360 dias em duas sementes antes e depois.

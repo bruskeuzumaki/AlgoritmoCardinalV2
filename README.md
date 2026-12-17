@@ -78,7 +78,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | Já se joga no protótipo | Vem pela frente |
 |---|---|
 | O Campo Aberto, com caça, vestígios e outros jogadores | O primeiro Guardião e a descida |
-| A vila, com a Guilda e a oficina | Quem viva de saber das coisas: os informantes |
+| A vila, com a Guilda e a oficina | Informantes em outros cantos, e gente que mente melhor |
 | A forja com as próprias mãos e lâminas únicas | Criaturas e construções no mesmo realismo das pessoas |
 | A primeira masmorra, o Depósito do Rei Golem | Os cinco povos e as suas línguas |
 | O mapa que se desenha andando, com as missões marcadas | Novos caminhos, entre eles a magia |
@@ -87,6 +87,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | Um quilômetro de estrada, rio, bosques e fornalhas a acender | |
 | A caravana, que conta histórias a quem anda ao lado e precisa dele quando os lobos vêm | |
 | Um casebre para chamar de seu, e uma lâmina que pede cuidado | |
+| A primeira informante, que vive do que as pessoas descobrem | |
 
 ## Diário da construção
 
@@ -96,6 +97,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **Ória, a que escuta** | Ao lado do poço do Pouso mora a primeira informante. Ela compra o que você viu e vende o que os outros viram. O que ninguém confirmou custa menos, e pode apontar para o lado errado. Quando alguém vai lá e volta para contar, vira certeza para todo mundo. | Na bancada |
 | **Um lugar para voltar** | O Casebre da Encruzilhada está à venda. Todos entram pelo mesmo lugar, e cada um encontra a própria casa, com um baú que a Guilda não leva. Não dá poder nenhum. A cada dia, alguma coisa pequena espera na soleira. | Na bancada |
 | **O fio da espada** | Cair gasta a lâmina da mão, e a bigorna da vila a conserta por algumas moedas. Quem forjou a própria espada a devolve inteira. | Na bancada |
 | **A bolsa tem fundo** | Cabem quarenta materiais. Cheia, ela fica com o que é mais raro. | Na bancada |

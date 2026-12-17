@@ -42,12 +42,13 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from .historia import (BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
+                       INFORMANTE_CARAVANA, INFORMANTE_NOME, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import andar, caravana, casebre, conselho, divida as divida_, mapa, masmorra, obras, observatorio, terreno, vestigios
+from . import andar, caravana, casebre, conselho, divida as divida_, informante, mapa, masmorra, obras, observatorio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -149,6 +150,7 @@ class Visitante:
     palavra: str = ""                         # pid de quem tem a sua palavra
     sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
     casa: dict[str, Any] = field(default_factory=casebre.nova)      # o casebre e o baú (casebre.py)
+    ouvido: dict[str, Any] = field(default_factory=informante.novo)     # o que contou à informante e o que comprou dela
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
@@ -305,7 +307,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -322,7 +324,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, observa=str(r.get("observa", "")), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, observa=str(r.get("observa", "")), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -530,6 +532,55 @@ class Servico:
                 texto = CASEBRE_A_VENDA if not minha else CASEBRE_ATRASADO if v.casa["atrasada"] else casebre.nota(self.ciclo.dia, v.pid)
             return {"minha": minha, "texto": texto, "preco": casebre.preco(v.casa), "manutencao": CONSTITUICAO.imoveis[0][2], "atrasada": v.casa["atrasada"],
                     "bau": self._mostrar_itens(v.casa["bau"]), "cabe": casebre.cabe_no_bau(v.casa) or CONSTITUICAO.imoveis[0][3], "jogador": self._perfil(v)}
+
+    # --- a informante do Pouso ---------------------------------------------------------------------
+    def _ouvidos(self, v: Visitante) -> list[tuple[str, str, tuple[float, float]]]:
+        onde = mapa.viu(v.mapas.get("campo_aberto", ""), informante.POSTO)
+        return ([("mp_ouvido", INFORMANTE_NOME, informante.POSTO)] if onde else []) + \
+            informante.no_mapa(v.ouvido, v.mapas.get("campo_aberto", ""), v.fornalhas, self.mundo_id)
+
+    def _o_que_se_ouve(self) -> list[str]:
+        """De graça, e muda com o dia: a caça, a estrada e o que anda diferente. Só o que é verdade agora."""
+        dia, ab, regs = self.ciclo.dia, self.ciclo.aberto, mapa.REGIOES["campo_aberto"]
+        fartos = sorted(regs, key=lambda r: (-ab.disponivel(r.nativo), r.id))
+        um = fartos[dia % 3]
+        out = [f"{um.nome}? {mapa.fartura(ab.disponivel(um.nativo))}"]
+        mudados = [(r, self.conselho.campo(r.id)["dificuldade"]) for r in regs if self.conselho.campo(r.id)["dificuldade"] != 1.0]
+        if mudados:
+            r, d = mudados[dia % len(mudados)]
+            out.append(campo_mudou("dificuldade", d > 1.0, r.nome))
+        for quando, texto in ((self._ferro_da_estrada, INFORMANTE_CARAVANA[0]), (self._perda_da_estrada, INFORMANTE_CARAVANA[1])):
+            if 0 <= dia - quando <= 1 and quando >= 0:
+                out.append(texto)
+                break
+        return out
+
+    def informante(self, token: Any, zid: Any, acao: Any = "ouvir", sobre: Any = None) -> dict[str, Any]:
+        """Ao lado do poço do Pouso: ouvir, comprar uma notícia ou contar o que se viu."""
+        with self.trava:
+            z = self._zona(zid, token)
+            viva = self.zonas_compartilhadas[z["zona"]]["viva"]
+            j, v = viva.jogadores[z["pid"]], self._visitante(token)
+            if z["lugar"] != "campo_aberto" or j.caido(viva.t) or not informante.ao_alcance(j.pos):
+                raise ErroDoServico("ela fala baixo: chegue perto")
+            if not _e_um(acao, ("ouvir", "comprar", "contar")):
+                raise ErroDoServico("ação desconhecida")
+            saberes, visto, dia = self.ciclo.mundo.saberes, v.mapas.get("campo_aberto", ""), self.ciclo.dia
+            vendas = lambda: informante.a_venda(v.ouvido, saberes, visto, v.fornalhas, dia)
+            assuntos = lambda: informante.para_contar(v.ouvido, saberes, visto, v.fornalhas, v.vestigios)
+            dito = " ".join(informante.atualizar(v.ouvido, saberes, self.mundo_id))
+            try:
+                if acao == "comprar":
+                    preco, dito = informante.comprar(v.ouvido, sobre, vendas(), v.moedas, self.mundo_id)
+                    v.moedas -= preco
+                    self._notar(v, "gasto", "noticia", preco)
+                elif acao == "contar":
+                    paga, dito = informante.contar(v.ouvido, sobre, assuntos(), saberes, len(v.vestigios))
+                    v.moedas += paga
+            except informante.ErroDaInformante as e:
+                raise ErroDoServico(str(e)) from None
+            return {"nome": INFORMANTE_NOME, "fala": informante.fala(v.ouvido, dia), "dito": dito, "hoje": self._o_que_se_ouve(),
+                    "vende": vendas(), "conte": assuntos(), "moedas": v.moedas}
 
     def _cobrar_as_casas(self) -> None:
         """O dia virou: paga a manutenção quem tem casa e está no mundo agora."""
@@ -1122,6 +1173,7 @@ class Servico:
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),
                                "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX, "boca": list(masmorra.BOCA) if lugar == "campo_aberto" else [],
                                "regioes": mapa.publicas(lugar), "fornalhas": self._fornalhas(v) if lugar == "campo_aberto" else [],
+                               "informante": list(informante.POSTO) if lugar == "campo_aberto" else [],
                                "soleira": list(andar.SOLEIRA) if lugar == "campo_aberto" else [],
                                "tempo_de_reanimar": zv.TEMPO_DE_REANIMAR, "alcance_de_reanimar": zv.ALCANCE_DE_REANIMAR},
                     **({"planta": masmorra.planta_publica()} if lugar == "dungeon" else {}),
@@ -1304,7 +1356,7 @@ class Servico:
             v = self._visitante(token)
             zona = "campo_aberto"
             ab = self.ciclo.aberto
-            return {"zona": zona, "nome": NOMES[zona], "canto": list(mapa.CANTO), "lado": mapa.LADO, **mapa.desenhar(zona, v.mapas.get(zona, ""), v.vestigios, v.fornalhas),
+            return {"zona": zona, "nome": NOMES[zona], "canto": list(mapa.CANTO), "lado": mapa.LADO, **mapa.desenhar(zona, v.mapas.get(zona, ""), v.vestigios, v.fornalhas, self._ouvidos(v)),
                     "fartura": {r.id: mapa.fartura(ab.disponivel(r.nativo)) for r in mapa.REGIOES[zona]}}
 
     # --- a Guilda de Aventureiros para o jogador real ------------------------------------------
@@ -1918,6 +1970,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.empunhar(d.get("token"), d.get("obra")))
                 if r == "/api/arma/consertar":
                     return self._json(servico.consertar(d.get("token"), d.get("obra")))
+                if r == "/api/informante":
+                    return self._json(servico.informante(d.get("token"), d.get("zona_viva"), d.get("acao", "ouvir"), d.get("sobre")))
                 if r == "/api/casebre":
                     return self._json(servico.casebre(d.get("token"), d.get("zona_viva"), d.get("acao", "ver"), d.get("material"), d.get("raridade"), d.get("quantos", 1)))
                 if r == "/api/arma/engastar":

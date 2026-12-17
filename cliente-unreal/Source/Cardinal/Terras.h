@@ -43,6 +43,11 @@ public:
 	const FForno* AoAlcance(const FVector& Aqui) const;
 	/** A luz na entrada do casebre: só quem tem a chave vê que há alguém em casa. */
 	void Morar(const FVector& Soleira, bool bMinha);
+	/** Ória, ao lado do poço do Pouso. Só existe depois que o servidor diz onde. */
+	void PorOuvinte(const FVector& Onde);
+	void OuvinteFala();
+	bool TemOuvinte() const { return Oria != nullptr; }
+	const FVector& Ouvinte() const { return OndeOuve; }
 	const TArray<FForno>& Fornos() const { return Fogos; }
 	TWeakObjectPtr<AEfeitos> Efeitos;
 
@@ -67,6 +72,8 @@ private:
 	UPROPERTY(Transient) TArray<FForno> Fogos;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> Moita;
 	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Lareira;
+	UPROPERTY(Transient) TObjectPtr<UFigura> Oria;
+	FVector OndeOuve = FVector::ZeroVector;
 
 	TArray<uint8> Alturas, Verdes;
 	int32 Lado = 0;

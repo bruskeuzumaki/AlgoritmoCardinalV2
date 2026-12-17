@@ -235,9 +235,15 @@ void ACardinalZona::Comecar(const FObj& I)
 		const TArray<TSharedPtr<FJsonValue>>* Boca = nullptr;
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("boca"), Boca) && Boca && Boca->Num() >= 2) Masmorra->PorABoca(Posicao(Regras, TEXT("boca")));
 	}
-	if (Terras) Terras->Receber(Lista(Sub(I, TEXT("regras")), TEXT("fornalhas")));
+	if (Terras)
+	{
+		const FObj Regras = Sub(I, TEXT("regras"));
+		Terras->Receber(Lista(Regras, TEXT("fornalhas")));
+		const TArray<TSharedPtr<FJsonValue>>* Posto = nullptr;
+		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("informante"), Posto) && Posto && Posto->Num() >= 2) Terras->PorOuvinte(Posicao(Regras, TEXT("informante")));
+	}
 	AcharSoleira(Sub(I, TEXT("regras")));
-	bViajando = bNaCasa = false;
+	bViajando = bNaCasa = bPerguntando = false;
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
 	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo
@@ -776,6 +782,7 @@ void ACardinalZona::Teclas()
 		else if (Masmorra && Eu && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Masmorra->AoAlcance(Eu->GetActorLocation()));
 		else if (Fornalha()) NaFornalha();
 		else if (NaSoleira()) NaCasa(TEXT("ver"));
+		else if (PertoDaInformante()) NaInformante(TEXT("ouvir"));
 		else if (V) Examinar(V->Id);
 		else if (Masmorra && Eu && Masmorra->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
 		else if (Masmorra && Eu && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) IrPara(TEXT("dungeon"));
@@ -1014,6 +1021,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
 	else if (const FForno* F = Fornalha()) Dica = F->bAcesa ? FString(TEXT("E   olhar para dentro do fogo")) : TEXT("E   acender a ") + F->Nome;
 	else if (NaSoleira()) Dica = Sim(Perfil, TEXT("casa")) ? TEXT("E   entrar em casa") : TEXT("E   olhar o casebre à venda");
+	else if (PertoDaInformante()) Dica = TEXT("E   falar com Ória, a que escuta");
 	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;
 	else if (Masmorra && Masmorra->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   voltar ao Campo Aberto");
 	else if (Masmorra && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) Dica = TEXT("E   descer ao Depósito do Rei Golem");

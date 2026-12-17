@@ -29,7 +29,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | Rolagem | aproxima e afasta |
 | Tab ou clique esquerdo | escolhe o alvo (o clique também usa os botões e as habilidades) |
 | 1, 2, 3... | habilidades (o golpe comum é automático, de perto) |
-| E | levanta um aliado caído; fala com a Mestra; usa a bigorna; acende uma fornalha ou viaja por ela; abre o casebre da encruzilhada; entra e sai da masmorra; toca placas e gongo; examina; fecha o painel aberto |
+| E | levanta um aliado caído; fala com a Mestra; usa a bigorna; acende uma fornalha ou viaja por ela; abre o casebre da encruzilhada; fala com Ória, no Pouso; entra e sai da masmorra; toca placas e gongo; examina; fecha o painel aberto |
 | M | mapa: o que você já viu, as regiões de caça e as suas missões. Botões Perto, Longe e Tudo. Clique para pôr uma bandeira |
 | C | personagem e obras |
 | B | bolsa: equipamento, obras e materiais. Clique numa lâmina para empunhar |
@@ -99,6 +99,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |
 | `ZonaMapa`, `HudMapa` | o mapa, as regiões e as missões marcadas |
 | `FiguraReal` | o piloto realista: corpo humano do Unreal vestido com a nossa armadura |
+| `ZonaInformante`, `HudInformante` | Ória, a que escuta: comprar notícia e contar o que se viu |
 | `ZonaCasa`, `HudCasa` | o casebre, o baú, a bolsa cheia e o conserto das lâminas |
 | `Terras`, `ZonaTerras`, `HudTerras` | as terras do Andar: chão, bosques, capim em volta de quem anda, Pouso e fornalhas |
 | `Caravana` | a carroça da estrada e os dois que a puxam |

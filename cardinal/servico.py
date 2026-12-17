@@ -1253,7 +1253,7 @@ class Servico:
                 for e in trad:
                     if e["t"] > agora + TOLERANCIA_FUTURO:
                         raise zv.ErroDaZona("ação do futuro")
-                    if e["t"] + off < viva.t - TOLERANCIA_DA_ZONA:
+                    if e["tipo"] != "posicao" and e["t"] + off < viva.t - TOLERANCIA_DA_ZONA:        # posição atrasada vale como a de agora
                         raise zv.ErroDaZona("ação antiga demais")
             except zv.ErroDaZona as e:
                 raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)

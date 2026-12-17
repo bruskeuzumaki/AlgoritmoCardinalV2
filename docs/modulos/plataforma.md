@@ -11,6 +11,8 @@ O servidor, as rotas, os grupos, o salvamento e o ciclo que chama todos os módu
 5. O mundo oficial nunca é refeito. Na dúvida, o servidor não sobe.
 6. Rota nova entra em [PROTOCOLO](../PROTOCOLO.md) no mesmo commit.
 7. Só biblioteca padrão até uma decisão registrada em [ARQUITETURA](../ARQUITETURA.md).
+8. Trabalho de segundos (salvar um mundo antigo) vai para um processo à parte: a trava e o Python são de quem está jogando.
+9. Atraso nosso nunca vira castigo para quem joga: ninguém é puxado de volta para onde acabou de passar.
 
 ## Como acrescentar
 

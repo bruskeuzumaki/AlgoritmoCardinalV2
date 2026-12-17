@@ -4,6 +4,7 @@ ameaça, recompensa por participação, grupos e reanimação."""
 import math
 import unittest
 
+from cardinal import zona_viva as zv
 from cardinal.bestiario import BESTIARIO
 from cardinal.combate_gestos import HP_DO_JOGADOR
 from cardinal.zona_viva import (ALCANCE_DE_REANIMAR, CAIDO_MAX, COLEIRA, PONTO_DE_RENASCER, RENASCER_SOZINHO,
@@ -50,6 +51,29 @@ def bater_ate_matar(z, pids, c, habilidade="golpe_firme", limite=240):
 
 def eventos_de(z, pid, tipo):
     return [e for e in z.retrato(pid)["eventos"] if e["tipo"] == tipo]
+
+
+class TestAtrasoDaRede(unittest.TestCase):
+    """Quem corre não pode ser puxado de volta porque a rede ou o servidor engasgou."""
+
+    def zona(self):
+        v = zv.ZonaViva("campo_aberto", 5, lambda: None, lambda c, p: {})
+        return v, v.entrar("a", cb_de("guerreiro"))
+
+    def test_recupera_um_engasgo_na_hora(self):
+        v, j = self.zona()
+        v.avancar(1.0)
+        v.aplicar("a", {"tipo": "posicao", "x": 4.2, "z": 0.0})            # 0,6 s de corrida chegando de uma vez
+        v.avancar(1.1)
+        self.assertAlmostEqual(j.pos[0], 4.2, places=2)
+
+    def test_a_media_continua_limitada(self):
+        v, j = self.zona()
+        v.avancar(1.0)
+        for i in range(50):
+            v.aplicar("a", {"tipo": "posicao", "x": 150.0, "z": 0.0})
+            v.avancar(1.0 + (i + 1) * 0.1)
+        self.assertLess(j.pos[0], 7.0 * 1.3 * (5.0 + zv.FOLEGO) + 0.5)
 
 
 class TestInvestidaComAtraso(unittest.TestCase):

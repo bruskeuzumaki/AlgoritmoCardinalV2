@@ -148,6 +148,9 @@ Eventos públicos: `chegou`, `saiu`, `apareceu`, `alvo_da_criatura`, `dano` (com
 Eventos só seus: `hesitou` (o golpe de surpresa não veio), `aggro`, `ferido` (com `golpe`), `abateu` (com o seu `xp`, `drops` e `contratos`), `falhou`,
 `interrompida`, `efeito`, `derrota` (com `espera`), `renasceu`.
 
+**Posição e atraso:** o retrato sempre fala do passado. O cliente guarda por onde passou nos últimos 2,5 s e só corrige o jogador se o servidor
+o vê num ponto onde ele nunca esteve (ou se `salto` mudou). O servidor recupera até 0,7 s de corrida de uma vez; a média nunca passa da velocidade máxima.
+
 ### A masmorra
 Implementação: `cardinal/masmorra.py`. `POST /api/zona/entrar` com `zona: "dungeon"` abre o Depósito do Rei Golem: **uma cópia por grupo**
 (ou por pessoa sozinha), que fecha quando fica vazia. Só entra quem está a até 8 m de `regras.boca` no Campo Aberto, ou quem tem o grupo lá

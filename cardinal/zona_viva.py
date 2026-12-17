@@ -71,6 +71,7 @@ FOLGA_DO_SALTO = 0.5             # s: depois de uma investida, posições de lon
 PERTO_DO_SALTO = 2.5
 REFAZER_CAMINHO = 0.6            # s entre uma busca de caminho e outra
 SEM_CAMINHO_MAX = 4.0            # s sem conseguir chegar ao alvo até a criatura desistir
+FOLEGO = 0.7                      # s de corrida que se pode recuperar de uma vez, quando as posições chegam atrasadas
 CHANCE_DE_FUGIR = 0.3             # dos bichos que sabem ter medo, quantos tentam fugir quando estão para morrer
 VIDA_DE_FUGIR = 0.28
 TEMPO_DE_FUGA = 6.0
@@ -145,6 +146,7 @@ class Jogador:
     ritmo: Ritmo = NORMAL
     pos: tuple[float, float] = INICIO_DO_JOGADOR
     desejado: tuple[float, float] = INICIO_DO_JOGADOR
+    folego: float = 0.0              # m que ainda pode andar agora: enche com o tempo, gasta andando
     hp: float = HP_DO_JOGADOR
     calor: float = 0.0
     gcd: float = 0.0
@@ -499,6 +501,7 @@ class ZonaViva:
     def _levar(self, j: Jogador, para: tuple[float, float], trajeto: Optional[list[tuple[float, float]]] = None) -> None:
         """O servidor muda o jogador de lugar; o que ele mandou antes de saber disso não vale mais."""
         j.pos = j.desejado = para
+        j.folego = 0.0
         j.salto += 1
         j.salto_em = self.t
         j.trajeto = trajeto or []
@@ -517,7 +520,11 @@ class ZonaViva:
                 self._renascer(j)
             if j.caido(t):
                 continue
-            j.pos = _rumo(j.pos, j.desejado, VELOCIDADE_DE_CORRIDA * FOLGA_DE_MOVIMENTO * PASSO)
+            # a média nunca passa da velocidade máxima, mas um atraso da rede ou do servidor se recupera na hora
+            v = VELOCIDADE_DE_CORRIDA * FOLGA_DE_MOVIMENTO
+            j.folego = min(v * FOLEGO, j.folego + v * PASSO)
+            antes, j.pos = j.pos, _rumo(j.pos, j.desejado, j.folego)
+            j.folego -= _dist(antes, j.pos)
             if t - j.ultimo_dano > 3.0 and not self.em_combate(j.pid) and j.hp < HP_DO_JOGADOR:
                 j.hp = min(HP_DO_JOGADOR, j.hp + CURA_FORA_DE_COMBATE * PASSO)
         for c in self.criaturas:

@@ -21,6 +21,8 @@ import json
 import os
 import pickle
 import sqlite3
+import sys
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -30,6 +32,7 @@ from . import foto
 
 PASTA_DO_CODIGO = Path(__file__).resolve().parent
 HORAS_ENTRE_COPIAS = 6.0
+GRANDE = 1_000_000              # bytes: daqui para cima a foto é escrita num processo à parte
 COPIAS_POR_MOTIVO = {"atualização": 10, "rotina": 12, "não abriu": 5, "restauração": 5}
 
 
@@ -111,6 +114,15 @@ class Banco:
 
     @staticmethod
     def revelar(negativo: bytes) -> bytes:
+        """Num mundo de muitos anos isto leva segundos. Num processo à parte, quem está jogando não sente."""
+        if len(negativo) >= GRANDE:
+            try:
+                r = subprocess.run([sys.executable, "-m", "cardinal.persistencia"], input=negativo, capture_output=True, timeout=120,
+                                   cwd=Path(__file__).resolve().parents[1], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                if r.returncode == 0 and r.stdout:
+                    return r.stdout
+            except (OSError, subprocess.SubprocessError):
+                pass                                   # sem processo à parte, faz aqui mesmo: salvar vem antes do conforto
         return foto.escrever(pickle.loads(negativo))
 
     def _copiar(self, motivo: str) -> None:
@@ -209,3 +221,7 @@ class Banco:
     def fechar(self) -> None:
         with self._trava:
             self._con.close()
+
+
+if __name__ == "__main__":                             # só o próprio servidor chama isto, com a cópia que ele acabou de fazer
+    sys.stdout.buffer.write(foto.escrever(pickle.loads(sys.stdin.buffer.read())))

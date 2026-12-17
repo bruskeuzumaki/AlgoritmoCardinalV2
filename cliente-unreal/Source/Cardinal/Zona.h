@@ -199,5 +199,9 @@ private:
 	bool bEnviando = false, bOcupado = false;
 	int32 BatidasQueFaltam = 0;
 	float ProximaBatida = 0.f, ProximoBrilho = 0.f, ProximaCentelha = 0.f, DicaHa = 0.f, Caminhado = 0.f;
+	/** Por onde você passou há pouco. O servidor sempre responde sobre o passado: se ele vê você num ponto daqui, está tudo certo. */
+	struct FPegada { FVector2D Onde; float Quando = 0.f; };
+	TArray<FPegada> Rastro;
+	bool NoRastro(const FVector2D& Onde) const;
 	FVector2D UltimaPosicao = FVector2D(9999.0, 9999.0);
 };

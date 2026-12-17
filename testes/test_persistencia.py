@@ -5,6 +5,7 @@ import pickle
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 from unittest import mock
 
@@ -180,6 +181,19 @@ class TestPersistencia(unittest.TestCase):
         s = self.servico(None)
         s.novo_visitante("guerreiro")
         self.assertEqual(s.salvar(com_mundo=True), {"personagens": 0, "mundo": 0})
+
+
+class TestProcessoAParte(unittest.TestCase):
+    def test_a_foto_sai_igual_por_fora_e_por_dentro(self):
+        negativo = Banco.fotografar({"dias": [1, 2, 3], "nome": "Veldrava"})
+        dentro = Banco.revelar(negativo)
+        with mock.patch.object(persistencia, "GRANDE", 1), mock.patch.object(persistencia.foto, "escrever", side_effect=AssertionError("devia ser lá fora")):
+            self.assertEqual(Banco.revelar(negativo), dentro)
+
+    def test_sem_processo_a_parte_salva_do_mesmo_jeito(self):
+        negativo = Banco.fotografar({"a": 1})
+        with mock.patch.object(persistencia, "GRANDE", 1), mock.patch.object(persistencia.subprocess, "run", side_effect=OSError("não deu")):
+            self.assertTrue(Banco.revelar(negativo))
 
 
 if __name__ == "__main__":

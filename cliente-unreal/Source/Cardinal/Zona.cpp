@@ -219,6 +219,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	RecargaGlobalAte = 0.f;
 	for (const auto& Par : Criaturas) if (Par.Value) Par.Value->Destroy();
 	for (const auto& Par : Jogadores) if (Par.Value) Par.Value->Destroy();
+	Rastro.Empty();
 	Criaturas.Empty();
 	Jogadores.Empty();
 
@@ -273,6 +274,12 @@ void ACardinalZona::Comecar(const FObj& I)
 	BuscarPerfil();
 }
 
+bool ACardinalZona::NoRastro(const FVector2D& Onde) const
+{
+	for (const FPegada& P : Rastro) if (FVector2D::Distance(P.Onde, Onde) < 1.5) return true;
+	return false;
+}
+
 void ACardinalZona::Enviar()
 {
 	bEnviando = true;
@@ -291,6 +298,7 @@ void ACardinalZona::Enviar()
 		{
 			if (bTrocando || Sessao != ZonaViva) return;
 			bEnviando = false;
+			UltimaPosicao = FVector2D(9999.0, 9999.0);           // o que ia neste pedido se perdeu
 			if (Motivo.Contains(TEXT("desconhecid")))
 			{
 				bAtivo = false;
@@ -333,11 +341,15 @@ void ACardinalZona::Receber(const FObj& R)
 		Eu->Figura->Conjurar(!ConjurandoId.IsEmpty());
 		const FVector Onde = Posicao(J, TEXT("pos"));
 		// Investida ou renascimento: o servidor mudou você de lugar, vai direto para lá.
-		// Fora isso, 2,2 m de folga: ele sempre está um pouco atrás de quem corre.
+		// Fora isso, só se corrige quem está onde nunca esteve. Um servidor atrasado vê você onde você estava,
+		// e puxar de volta para lá seria punir quem corre pelo atraso dos outros.
 		const int32 NovoSalto = FMath::RoundToInt32(Num(J, TEXT("salto")));
 		const bool bLevado = NovoSalto != Salto;
 		Salto = NovoSalto;
-		if (bLevado || (!Eu->Deslizando() && FVector::Dist2D(Onde, Eu->GetActorLocation()) > 220.0))
+		const FVector2D La = Mundo::ParaServidor(Onde);
+		const double Longe = FVector::Dist2D(Onde, Eu->GetActorLocation());
+		if (!bLevado && Longe > 60.0 && NoRastro(La)) UltimaPosicao = FVector2D(9999.0, 9999.0);       // ele ainda não sabe: conta de novo onde você está
+		else if (bLevado || (!Eu->Deslizando() && Longe > 220.0))
 		{
 			TArray<FVector> Pontos;
 			const TArray<TSharedPtr<FJsonValue>>* Lidos = nullptr;
@@ -349,7 +361,8 @@ void ACardinalZona::Receber(const FObj& R)
 				}
 			if (Pontos.Num() >= 2) Eu->Percorrer(Pontos);
 			else Eu->Corrigir(Onde);
-			UltimaPosicao = Mundo::ParaServidor(Onde);
+			UltimaPosicao = La;
+			Rastro.Empty();
 		}
 	}
 	if (Devedor)
@@ -647,6 +660,11 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		for (const FVestigio& V : Vestigios) if (!V.bVisto) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
 	}
 	if (bAtivo) Dicas(DeltaSeconds);
+	if (bAtivo && Eu)
+	{
+		Rastro.RemoveAll([T](const FPegada& P) { return T - P.Quando > 2.5f; });
+		Rastro.Add({Mundo::ParaServidor(Eu->GetActorLocation()), T});
+	}
 	if (!bAtivo || bTrocando || bEnviando || Agora() < ProximoEnvio) return;
 	if (Eu && !Eu->Deslizando() && !bCaido)
 	{

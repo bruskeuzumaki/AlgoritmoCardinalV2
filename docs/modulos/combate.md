@@ -17,7 +17,7 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 11. Espada guardada não bate sozinha. Guardar a espada é um gesto com sentido na história, não um enfeite.
 12. Ser único tem regra própria, e a luta com ele é só um dos jeitos de resolver. O outro o jogo nunca anuncia.
 13. **Guardião de Andar** (`silencio.py`): três fases distintas e uma vida só, que muda conforme ela baixa (decisão do autor, 17/12/2026). A linha de Guardiões é difícil de propósito: cada fase ensina uma regra, e a última castiga quem só decorou as outras.
-14. A vida de um Guardião é do mundo (`guardiao.py`), não do grupo, e não volta. Quem cai sem ninguém para levantar fica de fora até a tentativa acabar. Nada que uma pessoa faça o atordoa.
+14. A vida de um Guardião é do mundo (`guardiao.py`), não do grupo, e não volta. Um chefe que muda a temporada é de um **assalto** (40 pessoas) e de um mundo inteiro tentando; quem barra os poucos é um golpe que pede muitas mãos, nunca um aviso na porta (decisão do autor, 17/12/2026). Quem cai sem ninguém para levantar fica de fora até a tentativa acabar. Nada que uma pessoa faça o atordoa.
 15. Todo golpe que derruba tem aviso no chão ou na tela, com tempo de sair. Difícil não é injusto.
 
 ## Como acrescentar
@@ -25,7 +25,7 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 - Habilidade nova: `habilidades.py` e a técnica em `combate_classico.py`; ícone e som no cliente; teste de alcance, recarga e interrupção.
 - Criatura nova: ver o módulo mundo.
 - Masmorra nova: a planta mora no servidor (`masmorra.py`) e o cliente monta o que recebe; modelos em `gerar_cena.py --masmorra`.
-- Guardião novo: calibre com `python3 estudos/guardiao.py`, que põe grupos de mentira, mais e menos atentos, para tentar cada fase.
+- Guardião novo: calibre com `python3 estudos/guardiao.py 5 40`, que põe grupos de mentira, mais e menos atentos, para tentar cada fase.
 - Regra nova: escreva primeiro o teste com a zona parada e o relógio na mão.
 
 ## O que falta

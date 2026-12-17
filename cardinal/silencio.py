@@ -1,7 +1,11 @@
 """O fundo da pedreira: a luta com o Guardião do primeiro Andar, em três fases e uma vida só.
 
-Cada grupo desce e encontra o salão só para si, mas a VIDA é uma para o mundo inteiro: o que um grupo tira fica tirado, e a
-fase muda para todos quando o mundo tira cada terço (guardiao.py guarda essa conta).
+Desce um ASSALTO: até quarenta pessoas, de vários grupos, no mesmo salão. Se ele já luta ou encheu, abre-se outra cópia. A VIDA é uma
+só para o mundo inteiro: o que um assalto tira fica tirado, e a fase muda para todos quando o mundo tira cada terço (guardiao.py
+guarda essa conta). Ninguém é barrado na porta por ser pouco: quem barra é o PESO.
+
+  O PESO. De tempos em tempos ele solta do teto três blocos, em três lugares distantes. Cada um só para no ar se houver gente bastante
+  embaixo. O que cai sem mãos esmaga o salão inteiro. Poucos descem para espiar; para vencer, é preciso um mundo.
 
   1. ELE ESCUTA. Caça quem faz mais barulho: correr, bater e usar habilidade. Quem ele persegue quase não o fere; os outros,
      mais. Nas Batidas ele tapa os ouvidos, e é a hora. Uma corrente puxada o leva para longe.
@@ -21,7 +25,7 @@ from typing import Any, Callable, Optional
 
 from .bestiario import Monstro
 from .combate_gestos import HP_DO_JOGADOR
-from .historia import (GUARDIAO_ACORDA, GUARDIAO_BATIDA, GUARDIAO_CALA, GUARDIAO_FASES, GUARDIAO_GRITO, GUARDIAO_PEDE, GUARDIAO_RECOLHE)
+from .historia import (GUARDIAO_ACORDA, GUARDIAO_BATIDA, GUARDIAO_CALA, GUARDIAO_FASES, GUARDIAO_GRITO, GUARDIAO_PEDE, GUARDIAO_PESO, GUARDIAO_RECOLHE)
 from .terreno import Terreno
 from .zona_viva import PASSO, Criatura, Jogador, ZonaViva, _dist
 
@@ -65,10 +69,19 @@ GOLPES = {"mao": (4.5, 1.5, 3.4), "pedra": (3.0, 1.4, 2.2), "eco": (RAIO_DO_ECO,
 DO_PEDIDO, DO_GRITO = 3.6, 8.5       # a força do que se evita calando, e do que só uma pedra segura
 IMPACIENCIA = 0.10              # quanto a mão dele pesa a mais a cada minuto da mesma tentativa
 TATO = 3.2                      # m: tão perto assim, ele nem precisa ouvir
-LIMITE_DO_GRUPO = 5
+TAMANHO = 5                     # para quantas pessoas a luta foi medida, quando a conta não diz (o eco, e os testes)
+FECHA_EM = 12.0                 # s entre ele acordar e a passagem se fechar: o tempo de o assalto inteiro entrar
+
+# --- o peso: o que separa um grupo de um mundo
+PESOS = ((-12.0, 29.5), (12.0, 29.5), (0.0, 43.0))
+RAIO_DO_PESO, PESO_CADA, AVISO_DO_PESO = 3.6, (38.0, 36.0, 32.0), 8.0
+MAOS_POR_PESSOA = 0.15          # em cada bloco, quanto do assalto precisa estar embaixo
+DO_PESO = 9.0                   # a força de UM bloco que cai sem ninguém; três são o fim
+CANSA_SEGURAR = 0.5
+PEDRAS_CADA = 5.0               # com muita gente, ele não atira uma pedra só
 
 # --- o outro fim
-PAZ_SEGUNDOS, PAZ_PESSOAS, PAZ_PERTO = 75.0, 3, 12.0
+PAZ_SEGUNDOS, PAZ_PESSOAS, PAZ_PERTO = 75.0, 3, 12.0        # num assalto de quarenta, dez pessoas no mínimo
 
 
 def _dentro(x: float, z: float) -> bool:
@@ -119,6 +132,8 @@ class Silencio(ZonaViva):
                  ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None, eco: bool = False):
         """`conta`: {"vida", "vida_total", "fim"}, a mesma para todos os grupos (ou só desta tentativa, no eco)."""
         self.conta, self.ao_ferir, self.ao_vencer, self.eco = conta, ao_ferir, ao_vencer, eco
+        self.tamanho = max(1, int(conta.get("tamanho", TAMANHO)))
+        self.maos = max(1, round(self.tamanho * MAOS_POR_PESSOA))
         self.barulho: dict[str, float] = {}
         self.agito: dict[str, float] = {}                    # o barulho médio dos últimos segundos, para a terceira fase
         self._passo_de: dict[str, float] = {}
@@ -156,6 +171,7 @@ class Silencio(ZonaViva):
         self._avisou_batida = self._avisou_pedido = self._avisou_grito = False
         self._atingidos: set[str] = set()
         self._procura_em = self._pedra_em = 0.0
+        self.peso_em, self.peso_ate, self._chuva_em = math.inf, -1.0, math.inf
         self._vazio_desde = self._calados_desde = -1.0
         self._sinal_da_paz = 0
 
@@ -165,7 +181,8 @@ class Silencio(ZonaViva):
         self.pedido_em = t + PEDIDO_CADA * 0.5 if self.fase == 2 else math.inf
         self.grito_em = t + GRITO_CADA * 0.8 if self.fase == 3 else math.inf
         self._avisou_batida = self._avisou_pedido = self._avisou_grito = False
-        self.batida_ate = self.exausto_ate = -1.0
+        self.batida_ate = self.exausto_ate = self.peso_ate = -1.0
+        self.peso_em, self._chuva_em = t + PESO_CADA[self.fase - 1] * 0.7, t + PEDRAS_CADA
 
     # --- quem está lá dentro ---------------------------------------------------------------------------------
     def no_salao(self) -> list[Jogador]:
@@ -176,8 +193,6 @@ class Silencio(ZonaViva):
         return self.ele.estado == "combate" and j is not None and j.pos[1] > PASSAGEM
 
     def entrar(self, pid: str, cb, apelido: str = "", ritmo=None) -> Jogador:
-        if len(self.jogadores) >= LIMITE_DO_GRUPO and pid not in self.jogadores:
-            raise ValueError("já há gente demais lá embaixo")
         j = super().entrar(pid, cb, apelido)                  # sem a folga de quem está aprendendo: aqui ninguém está
         self.barulho[pid] = self.agito[pid] = 0.0
         return j
@@ -205,8 +220,11 @@ class Silencio(ZonaViva):
         super()._tentar(j, h, alvo_id)
         if j.gcd != antes:
             self.soar(j, DA_HABILIDADE)
-            if self.fase == 2 and self.ele.estado == "combate" and j.pos[1] > DO_SALAO and len(self.pancadas) < 12:
+            if self.fase == 2 and self.ele.estado == "combate" and j.pos[1] > DO_SALAO and sum(p["tipo"] == "eco" for p in self.pancadas) < 5 and self._longe_de_outro_eco(j.pos):
                 self._cair_em("eco", j.pos)
+
+    def _longe_de_outro_eco(self, pos: tuple[float, float]) -> bool:
+        return all(p["tipo"] != "eco" or _dist(p["pos"], pos) > RAIO_DO_ECO * 0.6 for p in self.pancadas)
 
     def _efeito(self, j: Jogador, h: Any, c: Optional[Criatura]) -> None:
         antes = self.ele.atordoada_ate
@@ -300,8 +318,11 @@ class Silencio(ZonaViva):
         self.pancadas.append({"tipo": tipo, "pos": pos, "raio": raio, "total": aviso, "ate": self.t + aviso})
         self._ev("pancada", criatura=ELE, golpe=tipo, pos=[round(pos[0], 2), round(pos[1], 2)], raio=raio, ate=round(self.t + aviso, 3))
 
+    def _fechada(self) -> bool:
+        return self.ele.estado == "combate" and self.t >= self.acordou_em + FECHA_EM
+
     def _passo(self) -> None:
-        if self.ele.estado == "combate":                        # a passagem se fecha para quem está fora
+        if self._fechada():                                     # a passagem se fecha para quem está fora
             for j in self.jogadores.values():
                 if j.pos[1] < PASSAGEM and j.desejado[1] > PASSAGEM - 0.5:
                     j.desejado = (j.desejado[0], PASSAGEM - 0.5)
@@ -350,10 +371,58 @@ class Silencio(ZonaViva):
         self._vazio_desde = -1.0
         if t < self.parado_ate:
             return
+        self._pesar(dentro)
+        self._apedrejar(c, dentro)
         if self.fase < 3:
             self._escutando(c, dentro)
         else:
             self._surdo(c, dentro)
+
+    # --- o que pede muita gente ----------------------------------------------------------------------------------------
+    def _debaixo(self, k: int, dentro: list[Jogador]) -> list[Jogador]:
+        return [j for j in dentro if _dist(j.pos, PESOS[k]) <= RAIO_DO_PESO]
+
+    def _pesar(self, dentro: list[Jogador]) -> None:
+        t = self.t
+        if self.peso_ate > 0:
+            if t < self.peso_ate:
+                return
+            self.peso_ate, self.peso_em = -1.0, t + PESO_CADA[self.fase - 1]
+            faltou = 0.0
+            for k in range(len(PESOS)):
+                embaixo = self._debaixo(k, dentro)
+                faltou += max(0.0, 1.0 - len(embaixo) / self.maos)
+                for j in embaixo:
+                    self._acertar(self.ele, j, CANSA_SEGURAR, "peso")
+            if faltou > 0:
+                for j in dentro:
+                    self._acertar(self.ele, j, DO_PESO * faltou, "peso")
+            self._ev("peso_caiu", seguraram=faltou == 0)
+            return
+        if t < self.peso_em:
+            return
+        if self._avisou_batida or t < self.batida_ate or self._avisou_pedido or self._avisou_grito or t < self.exausto_ate:
+            self.peso_em = t + 1.0                                   # as grandes coisas vêm uma de cada vez
+            return
+        fim = t + AVISO_DO_PESO
+        self.peso_ate = fim
+        self.batida_em, self.pedido_em, self.grito_em = (max(x, fim + 3.5) for x in (self.batida_em, self.pedido_em, self.grito_em))
+        self._ev("guardiao_fala", oque="peso", texto=GUARDIAO_PESO)
+
+    def _apedrejar(self, c: Criatura, dentro: list[Jogador]) -> None:
+        """Num assalto grande, o som (ou a falta dele) de cada um conta, e não só o do mais barulhento."""
+        quantas = self.tamanho // 10 if self.fase < 3 else self.tamanho // 20
+        if quantas == 0 or self.t < self._chuva_em or self._aberto() or self.peso_ate > 0:
+            return
+        self._chuva_em = self.t + PEDRAS_CADA
+        if self.fase < 3:
+            alvos = sorted((j for j in dentro if self.barulho[j.pid] > OUVE), key=lambda j: (-self.barulho[j.pid], j.pid))
+        else:
+            alvos = sorted(dentro, key=lambda j: (self.agito[j.pid], j.pid))
+        for j in alvos:
+            if quantas and all(_dist(p["pos"], j.pos) > 7.0 for p in self.pancadas):           # nunca uma em cima da outra: de cada uma dá para sair
+                self._cair_em("pedra", j.pos)
+                quantas -= 1
 
     # --- primeira e segunda fases: o som ------------------------------------------------------------------------------
     def _escutando(self, c: Criatura, dentro: list[Jogador]) -> None:
@@ -497,7 +566,7 @@ class Silencio(ZonaViva):
 
     # --- o outro fim ----------------------------------------------------------------------------------------------------------------
     def _em_paz(self, dentro: list[Jogador]) -> bool:
-        calados = (self.fase == 2 and len(dentro) >= PAZ_PESSOAS and len(dentro) == len(self.jogadores) and self.t >= self.parado_ate
+        calados = (self.fase == 2 and len(dentro) >= max(PAZ_PESSOAS, self.tamanho // 4) and len(dentro) == len(self.jogadores) and self.t >= self.parado_ate
                    and all(j.embainhada and self.barulho.get(j.pid, 0.0) < OUVE and _dist(j.pos, self.ele.pos) <= PAZ_PERTO for j in dentro))
         if not calados:
             self._calados_desde, self._sinal_da_paz = -1.0, 0
@@ -528,6 +597,9 @@ class Silencio(ZonaViva):
             "pedido": {"aviso": resta(self.pedido_em + AVISO_DO_PEDIDO) if pedindo else 0.0, "resta": resta(self.pedido_em + AVISO_DO_PEDIDO + PEDIDO_DURA) if pedindo else 0.0},
             "grito": {"resta": resta(self.grito_em + AVISO_DO_GRITO) if gritando else 0.0, "total": AVISO_DO_GRITO},
             "abrigos": list(self.abrigos), "correntes": [{"id": k, "pronta": t >= q and self.fase < 3} for k, q in self.prontas.items()],
-            "fechada": luta,
+            "peso": {"resta": resta(self.peso_ate), "total": AVISO_DO_PESO, "precisa": self.maos, "raio": RAIO_DO_PESO,
+                     "lugares": [{"pos": list(p), "ha": len(self._debaixo(k, self.no_salao()))} for k, p in enumerate(PESOS)]} if luta and self.peso_ate > t else {"resta": 0.0},
+            "quantos": len(self.no_salao()), "tamanho": self.tamanho,
+            "fechada": self._fechada(),
             "pancadas": [{"pos": [round(p["pos"][0], 2), round(p["pos"][1], 2)], "raio": p["raio"], "resta": resta(p["ate"]), "total": p["total"], "tipo": p["tipo"]} for p in self.pancadas]}
         return r

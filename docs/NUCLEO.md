@@ -477,13 +477,19 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 Três fases numa vida só: ele escuta (caça o som), ele pede (quem cala respira, quem não cala apanha, e o salão repete as
 habilidades) e ele não ouve mais (procura quem está quieto; o grito só para na pedra). A vida é do mundo, dividida em terços.
 
-**O outro fim.** Só na segunda fase: três pessoas ou mais, todo o grupo no salão, a até 12 m dele, de espada guardada e sem
+**A escala (17/12/2026, decisão do autor).** A primeira versão caía com quatro pessoas em umas dez tentativas, e o chefe que muda a
+temporada não pode caber numa mesa. Agora é um assalto de até 40 no mesmo salão, e o que separa um grupo de um mundo é **o Peso**: três
+blocos descem em três lugares distantes, e cada um pede seis pessoas embaixo. Quem desce com menos espia, aprende e cai. A preparação
+nunca pede menos do que 40 pessoas dariam, e a vida dele é de 60 assaltos cheios ou mais (0,3 por pessoa da semana).
+
+**O outro fim.** Só na segunda fase: um quarto do assalto ou mais (dez pessoas; no ensaio e no eco, três), todos os que desceram no salão, a até 12 m dele, de espada guardada e sem
 barulho nenhum por 75 segundos. Ele abre a passagem, e o mundo guarda que foi em paz. Três falas (`GUARDIAO_CALA`) dizem que
 algo está acontecendo, sem dizer o quê. Na terceira fase já não há como: ele não ouve o silêncio de ninguém. Nenhum retrato,
 erro ou rota o denuncia.
 
-**Calibração** (`estudos/guardiao.py`, quatro de mentira com 85% de atenção): cerca de 6 mil de vida por tentativa na primeira
-fase, mil na segunda e 3,5 mil na terceira. A vida para quatro pessoas é 18 mil: umas dez tentativas de um grupo bom.
+**Calibração** (`estudos/guardiao.py 5 40`, quarenta de mentira com 85% de atenção): por pessoa e por tentativa, 1.090 de vida na
+primeira fase, 238 na segunda e 281 na terceira; na conta dos três terços, 350. A vida mínima é 840 mil. Quatro pessoas na luta de
+verdade duram 34 s e tiram uns 800: seriam mais de mil tentativas. Os de mentira se amontoam mais do que gente; a conta é um começo.
 
 ## O Cavaleiro da Dívida (segredo)
 

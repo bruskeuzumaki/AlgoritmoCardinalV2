@@ -193,10 +193,10 @@ Grupos não são salvos (duram enquanto o servidor está de pé); apelido e id p
 
 Implementação: `cardinal/guardiao.py` (o mundo) e `cardinal/silencio.py` (a luta). `regras.pedreira` diz onde fica e se está `aberta`.
 `POST /api/pedreira {token, zona_viva, acao, obra?}`, com `acao` em `ver`, `elo` (dá a obra à corrente), `nome` (grava ou tira o seu) e `receber`, devolve `estado` (`parada`, `pronta`, `acordado`, `vencido`), `texto`, `dito`, `trabalhos` (`{id, feito, meta, pronto}`), `vida`, `servem`, `nomes`, `ajudou`, `gravado`, `receber` e `jogador`.
-`POST /api/zona/entrar` com `zona: "fundo"` desce: uma cópia do salão por grupo (até 5), a vida dele é a mesma para todos. A resposta traz `planta` com `tipo: "fundo"`.
-No retrato, `guardiao`: `fase`, `luta`, `vida`, `barulho` (o seu, 0 a 1) e `ouve` (a linha a partir da qual ele escuta), `tapando` e `exausto` (segundos em que está aberto), `pedido {aviso, resta}`, `grito {resta, total}`, `abrigos` (de pé ou não), `correntes {id, pronta}`, `pancadas {pos, raio, resta, total, tipo}`, `fechada`, `vencido`, `eco`. `{tipo: "usar", id: "corrente1"}` puxa uma corrente.
+`POST /api/zona/entrar` com `zona: "fundo"` desce ao salão do assalto: até 40 pessoas, de vários grupos. Quem é do mesmo grupo cai sempre junto; com a luta começada ou o salão cheio, abre-se outra cópia. A vida dele é a mesma para todas. A resposta traz `planta` com `tipo: "fundo"`.
+No retrato, `guardiao`: `fase`, `luta`, `vida`, `barulho` (o seu, 0 a 1) e `ouve` (a linha a partir da qual ele escuta), `tapando` e `exausto` (segundos em que está aberto), `pedido {aviso, resta}`, `grito {resta, total}`, `abrigos` (de pé ou não), `correntes {id, pronta}`, `pancadas {pos, raio, resta, total, tipo}`, `fechada` (só 12 s depois de ele acordar), `vencido`, `eco`, `quantos` (de pé no salão), `tamanho` (para quantos a luta foi medida) e `peso {resta, total, precisa, raio, lugares: [{pos, ha}]}`: cada lugar precisa de `precisa` pessoas dentro do `raio` quando `resta` chegar a zero. `{tipo: "usar", id: "corrente1"}` puxa uma corrente.
 O barulho é medido no servidor, pela velocidade das posições (até 3,6 m/s não soa) e pelos golpes: o cliente não manda nada a mais.
-Eventos: `guardiao_fala`, `fase`, `batida_no_fundo`, `pedido_fim`, `corrente`, `gritou`, `pancada`, `pancada_caiu` e `guardiao_vencido`.
+Eventos: `guardiao_fala`, `fase`, `batida_no_fundo`, `pedido_fim`, `corrente`, `gritou`, `pancada`, `pancada_caiu`, `peso_caiu {seguraram}` e `guardiao_vencido`.
 
 ## Guilda do jogador real (vila)
 Moedas do visitante, contratos de caça permanentes (Campo Aberto: 5 lobos = 30, 3 javalis = 40, 6 coelhos = 12) e os

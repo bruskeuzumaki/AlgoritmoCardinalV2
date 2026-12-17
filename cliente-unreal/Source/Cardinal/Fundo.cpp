@@ -12,7 +12,8 @@ using namespace Leitura;
 
 namespace
 {
-	constexpr int32 MaximoDePancadas = 14;
+	constexpr int32 MaximoDePancadas = 20;
+	constexpr int32 MaximoDePesos = 3;
 
 	FVector LugarDe(const TSharedPtr<FJsonValue>& V)
 	{
@@ -132,11 +133,19 @@ void AFundo::Abrir(const FObj& Planta)
 				C->SetCastShadow(false);
 				Quais->Add(C);
 			}
+		// o peso: aqui o anel é dourado, porque é para entrar, e não para sair
+		for (int32 i = 0; i < MaximoDePesos; ++i)
+		{
+			UStaticMeshComponent* C = Peca(TEXT("anel"), Centro, false);
+			C->SetCastShadow(false);
+			Circulos.Add(C);
+			Caindo.Add(Peca(TEXT("bloco_da_corda"), Centro, false));
+		}
 	}
 	if (bDentro) Saida = LugarEm(Planta, TEXT("saida"));
 	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Pecas, &Abrigos})
 		for (UStaticMeshComponent* C : *Quais) C->SetVisibility(bDentro);
-	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Escombros, &Bordas, &Miolos})
+	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Escombros, &Bordas, &Miolos, &Circulos, &Caindo})
 		for (UStaticMeshComponent* C : *Quais) C->SetVisibility(false);
 	for (UStaticMeshComponent* C : Abrigos) C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	for (UPointLightComponent* L : Luzes) L->SetVisibility(bDentro);
@@ -149,7 +158,8 @@ void AFundo::Abrir(const FObj& Planta)
 		Passagem->SetVisibility(bDentro);
 		Passagem->SetWorldLocation(OndePassa - FVector(0.0, 0.0, 440.0));
 	}
-	Barulho = Tapando = Exausto = Mudando = AvisoDoPedido = Pedido = Grito = 0.f;
+	Barulho = Tapando = Exausto = Mudando = AvisoDoPedido = Pedido = Grito = Peso = 0.f;
+	Embaixo.Reset();
 }
 
 void AFundo::Receber(const FObj& G)
@@ -188,6 +198,27 @@ void AFundo::Receber(const FObj& G)
 	{
 		const FString Id = Txt(U, TEXT("id"));
 		if (FCorrenteDoTeto* C = Correntes.FindByPredicate([&Id](const FCorrenteDoTeto& Q) { return Q.Id == Id; })) C->bPronta = Sim(U, TEXT("pronta"));
+	}
+	Quantos = Int(G, TEXT("quantos"));
+	Tamanho = Int(G, TEXT("tamanho"));
+	const FObj Pe = Sub(G, TEXT("peso"));
+	const TArray<FObj> Lugares = Lista(Pe, TEXT("lugares"));
+	Peso = Segundos(Pe, TEXT("resta"));
+	DuracaoDoPeso = FMath::Max(0.1f, Segundos(Pe, TEXT("total")));
+	Maos = FMath::Max(1, Int(Pe, TEXT("precisa")));
+	Embaixo.Reset();
+	for (int32 i = 0; i < Circulos.Num(); ++i)
+	{
+		const bool bTem = Peso > 0.f && i < Lugares.Num();
+		Circulos[i]->SetVisibility(bTem);
+		Caindo[i]->SetVisibility(bTem);
+		if (!bTem) continue;
+		Embaixo.Add(Int(Lugares[i], TEXT("ha")));
+		const double Raio = Num(Pe, TEXT("raio")) / 1.05;
+		const FVector Onde = LugarEm(Lugares[i], TEXT("pos"));
+		Circulos[i]->SetWorldLocation(Onde);
+		Circulos[i]->SetWorldScale3D(FVector(Raio, Raio, 1.8));
+		Caindo[i]->SetWorldLocation(Onde + FVector(0.0, 0.0, 260.0 + 620.0 * Peso / DuracaoDoPeso));
 	}
 	const TArray<FObj> Pancadas = Lista(G, TEXT("pancadas"));
 	for (int32 i = 0; i < Bordas.Num(); ++i)
@@ -232,7 +263,9 @@ void AFundo::Tick(float DeltaSeconds)
 	if (Bloco && AlturaDoBloco > 10.f) Bloco->SetWorldRotation(FRotator(0.f, 4.f * FMath::Sin(T * 0.4f), 0.f));
 	if (!bDentro) return;
 	// entre um retrato e outro, os relógios andam sozinhos
-	for (float* R : {&Tapando, &Exausto, &Mudando, &AvisoDoPedido, &Pedido, &Grito}) *R = FMath::Max(0.f, *R - DeltaSeconds);
+	for (float* R : {&Tapando, &Exausto, &Mudando, &AvisoDoPedido, &Pedido, &Grito, &Peso}) *R = FMath::Max(0.f, *R - DeltaSeconds);
+	for (UStaticMeshComponent* C : Caindo)
+		if (C->IsVisible()) C->SetWorldLocation(FVector(C->GetComponentLocation().X, C->GetComponentLocation().Y, 260.0 + 620.0 * Peso / DuracaoDoPeso));
 	const float Antes = Fechando;
 	Fechando = FMath::Clamp(Fechando + (bFechada ? DeltaSeconds : -DeltaSeconds) / 0.9f, 0.f, 1.f);
 	if (Passagem && Antes != Fechando) Passagem->SetWorldLocation(OndePassa - FVector(0.0, 0.0, 440.0 * (1.0 - Fechando)));

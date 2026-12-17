@@ -98,6 +98,8 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **O Guardião agora é de um mundo inteiro** | Até quarenta pessoas descem juntas ao mesmo salão, de vários grupos. De tempos em tempos o teto desce em três lugares, e só para nas mãos de muita gente. Poucos podem espiar. Vencer é trabalho de semanas, de todos. | Na bancada |
+| **O norte do Cardinal** | Ele lê as nossas inspirações, veste a pele de sete tipos de jogador e diz o que falta ao jogo, e por onde começar. | Pronto: `py norte.py` |
 | **A mata abre caminho para os olhos** | Quando uma copa fica entre a câmera e você, as folhas se abrem e a sombra dela continua no chão. | Na bancada |
 | **A ponte segura quem passa** | A caravana e os companheiros caíam no rio ao cruzar a Ponte do Meio. Agora andam por cima dela. | Na bancada |
 | **O primeiro Guardião** | Na Pedreira Calada há um bloco pendurado desde uma certa manhã, e alguma coisa embaixo dele. Para o bloco subir, o Andar inteiro trabalha: quem forja, quem guarda a estrada e quem descobre. A luta tem três fases e uma vida só, a mesma para todos os grupos do mundo, e o que se tira dela não volta. É difícil. | Na bancada |
@@ -114,10 +116,12 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 **Para ver o Guardião**, em cinco passos (só no mundo de teste; no oficial, o bloco espera o segundo Andar ficar pronto):
 
 1. Ligue com `py servidor.py --guardiao 1`. O número escolhe a fase: 1, 2 ou 3.
-2. Em outra janela, `py companheiro.py --quantos 3`. No jogo, aperte **G** e chame os três para o grupo.
+2. Em outra janela, `py companheiro.py --quantos 39 --assalto`. Os quatro primeiros esperam o seu convite (tecla **G**); os outros formam grupos e descem sozinhos.
 3. Na fornalha da vila, aperte **E** e viaje para a Pedreira Calada, no sudeste. Aperte **E** diante do bloco e desça.
-4. Ande com **Ctrl** e veja o medidor de barulho, na parte de baixo da tela. Depois corra.
-5. Conte o que achou: difícil demais, fácil demais ou injusto em algum golpe.
+4. Na entrada, os companheiros esperam por você. Entre no salão devagar, com **Ctrl**, e eles vão atrás.
+5. Quando o teto descer, corra para um círculo dourado. Depois conte: deu para entender o que fazer?
+
+Para ensaiar com pouca gente, `py servidor.py --guardiao 1 --gente 4` mede a mesma luta para quatro.
 
 **Para ver o resto do dia**, em cinco passos: feche o Unreal, atualize o repositório, ligue o `servidor.py` e abra pelo `atualizar.bat`.
 

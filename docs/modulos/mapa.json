@@ -36,7 +36,7 @@
   },
   "cardinal": {
     "doc": "cardinal.md",
-    "arquivos": ["propostas", "admin", "telemetria", "observatorio", "conselho"],
+    "arquivos": ["propostas", "admin", "telemetria", "observatorio", "conselho", "norte"],
     "usa": ["base", "historia", "mundo", "economia"]
   },
   "plataforma": {

@@ -1,6 +1,7 @@
 """Companheiros de teste: entram no Campo Aberto como jogadores de verdade, para ver o multijogador sem outra pessoa.
 
 Uso (com o servidor rodando):  python3 companheiro.py [--quantos 2] [--preset guerreiro] [--servidor http://127.0.0.1:8765]
+  --quantos 39 --assalto       enche o salão do Guardião: quatro esperam o seu convite, e os outros descem em grupos e aguardam você na entrada
 
 Cada um anda pelo campo, caça, usa habilidades, cai e renasce, só com o que a API pública permite a qualquer cliente.
 Se há outro jogador lutando por perto, ajuda. Convidado para um grupo, aceita: segue quem lidera, luta ao lado e levanta
@@ -10,6 +11,8 @@ import argparse
 import json
 import math
 import random
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -18,9 +21,13 @@ from pathlib import Path
 
 from cardinal import masmorra, silencio, terreno
 
-NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto"]
+NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto", "Abel", "Alba", "Breno", "Cora", "Dara", "Elias", "Enzo", "Flora", "Gael", "Gilda", "Heitor",
+         "Ines", "Ivo", "Jonas", "Julia", "Laura", "Lino", "Malu", "Mauro", "Noa", "Olga", "Pedro", "Quina", "Raul", "Sara", "Tadeu", "Teca", "Ugo", "Vera", "Yara", "Zeca"]
+SEUS = 4                    # num assalto, os primeiros esperam o seu convite; os outros formam grupos entre eles e descem sozinhos
 CAMINHOS = ["aprendiz", "guerreiro", "ferreiro", "guardiao"]
 PASSO = 0.15
+POR_PROGRAMA = 10
+FOGO_DA_VILA, PEDREIRA = (-3.5, -8.5), (318.5, -560.0)
 VELOCIDADE = 6.5
 LONGE_DO_LIDER = 18.0     # m: mais que isso, larga a luta e volta para perto
 ARQUIVO = Path(__file__).parent / "dados" / "companheiros.json"
@@ -79,8 +86,9 @@ class NoFundo:
     """Como um companheiro luta no fundo da pedreira. `atencao` (0 a 1): com que frequência ele lembra das regras do lugar."""
     LEVE, CORRE = 3.0, 6.5
 
-    def __init__(self, rng, barra, atencao=0.85):
-        self.rng, self.barra, self.atencao = rng, barra, atencao
+    def __init__(self, rng, barra, atencao=0.85, espera=False):
+        self.rng, self.barra, self.atencao, self.espera = rng, barra, atencao, espera
+        self.lado, self.pronto_em, self.chegou = rng.uniform(-1.0, 1.0), math.inf, math.inf
         self.chao = silencio.terreno_da_planta()
         self.lembra, self.assunto, self.reage_em = True, "", 0.0
 
@@ -110,8 +118,21 @@ class NoFundo:
         if j["caido"] or g["vencido"]:
             return pos, []
         if pos[1] < silencio.DO_SALAO:
-            return (pos if g["fechada"] else self._ir(pos, [pos[0] * 0.5, 18.0], 0.2, self.CORRE)), []
+            # o assalto espera na entrada até alguém ir na frente, e entra sem barulho: assim cabe todo mundo antes de a passagem fechar
+            self.chegou = min(self.chegou, t)
+            if g["fechada"] or self.espera and t < self.chegou + 90.0 and not any(o["pos"][1] > silencio.DO_SALAO for o in r["outros"]):
+                return pos, []
+            return self._ir(pos, [pos[0] * 0.4, 18.0], 0.2, self.CORRE if g["luta"] else self.LEVE), []
+        if self.espera and not g["luta"] and (pos[1] < 19.5 or t < self.pronto_em):
+            if pos[1] >= 19.5 - 2.0 and self.pronto_em == math.inf:
+                self.pronto_em = t + 8.0
+            return self._ir(pos, [self.lado * 12.0, 20.0], 0.5, self.LEVE), []
         d, sou_eu, aberto = math.dist(pos, ele["pos"]), ele["contra_voce"], g["tapando"] > 0 or g["exausto"] > 0
+        if g["peso"]["resta"] > 0 and self._lembrou(t, "peso"):
+            aqui = sorted([j["id"], *(o["id"] for o in r["outros"] if not o["caido"])])
+            lugar = g["peso"]["lugares"][aqui.index(j["id"]) % len(g["peso"]["lugares"])]["pos"]
+            folga = math.dist(pos, lugar) < self.LEVE * (g["peso"]["resta"] - 1.0)
+            return self._ir(pos, lugar, 1.2 + self.rng.random() * 1.2, self.LEVE if g["fase"] < 3 and folga else self.CORRE), []
         guardar = [] if j["embainhada"] else [{"tipo": "arma", "guardada": True}]
         if g["pedido"]["resta"] > 0 and self._lembrou(t, "pedido"):
             return pos, guardar
@@ -128,7 +149,7 @@ class NoFundo:
                 if (x := self.chao.livre_perto(x)) and silencio.atras_da_pedra(tuple(ele["pos"]), x, a):
                     lugares.append(x)
             return (self._ir(pos, min(lugares, key=lambda x: math.dist(pos, x)), 0.0, self.CORRE) if lugares else pos), []
-        if not g["pedido"]["resta"] and not g["grito"]["resta"] and cai is None:
+        if not g["pedido"]["resta"] and not g["grito"]["resta"] and not g["peso"]["resta"] and cai is None:
             self.assunto = ""
         caido = min((o for o in r["outros"] if o["grupo"] and o["caido"]), key=lambda o: math.dist(pos, o["pos"]), default=None)
         if caido is not None and not sou_eu and not aberto:
@@ -178,7 +199,7 @@ def personagem(servidor, nome, preset):
         return token
 
 
-def jogar(servidor, nome, preset, parar, limite=None):
+def jogar(servidor, nome, preset, parar, limite=None, assalto=0):
     rng = random.Random(nome)
     token = personagem(servidor, nome, preset)
     post(servidor, "/api/observatorio", {"token": token, "aceita": True, "teste": True})      # entra nas contagens, do lado dos testes
@@ -188,7 +209,10 @@ def jogar(servidor, nome, preset, parar, limite=None):
     barra, r, desde = z["barra"], z["retrato"], 0
     pos, alvo, descanso = list(r["jogador"]["pos"]), None, 0.0
     lider, ver_grupo, fundo = None, 0.0, None
-    lado = NOMES.index(nome) * 2.4 + 0.6                  # cada um tem o seu lugar em volta do líder
+    k = NOMES.index(nome)
+    meu_grupo = NOMES[SEUS + (k - SEUS) // 5 * 5:][:5][: max(0, assalto - SEUS - (k - SEUS) // 5 * 5)] if assalto and k >= SEUS else []
+    abre_caminho = bool(meu_grupo) and meu_grupo[0] == nome
+    lado = k * 2.4 + 0.6                  # cada um tem o seu lugar em volta do líder
     print(f"{z['apelido']} entrou no {z['nome']}.")
     try:
         while not parar.is_set() and (limite is None or time.monotonic() - inicio < limite):
@@ -200,6 +224,26 @@ def jogar(servidor, nome, preset, parar, limite=None):
                 if g["grupo"] is None and g["convites"]:
                     print(f"{nome} aceitou o convite de {g['convites'][0]['de']}.")
                     g = post(servidor, "/api/grupo/aceitar", {"token": token, "grupo": g["convites"][0]["grupo"]})
+                if abre_caminho:
+                    ja = {m["apelido"] for m in g["grupo"]["membros"]} if g["grupo"] else {nome}
+                    for outro in [x for x in meu_grupo if x not in ja][:1]:
+                        try:
+                            post(servidor, "/api/grupo/convidar", {"token": token, "apelido": outro})
+                        except urllib.error.HTTPError:
+                            pass                          # ainda não chegou
+                    if z["zona"] == "campo_aberto" and math.dist(pos, PEDREIRA) < 5.0 and (len(ja) == len(meu_grupo) or t > 40):
+                        try:
+                            z = post(servidor, "/api/zona/entrar", {"token": token, "zona": "fundo"})
+                        except urllib.error.HTTPError as e:
+                            print(f"{nome} não conseguiu descer ({motivo(e)}).")
+                            ver_grupo = t + 15.0
+                        else:
+                            print(f"{nome} desceu com o grupo dele.")
+                            fundo, inicio = NoFundo(rng, z["barra"], espera=True), time.monotonic()
+                            chao, limite = fundo.chao, None if limite is None else max(0.0, limite - t)
+                            r, desde, alvo, descanso, ver_grupo = z["retrato"], 0, None, 0.0, 1.5
+                            pos = list(r["jogador"]["pos"])
+                            continue
                 quem = next((m for m in g["grupo"]["membros"] if m["lider"]), None) if g["grupo"] else None
                 lider = quem["id"] if quem and quem["id"] != j["id"] else None
                 if lider and quem["zona"] in ("campo_aberto", "dungeon", "fundo") and quem["zona"] != z["zona"]:
@@ -209,7 +253,7 @@ def jogar(servidor, nome, preset, parar, limite=None):
                         print(f"{nome} não conseguiu acompanhar ({motivo(e)}).")
                     else:
                         print(f"{z['apelido']} foi para o {z['nome']}.")
-                        fundo = NoFundo(rng, z["barra"]) if z["zona"] == "fundo" else None
+                        fundo = NoFundo(rng, z["barra"], espera=True) if z["zona"] == "fundo" else None
                         inicio, chao = time.monotonic(), fundo.chao if fundo else masmorra.terreno_da_planta() if z["zona"] == "dungeon" else terreno.da_zona(z["zona"])
                         limite = None if limite is None else max(0.0, limite - t)
                         r, desde, alvo, descanso, ver_grupo = z["retrato"], 0, None, 0.0, 1.5
@@ -223,6 +267,17 @@ def jogar(servidor, nome, preset, parar, limite=None):
             if fundo is not None and "guardiao" in r:
                 pos, feitas = fundo.decidir(r, pos, t)
                 entradas += [{**e, "t": t} for e in feitas] + [{"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]}]
+            elif abre_caminho and z["zona"] == "campo_aberto" and not j["caido"]:
+                if math.dist(pos, FOGO_DA_VILA) < 400 and math.dist(pos, PEDREIRA) > 150:
+                    pos = andar(chao, pos, FOGO_DA_VILA, 2.5)
+                    if math.dist(pos, FOGO_DA_VILA) < 3.2:
+                        try:
+                            post(servidor, "/api/fornalha/viajar", {"token": token, "zona_viva": z["zona_viva"], "para": "pedreira"})
+                        except urllib.error.HTTPError:
+                            pass
+                else:
+                    pos = andar(chao, pos, PEDREIRA, 3.5)
+                entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
             elif not j["caido"] and perigo:
                 pos = andar(chao, pos, fugir(chao, pos, perigo["pos"]), 0.0)
                 entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
@@ -288,11 +343,17 @@ if __name__ == "__main__":
     ap.add_argument("--servidor", default="http://127.0.0.1:8765")
     ap.add_argument("--quantos", type=int, default=2, choices=range(1, len(NOMES) + 1), metavar=f"1 a {len(NOMES)}")
     ap.add_argument("--preset", default="guerreiro", choices=[*CAMINHOS, "misto"], help="misto: um de cada caminho")
+    ap.add_argument("--assalto", action="store_true", help="quem não for do seu grupo forma o próprio e desce à pedreira, para enfrentar o Guardião com você")
+    ap.add_argument("--de", type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument("--segundos", type=float, default=None, help="sai sozinho depois deste tempo")
     a = ap.parse_args()
+    if a.de:
+        ARQUIVO = ARQUIVO.with_name(f"companheiros_{a.de}.json")      # cada programa guarda os seus
     parar = threading.Event()
-    fios = [threading.Thread(target=rodar, args=(a.servidor.rstrip("/"), n, CAMINHOS[k % len(CAMINHOS)] if a.preset == "misto" else a.preset, parar, a.segundos))
-            for k, n in enumerate(NOMES[: a.quantos])]
+    fios = [threading.Thread(target=rodar, args=(a.servidor.rstrip("/"), n, CAMINHOS[k % len(CAMINHOS)] if a.preset == "misto" else a.preset, parar, a.segundos, a.quantos if a.assalto else 0))
+            for k, n in list(enumerate(NOMES[: a.quantos]))[a.de: a.de + POR_PROGRAMA]]
+    # muita gente num programa só se atropela: cada dez companheiros ganham o seu
+    outros = [subprocess.Popen([sys.executable, __file__, *sys.argv[1:], "--de", str(k)]) for k in range(POR_PROGRAMA, a.quantos, POR_PROGRAMA)] if a.de == 0 else []
     for f in fios:
         f.start()
     try:
@@ -302,3 +363,5 @@ if __name__ == "__main__":
         parar.set()
     for f in fios:
         f.join()
+    for p in outros:
+        p.wait()

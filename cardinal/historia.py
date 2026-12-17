@@ -293,6 +293,7 @@ GUARDIAO_FASES = ("Ele cai sobre um joelho e põe um dedo diante da boca. \"Por 
 GUARDIAO_BATIDA = "O chão prende o fôlego. Ele também."
 GUARDIAO_PEDE = ("\"Silêncio.\"", "\"Escutem. Só um instante. Escutem.\"", "\"Parem. Ele está tentando falar.\"")
 GUARDIAO_GRITO = "Ele enche o peito. A poeira corre para dentro dele. Ponha pedra no meio."
+GUARDIAO_PESO = "Ele bate na parede, e o teto responde. As pedras descem devagar, como se ainda desse tempo de alguém segurar."
 GUARDIAO_CALA = ("Ele abaixa as mãos.", "Ele inclina a cabeça, como quem escuta uma coisa que esperava há muito tempo.", "\"Assim\", ele diz, tão baixo que podia ser a pedra.")
 GUARDIAO_RECOLHE = "Ele ergue as pedras, uma por uma, sem bater uma na outra, e volta a escutar."
 GUARDIAO_CAIU = ("Ele cai devagar, como se ainda quisesse não fazer barulho. A passagem se abre atrás dele. Você espera o silêncio. Não vem. "

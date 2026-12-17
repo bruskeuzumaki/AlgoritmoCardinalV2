@@ -24,11 +24,26 @@ void ACardinalHud::NoFundo(ACardinalZona* Z, float W, float H)
 	for (int32 i = 1; i < 3; ++i) DrawRect(FLinearColor(0.01f, 0.01f, 0.01f), X + L * i / 3.f - 1.5f * S, Y - 3.f * S, 3.f * S, 22.f * S);
 	Escrever(FString(Fases[F->Fase - 1]) + (F->bEco ? TEXT("  ·  um eco") : TEXT("  ·  a vida dele é uma só, para todos que descem")), W / 2.f, Y + 26.f * S, 16.f, Frio, true);
 
+	if (!F->bEco) Escrever(F->bLuta || F->Quantos > 0 ? FString::Printf(TEXT("%d no salão  ·  ele foi feito para %d"), F->Quantos, F->Tamanho) : FString(TEXT("Esperem todos aqui. A passagem se fecha pouco depois de ele acordar")), W / 2.f, Y + 64.f * S, 14.f, Fraco, true);
+
 	// o que fazer agora, uma coisa de cada vez
 	FString Agora;
 	FLinearColor Cor = Texto;
 	float Parte = -1.f;
 	if (F->Mudando > 0.f) Agora = TEXT("Alguma coisa nele mudou. Nada o fere agora");
+	else if (F->Peso > 0.f)
+	{
+		bool bBasta = true;
+		FString Conta;
+		for (const int32 Ha : F->Embaixo)
+		{
+			bBasta &= Ha >= F->Maos;
+			Conta += FString::Printf(TEXT("   %d/%d"), Ha, F->Maos);
+		}
+		Agora = FString(bBasta ? TEXT("Aguentem!") : TEXT("Segurem os blocos: entre num círculo dourado")) + Conta;
+		Cor = bBasta ? Bom : Titulo;
+		Parte = F->Peso / F->DuracaoDoPeso;
+	}
 	else if (F->Pedido > 0.f)
 	{
 		const bool bJa = F->AvisoDoPedido <= 0.f;

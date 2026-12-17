@@ -128,6 +128,12 @@ bool ACardinalZona::EventoDoGuardiao(const FString& Tipo, const FObj& E)
 		if (Salao) Salao->Balancar(Txt(E, TEXT("qual")));
 		if (Efeitos) Efeitos->Som(TEXT("bigorna"), OndeFoi(E) + FVector(0.0, 0.0, 250.0), 0.55f);
 	}
+	else if (Tipo == TEXT("peso_caiu"))
+	{
+		const bool bSeguraram = Sim(E, TEXT("seguraram"));
+		if (!bSeguraram && Eu) Eu->Tremer(30.f);
+		Registrar(bSeguraram ? TEXT("O teto parou nas mãos de vocês.") : TEXT("O teto veio abaixo onde faltou gente."), bSeguraram ? FLinearColor(0.45f, 0.9f, 0.5f) : FLinearColor(1.f, 0.3f, 0.14f));
+	}
 	else if (Tipo == TEXT("gritou"))
 	{
 		const FVector Onde = OndeFoi(E);

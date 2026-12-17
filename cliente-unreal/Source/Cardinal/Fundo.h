@@ -52,7 +52,10 @@ public:
 	// --- o que o HUD lê ---
 	TArray<FVector4> Salas;
 	FString Dito;
-	int32 Fase = 1;
+	int32 Fase = 1, Quantos = 0, Tamanho = 0, Maos = 1;
+	/** Quanta gente há embaixo de cada bloco que desce. */
+	TArray<int32> Embaixo;
+	float Peso = 0.f, DuracaoDoPeso = 8.f;
 	float Vida = 1.f, Barulho = 0.f, Ouve = 0.25f, Tapando = 0.f, Exausto = 0.f, Mudando = 0.f, AvisoDoPedido = 0.f, Pedido = 0.f, Grito = 0.f, DuracaoDoGrito = 3.4f;
 	bool bLuta = false, bVencido = false, bEco = false, bFechada = false;
 
@@ -66,6 +69,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Escombros;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Bordas;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Miolos;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Circulos;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Caindo;
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Luzes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> LuzesDosAbrigos;
 	UPROPERTY(Transient) TArray<FCorrenteDoTeto> Correntes;

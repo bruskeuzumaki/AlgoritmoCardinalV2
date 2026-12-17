@@ -16,10 +16,12 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 10. Companheiro de teste nunca vira proposta. Com `--treino` se vê o que o Cardinal diria, sem guardar nada.
 11. Os campos da vila são de quem começa: nunca ficam mais difíceis que o normal. Endurecer qualquer outro pede muito mais amostra do que aliviar.
 12. Depois de uma mudança a conta do campo recomeça, e o resultado é medido contra o que havia antes. O mundo fica sabendo por boato, sem número.
+13. O norte (`norte.py`) é o Cardinal olhando o jogo como jogador, à luz das inspirações. Conta o que existe no código, não lê dado de ninguém e não propõe regra: põe em ordem o que falta. O que só a simulação tem vale zero. As metas são palpites do projeto, para a primeira temporada.
 
 ## Como acrescentar
 
 - Sinal novo: entra agregado na telemetria, nunca por jogador.
+- Pergunta nova do norte: uma linha em `norte.PERGUNTAS` e a conta em `norte.py`, na raiz. Conta que não vier é erro, não zero.
 - Contagem nova: um `_notar` em `servico.py` e o tema em `observatorio.TEMAS`. Pergunte antes o que se faria de diferente com a resposta; se nada, não conte.
 - Proposta nova: diff, evidência, impacto estimado, risco e como medir depois.
 

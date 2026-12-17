@@ -14,6 +14,7 @@ O **Cardinal** é o núcleo em Python que simula o mundo: a economia da vila, as
 - **Descer ao Depósito do Rei Golem:** a primeira masmorra, sozinho ou em grupo, com portas que pedem atenção e um capataz de pedra que nunca recebeu a ordem de parar.
 - **Decidir o que fazer com a espada:** guardá-la, poupar quem já foge, dar a palavra a alguém. Há quem repare.
 - **Investigar:** vestígios espalhados, uma língua esquecida e um diário que guarda os seus palpites.
+- **Perguntar ao Cardinal o que falta:** `py norte.py` conta o que o jogo tem, veste a pele de sete tipos de jogador e diz por onde começar.
 - **Jogar do seu jeito:** volume, câmera, tamanho da interface, tremor e dicas que somem quando já não servem.
 
 ## Começar

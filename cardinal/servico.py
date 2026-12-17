@@ -293,11 +293,12 @@ class Servico:
         if guardiao.conferir(self._do_guardiao, self.ciclo.mundo.saberes, self.ciclo.dia, self.banco is not None and self.banco.oficial):
             self._registrar_evento("guardiao", NOTICIA_BLOCO_SUBIU)
 
-    def acordar_guardiao(self, fase: int) -> None:
-        """Só para testar a luta: pula a preparação. O mundo oficial não aceita."""
+    def acordar_guardiao(self, fase: int, tamanho: int = guardiao.ASSALTO) -> None:
+        """Só para testar a luta: pula a preparação, e pode ensaiá-la na medida de menos gente. O mundo oficial não aceita."""
         if self.banco is not None and self.banco.oficial:
             raise ErroDoServico("no mundo oficial ninguém acorda o Guardião por comando")
         with self.trava:
+            self._do_guardiao["tamanho"] = max(1, min(guardiao.ASSALTO, tamanho))
             guardiao.acordar(self._do_guardiao, self.ciclo.dia, fase)
             self.atalho_de_teste = True                             # quem entrar já conhece a fornalha da pedreira
 
@@ -339,15 +340,23 @@ class Servico:
                     "servem": [{"id": o["id"], "nome": o["nome"] or o["titulo"], "nota": o["nota"]} for o in guardiao.servem_de_elo(v.obras, v.empunhada)], "jogador": self._perfil(v)}
 
     def _porta_do_fundo(self, token: str, antes: Optional[dict[str, Any]]) -> str:
-        chave = f"fundo:{self.grupo_de_token.get(token) or token}"
-        if chave in self.zonas_compartilhadas:
-            return chave
+        gid = self.grupo_de_token.get(token)
+        eco = self._do_guardiao["estado"] == guardiao.VENCIDO
+        dos_meus = {z["zona"] for z in self.zonas_vivas.values() if z["lugar"] == "fundo" and (z["token"] == token or gid and self.grupo_de_token.get(z["token"]) == gid)}
+        dos_meus = {k for k in dos_meus if k in self.zonas_compartilhadas and self.zonas_compartilhadas[k]["viva"].eco == eco}
+        if dos_meus:
+            return min(dos_meus)                                    # ninguém desce longe do próprio grupo
         if self._do_guardiao["estado"] not in (guardiao.ACORDADO, guardiao.VENCIDO):
             raise ErroDoServico("o bloco ainda tapa a descida")
         j = self.zonas_compartilhadas[antes["zona"]]["viva"].jogadores.get(antes["pid"]) if antes else None
         if antes is None or antes["lugar"] != "campo_aberto" or j is None or math.dist(j.pos, guardiao.PEDREIRA) > 8.0:
             raise ErroDoServico("a descida fica na Pedreira Calada")
-        return chave
+        if not eco:                                                 # o assalto: todos no mesmo salão, enquanto couber e ele ainda escutar
+            for k, zc in sorted(self.zonas_compartilhadas.items()):
+                viva = zc["viva"]
+                if k.startswith("fundo:") and not viva.eco and not viva.vencida and viva.ele.estado == "ociosa" and len(viva.jogadores) < zv.MAX_JOGADORES:
+                    return k
+        return f"fundo:{secrets.token_hex(4)}"
 
     def _salao(self, ao_cair: Any, grupo_de: Any) -> silencio.Silencio:
         """O salão de um grupo. A vida é a do mundo; depois que ele caiu, é só a da lembrança."""

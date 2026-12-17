@@ -20,7 +20,9 @@ PEDREIRA: andar.Ponto = (322.0, -562.0)         # onde o bloco está pendurado; 
 DIANTE: andar.Ponto = (318.5, -560.0)           # onde se reaparece ao subir
 ANDAR_DE_BAIXO = False                          # existe o segundo Andar?
 NOTA_DO_ELO = 50
-VIDA_BASE, VIDA_POR_PESSOA = 18000.0, 2500.0    # para um grupo; e o que cada pessoa além dele soma
+ASSALTO = 40                                    # para quantas pessoas, juntas no mesmo salão, a luta foi feita
+VIDA_POR_LUGAR = 350.0                          # o que cada lugar de um bom assalto tira numa tentativa (medido em estudos/guardiao.py)
+TENTATIVAS, TENTATIVAS_POR_PESSOA = 60, 0.3     # de um assalto inteiro: o mínimo, e o que cada pessoa da semana soma
 TRABALHOS = ("elos", "ferro", "saber")
 PARADA, PRONTA, ACORDADO, VENCIDO = "parada", "pronta", "acordado", "vencido"
 NOMES_NA_PEDRA = 60
@@ -33,7 +35,7 @@ class ErroDaPedreira(ValueError):
 
 
 def novo() -> dict[str, Any]:
-    return {"estado": PARADA, "elos": 0, "ferro": 0, "feitos": [], "pessoas": 1, "vida": 0.0, "vida_total": 0.0, "fase": 1, "fim": "", "dia": -1,
+    return {"estado": PARADA, "elos": 0, "ferro": 0, "feitos": [], "pessoas": 1, "tamanho": ASSALTO, "vida": 0.0, "vida_total": 0.0, "fase": 1, "fim": "", "dia": -1,
             "ajudaram": {}, "nomes": {}}
 
 
@@ -48,8 +50,18 @@ def ao_alcance(pos: andar.Ponto) -> bool:
     return math.dist(pos, PEDREIRA) <= 6.5
 
 
-def metas(pessoas: int) -> dict[str, int]:
-    return {"elos": min(400, max(4, 2 * pessoas)), "ferro": min(30, max(2, math.ceil(pessoas / 3))), "saber": min(7, 4 + pessoas // 5)}
+def metas(pessoas: int, tamanho: int = ASSALTO) -> dict[str, int]:
+    """Nunca menos do que um assalto inteiro daria: um Andar se abre com o trabalho de um mundo, não de uma mesa."""
+    n = max(pessoas, tamanho)
+    return {"elos": min(2000, 3 * n), "ferro": min(30, max(2, math.ceil(n / 3))), "saber": min(7, 4 + n // 5)}
+
+
+def vida_total(pessoas: int, tamanho: int = ASSALTO) -> float:
+    """Num mundo pequeno, umas sessenta tentativas de um assalto cheio; dali para cima, cresce com as pessoas.
+    `tamanho` menor que o normal é ensaio, só no mundo de teste: a mesma luta, na medida de quem está ali."""
+    if tamanho < ASSALTO:
+        return VIDA_POR_LUGAR * tamanho * 8
+    return VIDA_POR_LUGAR * tamanho * max(TENTATIVAS, TENTATIVAS_POR_PESSOA * pessoas)
 
 
 def feito(g: dict[str, Any], trabalho: str, saberes: dict[str, int]) -> int:
@@ -60,7 +72,7 @@ def conferir(g: dict[str, Any], saberes: dict[str, int], dia: int, oficial: bool
     """Fecha os trabalhos que chegaram à meta (e não reabrem). Verdadeiro no instante em que o bloco sobe."""
     if g["estado"] in (ACORDADO, VENCIDO):
         return False
-    m = metas(g["pessoas"])
+    m = metas(g["pessoas"], g["tamanho"])
     for x in TRABALHOS:
         if x not in g["feitos"] and feito(g, x, saberes) >= m[x]:
             g["feitos"].append(x)
@@ -74,7 +86,7 @@ def conferir(g: dict[str, Any], saberes: dict[str, int], dia: int, oficial: bool
 
 
 def acordar(g: dict[str, Any], dia: int, fase: int = 1) -> None:
-    total = VIDA_BASE + VIDA_POR_PESSOA * max(0, g["pessoas"] - 4)
+    total = vida_total(g["pessoas"], g["tamanho"])
     g.update(estado=ACORDADO, vida_total=total, vida=total * {1: 1.0, 2: 0.66, 3: 0.33}[fase], fase=fase, fim="", dia=dia)
 
 
@@ -112,7 +124,7 @@ def texto(g: dict[str, Any]) -> str:
 
 
 def para_ver(g: dict[str, Any], saberes: dict[str, int]) -> dict[str, Any]:
-    m = metas(g["pessoas"])
+    m = metas(g["pessoas"], g["tamanho"])
     return {"estado": g["estado"], "texto": texto(g), "fim": g["fim"], "fase": g["fase"] if g["estado"] == ACORDADO else 0,
             "vida": round(g["vida"] / g["vida_total"], 4) if g["estado"] == ACORDADO and g["vida_total"] else 0.0,
             "trabalhos": [{"id": x, "feito": m[x] if x in g["feitos"] else min(m[x], feito(g, x, saberes)), "meta": m[x], "pronto": x in g["feitos"]} for x in TRABALHOS],

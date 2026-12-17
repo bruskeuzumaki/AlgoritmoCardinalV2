@@ -55,7 +55,7 @@ void ACardinalHud::NaEstrada(ACardinalZona* Z, float W)
 	if (bAtacada) Linha = TEXT("Os lobos querem a carga. Tire-os de perto da carroça");
 	else if (bParada) Linha = C->ParteEm > 1.f ? FString::Printf(TEXT("A carroça parte em %d s, %s. Para ir junto, é só andar ao lado"), FMath::CeilToInt32(C->ParteEm), *Para) : FString(TEXT("A carroça está de partida"));
 	else if (C->Carga <= 0.f) Linha = TEXT("A carroça vai vazia. Mas vai");
-	else Linha = C->Andou >= 1.f ? TEXT("Você fez a estrada com eles. Chegue junto") : TEXT("Você acompanha a caravana ") + Para;
+	else Linha = C->Andou >= 1.f ? FString(TEXT("Você fez a estrada com eles. Chegue junto")) : TEXT("Você acompanha a caravana ") + Para;
 	const float Largo = (Linha.Len() * 9.6f + 50.f) * S, OY = 158.f * S;
 	DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.62f), W / 2.f - Largo / 2.f, OY, Largo, 34.f * S);
 	Escrever(Linha, W / 2.f, OY + 7.f * S, 16.f, bAtacada ? Perigo : C->Carga <= 0.f ? Fraco : Texto, true);

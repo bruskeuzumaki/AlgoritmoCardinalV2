@@ -1014,7 +1014,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (PertoDaForja()) Dica = TEXT("E   usar a bigorna");
 	else if (Masmorra && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty())
 		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
-	else if (const FForno* F = Fornalha()) Dica = F->bAcesa ? TEXT("E   olhar para dentro do fogo") : TEXT("E   acender a ") + F->Nome;
+	else if (const FForno* F = Fornalha()) Dica = F->bAcesa ? FString(TEXT("E   olhar para dentro do fogo")) : TEXT("E   acender a ") + F->Nome;
 	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;
 	else if (Masmorra && Masmorra->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   voltar ao Campo Aberto");
 	else if (Masmorra && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) Dica = TEXT("E   descer ao Depósito do Rei Golem");

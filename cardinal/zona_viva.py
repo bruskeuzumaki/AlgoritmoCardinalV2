@@ -311,7 +311,8 @@ class ZonaViva:
         vago = self.quantas is not None and c.regiao != "" and c.ordem >= self.quantas(c.regiao)
         esc = None if vago else self.escolher(c.regiao) if self.regioes else self.escolher()
         if esc is None:
-            c.monstro = None                  # ponto vazio: nem o corpo do último fica            c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
+            c.monstro = None                  # ponto vazio: nem o corpo do último fica
+            c.estado, c.renasce_em = "morta", self.t + RENASCIMENTO
             return
         self._vestir_criatura(c, *esc)
 

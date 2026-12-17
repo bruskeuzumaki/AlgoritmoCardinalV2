@@ -90,6 +90,7 @@ class TestNoMundo(unittest.TestCase):
                         regioes=tuple((r.id, r.centro, r.raio) for r in mapa.REGIOES["campo_aberto"]), por_regiao=5, quantas=lambda r: quer.get(r, 3))
         vivas = Counter(c.regiao for c in z.criaturas if c.viva)
         self.assertEqual((vivas["bosque"], vivas["mata"], vivas["baixada"]), (5, 2, 3))
+        self.assertTrue(all(c.renasce_em == zv.RENASCIMENTO for c in z.criaturas if not c.viva))     # ponto vazio espera, não tenta a cada passo
         quer["mata"] = 4
         z.avancar(zv.RENASCIMENTO + 1)
         self.assertEqual(sum(c.viva for c in z.criaturas if c.regiao == "mata"), 4)

@@ -8,25 +8,52 @@
 
 namespace
 {
-	struct FChave { float T, Giro, Inclina; FVector Mao, Lamina; };
-	struct FGolpe { FChave Chaves[3]; float Fim; };
-	// armar, acertar, seguir o movimento; depois o braço volta ao clipe. O dano chega junto com o pedido, então armar é curto.
+	FPasso Passo_(float Giro, float Inclina, const FVector& Quadril, const FVector& Mao, const FVector& Lamina, const FVector& Outra)
+	{
+		FPasso P;
+		P.Giro = Giro;
+		P.Inclina = Inclina;
+		P.Peso = 1.f;
+		P.Quadril = Quadril;
+		P.Mao = Mao;
+		P.Lamina = Lamina.GetSafeNormal();
+		P.Outra = Outra;
+		return P;
+	}
+
+	struct FGuarda { FPasso Passo; FVector PeEsquerdo, PeDireito; EGolpe Um, Outro; };
+	struct FGolpe { float T[3]; FPasso Chaves[3]; float Fim; FVector Plano; };
+
+	// aprendiz: a ponta baixa e as duas mãos perto do cabo; guerreiro: guarda média, ponta nos olhos do outro;
+	// ferreiro: a espada no ombro, como um martelo; guardião: a lâmina em pé diante do corpo.
+	const FGuarda Guardas[] = {
+		{Passo_(8.0f, 12.0f, FVector(0.0, 2.0, -6.0), FVector(-13.0, 40.0, 102.0), FVector(0.28, 0.9, 0.34), FVector(0.0, 40.0, 97.0)), FVector(2.0, 10.0, 0.0), FVector(-2.0, -6.0, 0.0), EGolpe::Descendente, EGolpe::DeCima},
+		{Passo_(24.0f, 7.0f, FVector(0.0, -2.0, -9.0), FVector(-21.0, 34.0, 110.0), FVector(0.22, 0.8, 0.56), FVector(27.0, 24.0, 114.0)), FVector(2.0, 22.0, 0.0), FVector(-7.0, -17.0, 0.0), EGolpe::Descendente, EGolpe::Reves},
+		{Passo_(20.0f, 9.0f, FVector(0.0, 0.0, -8.0), FVector(-27.0, 15.0, 138.0), FVector(-0.1, -0.8, 0.59), FVector(25.0, 17.0, 102.0)), FVector(9.0, 10.0, 0.0), FVector(-9.0, -8.0, 0.0), EGolpe::DeCima, EGolpe::Descendente},
+		{Passo_(14.0f, -1.0f, FVector(0.0, -2.0, -5.0), FVector(-17.0, 33.0, 118.0), FVector(0.16, 0.12, 0.98), FVector(9.0, 29.0, 126.0)), FVector(5.0, 12.0, 0.0), FVector(-8.0, -10.0, 0.0), EGolpe::Reves, EGolpe::Estocada}};
+
+	// armar, acertar, seguir o movimento; depois o corpo volta à guarda. Plano nulo: o que contém armar e acertar.
 	const FGolpe Golpes[] = {
-		{{{0.1f, 32.0f, -4.0f, {-38.0, -6.0, 170.0}, {0.15, -0.55, 0.83}},
-		  {0.21f, -14.0f, 10.0f, {-6.0, 50.0, 124.0}, {0.35, 0.9, -0.1}},
-		  {0.32f, -34.0f, 14.0f, {20.0, 26.0, 98.0}, {0.8, 0.35, -0.48}}}, 0.58f} /* Descendente */,
-		{{{0.1f, -34.0f, 2.0f, {20.0, 24.0, 138.0}, {0.8, -0.35, 0.48}},
-		  {0.21f, 6.0f, 8.0f, {-14.0, 48.0, 126.0}, {-0.1, 0.99, 0.05}},
-		  {0.32f, 32.0f, 6.0f, {-56.0, 18.0, 120.0}, {-0.92, 0.15, 0.05}}}, 0.58f} /* Reves */,
-		{{{0.14f, 12.0f, -12.0f, {-20.0, 2.0, 188.0}, {0.05, -0.75, 0.66}},
-		  {0.25f, -6.0f, 16.0f, {-10.0, 50.0, 122.0}, {0.05, 0.93, 0.35}},
-		  {0.36f, -10.0f, 24.0f, {-4.0, 38.0, 92.0}, {0.08, 0.8, -0.6}}}, 0.7f} /* DeCima */,
-		{{{0.09f, 38.0f, 4.0f, {-34.0, -14.0, 122.0}, {0.15, 0.98, 0.1}},
-		  {0.2f, -30.0f, 18.0f, {-10.0, 66.0, 134.0}, {0.05, 1.0, 0.0}},
-		  {0.32f, -26.0f, 16.0f, {-11.0, 62.0, 132.0}, {0.05, 1.0, 0.02}}}, 0.6f} /* Estocada */,
-		{{{0.16f, 46.0f, -4.0f, {-52.0, -16.0, 142.0}, {-0.6, -0.75, 0.3}},
-		  {0.26f, 4.0f, 8.0f, {-22.0, 48.0, 128.0}, {-0.35, 0.93, 0.05}},
-		  {0.4f, -46.0f, 10.0f, {28.0, 28.0, 120.0}, {0.97, 0.1, -0.05}}}, 0.78f} /* Arco */};
+		{{0.17f, 0.27f, 0.44f},
+		 {Passo_(44.0f, -5.0f, FVector(-3.0, -9.0, -3.0), FVector(-40.0, -12.0, 170.0), FVector(0.1, -0.62, 0.78), FVector(20.0, 38.0, 128.0)),
+		  Passo_(-12.0f, 13.0f, FVector(2.0, 11.0, -12.0), FVector(-8.0, 52.0, 126.0), FVector(0.3, 0.94, 0.1), FVector(30.0, 10.0, 108.0)),
+		  Passo_(-44.0f, 20.0f, FVector(5.0, 13.0, -15.0), FVector(26.0, 24.0, 88.0), FVector(0.72, 0.1, -0.68), FVector(34.0, -14.0, 104.0))}, 0.86f, FVector(0.0, 0.0, 0.0)},
+		{{0.17f, 0.27f, 0.44f},
+		 {Passo_(-46.0f, 3.0f, FVector(4.0, -7.0, -5.0), FVector(27.0, 24.0, 134.0), FVector(0.7, -0.55, 0.45), FVector(30.0, 18.0, 108.0)),
+		  Passo_(4.0f, 10.0f, FVector(-1.0, 10.0, -11.0), FVector(-16.0, 52.0, 126.0), FVector(-0.06, 0.99, 0.06), FVector(32.0, 8.0, 112.0)),
+		  Passo_(46.0f, 8.0f, FVector(-5.0, 9.0, -10.0), FVector(-58.0, 10.0, 128.0), FVector(-0.9, -0.3, 0.3), FVector(34.0, 26.0, 118.0))}, 0.86f, FVector(0.0, 0.0, 0.0)},
+		{{0.22f, 0.33f, 0.5f},
+		 {Passo_(16.0f, -15.0f, FVector(-2.0, -8.0, -6.0), FVector(-17.0, 0.0, 190.0), FVector(0.06, -0.86, 0.5), FVector(0.0, 10.0, 184.0)),
+		  Passo_(-6.0f, 20.0f, FVector(0.0, 14.0, -16.0), FVector(-9.0, 52.0, 120.0), FVector(0.04, 0.97, 0.22), FVector(14.0, 34.0, 116.0)),
+		  Passo_(-12.0f, 32.0f, FVector(0.0, 15.0, -22.0), FVector(-4.0, 36.0, 78.0), FVector(0.06, 0.72, -0.69), FVector(24.0, 14.0, 96.0))}, 1.0f, FVector(0.0, 0.0, 0.0)},
+		{{0.14f, 0.24f, 0.4f},
+		 {Passo_(46.0f, 6.0f, FVector(-2.0, -11.0, -9.0), FVector(-35.0, -18.0, 124.0), FVector(0.16, 0.98, 0.06), FVector(18.0, 42.0, 128.0)),
+		  Passo_(-36.0f, 20.0f, FVector(0.0, 22.0, -15.0), FVector(-9.0, 74.0, 134.0), FVector(0.03, 1.0, 0.03), FVector(36.0, -18.0, 116.0)),
+		  Passo_(-32.0f, 18.0f, FVector(0.0, 19.0, -14.0), FVector(-10.0, 66.0, 132.0), FVector(0.03, 1.0, 0.0), FVector(35.0, -14.0, 114.0))}, 0.82f, FVector(-1.0, 0.0, 0.0)},
+		{{0.24f, 0.36f, 0.58f},
+		 {Passo_(58.0f, -6.0f, FVector(-5.0, -8.0, -8.0), FVector(-54.0, -26.0, 138.0), FVector(-0.45, -0.85, 0.28), FVector(16.0, 36.0, 124.0)),
+		  Passo_(2.0f, 10.0f, FVector(0.0, 12.0, -15.0), FVector(-22.0, 52.0, 122.0), FVector(-0.2, 0.98, 0.02), FVector(34.0, 10.0, 114.0)),
+		  Passo_(-62.0f, 12.0f, FVector(6.0, 9.0, -13.0), FVector(32.0, 16.0, 128.0), FVector(0.8, -0.55, 0.22), FVector(32.0, -26.0, 116.0))}, 1.12f, FVector(0.0, 0.0, 0.0)}};
 
 	float Suave(float X)
 	{
@@ -36,23 +63,26 @@ namespace
 
 	FPasso Entre(const FPasso& A, const FPasso& B, float K)
 	{
+		const double D = static_cast<double>(K);
 		FPasso P;
 		P.Giro = FMath::Lerp(A.Giro, B.Giro, K);
 		P.Inclina = FMath::Lerp(A.Inclina, B.Inclina, K);
 		P.Peso = FMath::Lerp(A.Peso, B.Peso, K);
-		P.Mao = A.Mao + (B.Mao - A.Mao) * static_cast<double>(K);
-		P.Lamina = A.Lamina + (B.Lamina - A.Lamina) * static_cast<double>(K);
+		P.Corte = FMath::Lerp(A.Corte, B.Corte, K);
+		P.Quadril = A.Quadril + (B.Quadril - A.Quadril) * D;
+		P.Mao = A.Mao + (B.Mao - A.Mao) * D;
+		P.Lamina = A.Lamina + (B.Lamina - A.Lamina) * D;
+		P.Outra = A.Outra + (B.Outra - A.Outra) * D;
+		P.Plano = B.Plano;
 		return P;
 	}
 
-	FPasso DaChave(const FChave& C)
+	/** Entre a guarda e o golpe a lâmina passa por cima, à direita: pelo caminho reto ela cruzaria o próprio corpo. */
+	FPasso PorFora(const FPasso& A, const FPasso& B, float K)
 	{
-		FPasso P;
-		P.Giro = C.Giro;
-		P.Inclina = C.Inclina;
-		P.Peso = 1.f;
-		P.Mao = C.Mao;
-		P.Lamina = C.Lamina;
+		FPasso P = Entre(A, B, K);
+		const double Oposto = FMath::Max(0.0, 0.35 - (A.Lamina.GetSafeNormal() | B.Lamina.GetSafeNormal()));
+		P.Lamina = (P.Lamina + FVector(-0.30, 0.40, 0.86) * (4.0 * static_cast<double>(K * (1.f - K)) * Oposto)).GetSafeNormal();
 		return P;
 	}
 
@@ -80,7 +110,10 @@ namespace
 		TArray<TPair<FCompactPoseBoneIndex, FQuat>> Dedos;
 		int32 DedosDe = -1;
 		FPasso Golpe;
+		float Firme = 0.f;
 		FVector LaminaNaMao = FVector(0.0, 0.0, 1.0);
+		FVector FioNaMao = FVector(1.0, 0.0, 0.0);
+		FVector PeEsquerdo = FVector::ZeroVector, PeDireito = FVector::ZeroVector;
 
 		explicit FBonecoProxy(UAnimInstance* Instancia) : FAnimInstanceProxy(Instancia) {}
 
@@ -102,6 +135,10 @@ namespace
 			bMaoFechada = B->bMaoFechada;
 			Golpe = B->Golpe;
 			LaminaNaMao = B->LaminaNaMao;
+			FioNaMao = B->FioNaMao;
+			Firme = B->Firme;
+			PeEsquerdo = B->PeEsquerdo;
+			PeDireito = B->PeDireito;
 		}
 
 		static void Pose(const UAnimSequence* Clipe, float Tempo, bool bRepete, FPoseContext& Saida)
@@ -156,31 +193,62 @@ namespace
 			P.Pose[I].SetRotation(Novo);
 		}
 
-		void Golpear(FPoseContext& P) const
+		/** Dobra um braço ou uma perna até a ponta chegar ao alvo; Polo diz para onde aponta o cotovelo, ou o joelho. */
+		static void Alcancar(FPoseContext& P, const TCHAR* Um, const TCHAR* Dois, const TCHAR* Tres, const FVector& Alvo, const FVector& ParaOnde, double W)
 		{
-			const FCompactPoseBoneIndex Braco = Osso(P, TEXT("upperarm_r")), Ante = Osso(P, TEXT("lowerarm_r")), Mao = Osso(P, TEXT("hand_r"));
-			if (Braco.GetInt() == INDEX_NONE || Ante.GetInt() == INDEX_NONE || Mao.GetInt() == INDEX_NONE) return;
-			const double W = Golpe.Peso, Giro = FMath::DegreesToRadians(static_cast<double>(Golpe.Giro)) * W, Inclina = FMath::DegreesToRadians(static_cast<double>(Golpe.Inclina)) * W;
-			const FVector Alto(0.0, 0.0, 1.0), Lado(1.0, 0.0, 0.0);
-			// três vértebras dividem o giro, e o pescoço desfaz boa parte: a pessoa continua olhando para quem golpeia
-			for (const TCHAR* Vertebra : {TEXT("spine_01"), TEXT("spine_02"), TEXT("spine_03")})
-				if (const FCompactPoseBoneIndex V = Osso(P, Vertebra); V.GetInt() != INDEX_NONE) Girar(P, V, FQuat(Alto, Giro / 3.0) * FQuat(Lado, -Inclina / 3.0));
-			if (const FCompactPoseBoneIndex V = Osso(P, TEXT("neck_01")); V.GetInt() != INDEX_NONE) Girar(P, V, FQuat(Alto, -Giro * 0.75) * FQuat(Lado, Inclina * 0.6));
-
-			const FVector S = NoCorpo(P, Braco).GetLocation(), E = NoCorpo(P, Ante).GetLocation(), H = NoCorpo(P, Mao).GetLocation();
+			const FCompactPoseBoneIndex I = Osso(P, Um), J = Osso(P, Dois), K = Osso(P, Tres);
+			if (I.GetInt() == INDEX_NONE || J.GetInt() == INDEX_NONE || K.GetInt() == INDEX_NONE) return;
+			const FVector S = NoCorpo(P, I).GetLocation(), E = NoCorpo(P, J).GetLocation(), H = NoCorpo(P, K).GetLocation();
 			const double A = (E - S).Size(), B = (H - E).Size();
-			const FVector Vai = H + (Golpe.Mao - H) * W - S;
+			const FVector Vai = Alvo - S, D = Vai.GetSafeNormal();
 			const double L = FMath::Clamp(Vai.Size(), 18.0, (A + B) * 0.985);
-			const FVector D = Vai.GetSafeNormal();
-			// o cotovelo aponta para baixo e para fora, e a lei dos cossenos diz o quanto dobra
-			FVector Polo = (E - (S + H) * 0.5).GetSafeNormal() * (1.0 - W) + FVector(-0.62, -0.45, -0.64) * W;
+			FVector Polo = (E - (S + H) * 0.5).GetSafeNormal() * (1.0 - W) + ParaOnde * W;
 			Polo = (Polo - D * (Polo | D)).GetSafeNormal();
 			const double X = (A * A - B * B + L * L) / (2.0 * L), Y = FMath::Sqrt(FMath::Max(0.0, A * A - X * X));
-			const FVector Cotovelo = S + D * X + Polo * Y, Pulso = S + D * L;
-			Girar(P, Braco, Arco(E - S, Cotovelo - S, 180.0));
-			Girar(P, Ante, Arco(NoCorpo(P, Mao).GetLocation() - NoCorpo(P, Ante).GetLocation(), Pulso - Cotovelo, 180.0));
+			const FVector Meio = S + D * X + Polo * Y, Fim = S + D * L;
+			Girar(P, I, Arco(E - S, Meio - S, 180.0));
+			Girar(P, J, Arco(NoCorpo(P, K).GetLocation() - NoCorpo(P, J).GetLocation(), Fim - Meio, 180.0));
+		}
+
+		/** A guarda e os golpes, por cima do clipe: quadril, pés plantados, tronco, os dois braços e o fio da lâmina. */
+		void Esgrimir(FPoseContext& P) const
+		{
+			const FCompactPoseBoneIndex Bacia = Osso(P, TEXT("pelvis")), Mao = Osso(P, TEXT("hand_r")), Outra = Osso(P, TEXT("hand_l"));
+			const FCompactPoseBoneIndex PeE = Osso(P, TEXT("foot_l")), PeD = Osso(P, TEXT("foot_r"));
+			if (Bacia.GetInt() == INDEX_NONE || Mao.GetInt() == INDEX_NONE || Outra.GetInt() == INDEX_NONE || PeE.GetInt() == INDEX_NONE || PeD.GetInt() == INDEX_NONE) return;
+			const double W = Golpe.Peso, F = Firme, Giro = FMath::DegreesToRadians(static_cast<double>(Golpe.Giro)) * W, Inclina = FMath::DegreesToRadians(static_cast<double>(Golpe.Inclina)) * W;
+			const FVector Alto(0.0, 0.0, 1.0), Lado(1.0, 0.0, 0.0);
+			if (F > 0.001)
+			{
+				// parado, o quadril entra no golpe e os pés ficam onde estão; correndo, as pernas são do clipe
+				const FTransform E = NoCorpo(P, PeE), D = NoCorpo(P, PeD);
+				FTransform B = NoCorpo(P, Bacia);
+				B.SetLocation(B.GetLocation() + Golpe.Quadril * (W * F));
+				P.Pose[Bacia] = B.GetRelativeTransform(NoCorpo(P, P.Pose.GetBoneContainer().GetParentBoneIndex(Bacia)));
+				Girar(P, Bacia, FQuat(Alto, Giro * 0.35 * F));
+				Alcancar(P, TEXT("thigh_l"), TEXT("calf_l"), TEXT("foot_l"), E.GetLocation() + PeEsquerdo * (W * F), FVector(0.25, 1.0, 0.0), F);
+				Alcancar(P, TEXT("thigh_r"), TEXT("calf_r"), TEXT("foot_r"), D.GetLocation() + PeDireito * (W * F), FVector(-0.25, 1.0, 0.0), F);
+				Girar(P, PeE, E.GetRotation() * NoCorpo(P, PeE).GetRotation().Inverse());
+				Girar(P, PeD, D.GetRotation() * NoCorpo(P, PeD).GetRotation().Inverse());
+			}
+			// três vértebras dividem o resto do giro, e o pescoço desfaz boa parte: a pessoa continua olhando para quem golpeia
+			const double Resto = Giro * (1.0 - 0.35 * F);
+			for (const TCHAR* Vertebra : {TEXT("spine_01"), TEXT("spine_02"), TEXT("spine_03")})
+				if (const FCompactPoseBoneIndex V = Osso(P, Vertebra); V.GetInt() != INDEX_NONE) Girar(P, V, FQuat(Alto, Resto / 3.0) * FQuat(Lado, -Inclina / 3.0));
+			if (const FCompactPoseBoneIndex V = Osso(P, TEXT("neck_01")); V.GetInt() != INDEX_NONE) Girar(P, V, FQuat(Alto, -Giro * 0.8) * FQuat(Lado, Inclina * 0.6));
+
+			const FVector H = NoCorpo(P, Mao).GetLocation(), G = NoCorpo(P, Outra).GetLocation();
+			Alcancar(P, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), H + (Golpe.Mao - H) * W, FVector(-0.62, -0.45, -0.64), W);
+			Alcancar(P, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), G + (Golpe.Outra - G) * W, FVector(0.70, -0.35, -0.62), W);
 			const FVector Agora = NoCorpo(P, Mao).GetRotation().RotateVector(LaminaNaMao);
-			Girar(P, Mao, Arco(Agora, Agora * (1.0 - W) + Golpe.Lamina.GetSafeNormal() * W, 95.0));
+			Girar(P, Mao, Arco(Agora, Agora * (1.0 - W) + Golpe.Lamina.GetSafeNormal() * W, 100.0));
+			if (Golpe.Corte < 0.001f) return;
+			// espada corta com o fio: a mão gira em torno da lâmina até ele apontar para onde ela vai
+			const FQuat Giro_ = NoCorpo(P, Mao).GetRotation();
+			const FVector L = Giro_.RotateVector(LaminaNaMao), Fio = Giro_.RotateVector(FioNaMao);
+			FVector Para = Golpe.Plano ^ L;
+			Para = (Para - L * (Para | L)).GetSafeNormal();
+			Girar(P, Mao, FQuat(L, FMath::Atan2((Fio ^ Para) | L, Fio | Para) * static_cast<double>(Golpe.Corte)));
 		}
 
 		virtual bool Evaluate(FPoseContext& Output) override
@@ -195,7 +263,7 @@ namespace
 				if (DedosDe != Output.Pose.GetBoneContainer().GetSerialNumber()) LerOsDedos(Output);
 				for (const TPair<FCompactPoseBoneIndex, FQuat>& D : Dedos) Output.Pose[D.Key].SetRotation(D.Value);
 			}
-			if (Golpe.Peso > 0.001f) Golpear(Output);
+			if (Golpe.Peso > 0.001f) Esgrimir(Output);
 			if (Reacao)
 			{
 				FPoseContext Mais(Output, true);
@@ -278,6 +346,31 @@ void UBonecoAnim::Golpear(EGolpe Qual)
 	TempoDoGolpe = 0.f;
 }
 
+void UBonecoAnim::GolpeComum()
+{
+	const FGuarda& G = Guardas[static_cast<int32>(Guarda)];
+	Golpear(++Alterna % 2 ? G.Um : G.Outro);
+}
+
+void UBonecoAnim::EmGuarda(EGuarda Qual, bool bArmado, float Velocidade)
+{
+	Guarda = Qual;
+	FirmePedido = Velocidade < 60.f && bArmado ? 1.f : 0.f;
+	GuardaPedida = !bArmado ? 0.f : Velocidade < 60.f ? 0.95f : 0.55f;       // correndo, os braços também correm
+}
+
+float UBonecoAnim::AteOContato() const
+{
+	return QualGolpe == EGolpe::Nenhum ? 0.f : FMath::Max(0.f, Golpes[static_cast<int32>(QualGolpe) - 1].T[1] - TempoDoGolpe);
+}
+
+bool UBonecoAnim::Cortando() const
+{
+	if (QualGolpe == EGolpe::Nenhum) return false;
+	const FGolpe& G = Golpes[static_cast<int32>(QualGolpe) - 1];
+	return TempoDoGolpe > G.T[0] * 0.9f && TempoDoGolpe < G.T[2];
+}
+
 void UBonecoAnim::SerHumano(UAnimSequence* MaoFechada)
 {
 	bHumano = true;
@@ -292,40 +385,42 @@ void UBonecoAnim::NativeUpdateAnimation(float DeltaSeconds)
 		TempoDaReacao += DeltaSeconds;
 		if (TempoDaReacao >= Reacao_->GetPlayLength()) Reacao_ = nullptr;
 	}
-	if (QualGolpe != EGolpe::Nenhum)
+	if (bHumano)
 	{
-		TempoDoGolpe += DeltaSeconds;
-		const float T = TempoDoGolpe;
-		const FGolpe& G = Golpes[static_cast<int32>(QualGolpe) - 1];
-		const FPasso Arma = DaChave(G.Chaves[0]), Acerta = DaChave(G.Chaves[1]), Segue = DaChave(G.Chaves[2]);
-		if (T < G.Chaves[0].T)
-		{
-			FPasso De = GolpeDeOnde;
-			if (De.Peso < 0.01f)                                    // vinha do clipe: só o peso cresce
-			{
-				De = Arma;
-				De.Peso = 0.f;
-			}
-			Golpe = Entre(De, Arma, Suave(T / G.Chaves[0].T));
-		}
-		else if (T < G.Chaves[1].T)
-		{
-			const float K = (T - G.Chaves[0].T) / (G.Chaves[1].T - G.Chaves[0].T);
-			Golpe = Entre(Arma, Acerta, K * K);                     // acelera até o acerto
-		}
-		else if (T < G.Chaves[2].T)
-		{
-			const float K = 1.f - (T - G.Chaves[1].T) / (G.Chaves[2].T - G.Chaves[1].T);
-			Golpe = Entre(Acerta, Segue, 1.f - K * K);              // e perde força depois dele
-		}
+		PesoDaGuarda = FMath::FInterpTo(PesoDaGuarda, GuardaPedida, DeltaSeconds, 7.f);
+		Firme = FMath::FInterpTo(Firme, FirmePedido, DeltaSeconds, 9.f);
+		const FGuarda& Minha = Guardas[static_cast<int32>(Guarda)];
+		PeEsquerdo = PeEsquerdo + (Minha.PeEsquerdo - PeEsquerdo) * static_cast<double>(FMath::Min(1.f, DeltaSeconds * 8.f));
+		PeDireito = PeDireito + (Minha.PeDireito - PeDireito) * static_cast<double>(FMath::Min(1.f, DeltaSeconds * 8.f));
+		FPasso Base = Minha.Passo;
+		Base.Peso = PesoDaGuarda;
+		if (QualGolpe == EGolpe::Nenhum) Golpe = Base;
 		else
 		{
-			Golpe = Segue;
-			Golpe.Peso = 1.f - Suave((T - G.Chaves[2].T) / (G.Fim - G.Chaves[2].T));
-			if (T >= G.Fim)
+			TempoDoGolpe += DeltaSeconds;
+			const float T = TempoDoGolpe;
+			const FGolpe& G = Golpes[static_cast<int32>(QualGolpe) - 1];
+			FPasso Chave[3] = {G.Chaves[0], G.Chaves[1], G.Chaves[2]};
+			for (FPasso& C : Chave)
 			{
-				QualGolpe = EGolpe::Nenhum;
-				Golpe = FPasso();
+				C.Corte = 1.f;
+				C.Peso = 0.97f;
+				C.Plano = G.Plano.IsNearlyZero() ? G.Chaves[0].Lamina ^ G.Chaves[1].Lamina : G.Plano;
+			}
+			if (T < G.T[0]) Golpe = PorFora(GolpeDeOnde, Chave[0], Suave(T / G.T[0]));
+			else if (T < G.T[1])
+			{
+				const float K = (T - G.T[0]) / (G.T[1] - G.T[0]);
+				Golpe = Entre(Chave[0], Chave[1], K * K);                              // acelera até o acerto
+			}
+			else if (T < G.T[2]) Golpe = Entre(Chave[1], Chave[2], 1.f - FMath::Pow(1.f - (T - G.T[1]) / (G.T[2] - G.T[1]), 2.2f));      // e perde força depois dele
+			else
+			{
+				const float K = Suave((T - G.T[2]) / (G.Fim - G.T[2]));
+				Base.Plano = Chave[2].Plano;
+				Golpe = PorFora(Chave[2], Base, K);
+				Golpe.Corte = FMath::Max(0.f, 1.f - 1.9f * K);
+				if (T >= G.Fim) QualGolpe = EGolpe::Nenhum;
 			}
 		}
 	}

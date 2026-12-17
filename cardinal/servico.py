@@ -450,6 +450,7 @@ class Servico:
             j = zc["viva"].jogadores.get(v.pid)
             if j is not None:
                 j.arma = obras.vista(self._na_mao(v))
+                j.postura = v.preset
 
     def _a_lamina_viu(self, v: Visitante, feito: str, viva: zv.ZonaViva) -> None:
         obra = self._na_mao(v)

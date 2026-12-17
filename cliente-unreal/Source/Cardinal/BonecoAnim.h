@@ -15,10 +15,17 @@ struct FPasso
 {
 	float Giro = 0.f;            // tronco, em graus
 	float Inclina = 0.f;         // tronco para a frente, em graus
-	float Peso = 0.f;            // 0: o braço é do clipe; 1: é do golpe
+	float Peso = 0.f;            // 0: os braços são do clipe; 1: são da esgrima
+	float Corte = 0.f;           // quanto o fio procura a direção do corte
+	FVector Quadril = FVector::ZeroVector;
 	FVector Mao = FVector(-30.0, 20.0, 110.0);
 	FVector Lamina = FVector(0.0, 1.0, 0.0);
+	FVector Outra = FVector(30.0, 10.0, 105.0);
+	FVector Plano = FVector(1.0, 0.0, 0.0);      // a normal do plano em que a lâmina corta
 };
+
+/** O jeito de cada caminho segurar a espada. Na ordem da tabela em BonecoAnim.cpp. */
+enum class EGuarda : uint8 { Aprendiz, Guerreiro, Ferreiro, Guardiao };
 
 UCLASS(Transient, NotBlueprintable)
 class CARDINAL_API UBonecoAnim : public UAnimInstance
@@ -35,7 +42,18 @@ public:
 	void SerHumano(UAnimSequence* MaoFechada);
 	void Golpear(EGolpe Qual);
 	/** Para onde a lâmina aponta, visto da mão direita. */
-	void SegurarEspada(const FVector& Lamina) { LaminaNaMao = Lamina; }
+	void SegurarEspada(const FVector& Lamina, const FVector& Fio)
+	{
+		LaminaNaMao = Lamina;
+		FioNaMao = Fio;
+	}
+	/** O golpe comum do caminho, que alterna entre os dois que ele mais usa. */
+	void GolpeComum();
+	void EmGuarda(EGuarda Qual, bool bArmado, float Velocidade);
+	/** Quanto falta, em segundos, para a lâmina encostar; zero se não há golpe a caminho. */
+	float AteOContato() const;
+	/** A lâmina está no trecho que corta: é quando ela deixa rastro. */
+	bool Cortando() const;
 	void FecharAMao(bool bSim) { bMaoFechada = bSim; }
 	void MudarRitmo(float Ritmo) { RitmoAtual = Ritmo; }
 
@@ -45,9 +63,14 @@ public:
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Punho;
 	float TempoDaReacao = 0.f;
 	FPasso Golpe, GolpeDeOnde;
+	EGuarda Guarda = EGuarda::Guerreiro;
+	int32 Alterna = 0;
+	float PesoDaGuarda = 0.f, Firme = 0.f, GuardaPedida = 0.f, FirmePedido = 0.f;
+	FVector PeEsquerdo = FVector::ZeroVector, PeDireito = FVector::ZeroVector;
 	EGolpe QualGolpe = EGolpe::Nenhum;
 	float TempoDoGolpe = 0.f;
 	FVector LaminaNaMao = FVector(0.0, 0.0, 1.0);
+	FVector FioNaMao = FVector(1.0, 0.0, 0.0);
 	bool bHumano = false, bMaoFechada = true;
 	float TempoAtual = 0.f, TempoAntes = 0.f, RitmoAtual = 1.f, RitmoAntes = 1.f, Peso = 1.f, DuracaoDaMistura = 0.f;
 	bool bRepeteAtual = true, bRepeteAntes = true;

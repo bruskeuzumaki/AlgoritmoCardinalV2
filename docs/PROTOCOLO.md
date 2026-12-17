@@ -232,6 +232,7 @@ Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um nú
 | `POST /api/arma/engastar` | `{token, obra, material, raridade}` | o perfil. Gasta o item da mochila; o núcleo anterior se perde. |
 
 O perfil traz `armas` (as que dá para empunhar, com `vista` e `na_mao`; as que vieram da história trazem também `icone`, `unica` e `historia`), `empunhada` e, em cada item da mochila, `engasta` e `valor` (o que a Guilda paga).
+`jogador.postura` e `outros[].postura` trazem o caminho da pessoa (`aprendiz`, `guerreiro`, `ferreiro`, `guardiao`); é só aparência, para o jogo escolher a guarda.
 No retrato da zona, `jogador.arma` e `outros[].arma` são a **vista**: `receita|material|nota|raridade|nascença|encanto|PALAVRAS`,
 de onde todo cliente tira a mesma aparência (`Lamina.cpp`). Vazia = a espada comum.
 O evento `lamina` (`nome`, `palavra`, `texto`) avisa que uma palavra apareceu. `/api/forja/concluir` devolve `obra`, `nome` e

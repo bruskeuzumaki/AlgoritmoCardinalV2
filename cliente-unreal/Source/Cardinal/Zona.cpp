@@ -1,4 +1,5 @@
 #include "Zona.h"
+#include "TimerManager.h"
 #include "CardinalHud.h"
 #include "Cavaleiro.h"
 #include "Criatura.h"
@@ -352,6 +353,7 @@ void ACardinalZona::Receber(const FObj& R)
 		Eu->Figura->Empunhar(Txt(J, TEXT("arma")));
 		bEmbainhada = Sim(J, TEXT("embainhada"));
 		Eu->Figura->Embainhar(bEmbainhada);
+		Eu->Figura->Postura(Txt(J, TEXT("postura")));
 		Eu->Figura->Conjurar(!ConjurandoId.IsEmpty());
 		const FVector Onde = Posicao(J, TEXT("pos"));
 		// Investida ou renascimento: o servidor mudou você de lugar, vai direto para lá.
@@ -488,6 +490,7 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		O->Figura->Caido(O->bCaido);
 		O->Figura->Empunhar(Txt(D, TEXT("arma")));
 		O->Figura->Embainhar(Sim(D, TEXT("embainhada")));
+		O->Figura->Postura(Txt(D, TEXT("postura")));
 		O->Figura->Conjurar(!Txt(D, TEXT("conjurando")).IsEmpty());
 		O->IrPara(Onde);
 	}
@@ -521,15 +524,25 @@ void ACardinalZona::Evento(const FObj& E)
 				if (C && Eu->GetVelocity().Size2D() < 50.0) Eu->Olhar(C->GetActorLocation());
 				Eu->Figura->Golpe(bAuto ? FString() : Fonte);
 			}
-			Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), OndeEsta(Quem), bAuto ? Branco : Ouro, bAuto ? 22.f : 32.f);
-			if (Efeitos)
+			// o impacto espera a lâmina encostar; o dano já valeu no servidor
+			const FVector Alto = OndeEsta(Quem);
+			const auto Impacto = [this, Valor, Alto, bAuto, Meio, Atingida = TWeakObjectPtr<ACriatura>(C)]()
 			{
+				Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), Alto, bAuto ? Branco : Ouro, bAuto ? 22.f : 32.f);
+				if (Eu && !bAuto) Eu->Tremer(5.f);
+				if (!Efeitos) return;
 				Efeitos->Som(TEXT("corte"), Meio);
 				Efeitos->Som(bAuto ? TEXT("golpe") : TEXT("forte"), Meio);
 				Efeitos->Faiscas(Meio, bAuto ? ETipoDeFaisca::Ouro : ETipoDeFaisca::Fogo, bAuto ? 10 : 30, bAuto ? 0.8f : 1.2f);
-				if (C) Efeitos->Clarao(C->CorpoVisivel(), FLinearColor(1.f, 0.93f, 0.8f), bAuto ? 0.6f : 1.f);
+				if (Atingida.IsValid()) Efeitos->Clarao(Atingida->CorpoVisivel(), FLinearColor(1.f, 0.93f, 0.8f), bAuto ? 0.6f : 1.f);
+			};
+			const float Espera = Eu ? Eu->Figura->AteOContato() : 0.f;
+			if (Espera > 0.02f)
+			{
+				FTimerHandle Relogio;
+				GetWorldTimerManager().SetTimer(Relogio, FTimerDelegate::CreateWeakLambda(this, [Impacto]() { Impacto(); }), Espera, false);
 			}
-			if (Eu && !bAuto) Eu->Tremer(5.f);
+			else Impacto();
 		}
 		else
 		{

@@ -19,6 +19,7 @@ from pathlib import Path
 from cardinal import masmorra, terreno
 
 NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto"]
+CAMINHOS = ["aprendiz", "guerreiro", "ferreiro", "guardiao"]
 PASSO = 0.15
 VELOCIDADE = 6.5
 LONGE_DO_LIDER = 18.0     # m: mais que isso, larga a luta e volta para perto
@@ -203,11 +204,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Companheiros de teste para o multijogador.")
     ap.add_argument("--servidor", default="http://127.0.0.1:8765")
     ap.add_argument("--quantos", type=int, default=2, choices=range(1, len(NOMES) + 1), metavar=f"1 a {len(NOMES)}")
-    ap.add_argument("--preset", default="guerreiro", choices=["aprendiz", "guerreiro", "ferreiro", "guardiao"])
+    ap.add_argument("--preset", default="guerreiro", choices=[*CAMINHOS, "misto"], help="misto: um de cada caminho")
     ap.add_argument("--segundos", type=float, default=None, help="sai sozinho depois deste tempo")
     a = ap.parse_args()
     parar = threading.Event()
-    fios = [threading.Thread(target=rodar, args=(a.servidor.rstrip("/"), n, a.preset, parar, a.segundos)) for n in NOMES[: a.quantos]]
+    fios = [threading.Thread(target=rodar, args=(a.servidor.rstrip("/"), n, CAMINHOS[k % len(CAMINHOS)] if a.preset == "misto" else a.preset, parar, a.segundos))
+            for k, n in enumerate(NOMES[: a.quantos])]
     for f in fios:
         f.start()
     try:

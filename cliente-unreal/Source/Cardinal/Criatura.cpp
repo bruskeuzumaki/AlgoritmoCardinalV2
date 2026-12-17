@@ -131,7 +131,7 @@ void ACriatura::Tick(float DeltaSeconds)
 	if (MorteHa >= 0.f)
 	{
 		MorteHa += DeltaSeconds;
-		const float Tomba = FMath::InterpEaseOut(0.f, 88.f, FMath::Clamp(MorteHa / 0.45f, 0.f, 1.f), 2.f);
+		const float Tomba = FMath::InterpEaseOut(0.f, 88.f, FMath::Clamp((MorteHa - 0.18f) / 0.45f, 0.f, 1.f), 2.f);
 		Corpo->SetRelativeRotation(FRotator(0.f, 0.f, Tomba));
 		Corpo->SetRelativeLocation(FVector(0.f, 0.f, MorteHa > 1.4f ? (1.4f - MorteHa) * 60.f : 0.f));
 		Figura->Andando(0.f);

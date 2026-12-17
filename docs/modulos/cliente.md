@@ -16,6 +16,7 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 10. Estilo de hoje: pintado, com luz moderna. A direção decidida pelo autor é realista, em proporção humana (decisão 12 da arquitetura); as pessoas já estão nela (aprovado em 16/12) e podem voltar ao boneco nas opções; bichos e cenário ficam como estão até haver modelos dedicados. O Cavaleiro da Dívida é a amostra.
 11. Cada item tem ícone próprio. Lâmina forjada mostra no ícone as mesmas peças que tem na mão; o que é único no mundo tem desenho e moldura só dele.
 12. Quem corre olha para onde vai. Encarar o adversário é só para quem está parado, ou quase. A posição dos outros chega aos saltos: o corpo a segue com velocidade contínua, nunca direto.
+13. Espada corta com o fio, e o corpo inteiro entra no golpe: quadril, pés plantados e a outra mão. Som, faíscas e número esperam a lâmina encostar; o dano já valeu no servidor.
 
 ## Como acrescentar
 

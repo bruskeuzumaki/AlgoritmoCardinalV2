@@ -15,6 +15,7 @@ Classes, árvore, níveis, habilidades, missões secretas e desavenças.
 ## Como acrescentar
 
 - Classe nova: `classes.py`; a validação da árvore garante que é alcançável.
+- Todo caminho tem a sua guarda: a postura com que segura a espada e os dois golpes comuns que mais usa. O servidor manda o caminho em `postura`, e a tabela `Guardas`, em `cliente-unreal/Source/Cardinal/BonecoAnim.cpp`, diz como o corpo fica. É só aparência, sem poder. Um mago entra aqui quando existir.
 - Raça nova: língua e nomes em historia, diálogos e aparência no cliente, nenhum número.
 
 ## O que falta

@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "BonecoAnim.h"
 #include "Lamina.h"
 #include "Figura.generated.h"
 
@@ -10,6 +11,7 @@ class UAnimSequence;
 class UBonecoAnim;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
+class UProceduralMeshComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -33,6 +35,10 @@ public:
 	void Andando(float Velocidade) { Passo = Velocidade; }
 	void Golpe(const FString& Habilidade);
 	void Ferido();
+	/** O caminho da pessoa, que o servidor informa: cada um tem a sua guarda. */
+	void Postura(const FString& Caminho);
+	/** Segundos até a lâmina encostar no alvo: é quando o som e as faíscas devem vir. */
+	float AteOContato() const;
 	void Caido(bool bSim) { bCaido = bSim; }
 	void Conjurar(bool bSim) { bConjurando = bSim; }
 	void NoAr(bool bSim) { bNoAr = bSim; }
@@ -70,7 +76,12 @@ private:
 	FVector Assento = FVector::ZeroVector, LugarNaMao = FVector::ZeroVector;
 	FTransform CapaParada;
 	float BalancoDaCapa = 0.f, AlturaPedida = 1.9f, Oscila = 0.f;
-	int32 Alterna = 0;
+	/** O rastro que a lâmina deixa no ar enquanto corta. */
+	void Rastrear();
+	UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Rastro;
+	struct FTraco { FVector Base, Ponta; float Quando; };
+	TArray<FTraco> Tracos;
+	EGuarda MinhaGuarda = EGuarda::Guerreiro;
 	bool bPessoa = false, bReal = false, bQuisReal = false;
 	UStaticMeshComponent* Peca(const FString& Modelo, const FVector& Onde, float Comprimento);
 	UMaterialInstanceDynamic* Tinta(UStaticMeshComponent* C, int32 Parte, const TCHAR* Material);

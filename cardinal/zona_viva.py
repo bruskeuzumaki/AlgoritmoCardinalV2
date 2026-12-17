@@ -170,6 +170,7 @@ class Jogador:
     salto_em: float = -99.0
     trajeto: list[tuple[float, float]] = field(default_factory=list)   # por onde o último salto passou
     embainhada: bool = False         # a espada está guardada
+    postura: str = ""                # o caminho da pessoa (o preset): o jogo escolhe a guarda por ele; a zona só o repassa
     arma: str = ""                   # a aparência da lâmina (obras.vista); a zona só a repassa
 
     def caido(self, t: float) -> bool:
@@ -750,11 +751,11 @@ class ZonaViva:
                                        "inicio": conj.get("inicio", 0.0), "fim": conj.get("fim", 0.0)},
                         "recarga_global": round(max(0.0, j.gcd - t), 2),
                         "recargas_lista": [{"id": k, "resta": round(v - t, 2)} for k, v in j.recargas.items() if v > t],
-                        "defesa": round(max(0.0, j.defesa_ate - t), 2), "grupo": g or "", "arma": j.arma, "embainhada": j.embainhada},
+                        "defesa": round(max(0.0, j.defesa_ate - t), 2), "grupo": g or "", "arma": j.arma, "embainhada": j.embainhada, "postura": j.postura},
             "outros": [{"id": o.pid, "apelido": o.apelido, "pos": [round(o.pos[0], 3), round(o.pos[1], 3)],
                         "vida": round(o.hp / HP_DO_JOGADOR, 3), "caido": o.caido(t),
                         "grupo": g is not None and self.grupo_de(o.pid) == g,
-                        "conjurando": (o.conj or {}).get("id", ""), "arma": o.arma, "embainhada": o.embainhada}
+                        "conjurando": (o.conj or {}).get("id", ""), "arma": o.arma, "embainhada": o.embainhada, "postura": o.postura}
                        for o in self.jogadores.values() if o.pid != pid],
             "criaturas": [{"id": c.id, "monstro": c.monstro.id if c.monstro else "", "nome": c.monstro.nome if c.monstro else "",
                            "pos": [round(c.pos[0], 3), round(c.pos[1], 3)], "estado": c.estado,

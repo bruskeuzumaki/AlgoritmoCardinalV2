@@ -8,7 +8,9 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
 #include "ReferenceSkeleton.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -155,7 +157,7 @@ void UFigura::Empunhadura()
 	GiroDaLamina = Preso.GetRotation();
 	LugarNaMao = Preso.GetLocation();
 	TamanhoDaLamina = 1.f;
-	if (UBonecoAnim* A = Anim()) A->SegurarEspada(GiroDaLamina.RotateVector(FVector(0.0, 0.0, 1.0)));
+	if (UBonecoAnim* A = Anim()) A->SegurarEspada(GiroDaLamina.RotateVector(FVector(0.0, 0.0, 1.0)), GiroDaLamina.RotateVector(FVector(1.0, 0.0, 0.0)));
 	CaboAbaixo = -21.f;                                         // a guarda fica 8 cm acima do meio do punho
 }
 
@@ -170,6 +172,77 @@ void UFigura::PorNaCintura(USceneComponent* Espada_)
 	const FTransform Preso = Ali.GetRelativeTransform(NoCorpo(Quadril));
 	Espada_->AttachToComponent(this, FAttachmentTransformRules::KeepWorldTransform, Quadril);
 	Espada_->SetRelativeLocationAndRotation(Preso.GetLocation(), Preso.GetRotation());
+}
+
+void UFigura::Postura(const FString& Caminho)
+{
+	MinhaGuarda = Caminho == TEXT("aprendiz") ? EGuarda::Aprendiz : Caminho == TEXT("ferreiro") ? EGuarda::Ferreiro : Caminho == TEXT("guardiao") ? EGuarda::Guardiao : EGuarda::Guerreiro;
+}
+
+float UFigura::AteOContato() const
+{
+	const UBonecoAnim* A = Anim();
+	return bReal && A ? A->AteOContato() : 0.f;
+}
+
+void UFigura::Rastrear()
+{
+	const float Agora = GetWorld()->GetTimeSeconds();
+	constexpr float Dura = 0.13f;
+	const int32 Tinha = Tracos.Num();
+	Tracos.RemoveAll([Agora](const FTraco& T) { return Agora - T.Quando > 0.13f; });
+	const UBonecoAnim* A = Anim();
+	if (A && Eixo && !bEmbainhada && A->Cortando())
+	{
+		const double Comeca = CaboAbaixo + 29.0, Ate = Comeca + (Lamina.Receita == TEXT("faca") ? 40.0 : 78.0);
+		const FVector Onde = Eixo->GetComponentLocation(), Sobe = Eixo->GetUpVector();
+		Tracos.Add({Onde + Sobe * (Comeca + (Ate - Comeca) * 0.35), Onde + Sobe * Ate, Agora});
+	}
+	if (Tracos.Num() < 3)
+	{
+		if (Rastro && Tinha > 0) Rastro->ClearAllMeshSections();
+		return;
+	}
+	if (!Rastro)
+	{
+		UMaterialInterface* Luz = Pegar<UMaterialInterface>(TEXT("/Game/Cena/Materiais/"), TEXT("M_clarao"));
+		if (!Luz) return;
+		Rastro = NewObject<UProceduralMeshComponent>(GetOwner());
+		Rastro->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Rastro->SetCastShadow(false);
+		Rastro->SetAbsolute(true, true, true);
+		Rastro->SetupAttachment(GetOwner()->GetRootComponent());
+		Rastro->RegisterComponent();
+		Rastro->SetWorldLocationAndRotation(FVector::ZeroVector, FQuat::Identity);
+		UMaterialInstanceDynamic* Cor = UMaterialInstanceDynamic::Create(Luz, this);
+		Cor->SetScalarParameterValue(FName("Forca"), 0.07f);       // um sopro de luz, não um letreiro
+		Rastro->SetMaterial(0, Cor);
+	}
+	if (UMaterialInstanceDynamic* Cor = Cast<UMaterialInstanceDynamic>(Rastro->GetMaterial(0))) Cor->SetVectorParameterValue(FName("Cor"), Lamina.Raridade > 0 ? Lamina.Brilho : FLinearColor(0.80f, 0.86f, 1.f));
+	// uma curva pelos pontos medidos: com poucos quadros o arco continua redondo. A cauda afina até sumir.
+	TArray<FVector> Pontos;
+	TArray<int32> Faces;
+	const auto Curva = [](const FVector& P0, const FVector& P1, const FVector& P2, const FVector& P3, double K)
+	{
+		return (P1 * 2.0 + (P2 - P0) * K + (P0 * 2.0 - P1 * 5.0 + P2 * 4.0 - P3) * (K * K) + (P1 * 3.0 - P0 - P2 * 3.0 + P3) * (K * K * K)) * 0.5;
+	};
+	const int32 N = Tracos.Num();
+	for (int32 i = 0; i + 1 < N; ++i)
+		for (int32 j = 0; j < (i + 2 == N ? 5 : 4); ++j)
+		{
+			const double K = j / 4.0;
+			const FTraco& T0 = Tracos[FMath::Max(0, i - 1)];
+			const FTraco& T1 = Tracos[i];
+			const FTraco& T2 = Tracos[i + 1];
+			const FTraco& T3 = Tracos[FMath::Min(N - 1, i + 2)];
+			const FVector Dentro = Curva(T0.Base, T1.Base, T2.Base, T3.Base, K), Fora = Curva(T0.Ponta, T1.Ponta, T2.Ponta, T3.Ponta, K);
+			const double Idade = (Agora - (T1.Quando + (T2.Quando - T1.Quando) * static_cast<float>(K))) / Dura;
+			Pontos.Add(Fora + (Dentro - Fora) * FMath::Clamp(1.0 - Idade, 0.0, 1.0));
+			Pontos.Add(Fora);
+		}
+	for (int32 i = 0; i + 3 < Pontos.Num(); i += 2)
+		for (const int32 V : {i, i + 1, i + 2, i + 1, i + 3, i + 2, i, i + 2, i + 1, i + 1, i + 2, i + 3}) Faces.Add(V);      // dos dois lados
+	Rastro->CreateMeshSection_LinearColor(0, Pontos, Faces, TArray<FVector>(), TArray<FVector2D>(), TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false);
 }
 
 void UFigura::Balancar(float DeltaTime)

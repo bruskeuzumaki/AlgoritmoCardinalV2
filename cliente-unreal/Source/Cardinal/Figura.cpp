@@ -1,5 +1,6 @@
 #include "Figura.h"
 #include "BonecoAnim.h"
+#include "ProceduralMeshComponent.h"
 #include "Opcoes.h"
 #include "Animation/AnimSequence.h"
 #include "Components/PointLightComponent.h"
@@ -69,6 +70,9 @@ void UFigura::Despir()
 {
 	for (UStaticMeshComponent* C : Pecas) if (C) C->DestroyComponent();
 	for (UStaticMeshComponent* C : PecasDoCorpo) if (C) C->DestroyComponent();
+	if (Rastro) Rastro->DestroyComponent();
+	Rastro = nullptr;
+	Tracos.Empty();
 	if (NaMao) NaMao->DestroyComponent();
 	if (Halo) Halo->DestroyComponent();
 	if (Eixo) Eixo->DestroyComponent();
@@ -364,7 +368,7 @@ void UFigura::Golpe(const FString& Habilidade)
 		if (Nome == FName("investida")) A->Golpear(EGolpe::Estocada);
 		else if (Nome == FName("golpe_firme") || Nome == FName("martelo_de_batalha")) A->Golpear(EGolpe::DeCima);
 		else if (Nome == FName("lamina_ressoante")) A->Golpear(EGolpe::Arco);
-		else A->Golpear(++Alterna % 2 ? EGolpe::Descendente : EGolpe::Reves);      // dois golpes comuns iguais seguidos parecem máquina
+		else A->GolpeComum();                                   // dois iguais seguidos parecem máquina: cada caminho alterna os seus
 		return;
 	}
 	Acao(Clipes.Contains(Nome) ? Nome : FName("golpe"), Habilidade == TEXT("conversa") ? 1.4f : 0.8f);
@@ -398,7 +402,12 @@ void UFigura::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 			else A->Tocar(Clipe("parado"), true, 1.f, 0.2f);
 		}
 	}
-	if (bReal) Balancar(DeltaTime);
+	if (bReal)
+	{
+		if (UBonecoAnim* A = Anim()) A->EmGuarda(MinhaGuarda, !bEmbainhada && !bCaido && !bNoAr && !bConjurando, Passo);
+		Balancar(DeltaTime);
+		Rastrear();
+	}
 	if (Pulso > 0.f)
 	{
 		Pulso = FMath::Max(0.f, Pulso - DeltaTime * 0.8f);

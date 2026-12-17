@@ -159,6 +159,19 @@ void UFigura::Empunhadura()
 	CaboAbaixo = -21.f;                                         // a guarda fica 8 cm acima do meio do punho
 }
 
+void UFigura::PorNaCintura(USceneComponent* Espada_)
+{
+	const FName Quadril("pelvis");
+	if (!Espada_ || !DoesSocketExist(Quadril)) return;
+	// Nas costas a lâmina atravessaria a capa. Na cintura ela corre sempre por fora da largura do pano, que vai de 21 cm no quadril a 28 cm na barra.
+	const FVector Ponta = FVector(0.13, -0.58, -0.80).GetSafeNormal();      // para baixo, para trás e um pouco para fora
+	const FVector Guarda(24.0, 13.0, 99.0);                                 // lado esquerdo, para a mão direita sacar
+	const FTransform Ali(FRotationMatrix::MakeFromZX(Ponta, FVector(1.0, 0.0, 0.0) ^ Ponta).ToQuat(), Guarda - Ponta * (CaboAbaixo + 29.0));
+	const FTransform Preso = Ali.GetRelativeTransform(NoCorpo(Quadril));
+	Espada_->AttachToComponent(this, FAttachmentTransformRules::KeepWorldTransform, Quadril);
+	Espada_->SetRelativeLocationAndRotation(Preso.GetLocation(), Preso.GetRotation());
+}
+
 void UFigura::Balancar(float DeltaTime)
 {
 	if (!Capa) return;

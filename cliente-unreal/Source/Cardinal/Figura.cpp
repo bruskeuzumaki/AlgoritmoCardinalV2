@@ -285,12 +285,17 @@ void UFigura::Empunhar(const FString& Vista)
 
 void UFigura::PorNasCostas(USceneComponent* Espada_, double ParaCima)
 {
+	if (bReal)
+	{
+		PorNaCintura(Espada_);
+		return;
+	}
 	// Não dependo de como os ossos do pacote estão virados: calculo o lugar no mundo, pelas costas de quem veste, e prendo ali.
-	const FName Peito_ = bReal ? FName("spine_05") : DoesSocketExist(FName("chest")) ? FName("chest") : DoesSocketExist(FName("spine")) ? FName("spine") : NAME_None;
+	const FName Peito_ = DoesSocketExist(FName("chest")) ? FName("chest") : DoesSocketExist(FName("spine")) ? FName("spine") : NAME_None;
 	if (!Espada_ || !GetOwner() || Peito_.IsNone()) return;
 	const FVector Frente = GetOwner()->GetActorForwardVector(), Lado = GetOwner()->GetActorRightVector(), Alto(0.0, 0.0, 1.0);
 	const double H = AlturaDoCorpo * 100.0;
-	const FVector Punho = bReal ? GetSocketLocation(Peito_) - Frente * 24.0 + Lado * 17.0 + Alto * 12.0 : GetSocketLocation(Peito_) - Frente * H * 0.17 + Lado * H * 0.16 + Alto * H * 0.17;
+	const FVector Punho = GetSocketLocation(Peito_) - Frente * H * 0.17 + Lado * H * 0.16 + Alto * H * 0.17;
 	const FVector Ponta = (-Alto * 0.82 - Lado * 0.57).GetSafeNormal();
 	const FQuat Giro = FRotationMatrix::MakeFromZX(Ponta * ParaCima, Frente ^ Ponta).ToQuat();
 	Espada_->AttachToComponent(this, FAttachmentTransformRules::KeepWorldTransform, Peito_);

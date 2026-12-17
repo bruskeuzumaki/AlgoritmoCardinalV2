@@ -39,7 +39,7 @@ public:
 
 	/** A lâmina na mão, pela vista que o servidor manda. Vazio: a espada comum. */
 	void Empunhar(const FString& Vista);
-	/** Guardada nas costas ou na mão. */
+	/** Guardada (na cintura; no boneco, nas costas) ou na mão. */
 	void Embainhar(bool bSim);
 	bool Embainhada() const { return bEmbainhada; }
 	/** A Batida: por um instante, a lâmina responde. */
@@ -62,6 +62,7 @@ private:
 	void Armadura();
 	void Empunhadura();
 	void Balancar(float DeltaTime);
+	void PorNaCintura(USceneComponent* Espada_);
 	FTransform NoCorpo(FName Osso) const;
 	void Despir();
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> PecasDoCorpo;

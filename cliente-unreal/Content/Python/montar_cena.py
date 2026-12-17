@@ -24,7 +24,7 @@ SOLIDOS = ("terreno", "troncos", "ruina", "casa", "pedras")
 ANIMACOES = ("rig_medium_general", "rig_medium_movementbasic", "rig_medium_combatmelee", "rig_medium_combatranged")
 
 # sem esta permissão o Unreal troca o material por um cinza em modelos com esqueleto
-DE_ESQUELETO = ("M_cavaleiro", "M_mestra", "M_pelo_cinza", "M_clarao")
+DE_ESQUELETO = ("M_cavaleiro", "M_mestra", "M_pelo_cinza", "M_clarao", "M_malha_de_aco")
 DE_INSTANCIA = ("M_faisca_ouro", "M_faisca_fogo", "M_faisca_azul")
 
 PROJETO = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))

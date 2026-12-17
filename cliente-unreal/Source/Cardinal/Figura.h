@@ -22,6 +22,10 @@ public:
 	UFigura();
 
 	bool VestirCavaleiro(float AlturaEmMetros);
+	/** A preferência de corpo mudou? Troca na hora, com a mesma arma na mão. */
+	void Conferir();
+	/** O clarão de um golpe por cima do corpo e da armadura (nulo tira). */
+	void Cobrir(UMaterialInterface* Tinta);
 	bool VestirMestra(float AlturaEmMetros);
 	bool VestirLobo(float AlturaEmMetros);
 
@@ -53,6 +57,20 @@ private:
 	UBonecoAnim* Anim() const;
 	void Gestos();
 	void Espada();
+	// --- o piloto realista (FiguraReal.cpp) ---
+	bool VestirReal();
+	void Armadura();
+	void Empunhadura();
+	void Balancar(float DeltaTime);
+	FTransform NoCorpo(FName Osso) const;
+	void Despir();
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> PecasDoCorpo;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Capa;
+	FVector Assento = FVector::ZeroVector, LugarNaMao = FVector::ZeroVector;
+	FTransform CapaParada;
+	float BalancoDaCapa = 0.f, AlturaPedida = 1.9f, Oscila = 0.f;
+	int32 Alterna = 0;
+	bool bPessoa = false, bReal = false, bQuisReal = false;
 	UStaticMeshComponent* Peca(const FString& Modelo, const FVector& Onde, float Comprimento);
 	UMaterialInstanceDynamic* Tinta(UStaticMeshComponent* C, int32 Parte, const TCHAR* Material);
 

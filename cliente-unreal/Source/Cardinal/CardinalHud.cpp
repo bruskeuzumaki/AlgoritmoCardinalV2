@@ -18,6 +18,7 @@
 #include "EngineUtils.h"
 #include "Fonts/SlateFontInfo.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/App.h"
 #include "TextureResource.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -523,7 +524,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 {
 	FOpcoes& O = FOpcoes::Minhas();
-	const float L = 640.f * S, A = 520.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S;
+	const float L = 640.f * S, A = 630.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Opções"), X + M, Y + 22.f * S, 30.f, Dourado);
 	Botao(TEXT("Fechar (O)"), X + L - M - 120.f * S, Y + 24.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
@@ -550,6 +551,8 @@ void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 	Chave(TEXT("Inverter a câmera na vertical"), &O.bInverterY);
 	Chave(TEXT("Tremor da câmera nos golpes"), &O.bTremor);
 	Chave(TEXT("Dicas"), &O.bDicas);
+	Chave(TEXT("Pessoas em proporção real (piloto)"), &O.bRealista);
+	Chave(TEXT("Mostrar quadros por segundo"), &O.bQuadros);
 	Botao(TEXT("Ver as dicas de novo"), X + M, Y + A - 60.f * S, 210.f * S, 36.f * S, false, [Z]() { FOpcoes::Minhas().DicasVistas = 0; FOpcoes::Minhas().bDicas = true; Z->OpcoesMudaram(); });
 }
 
@@ -582,6 +585,17 @@ void ACardinalHud::DrawHUD()
 		DrawRect(FLinearColor(0.01f, 0.01f, 0.02f, 0.82f), 0.f, H * 0.36f, W, H * 0.2f);
 		Escrever(TEXT("VELDRAVA"), W / 2.f, H * 0.39f, 58.f, Dourado, true);
 		Escrever(Z->Aviso, W / 2.f, H * 0.485f, 24.f, Claro, true);
+	}
+	if (FOpcoes::Minhas().bQuadros)
+	{
+		// a média esconde engasgo: mostra também o pior quadro dos últimos segundos
+		const float Dt = FMath::Max(0.0001f, static_cast<float>(FApp::GetDeltaTime()));
+		QuadroMedio = QuadroMedio <= 0.f ? Dt : FMath::Lerp(QuadroMedio, Dt, 0.05f);
+		QuadroPior = Dt > QuadroPior || T - PiorEm > 4.f ? Dt : QuadroPior;
+		if (QuadroPior == Dt) PiorEm = T;
+		int32 Gente = 1;
+		for (const auto& Par : Z->Outros()) if (Par.Value) ++Gente;
+		Escrever(FString::Printf(TEXT("%d quadros por segundo  ·  pior %d  ·  %d na cena"), FMath::RoundToInt32(1.f / QuadroMedio), FMath::RoundToInt32(1.f / QuadroPior), Gente), W / 2.f, H - 34.f * S, 15.f, FLinearColor(0.6f, 0.9f, 0.6f), true);
 	}
 	if (!Z->bAtivo) return;
 	if (AForja* F = Z->Oficina(); F && F->Aberta())

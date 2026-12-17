@@ -1,5 +1,6 @@
 #include "Figura.h"
 #include "BonecoAnim.h"
+#include "Opcoes.h"
 #include "Animation/AnimSequence.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -52,8 +53,51 @@ bool UFigura::Vestir(const TCHAR* Malha, const TCHAR* Material, float AlturaEmMe
 	return true;
 }
 
+void UFigura::Conferir()
+{
+	if (!bPessoa || bQuisReal == FOpcoes::Minhas().bRealista) return;
+	const FString Arma = VistaAtual;
+	const bool bGuardada = bEmbainhada;
+	Despir();
+	VestirCavaleiro(AlturaPedida);
+	VistaAtual = TEXT("?");                                     // obriga a montar a lâmina de novo no corpo novo
+	Empunhar(Arma);
+	Embainhar(bGuardada);
+}
+
+void UFigura::Despir()
+{
+	for (UStaticMeshComponent* C : Pecas) if (C) C->DestroyComponent();
+	for (UStaticMeshComponent* C : PecasDoCorpo) if (C) C->DestroyComponent();
+	if (NaMao) NaMao->DestroyComponent();
+	if (Halo) Halo->DestroyComponent();
+	if (Eixo) Eixo->DestroyComponent();
+	Pecas.Empty();
+	PecasDoCorpo.Empty();
+	TintasDasPalavras.Empty();
+	TintaDaLamina = nullptr;
+	NaMao = nullptr;
+	Halo = nullptr;
+	Eixo = nullptr;
+	Capa = nullptr;
+	Clipes.Empty();
+	Encaixe = NAME_None;
+	LugarNaMao = FVector::ZeroVector;
+	bEmbainhada = false;
+	bReal = false;
+	AcaoAte = 0.f;
+	SetAnimInstanceClass(nullptr);                              // o clipe antigo é de outro esqueleto: não pode sobrar nenhum
+	EmptyOverrideMaterials();
+	SetRelativeLocation(Assento);
+}
+
 bool UFigura::VestirCavaleiro(float AlturaEmMetros)
 {
+	if (!bPessoa) Assento = GetRelativeLocation();
+	bPessoa = true;
+	AlturaPedida = AlturaEmMetros;
+	bQuisReal = FOpcoes::Minhas().bRealista;
+	if (bQuisReal && VestirReal()) return true;                 // sem os arquivos da Epic, fica o boneco
 	if (!Vestir(TEXT("/Game/Cena/Bonecos/Cavaleiro/Knight"), TEXT("/Game/Cena/Materiais/M_cavaleiro"), AlturaEmMetros, -90.f)) return false;
 	Gestos();
 	Espada();
@@ -164,12 +208,13 @@ void UFigura::Empunhar(const FString& Vista)
 {
 	if (Vista == VistaAtual || Encaixe.IsNone() || !GetOwner()) return;
 	VistaAtual = Vista;
+	const FString Mostra = Vista.IsEmpty() && bReal && !NaMao ? FString(TEXT("espada_curta|ferro_refinado|55|normal|10||")) : Vista;       // a espada comum, na medida de gente
 	for (UStaticMeshComponent* C : Pecas) if (C) C->DestroyComponent();
 	Pecas.Empty();
 	TintasDasPalavras.Empty();
 	TintaDaLamina = nullptr;
 	if (Halo) Halo->SetVisibility(false);
-	const bool bForjada = FLamina::Ler(Vista, Lamina);
+	const bool bForjada = FLamina::Ler(Mostra, Lamina);
 	if (NaMao) NaMao->SetVisibility(!bForjada);
 	if (!bForjada) return;
 	if (!Eixo)
@@ -178,7 +223,7 @@ void UFigura::Empunhar(const FString& Vista)
 		Eixo->SetupAttachment(this, Encaixe);
 		Eixo->RegisterComponent();
 		Eixo->SetAbsolute(false, false, true);
-		Eixo->SetRelativeRotation(GiroDaLamina);
+		Eixo->SetRelativeLocationAndRotation(LugarNaMao, GiroDaLamina);
 		Eixo->SetWorldScale3D(FVector(TamanhoDaLamina));
 	}
 	const TCHAR* Guardas[] = {TEXT("guarda_reta"), TEXT("guarda_lua"), TEXT("guarda_asas"), TEXT("guarda_disco")};
@@ -241,11 +286,11 @@ void UFigura::Empunhar(const FString& Vista)
 void UFigura::PorNasCostas(USceneComponent* Espada_, double ParaCima)
 {
 	// Não dependo de como os ossos do pacote estão virados: calculo o lugar no mundo, pelas costas de quem veste, e prendo ali.
-	const FName Peito_ = DoesSocketExist(FName("chest")) ? FName("chest") : DoesSocketExist(FName("spine")) ? FName("spine") : NAME_None;
+	const FName Peito_ = bReal ? FName("spine_05") : DoesSocketExist(FName("chest")) ? FName("chest") : DoesSocketExist(FName("spine")) ? FName("spine") : NAME_None;
 	if (!Espada_ || !GetOwner() || Peito_.IsNone()) return;
 	const FVector Frente = GetOwner()->GetActorForwardVector(), Lado = GetOwner()->GetActorRightVector(), Alto(0.0, 0.0, 1.0);
 	const double H = AlturaDoCorpo * 100.0;
-	const FVector Punho = GetSocketLocation(Peito_) - Frente * H * 0.17 + Lado * H * 0.16 + Alto * H * 0.17;
+	const FVector Punho = bReal ? GetSocketLocation(Peito_) - Frente * 24.0 + Lado * 17.0 + Alto * 12.0 : GetSocketLocation(Peito_) - Frente * H * 0.17 + Lado * H * 0.16 + Alto * H * 0.17;
 	const FVector Ponta = (-Alto * 0.82 - Lado * 0.57).GetSafeNormal();
 	const FQuat Giro = FRotationMatrix::MakeFromZX(Ponta * ParaCima, Frente ^ Ponta).ToQuat();
 	Espada_->AttachToComponent(this, FAttachmentTransformRules::KeepWorldTransform, Peito_);
@@ -256,6 +301,7 @@ void UFigura::Embainhar(bool bSim)
 {
 	if (bSim == bEmbainhada || Encaixe.IsNone()) return;
 	bEmbainhada = bSim;
+	if (UBonecoAnim* A = Anim()) A->FecharAMao(!bSim);
 	if (bSim)
 	{
 		PorNasCostas(NaMao, bPackParaCima ? 1.0 : -1.0);
@@ -270,6 +316,7 @@ void UFigura::Embainhar(bool bSim)
 	};
 	NaMaoDeNovo(NaMao, FRotator(0.f, 0.f, -90.f).Quaternion());
 	NaMaoDeNovo(Eixo, GiroDaLamina);
+	if (Eixo) Eixo->SetRelativeLocation(LugarNaMao);
 }
 
 bool UFigura::Centelha(FVector& Onde, FString& Encanto) const
@@ -304,12 +351,18 @@ void UFigura::Acao(FName Nome, float DuracaoMaxima)
 
 void UFigura::Golpe(const FString& Habilidade)
 {
-	const FName Nome(*Habilidade);
+	FName Nome(*Habilidade);
+	if (bReal && !Clipes.Contains(Nome)) Nome = (++Alterna % 2) ? FName("golpe") : FName("golpe_2");      // dois golpes comuns iguais seguidos parecem máquina
 	Acao(Clipes.Contains(Nome) ? Nome : FName("golpe"), Habilidade == TEXT("conversa") ? 1.4f : 0.8f);
 }
 
 void UFigura::Ferido()
 {
+	if (bReal)
+	{
+		if (UBonecoAnim* A = Anim()) A->Somar(Clipe("ferido"));
+		return;
+	}
 	// apanhar não corta o próprio golpe no meio
 	if (GetWorld()->GetTimeSeconds() >= AcaoAte && Passo < 50.f) Acao("ferido", 0.5f);
 }
@@ -331,6 +384,7 @@ void UFigura::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 			else A->Tocar(Clipe("parado"), true, 1.f, 0.2f);
 		}
 	}
+	if (bReal) Balancar(DeltaTime);
 	if (Pulso > 0.f)
 	{
 		Pulso = FMath::Max(0.f, Pulso - DeltaTime * 0.8f);

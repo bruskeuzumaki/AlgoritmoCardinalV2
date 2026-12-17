@@ -917,6 +917,91 @@ def cavaleiro_da_divida(mats):
     return [corpo(n, j) for n, j in J.items()]
 
 
+def armadura(mats):
+    """Peças rígidas para o esqueleto humano do Unreal, uma por osso. Cada uma nasce no seu próprio eixo: +Z vai de uma junta à outra,
+    -Y é a frente (nos braços, o lado de fora). O jogo mede o corpo e as encaixa. 0 aço, 1 manto, 2 malha, 3 couro, 4 escuro, 5 latão."""
+    ex, ey = np.array([1., 0, 0]), np.array([0, 1., 0]); pecas = []
+    def oco(m, aneis, mat=0, lados=26, cy=0.0):           # (z, meia largura, meia profundidade[, desvio para a frente])
+        vestido(m, [(np.array([0, cy - (a[3] if len(a) > 3 else 0), a[0]]), a[1], a[2], ex, ey) for a in aneis], mat, lados)
+    def friso(m, z, rx, ry, r=.0055, mat=5, cy=0.0, a0=0, a1=6.2832):
+        a = np.linspace(a0, a1, 33); tubo(m, np.stack([rx * np.cos(a), cy + ry * np.sin(a), np.full(33, z)], 1), np.full(33, r), 6, mat)
+    def rebites(m, z, rx, ry, n, cy=0.0):
+        for i in range(n): a = i * 6.2832 / n; bola(m, (rx * math.cos(a), cy + ry * math.sin(a), z), (.0055, .0055, .0055), 5, sub=1)
+    def peca(nome, f):
+        m = Malha(); f(m); pecas.append(m.objeto(nome, mats))
+    def couraca(m):
+        oco(m, [(.10, .140, .108, .004), (.12, .152, .120, .006), (.20, .156, .126, .010), (.29, .178, .146, .014), (.36, .192, .158, .014), (.42, .192, .154, .009), (.475, .170, .132, .002), (.515, .128, .104), (.54, .092, .088)])
+        tubo(m, [(0, -.128, .13), (0, -.146, .21), (0, -.169, .31), (0, -.176, .37), (0, -.163, .44), (0, -.128, .49)], [.004, .010, .012, .012, .009, .003], 8, 0)       # quilha do peito
+        for s in (-1, 1): tubo(m, [(s * .05, -.152, .24), (s * .115, -.142, .33), (s * .152, -.102, .42)], [.003, .006, .003], 6, 0)
+        oco(m, [(.50, .108, .100), (.535, .098, .096), (.585, .080, .084, .004), (.615, .076, .082, .006), (.62, .082, .088, .006), (.625, .076, .082, .006)]); friso(m, .62, .083, .089, .005, cy=-.006)
+        oco(m, [(.585, .068, .072), (.67, .062, .066, .004)], 2)                  # malha no pescoço
+        friso(m, .125, .154, .122, cy=-.006); rebites(m, .145, .155, .123, 16, -.007)
+        for s in (-1, 1): tubo(m, [(s * .118, -.112, .455), (s * .128, -.02, .515), (s * .118, .085, .465)], [.013, .015, .013], 7, 3)     # correias dos ombros
+    def cinto(m):
+        oco(m, [(-.10, .150, .120), (-.02, .172, .138), (.06, .166, .134), (.12, .146, .114)], 2)
+        for k in range(3): z = .088 - k * .050; oco(m, [(z + .030, .158 + k * .009, .126 + k * .009), (z, .172 + k * .010, .140 + k * .010), (z - .030, .180 + k * .010, .148 + k * .010)]); friso(m, z - .030, .180 + k * .010, .148 + k * .010, .0038)
+        oco(m, [(.106, .158, .126), (.110, .164, .132), (.134, .162, .130), (.138, .156, .124)], 3); bloco(m, (0, -.136, .122), (.052, .016, .040), None, 5, chanfro=.006, torto=0); bloco(m, (0, -.144, .122), (.028, .012, .020), None, 4, chanfro=.003, torto=0)
+        bloco(m, (.060, -.150, .02), (.060, .035, .085), rot(0, .1), 3, chanfro=.012, torto=0)
+    def elmo(m):
+        oco(m, [(-.045, .070, .082), (-.035, .084, .104), (.02, .094, .118), (.09, .100, .126), (.15, .095, .121), (.195, .076, .100), (.225, .046, .064), (.238, .016, .024), (.240, .001, .002)], 0, 30, -.022)
+        tubo(m, [(0, -.135, .155), (0, -.100, .222), (0, -.022, .252), (0, .060, .222), (0, .098, .14)], [.004, .010, .013, .010, .004], 8, 0)        # crista
+        for s in (-1, 1):
+            a = np.linspace(.16, .98, 9) * s - 1.5708; tubo(m, np.stack([.1015 * np.cos(a), -.022 + .1275 * np.sin(a), .112 - .010 * np.abs(a + 1.5708)], 1), np.full(9, .0062), 6, 4)      # fenda dos olhos
+            a = np.linspace(.10, 1.15, 9) * s - 1.5708
+            for z, r in ((.128, .0062), (.094, .0055)): tubo(m, np.stack([.1035 * np.cos(a), -.022 + .1300 * np.sin(a), z - .010 * np.abs(a + 1.5708)], 1), np.full(9, r), 6, 0)
+            for i in range(5):
+                for j in range(2): q = s * (.22 + j * .20) - 1.5708; bola(m, (.0975 * math.cos(q), -.022 + .1225 * math.sin(q), .062 - i * .018), (.0060, .0060, .0040), 4, sub=1)       # respiros
+            bola(m, (s * .101, -.018, .105), (.012, .017, .017), 5, sub=2)
+        tubo(m, [(0, -.151, .128), (0, -.157, .085), (0, -.142, .02), (0, -.118, -.035)], [.008, .010, .008, .004], 8, 0); friso(m, -.036, .085, .105, .005, cy=-.022)
+    def ombreira(m):                                       # frente = para fora e para cima
+        for k in range(4):
+            z, r = -.030 + k * .042, .094 - k * .0085; a = np.linspace(-2.75, -.39, 13); n_ = 5; v = []
+            for i in range(n_):
+                t = i / (n_ - 1); rr = r * (math.sin(.45 + t * 1.15) if k == 0 else .95 + .07 * t); zz = z + (t - .35) * (.085 if k == 0 else .056); v += [(rr * 1.02 * math.cos(q), rr * math.sin(q) - .004, zz) for q in a]
+            v = np.array(v); f = np.array([(i * 13 + j, i * 13 + j + 1, (i + 1) * 13 + j + 1, (i + 1) * 13 + j) for i in range(n_ - 1) for j in range(12)]); u = np.array([[(q % 13 / 6, q // 13 / 4) for q in g] for g in f])
+            m.add(v, f, u, 0); m.add(v * (.955, .955, 1), f[:, ::-1], u[:, ::-1], 4); tubo(m, v[-13:], np.full(13, .0045), 6, 5 if k in (0, 3) else 0)
+    def braco(m):
+        oco(m, [(.04, .052, .052), (.278, .046, .046)], 2, 18); oco(m, [(.095, .060, .060), (.10, .064, .064), (.17, .063, .063), (.215, .056, .056), (.22, .052, .052)], 0, 20); friso(m, .100, .064, .064, .004); friso(m, .216, .056, .056, .004)
+    def antebraco(m):
+        bola(m, (0, 0, .0), (.054, .054, .054), 2); bola(m, (0, -.012, 0), (.060, .058, .058), 0, sub=3); cone(m, (0, -.060, 0), (0, -.092, -.006), .020, 0)
+        oco(m, [(.02, .046, .046), (.26, .034, .034)], 2, 18); oco(m, [(.055, .052, .052), (.06, .057, .057), (.11, .058, .058), (.19, .047, .047), (.225, .043, .043), (.23, .039, .039)], 0, 20); friso(m, .060, .057, .057, .004); friso(m, .226, .043, .043, .004)
+        for z in (.10, .18): friso(m, z, .058 - (z - .1) * .12, .058 - (z - .1) * .12, .006, 3)
+    def manopla(m):
+        oco(m, [(-.045, .060, .060), (-.02, .050, .050), (.012, .043, .038)], 0, 20); friso(m, -.045, .060, .060, .0042)
+        for k in range(3): bloco(m, (0, -.022 - .001 * k, .022 + k * .026), (.082 - k * .003, .020, .030), rot(0, 0, .06), 0, chanfro=.008, torto=0)
+        bloco(m, (0, -.004, .045), (.078, .026, .088), None, 3, chanfro=.012, torto=0)
+    def coxa(m):
+        oco(m, [(.0, .088, .092), (.12, .090, .094), (.30, .076, .080), (.43, .062, .066)], 2, 20)
+        oco(m, [(.105, .098, .102), (.11, .103, .107), (.20, .098, .103), (.32, .082, .087), (.375, .075, .080), (.38, .070, .075)], 0, 22); friso(m, .110, .103, .107, .0045); friso(m, .376, .075, .080, .0045)
+        for k in range(3): bloco(m, (0, -.112 + k * .003, -.005 + k * .045), (.150 - k * .012, .016, .060), rot(0, 0, -.06), 0, chanfro=.010, torto=0)     # escarcelas, presas à coxa
+        tubo(m, [(-.06, -.085, .22), (0, -.108, .22), (.06, -.085, .22)], [.004, .008, .004], 6, 0)
+    def greva(m):
+        bola(m, (0, 0, 0), (.064, .066, .064), 2); bola(m, (0, -.016, -.002), (.070, .066, .072), 0, sub=3); cone(m, (0, -.074, 0), (0, -.104, .004), .022, 0)
+        for s in (-1, 1): bola(m, (s * .066, .004, 0), (.014, .034, .040), 0, sub=2)
+        for z, r in ((.062, .064), (-.058, .068)): oco(m, [(z - .018, r, r), (z, r + .005, r + .005), (z + .018, r, r)], 0, 20)
+        oco(m, [(.05, .056, .058, -.006), (.41, .038, .040)], 2, 18); oco(m, [(.085, .060, .062, -.004), (.09, .065, .068, -.004), (.15, .068, .072, -.008), (.26, .055, .059, -.004), (.36, .046, .050), (.395, .049, .054), (.40, .045, .050)], 0, 22); friso(m, .090, .065, .068, .0042, cy=.004); friso(m, .396, .049, .054, .0042)
+        tubo(m, [(0, -.066, .10), (0, -.068, .2), (0, -.056, .34)], [.003, .007, .003], 6, 0)
+    def sapato(m):                                         # origem no tornozelo, z para cima, chão em -.082
+        oco(m, [(-.04, .046, .050), (.0, .044, .048), (.05, .046, .050)], 0, 18)
+        for k in range(6): t = k / 5; bola(m, (0, -.010 - t * .165, -.046 - t * .012), (.050 - .012 * t, .046, .034 - .012 * t), 0, sub=2)
+        bola(m, (0, .035, -.050), (.040, .040, .032), 0, sub=2); bloco(m, (0, -.075, -.074), (.086, .265, .016), None, 3, chanfro=.007, torto=0)
+    def capa(m):                                           # origem entre os ombros, z para cima; o jogo a balança pela gola
+        nu, nv = 21, 15; v = []
+        for q in range(nv):
+            t = q / (nv - 1)
+            for p_ in range(nu): u = p_ / (nu - 1) * 2 - 1; v.append((u * (.175 + .10 * t), .178 - .060 * u * u + .06 * t ** 1.2 + .020 * t * math.sin(p_ * 1.55 + t), .035 - .045 * u * u - 1.17 * t + .03 * t * abs(math.sin(p_ * 2.3))))
+        v = np.array(v); f = np.array([(q * nu + p_, q * nu + p_ + 1, (q + 1) * nu + p_ + 1, (q + 1) * nu + p_) for q in range(nv - 1) for p_ in range(nu - 1)]); u = np.array([[(a % nu / 8, a // nu / 6) for a in g] for g in f])
+        m.add(v, f, u, 1); m.add(v + (0, -.010, 0), f[:, ::-1], u[:, ::-1], 1)
+        for s in (-1, 1): bola(m, (s * .150, .105, .010), (.020, .014, .020), 5, sub=2)
+    for n, f in (("ar_couraca", couraca), ("ar_cinto", cinto), ("ar_elmo", elmo), ("ar_ombreira", ombreira), ("ar_braco", braco), ("ar_antebraco", antebraco), ("ar_manopla", manopla), ("ar_coxa", coxa), ("ar_greva", greva), ("ar_sapato", sapato), ("ar_capa", capa)): peca(n, f)
+    return pecas
+
+
+# junta de origem, junta de destino (ou eixo fixo) e comprimento com que a peça foi modelada. A mesma tabela está em Figura.cpp
+ENCAIXES = (("ar_couraca", "pelvis", "neck_01", .570), ("ar_cinto", "pelvis", "neck_01", .570), ("ar_elmo", "head", "+Z", 1), ("ar_ombreira", "upperarm", "lowerarm", .278), ("ar_braco", "upperarm", "lowerarm", .278),
+            ("ar_antebraco", "lowerarm", "hand", .272), ("ar_manopla", "hand", "middle_01", .095), ("ar_coxa", "thigh", "calf", .433), ("ar_greva", "calf", "foot", .423), ("ar_sapato", "foot", "+Z", 1), ("ar_capa", "spine_05", "+Z", 1))
+
+
 def anel(mat):
     m = Malha(); a = np.linspace(0, 2 * np.pi, 49)
     tubo(m, np.stack([1.05 * np.cos(a), 1.05 * np.sin(a), np.full(49, .07)], 1), np.full(49, .035), 6)
@@ -961,7 +1046,8 @@ def principal():
               *pecas_da_masmorra(M["pedra"], M["ferro"], M["madeira"], luz_lisa("nucleo", 1, .30, .05, 3.5), M["minerio"]),
               capela([M["pedra"], M["madeira"], M["telhado"], M["ferro"], M["brasa"]]),
               *cavaleiro_da_divida([cor_lisa("aco_gasto", .115, .118, .125), cor_lisa("manto", .085, .020, .018), cor_lisa("pele", .42, .25, .18), M["couro_do_punho"] if "couro_do_punho" in M else cor_lisa("couro_do_punho", .075, .032, .018),
-                                    cor_lisa("grisalho", .10, .092, .085), cor_lisa("fio", .42, .43, .45)])]
+                                    cor_lisa("grisalho", .10, .092, .085), cor_lisa("fio", .42, .43, .45)]),
+              *armadura([M["aco_gasto"], M["manto"], cor_lisa("malha_de_aco", .035, .035, .040), M["couro_do_punho"], cor_lisa("escuro", .008, .008, .010), cor_lisa("latao", .34, .21, .07)])]
     objs += soltos
     info = {}
     for o in objs:
@@ -1001,6 +1087,23 @@ def principal():
         por("boca", 60, 0); por("rei_golem_rachado", 66, 0); por("placa", 69, -1); por("golem", 71, 0)
         vista = sys.argv[sys.argv.index("--masmorra") + 1]
         cena.update(dict(salao=dict(camera=[2.5, 69.5, 3.2], olhar=[-.5, 86, 2.4]), minerio=dict(camera=[3, 17.5, 3.4], olhar=[-2, 32, 1.2]), fora=dict(camera=[65, -11, 3], olhar=[65, 0, 2]))[vista], fresta=[0, 0, -90], lampiao=[0, 0, -90], janela=[0, 0, -90])
+    if "--armadura" in sys.argv:                         # vestida nas juntas do manequim do Unreal (json com as posições, em cm)
+        from mathutils import Matrix, Vector
+        J = {k: Vector((v[0], -v[1], v[2])) / 100 for k, v in json.loads(Path(sys.argv[sys.argv.index("--armadura") + 1]).read_text()).items()}; nomes = {o.name: o for o in soltos}
+        for o in list(bpy.data.objects): o.hide_render = True
+        def por(n, a, b, comp, s, g, dx):
+            z = Vector((0, 0, 1)) if b == "+Z" else (J[b] - J[a]).normalized(); braco_ = n in ("ar_ombreira", "ar_braco", "ar_antebraco", "ar_manopla"); fr = Vector((s * 1, 0, 1)) if braco_ else Vector((0, -1, 0))
+            y = -(fr - z * fr.dot(z)).normalized(); x = y.cross(z); e = 1 if b == "+Z" else (J[b] - J[a]).length / comp
+            o = nomes[n].copy(); bpy.context.collection.objects.link(o); o.hide_render = False
+            M4 = Matrix((x, y, z)).transposed().to_4x4(); M4.translation = J[a]; o.matrix_world = Matrix.Translation((dx, 0, 0)) @ Matrix.Rotation(g, 4, "Z") @ M4 @ Matrix.Diagonal((1, 1, e, 1))
+        for g, dx in ((.45, 0), (math.pi - .6, 1.5)):
+            for n, a, b, c in ENCAIXES:
+                for s, l in ((1, "_l"), (-1, "_r")):
+                    dois = a + l in J
+                    if not dois and l == "_r": continue
+                    por(n, a + l if dois else a, b if b == "+Z" else b + l if dois else b, c, s, g, dx)
+        k = Malha(); bloco(k, (1, 1, -.1), (12, 8, .2), torto=0); k.objeto("chao", [M["pedra"]])
+        cena.update(camera=[.75, -3.7, 1.45], olhar=[.75, 0, .98], fresta=[0, 0, -90], lampiao=[.75, -3, 2.6], janela=[0, 0, -90])
     if "--capela" in sys.argv:                           # as poses lado a lado, ou a capela por dentro e por fora
         nomes = {o.name: o for o in soltos}; vista = sys.argv[sys.argv.index("--capela") + 1]; cx, cy, piso = CAPELA
         for o in list(bpy.data.objects): o.hide_render = not (vista != "poses" and o.name in ("terreno", "capim", "flores", "troncos", "copas", "pedras"))

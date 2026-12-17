@@ -120,6 +120,8 @@ Sair do boneco de cabeça grande para pessoas de proporção humana, com casas, 
 - **A medir antes de escolher:** quantos corpos assim cabem na tela. Um MetaHuman completo pode ser pesado demais para cem pessoas juntas.
 - **Quando:** antes de construir o segundo Andar. Cada modelo novo no estilo de hoje é trabalho a refazer.
 - O Cavaleiro da Dívida já foi modelado com proporção real, como primeira amostra.
+- **Piloto (16/12/2026):** o corpo é o manequim que vem com o Unreal 5.9, no esqueleto que ficará como o único. A armadura são onze peças rígidas, cada uma presa a um osso e medida pelas juntas, então serve em qualquer pessoa desse esqueleto: é o começo dos encaixes da decisão 8. Os golpes ainda são os de mão vazia que vêm com o motor; animações próprias de espada são o próximo passo se o piloto for aprovado.
+- **Arquivos da Epic não entram no repositório.** Cada máquina copia do próprio Unreal.
 
 ## Ordem sugerida
 

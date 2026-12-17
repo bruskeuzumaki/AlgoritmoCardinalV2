@@ -37,7 +37,18 @@
   "cavaleiro_espada",
   "cavaleiro_golpe",
   "cavaleiro_luta",
-  "cavaleiro_ajoelhado"
+  "cavaleiro_ajoelhado",
+  "ar_couraca",
+  "ar_cinto",
+  "ar_elmo",
+  "ar_ombreira",
+  "ar_braco",
+  "ar_antebraco",
+  "ar_manopla",
+  "ar_coxa",
+  "ar_greva",
+  "ar_sapato",
+  "ar_capa"
  ],
  "lisas": {
   "pelo": [
@@ -109,6 +120,21 @@
    0.42,
    0.43,
    0.45
+  ],
+  "malha_de_aco": [
+   0.035,
+   0.035,
+   0.04
+  ],
+  "escuro": [
+   0.008,
+   0.008,
+   0.01
+  ],
+  "latao": [
+   0.34,
+   0.21,
+   0.07
   ]
  },
  "luzes": {
@@ -485,6 +511,127 @@
     "couro_do_punho",
     "grisalho",
     "fio"
+   ]
+  },
+  "ar_couraca": {
+   "triangulos": 2000,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_cinto": {
+   "triangulos": 1908,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_elmo": {
+   "triangulos": 2112,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_ombreira": {
+   "triangulos": 1344,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_braco": {
+   "triangulos": 964,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_antebraco": {
+   "triangulos": 2204,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_manopla": {
+   "triangulos": 640,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_coxa": {
+   "triangulos": 1264,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_greva": {
+   "triangulos": 1844,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_sapato": {
+   "triangulos": 676,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
+   ]
+  },
+  "ar_capa": {
+   "triangulos": 1280,
+   "materiais": [
+    "aco_gasto",
+    "manto",
+    "malha_de_aco",
+    "couro_do_punho",
+    "escuro",
+    "latao"
    ]
   }
  },

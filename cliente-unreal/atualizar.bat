@@ -16,6 +16,16 @@ if not errorlevel 1 (
   pause
   exit /b 1
 )
+rem O corpo humano e as animacoes do piloto realista ja vem com o Unreal. Copia uma vez so.
+set "GENTE=%UE%\Templates\TemplateResources\High\Characters\Content\Mannequins"
+if not exist "%~dp0Content\Characters\Mannequins\Meshes\SKM_Manny_Simple.uasset" (
+  if exist "%GENTE%\Meshes\SKM_Manny_Simple.uasset" (
+    echo Copiando o corpo humano do seu Unreal...
+    robocopy "%GENTE%" "%~dp0Content\Characters\Mannequins" /E /NFL /NDL /NJH /NJS /NP >nul
+  ) else (
+    echo Nao achei o corpo humano em "%GENTE%". O jogo abre com o boneco de antes.
+  )
+)
 call "%UE%\Engine\Build\BatchFiles\Build.bat" CardinalEditor Win64 Development -Project="%~dp0CardinalVeldrava.uproject" -WaitMutex
 if errorlevel 1 (
   echo.

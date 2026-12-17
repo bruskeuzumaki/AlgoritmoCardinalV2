@@ -273,6 +273,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	if (Eu)
 	{
 		Eu->Efeitos = Efeitos.Get();
+		Eu->Figura->Conferir();
 		const FVector Onde = Posicao(Sub(R, TEXT("jogador")), TEXT("pos"));
 		Eu->SetActorLocation(Mundo::NoChao(GetWorld(), Onde) + FVector(0.0, 0.0, 100.0), false, nullptr, ETeleportType::TeleportPhysics);
 		UltimaPosicao = Mundo::ParaServidor(Eu->GetActorLocation());
@@ -871,6 +872,8 @@ void ACardinalZona::AbrirOpcoes()
 void ACardinalZona::OpcoesMudaram()
 {
 	FOpcoes::Minhas().Guardar();
+	if (Eu) Eu->Figura->Conferir();
+	for (const auto& Par : Jogadores) if (Par.Value) Par.Value->Figura->Conferir();
 	if (Efeitos) Efeitos->Volume = FOpcoes::Minhas().Volume;
 	SomDaTela(TEXT("alvo"));
 }

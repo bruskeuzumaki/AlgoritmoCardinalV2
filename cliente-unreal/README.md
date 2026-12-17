@@ -64,6 +64,10 @@ Para ter companhia: `py companheiro.py --quantos 2` em outro terminal. Convide-o
 
 Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame.ini`. O que você muda nas opções fica em `Saved/opcoes.ini`. O personagem salvo fica em `Saved/personagem_guerreiro.txt`; apagar o arquivo começa outro.
 
+## Pessoas em proporção real (piloto)
+
+O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já vêm com o seu Unreal 5.9 para `Content/Characters` (a pasta não vai para o repositório). Em **Opções (O)** dá para trocar entre o corpo novo e o boneco na hora, e ligar o contador de quadros por segundo. Para medir com gente na cena: `py companheiro.py --quantos 8`.
+
 ## Se algo sair errado
 
 | O que aparece | O que fazer |
@@ -90,6 +94,7 @@ Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame
 | `Masmorra` | a boca no campo e o Depósito do Rei Golem por dentro |
 | `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |
 | `ZonaMapa`, `HudMapa` | o mapa, as regiões e as missões marcadas |
+| `FiguraReal` | o piloto realista: corpo humano do Unreal vestido com a nossa armadura |
 | `Opcoes` | preferências de quem joga |
 | `CardinalHud` | interface |
 | `Mundo` | mapa do servidor em metros para o do Unreal |

@@ -4,6 +4,7 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimationPoseData.h"
 #include "AnimationRuntime.h"
+#include "BoneContainer.h"
 
 namespace
 {
@@ -14,6 +15,13 @@ namespace
 		const UAnimSequence* Antes = nullptr;
 		float TempoAtual = 0.f, TempoAntes = 0.f, Peso = 1.f;
 		bool bRepeteAtual = true, bRepeteAntes = true;
+		const UAnimSequence* Reacao = nullptr;
+		const UAnimSequence* Punho = nullptr;
+		float TempoDaReacao = 0.f;
+		bool bHumano = false, bMaoFechada = false;
+		// os dedos da mão da espada, lidos uma vez e guardados até o corpo mudar de detalhe
+		TArray<TPair<FCompactPoseBoneIndex, FQuat>> Dedos;
+		int32 DedosDe = -1;
 
 		explicit FBonecoProxy(UAnimInstance* Instancia) : FAnimInstanceProxy(Instancia) {}
 
@@ -28,15 +36,67 @@ namespace
 			Peso = B->Peso;
 			bRepeteAtual = B->bRepeteAtual;
 			bRepeteAntes = B->bRepeteAntes;
+			Reacao = B->Reacao_;
+			Punho = B->Punho;
+			TempoDaReacao = B->TempoDaReacao;
+			bHumano = B->bHumano;
+			bMaoFechada = B->bMaoFechada;
 		}
 
 		static void Pose(const UAnimSequence* Clipe, float Tempo, bool bRepete, FPoseContext& Saida)
 		{
 			FAnimationPoseData Dados(Saida);
-			Clipe->GetAnimationPose(Dados, FAnimExtractContext(static_cast<double>(Tempo), false, {}, bRepete));
+			Clipe->GetAnimationPose(Dados, FAnimExtractContext(static_cast<double>(Tempo), true, {}, bRepete));
+		}
+
+		void LerOsDedos(const FPoseContext& Como)
+		{
+			const FBoneContainer& Ossos = Como.Pose.GetBoneContainer();
+			DedosDe = Ossos.GetSerialNumber();
+			Dedos.Reset();
+			FPoseContext Mao(Como);
+			Pose(Punho, 0.f, true, Mao);
+			const auto Achar = [&Ossos](const FString& Nome)
+			{
+				const int32 I = Ossos.GetPoseBoneIndexForBoneName(FName(*Nome));
+				return I == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Ossos.MakeCompactPoseIndex(FMeshPoseBoneIndex(I));
+			};
+			for (const TCHAR* Dedo : {TEXT("thumb"), TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky")})
+				for (int32 k = 1; k <= 3; ++k)
+				{
+					// no clipe o indicador está no gatilho: aqui ele fecha como o dedo médio
+					const FString Nome = FString::Printf(TEXT("%s_0%d_r"), Dedo, k);
+					const FString Igual = FString(Dedo) == TEXT("index") ? FString::Printf(TEXT("middle_0%d_r"), k) : Nome;
+					const FCompactPoseBoneIndex Para = Achar(Nome), De = Achar(Igual);
+					if (Para.GetInt() != INDEX_NONE && De.GetInt() != INDEX_NONE) Dedos.Emplace(Para, Mao.Pose[De].GetRotation());
+				}
 		}
 
 		virtual bool Evaluate(FPoseContext& Output) override
+		{
+			const bool bFeito = Misturar(Output);
+			if (!bHumano) return bFeito;
+			// quem leva o corpo pelo mundo é o servidor: o clipe não arrasta a raiz
+			const FCompactPoseBoneIndex Raiz(0);
+			Output.Pose[Raiz] = Output.Pose.GetBoneContainer().GetRefPoseTransform(Raiz);
+			if (bMaoFechada && Punho)
+			{
+				if (DedosDe != Output.Pose.GetBoneContainer().GetSerialNumber()) LerOsDedos(Output);
+				for (const TPair<FCompactPoseBoneIndex, FQuat>& D : Dedos) Output.Pose[D.Key].SetRotation(D.Value);
+			}
+			if (Reacao)
+			{
+				FPoseContext Mais(Output, true);
+				Pose(Reacao, TempoDaReacao, false, Mais);
+				FAnimationPoseData DadosSaida(Output);
+				const FAnimationPoseData DadosMais(Mais);
+				FAnimationRuntime::AccumulateLocalSpaceAdditivePose(DadosSaida, DadosMais, 1.f);
+				Output.Pose.NormalizeRotations();
+			}
+			return true;
+		}
+
+		bool Misturar(FPoseContext& Output)
 		{
 			if (!Atual)
 			{
@@ -92,9 +152,27 @@ bool UBonecoAnim::Terminou() const
 	return !Atual || (!bRepeteAtual && TempoAtual >= Atual->GetPlayLength() - 0.02f);
 }
 
+void UBonecoAnim::Somar(UAnimSequence* Reacao)
+{
+	if (!Reacao || !Reacao->IsValidAdditive()) return;       // um clipe comum somado deixaria o corpo do avesso
+	Reacao_ = Reacao;
+	TempoDaReacao = 0.f;
+}
+
+void UBonecoAnim::SerHumano(UAnimSequence* MaoFechada)
+{
+	bHumano = true;
+	Punho = MaoFechada;
+}
+
 void UBonecoAnim::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
+	if (Reacao_)
+	{
+		TempoDaReacao += DeltaSeconds;
+		if (TempoDaReacao >= Reacao_->GetPlayLength()) Reacao_ = nullptr;
+	}
 	TempoAtual = Avancar(Atual, TempoAtual, DeltaSeconds * RitmoAtual, bRepeteAtual);
 	if (Peso < 1.f)
 	{

@@ -4,6 +4,8 @@ DerivedDataCache/
 Intermediate/
 Saved/
 Content/Cena/
+# corpos e animacoes da Epic: cada um copia do proprio Unreal (atualizar.bat)
+Content/Characters/
 Content/__ExternalActors__/
 Content/__ExternalObjects__/
 .vs/

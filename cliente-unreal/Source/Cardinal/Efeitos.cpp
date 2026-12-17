@@ -1,4 +1,5 @@
 #include "Efeitos.h"
+#include "Figura.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/MeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -116,6 +117,15 @@ void AEfeitos::Faiscas(const FVector& Onde, ETipoDeFaisca Tipo, int32 Quantas, f
 	Desenhos[Qual]->SetVisibility(true);
 }
 
+namespace
+{
+	void Cobrir(UMeshComponent* Corpo, UMaterialInterface* Tinta)
+	{
+		if (UFigura* F = Cast<UFigura>(Corpo)) F->Cobrir(Tinta);
+		else Corpo->SetOverlayMaterial(Tinta);
+	}
+}
+
 void AEfeitos::Clarao(UMeshComponent* Corpo, const FLinearColor& Cor, float Forca)
 {
 	if (!Corpo || !TintaDoClarao) return;
@@ -126,7 +136,7 @@ void AEfeitos::Clarao(UMeshComponent* Corpo, const FLinearColor& Cor, float Forc
 		B->Corpo = Corpo;
 		UMaterialInstanceDynamic* Tinta = UMaterialInstanceDynamic::Create(TintaDoClarao, this);
 		B->Tinta = Tinta;
-		Corpo->SetOverlayMaterial(Tinta);
+		Cobrir(Corpo, Tinta);
 	}
 	if (UMaterialInstanceDynamic* Tinta = B->Tinta.Get())
 	{
@@ -148,7 +158,7 @@ void AEfeitos::Tick(float DeltaSeconds)
 		UMaterialInstanceDynamic* Tinta = B.Tinta.Get();
 		if (!Corpo || !Tinta || B.Resta <= 0.f)
 		{
-			if (Corpo) Corpo->SetOverlayMaterial(nullptr);
+			if (Corpo) Cobrir(Corpo, nullptr);
 			Brilhos.RemoveAt(i);
 			continue;
 		}

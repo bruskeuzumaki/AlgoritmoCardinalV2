@@ -1,0 +1,177 @@
+// O piloto realista: o corpo humano que vem com o Unreal (copiado por atualizar.bat), vestido com a nossa armadura.
+// As peças são medidas pelas juntas do próprio corpo, então servem em qualquer pessoa que use este esqueleto.
+#include "Figura.h"
+#include "BonecoAnim.h"
+#include "Cavaleiro.h"
+#include "Animation/AnimSequence.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
+#include "ReferenceSkeleton.h"
+#include "UObject/UObjectGlobals.h"
+
+namespace
+{
+	const TCHAR* Gente = TEXT("/Game/Characters/Mannequins/");
+
+	struct FEncaixe
+	{
+		const TCHAR* Modelo;
+		const TCHAR* Osso;          // a que se prende
+		const TCHAR* De;            // onde nasce
+		const TCHAR* Ate;           // para onde aponta; nulo = para cima
+		float Comprimento;          // com que foi modelada, em cm (ENCAIXES, em Fonte/gerar_cena.py)
+		bool bDoisLados;
+		bool bBraco;
+	};
+	const FEncaixe Encaixes[] = {
+		{TEXT("ar_couraca"), TEXT("spine_04"), TEXT("pelvis"), TEXT("neck_01"), 57.f, false, false},
+		{TEXT("ar_cinto"), TEXT("pelvis"), TEXT("pelvis"), TEXT("neck_01"), 57.f, false, false},
+		{TEXT("ar_elmo"), TEXT("head"), TEXT("head"), nullptr, 1.f, false, false},
+		{TEXT("ar_ombreira"), TEXT("upperarm"), TEXT("upperarm"), TEXT("lowerarm"), 27.8f, true, true},
+		{TEXT("ar_braco"), TEXT("upperarm"), TEXT("upperarm"), TEXT("lowerarm"), 27.8f, true, true},
+		{TEXT("ar_antebraco"), TEXT("lowerarm"), TEXT("lowerarm"), TEXT("hand"), 27.2f, true, true},
+		{TEXT("ar_manopla"), TEXT("hand"), TEXT("hand"), TEXT("middle_01"), 9.5f, true, true},
+		{TEXT("ar_coxa"), TEXT("thigh"), TEXT("thigh"), TEXT("calf"), 43.3f, true, false},
+		{TEXT("ar_greva"), TEXT("calf"), TEXT("calf"), TEXT("foot"), 42.3f, true, false},
+		{TEXT("ar_sapato"), TEXT("foot"), TEXT("foot"), nullptr, 1.f, true, false},
+		{TEXT("ar_capa"), TEXT("spine_05"), TEXT("spine_05"), nullptr, 1.f, false, false}};
+
+	template <class T>
+	T* Pegar(const FString& Pasta, const FString& Nome)
+	{
+		return LoadObject<T>(nullptr, *(Pasta + Nome + TEXT(".") + Nome), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+}
+
+FTransform UFigura::NoCorpo(FName Osso) const
+{
+	// a pose de descanso, somada osso a osso até a raiz
+	const USkeletalMesh* M = GetSkeletalMeshAsset();
+	FTransform Soma = FTransform::Identity;
+	if (!M) return Soma;
+	const FReferenceSkeleton& R = M->GetRefSkeleton();
+	for (int32 I = R.FindBoneIndex(Osso); I != INDEX_NONE; I = R.GetParentIndex(I)) Soma = Soma * R.GetRefBonePose()[I];
+	return Soma;
+}
+
+bool UFigura::VestirReal()
+{
+	USkeletalMesh* M = Pegar<USkeletalMesh>(FString(Gente) + TEXT("Meshes/"), TEXT("SKM_Manny_Simple"));
+	const FString Anims = FString(Gente) + TEXT("Anims/");
+	UAnimSequence* Parado = Pegar<UAnimSequence>(Anims + TEXT("Unarmed/"), TEXT("MM_Idle"));
+	if (!M || !Parado || !Pegar<UStaticMesh>(TEXT("/Game/Cena/Modelos/"), TEXT("ar_couraca")))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Cardinal: faltam arquivos do piloto realista; fica o boneco. Feche o Unreal e abra pelo atualizar.bat."));
+		return false;
+	}
+	SetSkeletalMeshAsset(M);
+	SetAnimInstanceClass(UBonecoAnim::StaticClass());
+	if (UMaterialInterface* Malha = Pegar<UMaterialInterface>(TEXT("/Game/Cena/Materiais/"), TEXT("M_malha_de_aco")))
+		for (int32 i = 0; i < GetNumMaterials(); ++i) SetMaterial(i, Malha);
+	bReal = true;
+	AlturaDoCorpo = 1.82f;                                      // já vem em tamanho de gente: nada a esticar
+	Escala = 1.f;
+	SetRelativeScale3D(FVector(1.0));
+	SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+	SetRelativeLocation(Assento);
+
+	PassoDoClipe = 500.f;
+	Clipes.Add(FName("parado"), Parado);
+	const struct { const TCHAR* Nome; const TCHAR* Pasta; const TCHAR* Arquivo; } Lista_[] = {
+		{TEXT("correndo"), TEXT("Unarmed/Jog/"), TEXT("MF_Unarmed_Jog_Fwd")},
+		{TEXT("no_ar"), TEXT("Unarmed/Jump/"), TEXT("MM_Fall_Loop")},
+		{TEXT("ferido"), TEXT("Rifle/HitReact/"), TEXT("MM_HitReact_Front_Med_01")},
+		{TEXT("caido"), TEXT("Death/"), TEXT("MM_Death_Front_01")},
+		{TEXT("golpe"), TEXT("Unarmed/Attack/"), TEXT("MM_Attack_01")},
+		{TEXT("golpe_2"), TEXT("Unarmed/Attack/"), TEXT("MM_Attack_02")},
+		{TEXT("golpe_firme"), TEXT("Unarmed/Attack/"), TEXT("MM_Attack_03")},
+		{TEXT("investida"), TEXT("Unarmed/Attack/"), TEXT("MM_Attack_01")},
+		{TEXT("lamina_ressoante"), TEXT("Unarmed/Attack/"), TEXT("MM_ChargedAttack")}};
+	for (const auto& L : Lista_)
+		if (UAnimSequence* S = Pegar<UAnimSequence>(Anims + L.Pasta, L.Arquivo)) Clipes.Add(FName(L.Nome), S);
+	if (UBonecoAnim* A = Anim()) A->SerHumano(Pegar<UAnimSequence>(Anims + TEXT("Pistol/"), TEXT("MF_Pistol_Idle_ADS")));
+	Armadura();
+	Empunhadura();
+	return true;
+}
+
+void UFigura::Armadura()
+{
+	if (!GetOwner()) return;
+	for (const FEncaixe& E : Encaixes)
+		for (int32 Lado = 0; Lado < (E.bDoisLados ? 2 : 1); ++Lado)
+		{
+			const FString Fim = E.bDoisLados ? (Lado == 0 ? TEXT("_l") : TEXT("_r")) : TEXT("");
+			const FName Osso(*(FString(E.Osso) + Fim));
+			UStaticMesh* M = Pegar<UStaticMesh>(TEXT("/Game/Cena/Modelos/"), E.Modelo);
+			if (!M || !DoesSocketExist(Osso)) continue;
+			const FVector De = NoCorpo(FName(*(FString(E.De) + Fim))).GetLocation();
+			FVector Rumo(0.0, 0.0, 1.0);
+			double Estica = 1.0;
+			if (E.Ate)
+			{
+				const FVector Vao = NoCorpo(FName(*(FString(E.Ate) + Fim))).GetLocation() - De;
+				Estica = Vao.Size() / E.Comprimento;
+				Rumo = Vao.GetSafeNormal();
+			}
+			// o corpo de descanso olha para +Y, com o braço esquerdo em +X. No braço, a "frente" da peça é o lado de fora
+			const FVector Frente = E.bBraco ? FVector(Lado == 0 ? 1.0 : -1.0, 0.0, 1.0) : FVector(0.0, 1.0, 0.0);
+			const FTransform Peca_(FRotationMatrix::MakeFromZY(Rumo, Frente).ToQuat(), De, FVector(1.0, 1.0, Estica));
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(GetOwner());
+			C->SetStaticMesh(M);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetupAttachment(this, Osso);
+			C->RegisterComponent();
+			const FTransform Preso = Peca_.GetRelativeTransform(NoCorpo(Osso));
+			C->SetRelativeTransform(Preso);
+			ACavaleiro::Polir(C);
+			PecasDoCorpo.Add(C);
+			if (FString(E.Modelo) == TEXT("ar_capa"))
+			{
+				Capa = C;
+				CapaParada = Preso;
+			}
+		}
+}
+
+void UFigura::Cobrir(UMaterialInterface* Tinta)
+{
+	SetOverlayMaterial(Tinta);
+	for (UStaticMeshComponent* C : PecasDoCorpo) if (C) C->SetOverlayMaterial(Tinta);
+}
+
+void UFigura::Empunhadura()
+{
+	const FName Mao("hand_r");
+	if (!DoesSocketExist(Mao)) return;
+	// uma mão fechada segura o cabo do mindinho para o indicador, encostado na palma
+	const FVector Pulso_ = NoCorpo(Mao).GetLocation(), Meio = NoCorpo(FName("middle_01_r")).GetLocation();
+	const FVector Cabo = (NoCorpo(FName("index_01_r")).GetLocation() - NoCorpo(FName("pinky_01_r")).GetLocation()).GetSafeNormal();
+	const FVector Dedos = (Meio - Pulso_).GetSafeNormal();
+	FVector Palma = (Cabo ^ Dedos).GetSafeNormal();
+	if ((Palma | (NoCorpo(FName("thumb_02_r")).GetLocation() - (Pulso_ + Meio) * 0.5)) < 0.0) Palma = -Palma;        // o polegar mostra de que lado é
+	const FVector Lamina_ = (Cabo * 0.94 + Dedos * 0.34).GetSafeNormal();
+	const FTransform Ali(FRotationMatrix::MakeFromZX(Lamina_, Dedos).ToQuat(), Pulso_ + (Meio - Pulso_) * 0.92 + Palma * 3.4);
+	const FTransform Preso = Ali.GetRelativeTransform(NoCorpo(Mao));
+	Encaixe = Mao;
+	GiroDaLamina = Preso.GetRotation();
+	LugarNaMao = Preso.GetLocation();
+	TamanhoDaLamina = 1.f;
+	CaboAbaixo = -21.f;                                         // a guarda fica 8 cm acima do meio do punho
+}
+
+void UFigura::Balancar(float DeltaTime)
+{
+	if (!Capa) return;
+	// a capa é uma peça só: pende parada, abre com a corrida e ondula. Pano de verdade vem depois do piloto
+	Oscila += DeltaTime * (1.6f + 0.011f * Passo);
+	const float Abre = bCaido ? 0.f : FMath::Clamp(Passo / 700.f, 0.f, 1.3f) * 30.f + (bNoAr ? 24.f : 0.f);
+	BalancoDaCapa = FMath::FInterpTo(BalancoDaCapa, Abre, DeltaTime, 3.5f);
+	const float Onda = FMath::Sin(Oscila) * (1.2f + 0.10f * BalancoDaCapa), Torce = FMath::Sin(Oscila * 0.63f) * (0.8f + 0.07f * BalancoDaCapa);
+	// gira pela gola, no eixo que vai de ombro a ombro da peça
+	const FQuat Giro = FQuat(FVector(1.0, 0.0, 0.0), FMath::DegreesToRadians(-static_cast<double>(BalancoDaCapa + Onda))) * FQuat(FVector(0.0, 0.0, 1.0), FMath::DegreesToRadians(static_cast<double>(Torce)));
+	Capa->SetRelativeTransform(FTransform(Giro) * CapaParada);
+}

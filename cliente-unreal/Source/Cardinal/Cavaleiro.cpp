@@ -52,9 +52,9 @@ void ACavaleiro::Polir(UStaticMeshComponent* C)
 {
 	UMaterialInterface* Metal = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Cena/Materiais/M_guarnicao.M_guarnicao"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!C || !Metal) return;
-	const FLinearColor Tons[] = {FLinearColor(0.26f, 0.265f, 0.28f), FLinearColor(0.62f, 0.63f, 0.66f)};
-	const FName Partes[] = {FName("aco_gasto"), FName("fio")};       // a armadura e o fio da espada, pelos nomes de gerar_cena.py
-	for (int32 i = 0; i < 2; ++i)
+	const FLinearColor Tons[] = {FLinearColor(0.26f, 0.265f, 0.28f), FLinearColor(0.62f, 0.63f, 0.66f), FLinearColor(0.50f, 0.30f, 0.09f)};
+	const FName Partes[] = {FName("aco_gasto"), FName("fio"), FName("latao")};       // a armadura e o fio da espada, pelos nomes de gerar_cena.py
+	for (int32 i = 0; i < 3; ++i)
 	{
 		const int32 Qual = C->GetMaterialIndex(Partes[i]);
 		if (Qual == INDEX_NONE) continue;

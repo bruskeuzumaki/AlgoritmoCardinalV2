@@ -11,6 +11,8 @@ struct FOpcoes
 	bool bInverterY = false;
 	bool bTremor = true;
 	bool bDicas = true;
+	bool bRealista = true;        // piloto: pessoas em proporção real, no esqueleto humano do Unreal
+	bool bQuadros = false;        // mostra quantos quadros por segundo
 	int32 DicasVistas = 0;        // um bit por dica que já cumpriu o seu papel
 
 	void Ler();

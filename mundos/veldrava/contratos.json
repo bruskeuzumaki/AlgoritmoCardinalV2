@@ -1,0 +1,5 @@
+[
+  {"id": "contrato:lobo_cinzento", "monstro": "lobo_cinzento", "zona": "campo_aberto", "abates": 5, "recompensa": 30, "titulo": "Lobos na estrada do moinho", "texto": "Os lobos voltaram a rondar a estrada. A Guilda paga por cinco."},
+  {"id": "contrato:javali_de_ferro", "monstro": "javali_de_ferro", "zona": "campo_aberto", "abates": 3, "recompensa": 40, "titulo": "Javalis nas plantações", "texto": "Javalis de couro duro reviram as plantações do vale. Três bastam."},
+  {"id": "contrato:coelho_chifrudo", "monstro": "coelho_chifrudo", "zona": "campo_aberto", "abates": 6, "recompensa": 12, "titulo": "Chifres para o boticário", "texto": "O boticário quer chifres de coelho. Trabalho de aprendiz."}
+]

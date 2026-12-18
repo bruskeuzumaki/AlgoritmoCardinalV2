@@ -474,31 +474,34 @@ Limites: 2 sementes, 60 jogadores sintéticos; preços e manutenções são cali
 ## O primeiro Guardião (segredo)
 
 `cardinal/guardiao.py` e `cardinal/silencio.py`. **O Que Pediu Silêncio** guarda a descida embaixo da Pedreira Calada.
-Três fases numa vida só: ele escuta (caça o som), ele pede (quem cala respira, quem não cala apanha, e o salão repete as
-habilidades) e ele não ouve mais (procura quem está quieto; o grito só para na pedra). A vida é do mundo, dividida em terços.
+Três fases numa tentativa só: ele escuta (caça o som), ele pede (quem cala respira, quem não cala apanha, e o salão repete as
+habilidades) e ele não ouve mais (procura quem está quieto; o grito só para na pedra). A vida é de cada tentativa, dividida em terços.
 
 **A escala (17/12/2026, decisão do autor).** A primeira versão caía com quatro pessoas em umas dez tentativas, e o chefe que muda a
 temporada não pode caber numa mesa. Agora é um assalto de 10 a 40 no mesmo salão, e o que separa um grupo de um mundo é **o Peso**: três
 blocos descem em três lugares distantes, e cada um pede 15% do assalto embaixo (duas pessoas em dez, seis em quarenta). A luta se mede
 por quem desceu quando a passagem se fecha: peso, pedras e mãos. Com menos de dez, vale a medida de dez.
-**Para o mundo não congelar** (decisão do autor, 17/12/2026): a vida é de 60 boas tentativas do maior assalto que a população da semana
-consegue juntar (de 10 a 40), e 0,3 por pessoa acima de duzentas. Se as pessoas somem ou chegam, a vida muda de medida e a PARTE que resta
-fica igual: o que o mundo tirou nunca volta. A preparação segue a mesma conta.
+**Cada tentativa começa do zero** (decisão do autor, 17/12/2026): se todos caem, ele volta inteiro. Antes a vida era do mundo e não voltava,
+e quem desse o último golpe levaria o feito dos outros. Agora o mundo só guarda até onde se chegou e quantas vezes se tentou. A lasca é de quem
+estava lá embaixo e fez alguma coisa; quem abriu o caminho recebe moedas e o nome na pedra. Se dois assaltos lutam ao mesmo tempo e um vence, o
+outro acaba sem prêmio. Como a medida é a de quem desce, um mundo pequeno não congela.
 
 **O outro fim.** Só na segunda fase: um quarto do assalto ou mais, e nunca menos de três (dez pessoas em quarenta), todos os que desceram no salão, a até 12 m dele, de espada guardada e sem
 barulho nenhum por 75 segundos. Ele abre a passagem, e o mundo guarda que foi em paz. Três falas (`GUARDIAO_CALA`) dizem que
 algo está acontecendo, sem dizer o quê. Na terceira fase já não há como: ele não ouve o silêncio de ninguém. Nenhum retrato,
 erro ou rota o denuncia.
 
-**Calibração** (`estudos/guardiao.py`, gente de mentira com 85% de atenção; vida tirada por pessoa e por tentativa):
+**Calibração** (`python3 estudos/guardiao.py 8 10 --inteira`; 4.000 de vida por pessoa, equipamento de nível médio). Os companheiros são
+desajeitados, então a régua diz quanto dos golpes avisados uma pessoa treinada teria evitado:
 
-| Assalto | Fase 1 | Fase 2 | Fase 3 | Na conta dos três terços |
-|---|---|---|---|---|
-| 40 | 1.090 | 238 | 281 | 350 |
-| 10 | 672 | 264 | 1.050 | 480 |
+| Sai de | Vence (assalto de 10) | O que resta dele, no meio | Quanto dura |
+|---|---|---|---|
+| 0% | 0 de 8 | 77% | 2 min e meio |
+| 50% | 0 de 8 | 63% | 4 min |
+| 80% | 0 de 8 | 28% | quase 10 min |
+| 95% | 7 de 8 | nada | quase 10 min |
 
-A vida mínima, num mundo de até dez pessoas, é 210 mil; com quarenta, 840 mil. Quatro pessoas tiram uns 1.200 por tentativa na luta de
-dez: seriam quase duzentas tentativas. Os de mentira se amontoam mais do que gente; a conta é um começo.
+Com quarenta pessoas e 95%, 3 de 4, em 9 minutos. Quatro pessoas a 95% não passam de 5% da vida dele: o segundo Peso acaba com a tentativa.
 
 ## O Cavaleiro da Dívida (segredo)
 

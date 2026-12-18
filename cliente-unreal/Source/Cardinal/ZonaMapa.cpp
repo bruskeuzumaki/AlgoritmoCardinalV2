@@ -41,13 +41,16 @@ bool ACardinalZona::Procurada(const FString& Monstro) const
 		const FString Qual = Txt(M, TEXT("monstro"));
 		if (Qual.IsEmpty() || Qual == Monstro) return true;
 	}
+	for (const FObj& M : Chamados) if (Txt(M, TEXT("tipo")) == TEXT("caca") && Txt(M, TEXT("monstro")) == Monstro) return true;
 	return false;
 }
 
 TSet<FString> ACardinalZona::RegioesDasMissoes() const
 {
 	TSet<FString> Pedidas;
-	for (const FObj& M : Lista(Quadro, TEXT("meus")))
+	TArray<FObj> Todas_ = Lista(Quadro, TEXT("meus"));
+	Todas_.Append(Chamados);
+	for (const FObj& M : Todas_)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Onde = nullptr;
 		if (Sim(M, TEXT("pronto")) || !M->TryGetArrayField(TEXT("regioes"), Onde) || !Onde) continue;

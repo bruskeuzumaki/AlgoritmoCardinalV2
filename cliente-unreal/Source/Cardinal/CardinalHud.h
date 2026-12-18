@@ -42,6 +42,15 @@ private:
 	void Contratos(ACardinalZona* Z, float W, float Y);
 	/** Desenha o passo da jornada e devolve a altura em que ele acaba. */
 	float PassoDaJornada(ACardinalZona* Z, float W, float Y);
+	// --- HudJanela.cpp ---
+	void Janelas(ACardinalZona* Z, float W, float H);
+	/** Os chamados já atendidos, abaixo da jornada; devolve a altura em que acabam. */
+	float ChamadosEmCurso(ACardinalZona* Z, float W, float Y);
+	/** A moldura de uma janela, que se abre de uma linha de luz. Verdadeiro quando já dá para escrever nela. */
+	bool Moldura(const FString& Cabeca, const FLinearColor& Cor, float X, float Y, float L, float A, float Idade);
+	void OndeFicaAJanela(const ACardinalZona* Z, float W, float H, float L, float A, float& X, float& Y);
+	FVector2D JanelaOnde = FVector2D::ZeroVector;
+	float JanelaVistaEm = -100.f;
 	void Personagem(ACardinalZona* Z, float H);
 	void Guilda(ACardinalZona* Z, float W, float H);
 	void Diario(ACardinalZona* Z, float H);

@@ -16,13 +16,13 @@ void ACardinalHud::NoFundo(ACardinalZona* Z, float W, float H)
 {
 	const AFundo* F = Z->Pedreira();
 	if (!F || !F->Dentro() || F->bVencido) return;
-	// a vida dele é uma só para o mundo: três terços, três modos de lutar
+	// três terços, três modos de lutar
 	const float L = 560.f * S, X = (W - L) / 2.f, Y = 112.f * S;
 	static const TCHAR* Fases[] = {TEXT("Ele escuta"), TEXT("Ele pede"), TEXT("Ele não ouve mais")};
 	DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.66f), X - 14.f * S, Y - 6.f * S, L + 28.f * S, 62.f * S);
 	Medidor(X, Y, L, 16.f * S, F->Vida, F->Fase == 3 ? FLinearColor(0.75f, 0.1f, 0.05f) : FLinearColor(0.42f, 0.5f, 0.62f));
 	for (int32 i = 1; i < 3; ++i) DrawRect(FLinearColor(0.01f, 0.01f, 0.01f), X + L * i / 3.f - 1.5f * S, Y - 3.f * S, 3.f * S, 22.f * S);
-	Escrever(FString(Fases[F->Fase - 1]) + (F->bEco ? TEXT("  ·  um eco") : TEXT("  ·  a vida dele é uma só, para todos que descem")), W / 2.f, Y + 26.f * S, 16.f, Frio, true);
+	Escrever(FString(Fases[F->Fase - 1]) + (F->bEco ? TEXT("  ·  um eco") : TEXT("  ·  se todos caírem, ele volta inteiro")), W / 2.f, Y + 26.f * S, 16.f, Frio, true);
 
 	if (!F->bEco) Escrever(F->bLuta || F->Quantos > 0 ? FString::Printf(TEXT("%d no salão  ·  ele foi feito para %d"), F->Quantos, F->Tamanho) : FString(TEXT("Esperem todos aqui. A passagem se fecha pouco depois de ele acordar")), W / 2.f, Y + 64.f * S, 14.f, Fraco, true);
 
@@ -143,20 +143,26 @@ void ACardinalHud::PainelDaPedreira(ACardinalZona* Z, float W, float H)
 	}
 	else if (bAberta)
 	{
-		Escrever(TEXT("O que resta dele"), X + M, C, 18.f, Titulo);
-		Medidor(X + M, C + 30.f * S, Largo, 18.f * S, static_cast<float>(Num(K, TEXT("vida"))), FLinearColor(0.42f, 0.5f, 0.62f));
+		const int32 Tentativas = Int(K, TEXT("tentativas"));
+		Escrever(Tentativas > 0 ? FString::Printf(TEXT("O mais perto que alguém chegou, em %d %s"), Tentativas, Tentativas == 1 ? TEXT("tentativa") : TEXT("tentativas")) : FString(TEXT("Ninguém o enfrentou ainda")), X + M, C, 18.f, Titulo);
+		Medidor(X + M, C + 30.f * S, Largo, 18.f * S, static_cast<float>(Num(K, TEXT("resta"))), FLinearColor(0.42f, 0.5f, 0.62f));
 		C += 66.f * S;
-		C += Paragrafo(TEXT("O que cada grupo tira não volta. Desça com gente: ele caça pelo som, e quem cai sem ninguém por perto fica de fora até a tentativa acabar."), X + M, C, Largo, 16.f, Texto) + 10.f * S;
+		C += Paragrafo(TEXT("Ele só cai de uma vez: se todos caírem, as feridas dele se fecham. Desça com gente, dez no mínimo. Ele caça pelo som, e a vitória é de quem estiver lá embaixo."), X + M, C, Largo, 16.f, Texto) + 10.f * S;
 		Paragrafo(TEXT("Ctrl esquerdo anda sem barulho, V deixa o passo leve. X guarda a espada."), X + M, C, Largo, 16.f, Frio);
 	}
 	else if (bDepois)
 	{
-		Escrever(TEXT("Nomes na pedra"), X + M, C, 18.f, Titulo);
-		C += 30.f * S;
-		const TArray<TSharedPtr<FJsonValue>>* Nomes = nullptr;
-		FString Todos;
-		if (K->TryGetArrayField(TEXT("nomes"), Nomes) && Nomes) for (const TSharedPtr<FJsonValue>& N : *Nomes) Todos += (Todos.IsEmpty() ? TEXT("") : TEXT("  ·  ")) + N->AsString();
-		Paragrafo(Todos.IsEmpty() ? FString(TEXT("Ninguém quis deixar o nome. Ainda há espaço.")) : Todos, X + M, C, Largo, 17.f, Todos.IsEmpty() ? Fraco : Texto);
+		const auto Gravados = [&](const TCHAR* Campo, const TCHAR* Cabeca, const FLinearColor& Cor)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Nomes = nullptr;
+			FString Todos;
+			if (K->TryGetArrayField(Campo, Nomes) && Nomes) for (const TSharedPtr<FJsonValue>& N : *Nomes) Todos += (Todos.IsEmpty() ? TEXT("") : TEXT("  ·  ")) + N->AsString();
+			Escrever(Cabeca, X + M, C, 18.f, Titulo);
+			C += 28.f * S;
+			C += Paragrafo(Todos.IsEmpty() ? FString(TEXT("Ninguém quis deixar o nome. Ainda há espaço.")) : Todos, X + M, C, Largo, 17.f, Todos.IsEmpty() ? Fraco : Cor) + 18.f * S;
+		};
+		Gravados(TEXT("venceram"), TEXT("Os que estavam lá embaixo"), FLinearColor(1.f, 0.82f, 0.45f));
+		Gravados(TEXT("nomes"), TEXT("Os que abriram o caminho"), Texto);
 	}
 
 	float PX = X + M;

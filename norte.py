@@ -10,7 +10,7 @@ import argparse
 import re
 from pathlib import Path
 
-from cardinal import andar, bestiario, divida, guardiao, historia, informante, mapa, norte, servico, vestigios
+from cardinal import andar, bestiario, chamados, divida, guardiao, historia, informante, mapa, norte, servico, vestigios
 from cardinal.ferraria import RECEITAS
 
 NO_JOGO = ("campo_aberto", "dungeon")                       # onde se entra de verdade; as outras zonas só a simulação vê
@@ -35,7 +35,7 @@ def contar() -> dict[str, int]:
         "companhias": int(tem("companhia")),
         "gente_que_fala": 3,                                # a Mestra, Ória e a caravana
         "escolhas_com_preco": 3,                            # o golpe na capela, o bicho que foge, e a peça dada à corrente
-        "pedidos_de_hoje": len(servico.CONTRATOS) + 1,      # os contratos fixos, e o que a vila pede e já dá para cumprir
+        "pedidos_de_hoje": len(servico.CONTRATOS) + 1 + len(chamados.CHAMADOS),      # os contratos fixos, o que a vila pede e os chamados do campo
         "acontecimentos": 1,                                # a caravana; a maré e o estouro ainda só existem na simulação
         "mudancas_para_sempre": 2,                          # a dívida paga, e o Guardião
         "lugares_com_nome": len(mapa.REGIOES["campo_aberto"]) + len(mapa.LUGARES["campo_aberto"]) + len(andar.FORNALHAS),

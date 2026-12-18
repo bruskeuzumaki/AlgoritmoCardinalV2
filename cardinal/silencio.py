@@ -1,9 +1,9 @@
-"""O fundo da pedreira: a luta com o Guardião do primeiro Andar, em três fases e uma vida só.
+"""O fundo da pedreira: a luta com o Guardião do primeiro Andar, em três fases de uma tentativa só.
 
 Desce um ASSALTO: de dez a quarenta pessoas, de vários grupos, no mesmo salão, e a luta se mede por quantos
-desceram quando a passagem se fecha. Se ele já luta ou encheu, abre-se outra cópia. A VIDA é uma
-só para o mundo inteiro: o que um assalto tira fica tirado, e a fase muda para todos quando o mundo tira cada terço (guardiao.py
-guarda essa conta). Ninguém é barrado na porta por ser pouco: quem barra é o PESO.
+desceram quando a passagem se fecha. Se ele já luta ou encheu, abre-se outra cópia. A VIDA é de cada tentativa: se todos caem, o
+silêncio volta, e com ele as feridas se fecham. Quem o derruba o derruba inteiro, e o prêmio é só de quem estava lá (decisão do
+autor, 17/12/2026). Ninguém é barrado na porta por ser pouco: quem barra é o PESO.
 
   O PESO. De tempos em tempos ele solta do teto três blocos, em três lugares distantes. Cada um só para no ar se houver gente bastante
   embaixo. O que cai sem mãos esmaga o salão inteiro. Poucos descem para espiar; para vencer, é preciso um mundo.
@@ -26,7 +26,7 @@ from typing import Any, Callable, Optional
 
 from .bestiario import Monstro
 from .combate_gestos import HP_DO_JOGADOR
-from .historia import (GUARDIAO_ACORDA, GUARDIAO_BATIDA, GUARDIAO_CALA, GUARDIAO_FASES, GUARDIAO_GRITO, GUARDIAO_PEDE, GUARDIAO_PESO, GUARDIAO_RECOLHE)
+from .historia import (GUARDIAO_ACORDA, GUARDIAO_BATIDA, GUARDIAO_CALA, GUARDIAO_DE_OUTROS, GUARDIAO_FASES, GUARDIAO_GRITO, GUARDIAO_PEDE, GUARDIAO_PESO, GUARDIAO_RECOLHE)
 from .terreno import Terreno
 from .zona_viva import PASSO, Criatura, Jogador, ZonaViva, _dist
 
@@ -71,6 +71,8 @@ DO_PEDIDO, DO_GRITO = 3.6, 8.5       # a força do que se evita calando, e do qu
 IMPACIENCIA = 0.10              # quanto a mão dele pesa a mais a cada minuto da mesma tentativa
 TATO = 3.2                      # m: tão perto assim, ele nem precisa ouvir
 MENOR, MAIOR = 10, 40           # para quantas pessoas a luta pode ser medida; quem desce com menos enfrenta a de dez
+VIDA_POR_LUGAR = 4000.0         # a vida inteira dele, por pessoa do assalto (medida em estudos/guardiao.py)
+COMECO = {1: 1.0, 2: 0.66, 3: 0.33}                  # a parte da vida em que cada fase começa; só o mundo de teste começa depois da primeira
 DO_ECO = 5                      # a lembrança é de um grupo
 FECHA_EM = 12.0                 # s entre ele acordar e a passagem se fechar: o tempo de o assalto inteiro entrar
 
@@ -130,18 +132,23 @@ def atras_da_pedra(de: tuple[float, float], ate: tuple[float, float], abrigo: tu
 
 
 class Silencio(ZonaViva):
-    def __init__(self, semente: int, conta: dict[str, Any], ao_ferir: Callable[[str, float], None], ao_vencer: Callable[[list[str], bool], dict[str, dict[str, Any]]],
-                 ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None, eco: bool = False):
-        """`conta`: {"vida", "vida_total", "fim"}, a mesma para todos os grupos (ou só desta tentativa, no eco)."""
-        self.conta, self.ao_ferir, self.ao_vencer, self.eco = conta, ao_ferir, ao_vencer, eco
-        self.fixo = DO_ECO if eco else int(conta.get("ensaio", DO_ECO) or 0)      # 0: segue quem descer
+    def __init__(self, semente: int, mundo: dict[str, Any], ao_ferir: Callable[[str, float], None], ao_vencer: Callable[[list[str], bool], dict[str, dict[str, Any]]],
+                 ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None, eco: bool = False,
+                 ao_chegar_a: Optional[Callable[[float, bool], None]] = None, por_lugar: float = VIDA_POR_LUGAR):
+        """`mundo`: o que os salões partilham: {"fim", "ensaio", "comeco"}. `ao_chegar_a(parte que resta, acabou)` avisa até onde um assalto chegou."""
+        self.mundo, self.ao_ferir, self.ao_vencer, self.eco = mundo, ao_ferir, ao_vencer, eco
+        self.ao_chegar_a, self.por_lugar = ao_chegar_a or (lambda resta, acabou: None), por_lugar
+        self.fixo = DO_ECO if eco else int(mundo.get("ensaio", DO_ECO) or 0)      # 0: segue quem descer
+        self.comeco = int(mundo.get("comeco", 1))
+        self.vida = self.vida_total = 0.0
         self._medir_para(self.fixo or MENOR)
+        self._inteiro()
+        self.fizeram: set[str] = set()                       # quem fez alguma coisa nesta tentativa
         self.barulho: dict[str, float] = {}
         self.agito: dict[str, float] = {}                    # o barulho médio dos últimos segundos, para a terceira fase
         self._passo_de: dict[str, float] = {}
         self._antes: dict[str, tuple[tuple[float, float], int]] = {}
         self.vencida = False
-        self.fase = fase_de(conta["vida"], conta["vida_total"])
         super().__init__("fundo", semente, lambda: None, lambda c, p: {}, ao_cair, grupo_de, terreno_da_planta())
         self.chegada = self.ponto_de_renascer = CHEGADA
         self.ele = self.criaturas[0]
@@ -150,6 +157,12 @@ class Silencio(ZonaViva):
     def _medir_para(self, quantos: int) -> None:
         self.tamanho = self.fixo or max(MENOR, min(MAIOR, quantos))
         self.maos = max(1, round(self.tamanho * MAOS_POR_PESSOA))
+        total = self.por_lugar * self.tamanho                 # quem ainda entra aumenta a vida; a parte já tirada fica igual
+        self.vida, self.vida_total = (self.vida / self.vida_total * total if self.vida_total else total), total
+
+    def _inteiro(self) -> None:
+        self.vida = self.vida_total * COMECO[self.comeco]
+        self.fase = self.comeco
 
     def _criar_criaturas(self, semente: int) -> list[Criatura]:
         return [Criatura(ELE, TRONO, renasce_em=math.inf)]
@@ -159,7 +172,7 @@ class Silencio(ZonaViva):
         c.renasce_em = math.inf
 
     def _vida_de(self, c: Criatura) -> float:
-        return self.conta["vida_total"]
+        return self.vida_total
 
     def _forca(self, c: Criatura) -> float:
         return FORCA * (1.0 + IMPACIENCIA * max(0.0, self.t - self.acordou_em) / 60.0)
@@ -264,6 +277,7 @@ class Silencio(ZonaViva):
             return
         self.prontas[oque] = self.t + CORRENTE_DESCANSA
         self.soando = {"pos": CORRENTES[oque], "ate": self.t + CORRENTE_SOA}
+        self.fizeram.add(j.pid)
         self._ev("corrente", qual=oque, pos=list(CORRENTES[oque]), jogador=j.pid)
         if self.fase < 3:
             self._acordar()
@@ -282,24 +296,31 @@ class Silencio(ZonaViva):
             valor = 0.0                                       # enquanto muda, nada entra
         else:
             valor *= PASSA_ABERTO if self._aberto() else PASSA_DE_FRENTE if c.alvo == j.pid else PASSA_DE_LADO
-        valor = min(valor, self.conta["vida"])
-        self.conta["vida"] -= valor
-        c.vida = self.conta["vida"]
+        valor = min(valor, self.vida)
+        self.vida -= valor
+        c.vida = self.vida
         c.participantes.add(j.pid)
         self._ev("dano", criatura=c.id, fonte=fonte, valor=round(valor, 1), de=j.pid)
         if valor > 0:
+            self.fizeram.add(j.pid)
             self.ao_ferir(j.pid, valor)
-        if self.conta["vida"] <= 0:
+        if self.vida <= 0:
             self._vencer(em_paz=False)
 
-    def _vencer(self, em_paz: bool) -> None:
+    def _vencer(self, em_paz: bool, outros: bool = False) -> None:
+        """`outros`: quem o venceu foi outro assalto, noutro salão. Aqui a luta só acaba: o feito não é de quem está aqui."""
         self.vencida, self.pancadas = True, []
         self.ele.estado, self.ele.alvo = "morta", None
         for j in self.jogadores.values():
             j.alvo = j.engajado = None
-        ganhos = self.ao_vencer(sorted(self.jogadores), em_paz)
+        if outros:
+            for pid in self.jogadores:
+                self._ev("guardiao_vencido", para=pid, em_paz=em_paz, eco=False, outros=True, texto=GUARDIAO_DE_OUTROS)
+            return
+        quem = sorted(p for p in self.jogadores if em_paz or p in self.fizeram)
+        ganhos = self.ao_vencer(quem, em_paz)
         for pid in self.jogadores:
-            self._ev("guardiao_vencido", para=pid, em_paz=em_paz, eco=self.eco, **ganhos.get(pid, {}))
+            self._ev("guardiao_vencido", para=pid, em_paz=em_paz, eco=self.eco, outros=False, **ganhos.get(pid, {}))
 
     # --- o corpo dele ------------------------------------------------------------------------------------------------
     def _acordar(self) -> None:
@@ -307,12 +328,16 @@ class Silencio(ZonaViva):
             self.ele.estado = "combate"
             self.ele.proximo_ataque = self.t + 1.5
             self.acordou_em = self.t
+            self.fizeram = set()
             self._marcar_relogios()
             self._ev("guardiao_fala", oque="acorda", texto=GUARDIAO_ACORDA[self.fase - 1])
 
     def _recolher(self) -> None:
-        """Ninguém de pé: ele arruma o salão e volta a escutar. A vida não volta."""
+        """Ninguém de pé: ele arruma o salão e volta a escutar, inteiro."""
         c = self.ele
+        self.ao_chegar_a(self.vida / self.vida_total, True)
+        self._inteiro()
+        c.vida = self.vida
         c.estado, c.pos, c.alvo, c.participantes = "ociosa", c.ponto, None, set()
         for j in self.jogadores.values():
             j.engajado = None
@@ -330,7 +355,7 @@ class Silencio(ZonaViva):
     def _passo(self) -> None:
         if self.ele.estado != "combate" or self.t < self.acordou_em + FECHA_EM:
             self._medir_para(len(self.jogadores))             # enquanto dá para entrar, a medida acompanha; depois, quem cair não a alivia
-        self.ele.vida_total = self.conta["vida_total"]
+        self.ele.vida_total = self.vida_total
         if self._fechada():                                     # a passagem se fecha para quem está fora
             for j in self.jogadores.values():
                 if j.pos[1] < PASSAGEM and j.desejado[1] > PASSAGEM - 0.5:
@@ -352,14 +377,15 @@ class Silencio(ZonaViva):
         if c.estado == "morta" or self.vencida:
             return
         t = self.t
-        c.vida = self.conta["vida"]
-        if self.conta.get("fim"):                                # outro grupo terminou, em outro salão
-            self._vencer(em_paz=self.conta["fim"] == "paz")
+        c.vida = self.vida
+        if not self.eco and self.mundo.get("fim"):               # outro assalto terminou, em outro salão
+            self._vencer(em_paz=self.mundo["fim"] == "paz", outros=True)
             return
         dentro = self.no_salao()
-        nova = fase_de(self.conta["vida"], self.conta["vida_total"])
+        nova = fase_de(self.vida, self.vida_total)
         if nova > self.fase:
             self.fase = nova
+            self.ao_chegar_a(self.vida / self.vida_total, False)
             if c.estado == "combate":
                 self.pancadas, self.rastro, self.soando, c.alvo = [], None, None, None
                 self.parado_ate = t + TROCA_DE_FASE
@@ -402,6 +428,7 @@ class Silencio(ZonaViva):
                 embaixo = self._debaixo(k, dentro)
                 faltou += max(0.0, 1.0 - len(embaixo) / self.maos)
                 for j in embaixo:
+                    self.fizeram.add(j.pid)
                     self._acertar(self.ele, j, CANSA_SEGURAR, "peso")
             if faltou > 0:
                 for j in dentro:
@@ -599,7 +626,7 @@ class Silencio(ZonaViva):
         gritando = luta and self._avisou_grito and t >= self.grito_em
         resta = lambda x: round(max(0.0, x - t), 2)
         r["guardiao"] = {
-            "fase": self.fase, "luta": luta, "vencido": self.vencida, "eco": self.eco, "vida": round(self.conta["vida"] / self.conta["vida_total"], 4),
+            "fase": self.fase, "luta": luta, "vencido": self.vencida, "eco": self.eco, "vida": round(self.vida / self.vida_total, 4),
             "barulho": round(self.barulho.get(pid, 0.0) / 100.0, 3), "ouve": OUVE / 100.0,
             "barulhos": [{"id": p, "barulho": round(b / 100.0, 2)} for p, b in self.barulho.items() if p != pid],
             "tapando": resta(self.batida_ate), "exausto": resta(self.exausto_ate), "mudando": resta(self.parado_ate),

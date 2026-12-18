@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
-from .bestiario import BESTIARIO, ZONAS, Monstro, monstros_da_zona, rolar_drops
+from .bestiario import BESTIARIO, PLURAL, ZONAS, Monstro, monstros_da_zona, rolar_drops
 from .cacada_livre import PODER_MINIMO_DA_ZONA
 from .ciclo import Ciclo
 from .combate import Arma, poder_base, poder_do_monstro
@@ -49,7 +49,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import andar, caravana, casebre, conselho, divida as divida_, guardiao, informante, jornada, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
+from . import acervo, andar, caravana, casebre, chamados, conselho, divida as divida_, guardiao, informante, jornada, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -61,6 +61,7 @@ from .protocolo import (ErroDeProtocolo, parametros_do_ponto_fraco, ponto_fraco,
 TOLERANCIA_FUTURO = 0.6      # s: o cliente não age no futuro do servidor (além do atraso da rede)
 TOLERANCIA_ATRASO = 0.4      # s: nem manda, depois de ver o resultado, uma ação datada do passado
 VALIDADE_DA_LUTA = 600.0
+MAX_ACEITOS = 5
 VIDA_DO_ECO = 5000.0                # a lembrança do Guardião: só daquele grupo, e se vence numa descida
 SEMANA = 7 * 86400.0
 PAGA_DA_CARAVANA = 36               # moedas, com a carga inteira, para quem andou junto
@@ -242,6 +243,7 @@ class Servico:
         self.pids: dict[str, str] = {}                              # pid -> token
         self.grupos: dict[str, dict[str, Any]] = {}                 # gid -> {"lider": token, "membros": [tokens]}
         self.grupo_de_token: dict[str, str] = {}
+        self.chamados: dict[str, dict[str, Any]] = {}              # a janela de cada um (chamados.py); só na memória
         self.convites: dict[str, dict[str, dict[str, Any]]] = {}    # token convidado -> gid -> {"de", "expira"}
         self.eventos: list[dict[str, Any]] = []
         self.observatorio = observatorio.Observatorio()
@@ -288,7 +290,6 @@ class Servico:
         n = self.banco.quantos_jogaram(time.time() - SEMANA) if self.banco is not None else sum(v.observa != "teste" for v in self.visitantes.values())
         with self.trava:
             self._do_guardiao["pessoas"] = max(1, n)
-            guardiao.reescalar(self._do_guardiao)
             self._olhar_a_pedreira()
 
     def _olhar_a_pedreira(self) -> None:
@@ -314,7 +315,7 @@ class Servico:
                 raise ErroDoServico("chegue perto do bloco da pedreira")
             if not _e_um(acao, ("ver", "elo", "nome", "receber")):
                 raise ErroDoServico("ação desconhecida")
-            dito, ajudou, recebeu = "", v.pid in g["ajudaram"], "guardiao_premio" in v.conquistas
+            dito, ajudou, recebeu = "", guardiao.tem_parte(g, v.pid), "guardiao_premio" in v.conquistas
             if acao == "elo":
                 try:
                     guardiao.por_elo(g, v.pid, next((o for o in v.obras if isinstance(obra, int) and not isinstance(obra, bool) and o["id"] == obra), None), v.empunhada)
@@ -331,14 +332,15 @@ class Servico:
             elif acao == "receber":
                 if g["estado"] != guardiao.VENCIDO or not ajudou or recebeu:
                     raise ErroDoServico("não há nada guardado aqui para você")
-                if len(v.inventario) >= CONSTITUICAO.bolsa_max:
-                    raise ErroDoServico("abra espaço na bolsa primeiro")
-                v.inventario.append(guardiao.PREMIO)
+                if v.pid in g["venceram"]:                           # a lasca é de quem o derrubou; quem abriu o caminho tem o resto
+                    if len(v.inventario) >= CONSTITUICAO.bolsa_max:
+                        raise ErroDoServico("abra espaço na bolsa primeiro")
+                    v.inventario.append(guardiao.PREMIO)
                 v.moedas += guardiao.MOEDAS_DE_QUEM_AJUDOU
                 v.conquistas["guardiao_premio"] = 1
                 recebeu = True
-            return {**guardiao.para_ver(g, self.ciclo.mundo.saberes), "dito": dito, "ajudou": v.pid in g["ajudaram"], "gravado": v.pid in g["nomes"],
-                    "receber": g["estado"] == guardiao.VENCIDO and v.pid in g["ajudaram"] and not recebeu,
+            return {**guardiao.para_ver(g, self.ciclo.mundo.saberes), "dito": dito, "ajudou": guardiao.tem_parte(g, v.pid), "venceu": v.pid in g["venceram"], "gravado": v.pid in g["nomes"],
+                    "receber": g["estado"] == guardiao.VENCIDO and guardiao.tem_parte(g, v.pid) and not recebeu,
                     "servem": [{"id": o["id"], "nome": o["nome"] or o["titulo"], "nota": o["nota"]} for o in guardiao.servem_de_elo(v.obras, v.empunhada)], "jogador": self._perfil(v)}
 
     def _porta_do_fundo(self, token: str, antes: Optional[dict[str, Any]]) -> str:
@@ -361,26 +363,23 @@ class Servico:
         return f"fundo:{secrets.token_hex(4)}"
 
     def _salao(self, ao_cair: Any, grupo_de: Any) -> silencio.Silencio:
-        """O salão de um grupo. A vida é a do mundo; depois que ele caiu, é só a da lembrança."""
+        """O salão de um assalto. Depois que ele caiu, é só a lembrança, na medida de um grupo."""
         g = self._do_guardiao
         eco = g["estado"] == guardiao.VENCIDO
-        conta = {"vida": VIDA_DO_ECO, "vida_total": VIDA_DO_ECO, "fim": ""} if eco else g
 
         def ao_ferir(pid: str, valor: float) -> None:
             v = self.visitantes.get(self.pids.get(pid, ""))
             if v is not None:
                 v.xp += valor / 100.0
-            if eco:
-                return
-            guardiao.ajudar(g, pid, valor / 1000.0)
-            fase = silencio.fase_de(g["vida"], g["vida_total"])
-            if fase > g["fase"] and g["vida"] > 0:
-                g["fase"] = fase
+
+        def ao_chegar_a(resta: float, acabou: bool) -> None:
+            fase = 0 if eco else guardiao.chegar_a(g, resta, acabou)
+            if fase:                                                # a primeira vez que alguém o viu assim
                 self._registrar_evento("guardiao", NOTICIA_FASE[fase - 2])
 
         def ao_vencer(pids: list[str], em_paz: bool) -> dict[str, dict[str, Any]]:
             if not eco and g["estado"] != guardiao.VENCIDO:
-                guardiao.vencer(g, em_paz, self.ciclo.dia)
+                guardiao.vencer(g, em_paz, self.ciclo.dia, pids)
                 self._registrar_evento("guardiao", NOTICIA_GUARDIAO_PAZ if em_paz else NOTICIA_GUARDIAO_CAIU)
             for pid in pids:
                 v = self.visitantes.get(self.pids.get(pid, ""))
@@ -388,11 +387,10 @@ class Servico:
                     continue
                 qual = "eco_do_guardiao" if eco else "guardiao_em_paz" if em_paz else "guardiao"
                 v.conquistas[qual] = v.conquistas.get(qual, 0) + 1
-                if not eco:
-                    guardiao.ajudar(g, pid, 1.0)
             return {pid: {"texto": GUARDIAO_ECO if eco else GUARDIAO_EM_PAZ if em_paz else GUARDIAO_CAIU} for pid in pids}
 
-        return silencio.Silencio(self.rng.randrange(1, 2 ** 31), conta, ao_ferir, ao_vencer, ao_cair, grupo_de, eco)
+        return silencio.Silencio(self.rng.randrange(1, 2 ** 31), {} if eco else g, ao_ferir, ao_vencer, ao_cair, grupo_de, eco, ao_chegar_a,
+                                 VIDA_DO_ECO / silencio.DO_ECO if eco else silencio.VIDA_POR_LUGAR)
 
     def ouvir_conselho(self, hoje: Optional[datetime.date] = None) -> None:
         """Uma vez por dia o Cardinal lê as contagens e propõe; a cada chamada, o que o autor decidiu passa a valer."""
@@ -1465,6 +1463,8 @@ class Servico:
             r["caravana"] = carroca.retrato(viva, ses["pid"])
         if ses["lugar"] == "campo_aberto":
             r["jornada"] = self._na_jornada(ses, viva, carroca)
+            r["janela"] = self._chamar(ses, viva, carroca)
+            r["chamados"] = chamados.em_curso(self.visitantes[ses["token"]].aceitos)
         r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
         return r
 
@@ -1481,6 +1481,46 @@ class Servico:
                 if not dela["dispensada"]:
                     viva._ev("jornada", para=v.pid, texto=jornada.ao_cumprir(dela), fim=fim, moedas=jornada.MOEDAS_NO_FIM if fim else 0)
         return jornada.para_ver(dela, carroca.pos if carroca is not None else None)
+
+    # --- os chamados: a missão que aparece onde a pessoa está ---------------------------------------------
+    def _chamado_de(self, token: str) -> dict[str, Any]:
+        return self.chamados.setdefault(token, chamados.novo())
+
+    def _chamar(self, ses: dict[str, Any], viva: zv.ZonaViva, carroca: Optional[caravana.Caravana]) -> Optional[dict[str, Any]]:
+        v, m, j, agora = self.visitantes[ses["token"]], self._chamado_de(ses["token"]), viva.jogadores[ses["pid"]], self.relogio()
+        ao_lado = carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0
+        for cid in [k for k in v.aceitos if k.startswith(chamados.PREFIXO)]:
+            if chamados.andamento(v.aceitos[cid], j.pos, ao_lado):
+                a = v.aceitos.pop(cid)
+                v.moedas += a["recompensa"]
+                chamados.cumpriu(m, cid, agora)
+                self._notar(v, "contrato", f"entregou:{self._que_contrato(cid)}")
+                viva._ev("chamado_cumprido", para=v.pid, titulo=a["titulo"], texto=a["fim"], moedas=a["recompensa"])
+        ensinado = v.jornada["dispensada"] or v.jornada["passo"] >= chamados.PRIMEIRO_PASSO
+        pode = ensinado and not j.caido(viva.t) and j.conj is None and not viva.em_combate(v.pid) and len(v.aceitos) < MAX_ACEITOS
+        # os bichos que estão ali, e não a conta do mundo: os caçadores da simulação a deixam quase sempre no chão
+        de_pe = lambda monstro, r: sum(b.viva and b.monstro is not None and b.monstro.id == monstro and math.dist(b.pos, r.centro) <= r.raio + 6.0 for b in viva.criaturas)
+        na_estrada = carroca.pos if carroca is not None and carroca.estado == "andando" else None
+        c = chamados.olhar(m, agora, pode, j.pos, v.aceitos, de_pe, na_estrada)
+        return chamados.para_ver(c, m["ate"] - agora) if c is not None else None
+
+    def responder_chamado(self, token: Any, cid: Any, aceitar: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            m = self._chamado_de(token)
+            if not isinstance(aceitar, bool):
+                raise ErroDoServico("diga se aceita o chamado")
+            c = m["aberta"]
+            if c is None or chamados.PREFIXO + c["id"] != cid or self.relogio() >= m["ate"]:
+                raise ErroDoServico("esse chamado já passou", HTTPStatus.CONFLICT)
+            if aceitar and len(v.aceitos) >= MAX_ACEITOS:
+                raise ErroDoServico(f"no máximo {MAX_ACEITOS} pedidos ao mesmo tempo")
+            chamados.fechar(m, self.relogio(), "aceitou" if aceitar else "recusou")
+            if aceitar:
+                self._notar(v, "contrato", f"aceitou:{self._que_contrato(cid)}")
+                carroca = next((self.zonas_compartilhadas[z["zona"]].get("caravana") for z in self.zonas_vivas.values() if z["token"] == token), None)
+                v.aceitos[cid] = chamados.aceito(c, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0)
+            return {"aceito": aceitar, "chamados": chamados.em_curso(v.aceitos)}
 
     def seguir_jornada(self, token: Any, seguir: Any) -> dict[str, Any]:
         """Dispensar a guia, ou chamá-la de volta. O que já se fez continua feito."""
@@ -1617,11 +1657,13 @@ class Servico:
             contratos = []
             for c in CONTRATOS:
                 contratos.append({**c, "do_mundo": False, "disponivel": True, "motivo": "", "receita": "",
-                                  "requisito": f"Abater {c['abates']} {NOME_DO_MONSTRO.get(c['monstro'], c['monstro'])}",
+                                  "requisito": f"Abater {c['abates']} {PLURAL.get(c['monstro'], c['monstro'])}",
                                   "total": c["abates"], "emissor": "Mestra da Guilda", "expira_em": 0, "tipo": "contrato"})
             pedidos = [self._info_pedido(p, v) for p in self.ciclo.guilda.abertos()]
             meus = []
             for pid, a in v.aceitos.items():
+                if pid.startswith(chamados.PREFIXO):                 # cumpre-se no lugar, e anda no retrato
+                    continue
                 pronto = a["feitos"] >= a["total"] if a["tipo"] == "caca" else bool(self._para_entregar(v, a)[1])
                 meus.append({"id": pid, "titulo": a["titulo"], "tipo": a["tipo"], "feitos": a["feitos"], "total": a["total"],
                              "receita": a.get("receita", ""), "recompensa": a["recompensa"], "pronto": pronto,
@@ -1638,8 +1680,8 @@ class Servico:
                 raise ErroDoServico("pedido inválido")
             if pid in v.aceitos:
                 raise ErroDoServico("você já aceitou este pedido", HTTPStatus.CONFLICT)
-            if len(v.aceitos) >= 5:
-                raise ErroDoServico("no máximo 5 pedidos ao mesmo tempo")
+            if len(v.aceitos) >= MAX_ACEITOS:
+                raise ErroDoServico(f"no máximo {MAX_ACEITOS} pedidos ao mesmo tempo")
             c = next((c for c in CONTRATOS if c["id"] == pid), None)
             if c is not None:
                 self._notar(v, "contrato", f"aceitou:{self._que_contrato(pid)}")
@@ -1665,7 +1707,7 @@ class Servico:
 
     @staticmethod
     def _que_contrato(pid: str) -> str:
-        return pid if any(c["id"] == pid for c in CONTRATOS) else "pedido do mundo"
+        return pid if any(c["id"] == pid for c in CONTRATOS) or chamados.qual(pid) else "pedido do mundo"
 
     def abandonar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
         with self.trava:
@@ -1674,6 +1716,9 @@ class Servico:
                 raise ErroDoServico("pedido não aceito", HTTPStatus.NOT_FOUND)
             self._notar(v, "contrato", f"abandonou:{self._que_contrato(pid)}")
             del v.aceitos[pid]
+            if pid.startswith(chamados.PREFIXO):
+                chamados.cumpriu(self._chamado_de(token), pid, self.relogio())                # descansa como se estivesse feito
+                return self.quadro_da_guilda(token)
             divida_.anotar(v.divida, "cumpriu", False)
             p = self._pedido_do_mundo(pid)
             if p is not None and p.estado == "com_visitante":
@@ -1692,7 +1737,7 @@ class Servico:
         with self.trava:
             v = self._visitante(token)
             self._expirar_aceitos(v)
-            a = v.aceitos.get(pid) if isinstance(pid, str) else None
+            a = v.aceitos.get(pid) if isinstance(pid, str) and not pid.startswith(chamados.PREFIXO) else None
             if a is None:
                 raise ErroDoServico("pedido não aceito (ou venceu)", HTTPStatus.NOT_FOUND)
             obra = None
@@ -1996,15 +2041,7 @@ class Servico:
 
 
 # Contratos permanentes da Guilda: sempre há trabalho de caça no Campo Aberto, mesmo com o quadro do mundo vazio.
-CONTRATOS = [
-    {"id": "contrato:lobo_cinzento", "monstro": "lobo_cinzento", "zona": "campo_aberto", "abates": 5, "recompensa": 30,
-     "titulo": "Lobos na estrada do moinho", "texto": "Os lobos voltaram a rondar a estrada. A Guilda paga por cinco."},
-    {"id": "contrato:javali_de_ferro", "monstro": "javali_de_ferro", "zona": "campo_aberto", "abates": 3, "recompensa": 40,
-     "titulo": "Javalis nas plantações", "texto": "Javalis de couro duro reviram as plantações do vale. Três bastam."},
-    {"id": "contrato:coelho_chifrudo", "monstro": "coelho_chifrudo", "zona": "campo_aberto", "abates": 6, "recompensa": 12,
-     "titulo": "Chifres para o boticário", "texto": "O boticário quer chifres de coelho. Trabalho de aprendiz."},
-]
-NOME_DO_MONSTRO = {"lobo_cinzento": "Lobos Cinzentos", "javali_de_ferro": "Javalis de Ferro", "coelho_chifrudo": "Coelhos Chifrudos"}
+CONTRATOS = acervo.fichas(acervo.ler("contratos"), "contrato", {"monstro": str, "zona": str, "abates": int, "recompensa": int, "titulo": str, "texto": str})
 
 
 # --- HTTP ------------------------------------------------------------------------------
@@ -2134,6 +2171,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.acender_fornalha(d.get("token"), d.get("zona_viva")))
                 if r == "/api/fornalha/viajar":
                     return self._json(servico.viajar(d.get("token"), d.get("zona_viva"), d.get("para")))
+                if r == "/api/chamado":
+                    return self._json(servico.responder_chamado(d.get("token"), d.get("id"), d.get("aceitar")))
                 if r == "/api/jornada":
                     return self._json(servico.seguir_jornada(d.get("token"), d.get("seguir")))
                 if r == "/api/mapa":

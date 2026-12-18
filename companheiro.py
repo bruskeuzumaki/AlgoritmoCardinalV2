@@ -91,6 +91,7 @@ class NoFundo:
         self.lado, self.pronto_em, self.chegou = rng.uniform(-1.0, 1.0), math.inf, math.inf
         self.chao = silencio.terreno_da_planta()
         self.lembra, self.assunto, self.reage_em = True, "", 0.0
+        self.do_peso = None                                 # (lembrou?, quando reage): à parte, para um golpe no caminho não fazê-lo esquecer o bloco
 
     def _ir(self, pos, ate, parar_a, v):
         d = math.dist(pos, ate)
@@ -128,7 +129,11 @@ class NoFundo:
                 self.pronto_em = t + 8.0
             return self._ir(pos, [self.lado * 12.0, 20.0], 0.5, self.LEVE), []
         d, sou_eu, aberto = math.dist(pos, ele["pos"]), ele["contra_voce"], g["tapando"] > 0 or g["exausto"] > 0
-        if g["peso"]["resta"] > 0 and self._lembrou(t, "peso"):
+        if g["peso"]["resta"] <= 0:
+            self.do_peso = None
+        elif self.do_peso is None:
+            self.do_peso = (self.rng.random() < self.atencao, t + self.rng.uniform(0.25, 0.7))
+        if self.do_peso is not None and self.do_peso[0] and t >= self.do_peso[1]:
             aqui = sorted([j["id"], *(o["id"] for o in r["outros"] if not o["caido"])])
             lugar = g["peso"]["lugares"][aqui.index(j["id"]) % len(g["peso"]["lugares"])]["pos"]
             folga = math.dist(pos, lugar) < self.LEVE * (g["peso"]["resta"] - 1.0)

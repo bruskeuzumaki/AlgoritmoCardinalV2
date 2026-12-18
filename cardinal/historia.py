@@ -295,7 +295,8 @@ GUARDIAO_PEDE = ("\"Silêncio.\"", "\"Escutem. Só um instante. Escutem.\"", "\"
 GUARDIAO_GRITO = "Ele enche o peito. A poeira corre para dentro dele. Ponha pedra no meio."
 GUARDIAO_PESO = "Ele bate na parede, e o teto responde. As pedras descem devagar, como se ainda desse tempo de alguém segurar."
 GUARDIAO_CALA = ("Ele abaixa as mãos.", "Ele inclina a cabeça, como quem escuta uma coisa que esperava há muito tempo.", "\"Assim\", ele diz, tão baixo que podia ser a pedra.")
-GUARDIAO_RECOLHE = "Ele ergue as pedras, uma por uma, sem bater uma na outra, e volta a escutar."
+GUARDIAO_RECOLHE = "Ele ergue as pedras, uma por uma, sem bater uma na outra. O silêncio volta, e onde ele toca as feridas se fecham. Está inteiro de novo."
+GUARDIAO_DE_OUTROS = "Ele para no meio do gesto e se desfaz em pó, sem um ruído. Em outro lugar deste mesmo salão, alguém terminou o que vocês começaram."
 GUARDIAO_CAIU = ("Ele cai devagar, como se ainda quisesse não fazer barulho. A passagem se abre atrás dele. Você espera o silêncio. Não vem. "
                  "A batida lá de baixo está mais alta do que nunca, e agora não há mais ninguém pedindo que ela pare.")
 GUARDIAO_EM_PAZ = ("Ele se senta. Passa a mão pela parede, e a parede se abre sem um ruído. \"Ouviram?\", pergunta. \"Não é raiva. Nunca foi raiva.\" "

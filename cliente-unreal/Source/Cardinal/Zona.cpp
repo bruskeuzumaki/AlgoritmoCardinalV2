@@ -414,6 +414,7 @@ void ACardinalZona::Receber(const FObj& R)
 	if (Salao) Salao->Receber(Sub(R, TEXT("guardiao")));
 	if (Caravana) Caravana->Receber(Sub(R, TEXT("caravana")));
 	Jornada = Sub(R, TEXT("jornada"));
+	ReceberJanela(R);
 	ReceberJogadores(R);
 	ReceberCriaturas(R);
 	Vestigios.Reset();
@@ -659,7 +660,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
-	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
+	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDaJanela(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
 	else if (Tipo == TEXT("fugiu"))
 	{
 		Flutuar(TEXT("Foge!"), OndeEsta(Quem), Azul, 22.f);
@@ -790,6 +791,11 @@ void ACardinalZona::Teclas()
 	{
 		if (C->WasInputKeyJustPressed(EKeys::Y)) NoGrupo(TEXT("aceitar"), Txt(Convites[0], TEXT("grupo")));
 		if (C->WasInputKeyJustPressed(EKeys::N)) NoGrupo(TEXT("recusar"), Txt(Convites[0], TEXT("grupo")));
+	}
+	else if (JanelaAberta())
+	{
+		if (C->WasInputKeyJustPressed(EKeys::Y)) ResponderJanela(true);
+		else if (C->WasInputKeyJustPressed(EKeys::N)) ResponderJanela(false);
 	}
 	if (C->WasInputKeyJustPressed(EKeys::E))
 	{

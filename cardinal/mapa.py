@@ -71,6 +71,8 @@ def regiao_de(monstro: str, zona: str) -> Optional[Regiao]:
 
 def regioes_da_missao(aceito: dict[str, Any]) -> list[str]:
     """Para onde a missão aponta. Caçada sem bicho certo vale em qualquer campo da zona."""
+    if aceito["tipo"] == "chegar":
+        return [aceito["regiao"]]
     if aceito["tipo"] != "caca":
         return []
     return [r.id for r in REGIOES.get(aceito["zona"], ()) if not aceito.get("monstro") or r.nativo == aceito["monstro"]]

@@ -544,7 +544,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 {
 	FOpcoes& O = FOpcoes::Minhas();
-	const float L = 640.f * S, A = 716.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S;
+	const float L = 640.f * S, A = 770.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Opções"), X + M, Y + 22.f * S, 30.f, Dourado);
 	Botao(TEXT("Fechar (O)"), X + L - M - 120.f * S, Y + 24.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
@@ -571,6 +571,10 @@ void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 	Chave(TEXT("Inverter a câmera na vertical"), &O.bInverterY);
 	Chave(TEXT("Tremor da câmera nos golpes"), &O.bTremor);
 	Chave(TEXT("Dicas"), &O.bDicas);
+	Escrever(TEXT("Janelas de missão"), X + M, C + 8.f * S, 18.f, Claro);
+	static const TCHAR* Modos[] = {TEXT("No canto"), TEXT("No ar"), TEXT("Sem elas")};
+	for (int32 i = 0; i < 3; ++i) Botao(Modos[i], X + L - M - (3 - i) * 102.f * S + 6.f * S, C, 96.f * S, 36.f * S, O.Janelas == i, [Z, i]() { FOpcoes::Minhas().Janelas = i; Z->OpcoesMudaram(); });
+	C += 54.f * S;
 	Chave(TEXT("Pessoas em proporção real (piloto)"), &O.bRealista);
 	Chave(TEXT("Mostrar quadros por segundo"), &O.bQuadros);
 	Chave(TEXT("Ajudar a melhorar o mundo"), &O.bObserva);
@@ -697,7 +701,8 @@ void ACardinalHud::DrawHUD()
 	Aliados(Z);
 	Convite(Z, W);
 	Minimapa(Z, W);
-	Contratos(Z, W, PassoDaJornada(Z, W, 354.f * S));
+	Contratos(Z, W, ChamadosEmCurso(Z, W, PassoDaJornada(Z, W, 354.f * S)));
+	Janelas(Z, W, H);
 	Barra(Z, W, H);
 
 	// registro e avisos

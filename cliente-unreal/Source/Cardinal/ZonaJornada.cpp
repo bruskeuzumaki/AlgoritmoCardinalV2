@@ -2,6 +2,7 @@
 #include "Zona.h"
 #include "Leitura.h"
 #include "Mundo.h"
+#include "Opcoes.h"
 
 using namespace Leitura;
 
@@ -18,7 +19,8 @@ bool ACardinalZona::TemMarcaDaJornada(FVector& Onde, float& Raio) const
 bool ACardinalZona::EventoDaJornada(const FString& Tipo, const FObj& E)
 {
 	if (Tipo != TEXT("jornada")) return false;
-	Falar(Txt(E, TEXT("texto")));
+	AbrirCumprida(TEXT("JORNADA"), Sim(E, TEXT("fim")) ? TEXT("O último passo") : TEXT("Mais um passo"), Txt(E, TEXT("texto")), Int(E, TEXT("moedas")));
+	if (FOpcoes::Minhas().Janelas == 2) Falar(Txt(E, TEXT("texto")));
 	SomDaTela(TEXT("pagina"), Sim(E, TEXT("fim")) ? 0.8f : 1.1f);
 	if (Sim(E, TEXT("fim")))
 	{

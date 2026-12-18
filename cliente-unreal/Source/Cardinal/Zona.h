@@ -88,6 +88,18 @@ public:
 	TSharedPtr<FJsonObject> Jornada;
 	bool TemMarcaDaJornada(FVector& Onde, float& Raio) const;
 	void SeguirJornada(bool bSeguir);
+	// --- as janelas de missão (ZonaJanela.cpp) ---
+	/** O chamado que se abriu aqui; vazio se não há nenhum. */
+	TSharedPtr<FJsonObject> Janela;
+	/** Os que você já atendeu e ainda não cumpriu. */
+	TArray<TSharedPtr<FJsonObject>> Chamados;
+	float JanelaEm = -100.f;
+	bool JanelaAberta() const;
+	void ResponderJanela(bool bAceitar);
+	/** O que se acabou de cumprir. */
+	FString CumpridaCabeca, CumpridaTitulo, CumpridaTexto;
+	int32 CumpridaMoedas = 0;
+	float CumpridaEm = -100.f;
 	TSharedPtr<FJsonObject> Achado;
 	TArray<FVestigio> Vestigios;
 	FString AvisoDaGuilda, Selos, Dica;
@@ -220,6 +232,11 @@ private:
 	void Evento(const TSharedPtr<FJsonObject>& E);
 	/** Verdadeiro se o evento era da masmorra. */
 	bool EventoDaMasmorra(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	bool EventoDaJanela(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	void ReceberJanela(const TSharedPtr<FJsonObject>& R);
+	void AbrirCumprida(const FString& Cabeca, const FString& Titulo, const FString& Texto, int32 Moedas);
+	/** A janela que acabou de ser respondida, até o servidor saber. */
+	FString Respondida;
 	bool EventoDaJornada(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	bool EventoDoCavaleiro(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	/** E diante do cavaleiro. Verdadeiro se a tecla era para ele. */

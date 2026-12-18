@@ -81,7 +81,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | A vila, com a Guilda e a oficina | Informantes em outros cantos, e gente que mente melhor |
 | A forja com as próprias mãos e lâminas únicas | Criaturas e construções no mesmo realismo das pessoas |
 | A primeira masmorra, o Depósito do Rei Golem | Os cinco povos e as suas línguas |
-| O mapa que se desenha andando, com as missões marcadas | Novos caminhos, entre eles a magia |
+| O mapa que se desenha andando, com as missões marcadas | Novos caminhos: quem cura, quem caça de longe, quem veste uma parede de ferro |
 | O primeiro dos que juraram | Os outros seis |
 | Pessoas em proporção real, com armadura, capa e guarda própria | |
 | Um quilômetro de estrada, rio, bosques e fornalhas a acender | |
@@ -100,11 +100,14 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 |---|---|---|
 | **A jornada do primeiro Andar** | Quem acorda na estrada agora tem um norte: oito passos, um de cada vez, da Mestra da Guilda ao Pouso das Três Fumaças. Cada um com uma frase, uma marca no mapa e a distância. Quem prefere andar sem guia, dispensa. | Na bancada |
 | **O registro fala como o mundo** | "O lobo tomba, e a mata fica quieta por um instante." O número saiu da frase e sobe de quem caiu. | Na bancada |
-| **O Guardião agora é de um mundo inteiro** | De dez a quarenta pessoas descem juntas ao mesmo salão, e a luta se mede por quantas desceram. De tempos em tempos o teto desce em três lugares, e só para nas mãos de muita gente. Poucos podem espiar. Vencer é trabalho de semanas, de todos. | Na bancada |
+| **Os chamados** | A missão agora encontra você. Entre na mata, e uma janela se abre no canto da tela: alguém precisa de alguém, ali. Aceita-se com uma tecla, cumpre-se no lugar, recebe-se na hora. Ela pode ficar presa no canto ou flutuar ao seu lado, que é como será na realidade virtual. | Na bancada |
+| **Ele volta inteiro** | Se todos caem diante do Guardião, as feridas dele se fecham. Quem o derrubar terá derrubado ele inteiro, e o prêmio é de quem estava lá. A pedreira só conta até onde alguém já chegou. | Na bancada |
+| **O mundo em arquivos** | Criaturas, contratos e chamados saíram do código. Dá para criar um sem programar, e o mesmo núcleo pode, um dia, sonhar outros mundos. | Pronto |
+| **O Guardião agora é de um mundo inteiro** | De dez a quarenta pessoas descem juntas ao mesmo salão, e a luta se mede por quantas desceram. De tempos em tempos o teto desce em três lugares, e só para nas mãos de muita gente. Poucos podem espiar. Vencer pede muita gente que aprendeu junto. | Na bancada |
 | **O norte do Cardinal** | Ele lê as nossas inspirações, veste a pele de sete tipos de jogador e diz o que falta ao jogo, e por onde começar. | Pronto: `py norte.py` |
 | **A mata abre caminho para os olhos** | Quando uma copa fica entre a câmera e você, as folhas se abrem e a sombra dela continua no chão. | Na bancada |
 | **A ponte segura quem passa** | A caravana e os companheiros caíam no rio ao cruzar a Ponte do Meio. Agora andam por cima dela. | Na bancada |
-| **O primeiro Guardião** | Na Pedreira Calada há um bloco pendurado desde uma certa manhã, e alguma coisa embaixo dele. Para o bloco subir, o Andar inteiro trabalha: quem forja, quem guarda a estrada e quem descobre. A luta tem três fases e uma vida só, a mesma para todos os grupos do mundo, e o que se tira dela não volta. É difícil. | Na bancada |
+| **O primeiro Guardião** | Na Pedreira Calada há um bloco pendurado desde uma certa manhã, e alguma coisa embaixo dele. Para o bloco subir, o Andar inteiro trabalha: quem forja, quem guarda a estrada e quem descobre. A luta tem três fases. É difícil. | Na bancada |
 | **Passo leve** | Ctrl anda sem barulho, V deixa ligado. Há lugares em que isso importa. | Na bancada |
 | **Ória, a que escuta** | Ao lado do poço do Pouso mora a primeira informante. Ela compra o que você viu e vende o que os outros viram. O que ninguém confirmou custa menos, e pode apontar para o lado errado. Quando alguém vai lá e volta para contar, vira certeza para todo mundo. | Na bancada |
 | **Um lugar para voltar** | O Casebre da Encruzilhada está à venda. Todos entram pelo mesmo lugar, e cada um encontra a própria casa, com um baú que a Guilda não leva. Não dá poder nenhum. A cada dia, alguma coisa pequena espera na soleira. | Na bancada |
@@ -122,6 +125,14 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 3. Na fornalha da vila, aperte **E** e viaje para a Pedreira Calada, no sudeste. Aperte **E** diante do bloco e desça.
 4. Na entrada, os companheiros esperam por você. Entre no salão devagar, com **Ctrl**, e eles vão atrás.
 5. Quando o teto descer, corra para um círculo dourado. Depois conte: deu para entender o que fazer?
+
+**Para ver os chamados**, em cinco passos:
+
+1. Ligue o servidor e abra o jogo. Se a jornada ainda está no começo, dispense a guia no mapa (**M**).
+2. Entre na Baixada Mansa ou na Mata do Uivo. A janela se abre no canto direito; **Y** atende, **N** deixa passar.
+3. Cumpra ali mesmo. O progresso aparece embaixo do mapa redondo, e a segunda janela conta o que aconteceu.
+4. Em Opções (**O**), troque **Janelas de missão** para **No ar** e espere outra: ela abre ao lado do seu personagem.
+5. Conte qual das duas cansa menos.
 
 **Para ver a jornada**, em quatro passos:
 

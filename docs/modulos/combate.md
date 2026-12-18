@@ -16,8 +16,8 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 10. Alguns bichos quase vencidos tentam fugir. Deixar ir é uma escolha de verdade: custa a recompensa, e o mundo repara.
 11. Espada guardada não bate sozinha. Guardar a espada é um gesto com sentido na história, não um enfeite.
 12. Ser único tem regra própria, e a luta com ele é só um dos jeitos de resolver. O outro o jogo nunca anuncia.
-13. **Guardião de Andar** (`silencio.py`): três fases distintas e uma vida só, que muda conforme ela baixa (decisão do autor, 17/12/2026). A linha de Guardiões é difícil de propósito: cada fase ensina uma regra, e a última castiga quem só decorou as outras.
-14. A vida de um Guardião é do mundo (`guardiao.py`), não do grupo, e não volta. Um chefe que muda a temporada é de um **assalto** (de 10 a 40 pessoas, com vida, dificuldade e mecânica na medida de quem desce) e de um mundo inteiro tentando; quem barra os poucos é um golpe que pede muitas mãos, nunca um aviso na porta (decisão do autor, 17/12/2026). Quem cai sem ninguém para levantar fica de fora até a tentativa acabar. Nada que uma pessoa faça o atordoa.
+13. **Guardião de Andar** (`silencio.py`): três fases distintas numa tentativa só, e ele muda conforme a vida baixa (decisão do autor, 17/12/2026). A linha de Guardiões é difícil de propósito: cada fase ensina uma regra, e a última castiga quem só decorou as outras.
+14. A vida de um Guardião é de cada tentativa: **se todos caem, ele volta inteiro** (decisão do autor, 17/12/2026). Assim ninguém vence um chefe que outros gastaram, e o prêmio é só de quem estava lá e fez alguma coisa. O mundo lembra apenas até onde já se chegou. Um chefe que muda a temporada é de um **assalto** (de 10 a 40 pessoas, com vida, dificuldade e mecânica na medida de quem desce); quem barra os poucos é um golpe que pede muitas mãos, nunca um aviso na porta (decisão do autor, 17/12/2026). Quem cai sem ninguém para levantar fica de fora até a tentativa acabar. Nada que uma pessoa faça o atordoa.
 15. Todo golpe que derruba tem aviso no chão ou na tela, com tempo de sair. Difícil não é injusto.
 
 ## Como acrescentar

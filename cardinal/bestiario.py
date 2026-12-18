@@ -12,8 +12,9 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
+from . import acervo
 from .constituicao import CONSTITUICAO, Constituicao
 from .raridade import PESOS_DE_DROP_BASE, RARIDADES, indice
 
@@ -22,18 +23,9 @@ ZONAS_DE_MASMORRA = ("dungeon", "ruinas_antigas", "abismo_da_forja", "coracao_da
 
 TOPO = 2.6   # patamar da zona de topo
 
-# uso "nucleo": serve de núcleo na forja e eleva a raridade da peça (até o teto da classe).
-MATERIAIS_DE_MONSTRO = {
-    "pele_de_lobo": {"uso": "comum"},
-    "presa_afiada": {"uso": "comum"},
-    "nucleo_de_ferro_selvagem": {"uso": "nucleo"},
-    "nucleo_de_minerio": {"uso": "nucleo"},
-    "nucleo_de_brasa": {"uso": "nucleo"},
-    "nucleo_de_runa": {"uso": "nucleo"},
-    "nucleo_do_abismo": {"uso": "nucleo"},
-    "nucleo_primordial": {"uso": "nucleo"},
-    "lasca_do_silencio": {"uso": "nucleo"},      # não cai de ninguém: é de quem ajudou a vencer o primeiro Guardião
-}
+# as fichas moram em mundos/<mundo>/criaturas.json. Uso "nucleo": serve de núcleo na forja e eleva a raridade da peça (até o teto da classe).
+_FICHAS = acervo.ler("criaturas")
+MATERIAIS_DE_MONSTRO = {k: {"uso": uso} for k, uso in _FICHAS["materiais"].items()}
 
 
 @dataclass(frozen=True)
@@ -48,46 +40,27 @@ class Monstro:
     patamar: float = 1.0   # escala o poder do monstro: o conteúdo das classes altas
 
 
-BESTIARIO: tuple[Monstro, ...] = (
-    Monstro("coelho_chifrudo", "Coelho Chifrudo", "campo_aberto", 0.0,
-            (("pele_de_lobo", 0.3),), "normal"),   # o primeiro passo: quem acabou de começar consegue vencer
-    Monstro("lobo_cinzento", "Lobo Cinzento", "campo_aberto", 0.2,
-            (("pele_de_lobo", 0.6), ("presa_afiada", 0.3)), "incomum"),
-    Monstro("javali_de_ferro", "Javali de Ferro", "campo_aberto", 0.35,
-            (("nucleo_de_ferro_selvagem", 0.30), ("pele_de_lobo", 0.2)), "rara"),
-    Monstro("golem_de_minerio", "Golem de Minério", "dungeon", 0.6,
-            (("nucleo_de_minerio", 0.45),), "epica"),
-    Monstro("elemental_de_brasa", "Elemental de Brasa", "dungeon", 0.7,
-            (("nucleo_de_brasa", 0.35),), "epica"),
-    Monstro("rei_golem", "Rei Golem", "dungeon", 0.95,
-            (("nucleo_de_minerio", 1.0),), "lendaria", chefe=True),
-    # conteúdo das classes altas: o perigo dá o ritmo da luta, o patamar escala o poder
-    Monstro("aprendiz_de_pedra", "Aprendiz de Pedra", "ruinas_antigas", 0.3,
-            (("nucleo_de_runa", 0.25),), "rara", patamar=1.5),   # o degrau de entrada das Ruínas
-    Monstro("sentinela_de_pedra", "Sentinela de Pedra", "ruinas_antigas", 0.5,
-            (("nucleo_de_runa", 0.40),), "epica", patamar=1.5),
-    Monstro("guardiao_das_ruinas", "Guardião das Ruínas", "ruinas_antigas", 0.85,
-            (("nucleo_de_runa", 1.0),), "lendaria", chefe=True, patamar=1.5),
-    Monstro("salamandra_do_abismo", "Salamandra do Abismo", "abismo_da_forja", 0.6,
-            (("nucleo_do_abismo", 0.35),), "epica", patamar=2.0),
-    Monstro("tita_de_brasa", "Titã de Brasa", "abismo_da_forja", 0.9,
-            (("nucleo_do_abismo", 1.0),), "lendaria", chefe=True, patamar=2.0),
-    # a zona de topo: existe para quem já passou da épica (os lendários não esgotam o conteúdo)
-    Monstro("guardiao_do_nucleo", "Guardião do Núcleo", "coracao_da_forja", 0.65,
-            (("nucleo_primordial", 0.30),), "epica", patamar=TOPO),
-    Monstro("colosso_do_coracao", "Colosso do Coração", "coracao_da_forja", 0.95,
-            (("nucleo_primordial", 1.0),), "lendaria", chefe=True, patamar=TOPO),
-)
+def conferir(fichas: Any, materiais: dict[str, Any]) -> list[dict[str, Any]]:
+    numero = (int, float)
+    for x in acervo.fichas(fichas, "criatura", {"nome": str, "zona": str, "perigo": numero, "patamar": numero, "raridade_max": str, "chefe": bool, "solta": dict}, ("plural", "formas")):
+        quem = f"criatura {x['id']!r}"
+        if x["zona"] not in ZONAS or x["raridade_max"] not in RARIDADES:
+            raise acervo.ErroNoAcervo(f"{quem}: zona ou raridade que não existe")
+        if not 0.0 <= x["perigo"] <= 1.0 or x["patamar"] <= 0:
+            raise acervo.ErroNoAcervo(f"{quem}: o perigo vai de 0 a 1, e o patamar é maior que 0")
+        for m, chance in x["solta"].items():
+            if m not in materiais or not 0.0 < chance <= 1.0:
+                raise acervo.ErroNoAcervo(f"{quem}: não pode soltar {m!r} com chance {chance!r}")
+    return fichas
 
 
+_CRIATURAS = conferir(_FICHAS["criaturas"], MATERIAIS_DE_MONSTRO)
+BESTIARIO: tuple[Monstro, ...] = tuple(
+    Monstro(x["id"], x["nome"], x["zona"], x["perigo"], tuple(x["solta"].items()), x["raridade_max"], x["chefe"], x["patamar"]) for x in _CRIATURAS)
+PLURAL = {x["id"]: x["plural"] for x in _CRIATURAS if "plural" in x}
 # Formas evoluídas dos chefes (inspiração: a "Existence Evolution" de The Exiled Heavy Knight). O jogador só
 # fica sabendo que o chefe mudou ao reencontrá-lo; as condições nunca aparecem em lugar nenhum.
-FORMAS_EVOLUIDAS = {
-    "rei_golem": ("Rei Golem Devorador", "Rei Golem Ancestral"),
-    "guardiao_das_ruinas": ("Guardião Corrompido", "Guardião Desperto"),
-    "tita_de_brasa": ("Titã de Brasa Voraz", "Titã de Brasa Primordial"),
-    "colosso_do_coracao": ("Colosso Desperto", "Colosso Primevo"),
-}
+FORMAS_EVOLUIDAS = {x["id"]: tuple(x["formas"]) for x in _CRIATURAS if "formas" in x}
 
 
 def nome_do_chefe(m: Monstro, nivel_de_mutacao: int = 0) -> str:

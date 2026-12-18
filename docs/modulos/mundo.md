@@ -25,6 +25,8 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 17. O Guardião de um Andar (`guardiao.py`) só aparece quando o Andar inteiro trabalhou: as metas seguem quantas pessoas jogaram na semana, sem contar companheiros de teste, e nunca pedem menos do que o menor assalto (10) daria. Cada pessoa dá no máximo uma parte em doze da corrente: o feito é do mundo. Ele cai uma vez, para sempre; quem chega depois vive o eco. No mundo oficial o bloco só sobe quando existir o Andar de baixo (`ANDAR_DE_BAIXO`).
 18. O mundo guarda quem ajudou pelo id público. Nome na pedra, só de quem pedir, e dá para tirar.
 19. A jornada (`jornada.py`) diz o que fazer agora e o que vem depois, um passo de cada vez. Não tranca nada, aceita o que já foi feito, pode ser dispensada, e nunca fala de segredo.
+20. O chamado (`chamados.py`) é a missão que se abre onde a pessoa está, por causa do que há ali agora. Nunca no meio de uma luta, nunca duas janelas juntas, com espera entre uma e outra. Recusar não custa nada. Cumpre-se no lugar e paga-se na hora.
+21. O que se manda ao cliente é só conteúdo (título, texto, objetivo, moedas, tempo). Presa na tela, no ar ou dentro de um capacete, quem decide é o cliente.
 
 ## Como acrescentar
 

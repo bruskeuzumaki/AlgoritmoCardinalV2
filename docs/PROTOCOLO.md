@@ -195,10 +195,18 @@ Implementação: `cardinal/jornada.py`. No Campo Aberto, o retrato traz `jornada
 Cumprir um passo gera o evento privado `jornada {texto, fim, moedas}`. `POST /api/jornada {token, seguir}` dispensa (`false`) ou chama de volta (`true`), e devolve `seguindo` e `acabou`.
 `abateu` e `aggro` trazem `dito`: a frase do registro, já na voz do mundo. O número fica em `xp` e `drops`.
 
+## Os chamados
+
+Implementação: `cardinal/chamados.py`; textos em `mundos/<mundo>/chamados.json`. No Campo Aberto, o retrato traz:
+- `janela`: `{id, titulo, texto, objetivo, moedas, resta, total}` enquanto um chamado espera resposta, ou nulo. O servidor a fecha sozinho quando o tempo acaba ou uma luta começa.
+- `chamados`: os já atendidos, `[{id, titulo, objetivo, tipo, monstro, feitos, total, regioes}]`.
+
+`POST /api/chamado {token, id, aceitar}` responde a janela (409 se ela já passou). Cumprir gera o evento privado `chamado_cumprido {titulo, texto, moedas}`. Para largar um, `POST /api/guilda/abandonar`, sem prejuízo para a palavra de ninguém.
+
 ## A pedreira e o Guardião
 
 Implementação: `cardinal/guardiao.py` (o mundo) e `cardinal/silencio.py` (a luta). `regras.pedreira` diz onde fica e se está `aberta`.
-`POST /api/pedreira {token, zona_viva, acao, obra?}`, com `acao` em `ver`, `elo` (dá a obra à corrente), `nome` (grava ou tira o seu) e `receber`, devolve `estado` (`parada`, `pronta`, `acordado`, `vencido`), `texto`, `dito`, `trabalhos` (`{id, feito, meta, pronto}`), `vida`, `servem`, `nomes`, `ajudou`, `gravado`, `receber` e `jogador`.
+`POST /api/pedreira {token, zona_viva, acao, obra?}`, com `acao` em `ver`, `elo` (dá a obra à corrente), `nome` (grava ou tira o seu) e `receber`, devolve `estado` (`parada`, `pronta`, `acordado`, `vencido`), `texto`, `dito`, `trabalhos` (`{id, feito, meta, pronto}`), `resta` (a menor parte da vida dele a que alguém já chegou), `tentativas`, `servem`, `venceram` e `nomes` (só de quem quis gravar), `venceu`, `ajudou`, `gravado`, `receber` e `jogador`.
 `POST /api/zona/entrar` com `zona: "fundo"` desce ao salão do assalto: até 40 pessoas, de vários grupos. Quem é do mesmo grupo cai sempre junto; com a luta começada ou o salão cheio, abre-se outra cópia. A vida dele é a mesma para todas. A resposta traz `planta` com `tipo: "fundo"`.
 No retrato, `guardiao`: `fase`, `luta`, `vida`, `barulho` (o seu, 0 a 1) e `ouve` (a linha a partir da qual ele escuta), `tapando` e `exausto` (segundos em que está aberto), `pedido {aviso, resta}`, `grito {resta, total}`, `abrigos` (de pé ou não), `correntes {id, pronta}`, `pancadas {pos, raio, resta, total, tipo}`, `fechada` (só 12 s depois de ele acordar), `vencido`, `eco`, `quantos` (de pé no salão), `tamanho` (para quantos a luta foi medida) e `peso {resta, total, precisa, raio, lugares: [{pos, ha}]}`: cada lugar precisa de `precisa` pessoas dentro do `raio` quando `resta` chegar a zero. `{tipo: "usar", id: "corrente1"}` puxa uma corrente.
 O barulho é medido no servidor, pela velocidade das posições (até 3,6 m/s não soa) e pelos golpes: o cliente não manda nada a mais.

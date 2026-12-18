@@ -1,4 +1,4 @@
-"""O primeiro Guardião: a preparação de todos, as três fases numa vida só, o outro fim e o que fica na pedra."""
+"""O primeiro Guardião: a preparação de todos, as três fases numa tentativa só, o outro fim e o que fica na pedra."""
 import json
 import math
 import tempfile
@@ -16,9 +16,9 @@ from testes.test_obras import crua
 TOTAL = 9000.0
 
 
-def salao(n=1, fase=1, conta=None, **k):
-    conta = conta or {"vida": TOTAL * {1: 1.0, 2: 0.66, 3: 0.33}[fase], "vida_total": TOTAL, "fim": ""}
-    z = si.Silencio(5, conta, lambda p, v: None, lambda p, e: {}, grupo_de=lambda p: "g", **k)
+def salao(n=1, fase=1, mundo=None, **k):
+    """Medido para cinco, com a vida inteira em TOTAL."""
+    z = si.Silencio(5, {"fim": "", "comeco": fase} if mundo is None else mundo, lambda p, v: None, lambda p, e: {}, grupo_de=lambda p: "g", por_lugar=TOTAL / 5, **k)
     for i in range(n):
         z.entrar(f"p{i}", cb_de("guerreiro"))
         por(z, f"p{i}", (i * 1.5 - 2.0, 24.0))
@@ -116,30 +116,51 @@ class TestBarulho(unittest.TestCase):
 
 
 class TestFases(unittest.TestCase):
-    def test_a_vida_e_uma_so_para_todos_os_saloes(self):
-        conta = {"vida": TOTAL, "vida_total": TOTAL, "fim": ""}
-        a, b = salao(conta=conta), salao(conta=conta)
+    def test_cada_salao_tem_a_sua_vida_e_enquanto_ele_muda_nada_entra(self):
+        mundo = {"fim": ""}
+        a, b = salao(mundo=mundo), salao(mundo=mundo)
         for z in (a, b):
             z._acordar()
             z.avancar(0.1)
         a.batida_ate = 10
         a._ferir(a.jogadores["p0"], a.ele, TOTAL * 0.23, "x")        # x1,5 = pouco mais de um terço
         a.avancar(0.3), b.avancar(0.3)
-        self.assertEqual((a.fase, b.fase), (2, 2))
-        self.assertEqual(len(tipos(b, "fase")), 1)
-        vida = conta["vida"]
-        b._ferir(b.jogadores["p0"], b.ele, 500.0, "x")                # enquanto muda, nada entra
-        self.assertEqual(conta["vida"], vida)
+        self.assertEqual((a.fase, b.fase, b.vida), (2, 1, TOTAL))
+        self.assertEqual(len(tipos(a, "fase")), 1)
+        vida = a.vida
+        a._ferir(a.jogadores["p0"], a.ele, 500.0, "x")
+        self.assertEqual(a.vida, vida)
 
-    def test_a_vida_nao_volta_mas_o_salao_se_refaz(self):
-        z = salao(fase=3)
+    def test_se_todos_caem_ele_volta_inteiro(self):
+        chegou = []
+        z = salao(ao_chegar_a=lambda resta, acabou: chegou.append((round(resta, 2), acabou)))
         z._acordar()
+        z.batida_ate = 10
+        z._ferir(z.jogadores["p0"], z.ele, TOTAL * 0.5, "x")           # x1,5 = três quartos
+        z.avancar(z.t + 0.1)
+        self.assertEqual((z.fase, chegou), (3, [(0.25, False)]))
         z.abrigos[2] = False
-        z.conta["vida"] -= 100
-        vida = z.conta["vida"]
         por(z, "p0", (0, 0))
         z.avancar(z.t + 4)
-        self.assertEqual((z.ele.estado, z.conta["vida"], z.abrigos), ("ociosa", vida, [True] * 6))
+        self.assertEqual((z.ele.estado, z.vida, z.fase, z.abrigos), ("ociosa", TOTAL, 1, [True] * 6))
+        self.assertEqual(chegou[-1], (0.25, True))
+
+    def test_quem_entra_antes_de_a_passagem_fechar_aumenta_a_vida_e_nao_cura(self):
+        z = si.Silencio(5, {"fim": "", "ensaio": 0}, lambda p, v: None, lambda p, e: {}, por_lugar=100.0)
+        self.assertEqual(z.vida, 1000.0)
+        z.vida = 500.0
+        z._medir_para(20)
+        self.assertEqual((z.vida, z.vida_total), (1000.0, 2000.0))
+
+    def test_so_tem_parte_quem_fez_alguma_coisa(self):
+        z = salao(3)
+        quem = []
+        z.ao_vencer = lambda p, e: quem.extend(p) or {}
+        z._acordar()
+        z.usar(por(z, "p1", si.CORRENTES["corrente1"]), "corrente1")
+        z.batida_ate = 10
+        z._ferir(z.jogadores["p0"], z.ele, 1e9, "x")
+        self.assertEqual(quem, ["p0", "p1"])
 
     def test_a_passagem_se_fecha_para_quem_esta_fora(self):
         z = salao(2)
@@ -231,7 +252,7 @@ class TestFases(unittest.TestCase):
 
 class TestOPeso(unittest.TestCase):
     def com_peso(self, n, tamanho, lugares):
-        z = salao(n, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "ensaio": tamanho})
+        z = salao(n, mundo={"fim": "", "ensaio": tamanho})
         z._acordar()
         z.batida_em, z.ele.proximo_ataque, z._chuva_em, z.peso_em = math.inf, math.inf, math.inf, z.t
         z.avancar(0.2)
@@ -255,7 +276,7 @@ class TestOPeso(unittest.TestCase):
         self.assertEqual([e["seguraram"] for e in tipos(z, "peso_caiu")], [True])
 
     def test_a_luta_se_mede_por_quem_desce_de_dez_a_quarenta(self):
-        z = salao(25, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "ensaio": 0})
+        z = salao(25, mundo={"fim": "", "ensaio": 0})
         z.avancar(0.1)
         self.assertEqual((z.tamanho, z.maos), (25, 4))
         z._acordar()
@@ -264,10 +285,10 @@ class TestOPeso(unittest.TestCase):
             z.jogadores.pop(f"p{i}")                                             # quem cai, ou some, não alivia os outros
         z.avancar(z.t + 0.2)
         self.assertEqual((z.tamanho, z.maos), (25, 4))
-        self.assertEqual(salao(2, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "ensaio": 0}).tamanho, si.MENOR)
+        self.assertEqual(salao(2, mundo={"fim": "", "ensaio": 0}).tamanho, si.MENOR)
 
     def test_o_retrato_conta_as_maos(self):
-        z = salao(2, conta={"vida": TOTAL, "vida_total": TOTAL, "fim": "", "ensaio": 40})
+        z = salao(2, mundo={"fim": "", "ensaio": 40})
         z._acordar()
         z.peso_em = z.t
         z.avancar(0.2)
@@ -290,7 +311,7 @@ class TestOOutroFim(unittest.TestCase):
         z, fins = self.calados(3)
         self.assertEqual(fins, [True])
         self.assertEqual(sum(e["tipo"] == "guardiao_fala" and e["oque"] == "cala" for e in z.eventos), 3)
-        self.assertGreater(z.conta["vida"], 0)
+        self.assertGreater(z.vida, 0)
 
     def test_nao_vale_com_menos_gente_nem_nas_outras_fases(self):
         for n, fase in ((2, 2), (3, 1), (3, 3)):
@@ -385,27 +406,13 @@ class TestPreparacao(unittest.TestCase):
         gd.por_elo(g, "b", peca(1), 0)
         self.assertEqual(g["elos"], limite + 1)
 
-    def test_a_vida_e_a_de_um_mundo(self):
-        self.assertEqual(gd.vida_total(1), gd.TENTATIVAS * gd.VIDA_POR_LUGAR * 10)
-        self.assertEqual(gd.vida_total(25), gd.TENTATIVAS * gd.VIDA_POR_LUGAR * 25)
-        self.assertEqual(gd.vida_total(1000), 300 * gd.VIDA_POR_LUGAR * 40)
-        self.assertLess(gd.vida_total(1, 4), gd.vida_total(1) / 10)             # o ensaio cabe numa noite
+    def test_o_mundo_lembra_ate_onde_se_chegou(self):
         g = gd.novo()
         gd.acordar(g, 1)
-        self.assertEqual(g["vida"], gd.vida_total(1))
+        self.assertEqual([gd.chegar_a(g, *x) for x in ((0.9, True), (0.6, False), (0.5, True), (0.65, False), (0.2, False), (0.1, True))], [0, 2, 0, 0, 3, 0])
+        self.assertEqual((g["resta"], g["tentativas"]), (0.1, 3))
         self.assertEqual(gd.completar({"estado": "parada"})["ensaio"], 0)
-
-    def test_se_as_pessoas_somem_ele_nao_congela_e_o_que_se_tirou_nao_volta(self):
-        g = {**gd.novo(), "pessoas": 400}
-        gd.acordar(g, 1)
-        g["vida"] *= 0.4
-        g["pessoas"] = 12
-        gd.reescalar(g)
-        self.assertEqual(g["vida_total"], gd.vida_total(12))
-        self.assertAlmostEqual(g["vida"] / g["vida_total"], 0.4)
-        g["pessoas"] = 900
-        gd.reescalar(g)
-        self.assertAlmostEqual(g["vida"] / g["vida_total"], 0.4)
+        json.dumps(g)
 
     def test_quem_desce_encontra_os_outros_no_mesmo_salao(self):
         g = Jogo()
@@ -421,7 +428,7 @@ class TestPreparacao(unittest.TestCase):
         t, _, v = self.diante(g)
         outro = g.s.zonas_vivas[g.s.entrar_na_zona(t, "fundo")["zona_viva"]]["zona"]
         self.assertNotEqual(outro, onde[0])
-        self.assertIs(g.s.zonas_compartilhadas[outro]["viva"].conta, z.conta)
+        self.assertIs(g.s.zonas_compartilhadas[outro]["viva"].mundo, z.mundo)
 
     def test_cair_muda_o_mundo_uma_vez_e_o_resto_e_eco(self):
         with tempfile.TemporaryDirectory() as d:
@@ -431,7 +438,9 @@ class TestPreparacao(unittest.TestCase):
             g.s.acordar_guardiao(3)
             zid = g.s.entrar_na_zona(t, "fundo")["zona_viva"]
             z = g.s.zonas_compartilhadas[g.s.zonas_vivas[zid]["zona"]]["viva"]
-            self.assertIs(z.conta, g.s.ciclo.mundo.guardiao)
+            self.assertIs(z.mundo, g.s.ciclo.mundo.guardiao)
+            abriu, zabriu, w = self.diante(g)
+            gd.ajudar(g.s.ciclo.mundo.guardiao, w.pid)
             por(z, v.pid, (0, 31))
             z._acordar()
             z.exausto_ate = z.t + 5
@@ -439,7 +448,7 @@ class TestPreparacao(unittest.TestCase):
             with g.s.trava:
                 z._ferir(z.jogadores[v.pid], z.ele, 1e9, "x")
             mundo = g.s.ciclo.mundo.guardiao
-            self.assertEqual((mundo["estado"], mundo["fim"], mundo["vida"]), ("vencido", "luta", 0.0))
+            self.assertEqual((mundo["estado"], mundo["fim"], mundo["resta"], mundo["venceram"]), ("vencido", "luta", 0.0, [v.pid]))
             self.assertEqual([e["texto"] for e in g.s.eventos[n:]], [historia.NOTICIA_GUARDIAO_CAIU])
             zid = g.s.entrar_na_zona(t, "campo_aberto")["zona_viva"]
             g.por(v, gd.PEDREIRA)
@@ -449,24 +458,33 @@ class TestPreparacao(unittest.TestCase):
             self.assertFalse(r["receber"])
             with self.assertRaises(ErroDoServico):
                 g.s.pedreira(t, zid, "receber")
-            self.assertEqual(r["nomes"], [])
-            self.assertEqual(g.s.pedreira(t, zid, "nome")["nomes"], [v.apelido])
-            self.assertEqual(g.s.pedreira(t, zid, "nome")["nomes"], [])
+            self.assertEqual(r["venceram"], [])
+            r = g.s.pedreira(t, zid, "nome")
+            self.assertEqual((r["venceram"], r["nomes"]), ([v.apelido], []))
+            self.assertEqual(g.s.pedreira(t, zid, "nome")["venceram"], [])
+            moedas = w.moedas                                        # quem só abriu o caminho: moedas e o nome, sem a lasca
+            g.s.pedreira(abriu, zabriu, "receber")
+            self.assertEqual((w.inventario, w.moedas - moedas), ([], gd.MOEDAS_DE_QUEM_AJUDOU))
+            self.assertEqual(g.s.pedreira(abriu, zabriu, "nome")["nomes"], [w.apelido])
             g.s.salvar(com_mundo=True)
             s2 = Servico(semente=3, dias=5, n_jogadores=8, banco=b)
             self.assertEqual(s2.ciclo.mundo.guardiao["fim"], "luta")
             zid = g.s.entrar_na_zona(t, "fundo")["zona_viva"]
             eco = g.s.zonas_compartilhadas[g.s.zonas_vivas[zid]["zona"]]["viva"]
-            self.assertTrue(eco.eco and eco.conta["vida"] > 0 and not eco.vencida)
+            self.assertTrue(eco.eco and eco.vida > 0 and not eco.vencida)
             b.fechar()
 
     def test_o_fim_de_um_grupo_acaba_a_luta_dos_outros(self):
-        conta = {"vida": TOTAL, "vida_total": TOTAL, "fim": ""}
-        a, b = salao(conta=conta), salao(conta=conta)
+        mundo = {"fim": ""}
+        a, b = salao(mundo=mundo), salao(mundo=mundo)
+        feitos = []
+        b.ao_vencer = lambda p, e: feitos.append(p) or {}
         b._acordar()
-        conta["fim"] = "luta"
+        b.fizeram.add("p0")
+        mundo["fim"] = "luta"
         a.avancar(0.1), b.avancar(0.1)
         self.assertTrue(a.vencida and b.vencida)
+        self.assertEqual((feitos, tipos(b, "guardiao_vencido")[0]["texto"]), ([], historia.GUARDIAO_DE_OUTROS))
 
     def test_so_os_do_teste_nao_contam_como_pessoas(self):
         with tempfile.TemporaryDirectory() as d:
@@ -480,7 +498,7 @@ class TestCompanheiros(unittest.TestCase):
     def test_um_grupo_de_companheiros_luta_de_verdade(self):
         from estudos import guardiao as estudo
         for fase in (1, 2, 3):
-            segundos, tirado = estudo.tentar(fase, 4, 0.9, 11, limite=60.0, tamanho=4)
+            segundos, tirado, _ = estudo.tentar(fase, 4, 0.9, 11, limite=60.0, tamanho=4)
             self.assertGreater(segundos, 20.0)
             self.assertGreater(tirado, 150.0)
 

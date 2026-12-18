@@ -38,7 +38,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | X | guarda e saca a espada |
 | Ctrl esquerdo (segurar) ou V (ligar) | passo leve: anda devagar e sem barulho |
 | G | grupo: quem está por perto, convidar, sair |
-| Y, N | aceitar ou recusar um convite |
+| Y, N | aceitar ou recusar um convite, ou um chamado |
 | R | caído, desistir de esperar e voltar à vila |
 | O | opções: volume, câmera, tamanho da interface, tremor, dicas |
 | Espaço | pula |
@@ -100,6 +100,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |
 | `ZonaMapa`, `HudMapa` | o mapa, as regiões e as missões marcadas |
 | `FiguraReal` | o piloto realista: corpo humano do Unreal vestido com a nossa armadura |
+| `ZonaJanela`, `HudJanela` | as janelas de missão, no canto ou no ar |
 | `ZonaJornada`, `HudJornada` | o passo da jornada, a marca e a distância |
 | `Fundo`, `ZonaGuardiao`, `HudGuardiao` | a Pedreira Calada, o salão embaixo dela e a luta do Guardião |
 | `ZonaInformante`, `HudInformante` | Ória, a que escuta: comprar notícia e contar o que se viu |

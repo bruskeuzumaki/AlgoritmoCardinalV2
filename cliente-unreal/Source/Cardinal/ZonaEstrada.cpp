@@ -1,5 +1,6 @@
 // A estrada: nível, ferramentas, provar e escolher uma classe. Quem decide tudo é o servidor; aqui se pede e se comemora.
 #include "Zona.h"
+#include "Jogador.h"
 #include "Leitura.h"
 
 using namespace Leitura;

@@ -175,6 +175,18 @@ def constantes_na_mesma_linha() -> list[dict]:
     return out
 
 
+def cabecalho_que_falta() -> list[dict]:
+    """Cliente: Zona.h só declara as classes que guarda. Quem usa `Eu->` precisa do cabeçalho, ou não compila no Windows."""
+    guarda = {nome: classe for classe, nome in re.findall(r"TObjectPtr<A(\w+)> (\w+);", (CPP / "Zona.h").read_text(encoding="utf-8"))}
+    onde = {c: h.name for h in CPP.glob("*.h") for c in re.findall(r"^class CARDINAL_API A(\w+)", h.read_text(encoding="utf-8"), re.M)}
+    out = []
+    for p in sorted(CPP.glob("Zona*.cpp")):
+        texto = p.read_text(encoding="utf-8")
+        out += [achado("cabecalho_que_falta", _rel(p), "grave", f"usa {nome}-> sem incluir {onde[classe]}: não compila")
+                for nome, classe in guarda.items() if classe in onde and re.search(rf"\b{nome}->", texto) and f'"{onde[classe]}"' not in texto]
+    return out
+
+
 def objeto_sem_dono() -> list[dict]:
     """Ponteiro para objeto do Unreal guardado sem UPROPERTY pode ser apagado pelo coletor de lixo com o jogo rodando."""
     out = []
@@ -242,7 +254,7 @@ def chave_no_repositorio() -> list[dict]:
 
 
 CONFERENCIAS = {f.__name__: f for f in (sorteio_de_fora, trava_no_servico, erro_engolido, campo_guardado_e_lido, rota_documentada, arquivo_grande, pedido_torto,
-                                        constantes_na_mesma_linha, objeto_sem_dono, carga_a_cada_quadro, espera_no_nada, tecla_documentada, segredo_em_voz_alta, chave_no_repositorio)}
+                                        constantes_na_mesma_linha, cabecalho_que_falta, objeto_sem_dono, carga_a_cada_quadro, espera_no_nada, tecla_documentada, segredo_em_voz_alta, chave_no_repositorio)}
 
 
 def revisar(so: str | None = None) -> list[dict]:

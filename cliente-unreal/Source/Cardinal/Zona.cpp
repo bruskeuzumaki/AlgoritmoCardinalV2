@@ -555,6 +555,7 @@ void ACardinalZona::Evento(const FObj& E)
 	{
 		const FString De = Txt(E, TEXT("de")), Fonte = Txt(E, TEXT("fonte"));
 		const bool bAuto = Fonte == TEXT("automatico"), bMeu = De.IsEmpty() || De == MeuId;
+		if (!bMeu && !C) return;                           // uma luta longe daqui: sem o bicho na cena, o número cairia em cima de você
 		if (bMeu)
 		{
 			if (Eu)
@@ -634,6 +635,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Painel == EPainel::Personagem || Painel == EPainel::Armas || Painel == EPainel::Bolsa) BuscarPerfil();
 		if (Efeitos) Efeitos->SomDaTela(TEXT("abate"));
 	}
+	else if (!C && (Tipo == TEXT("monstro_conjurando") || Tipo == TEXT("interrompeu"))) return;
 	else if (Tipo == TEXT("monstro_conjurando"))
 	{
 		Flutuar(TEXT("Golpe pesado!"), OndeEsta(Quem), Ouro, 22.f);
@@ -653,6 +655,7 @@ void ACardinalZona::Evento(const FObj& E)
 		const FString Dito = Txt(E, TEXT("dito"));
 		Registrar(Dito.IsEmpty() ? NomeDela + TEXT(" avança contra você.") : Dito, Ouro);
 	}
+	else if (Tipo == TEXT("desistiu") && !C) return;
 	else if (Tipo == TEXT("desistiu")) Registrar(NomeDela + TEXT(" desistiu e voltou para o seu canto."), Areia);
 	else if (Tipo == TEXT("falhou"))
 	{
@@ -661,6 +664,7 @@ void ACardinalZona::Evento(const FObj& E)
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
 	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDaJanela(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
+	else if (!C && (Tipo == TEXT("fugiu") || Tipo == TEXT("escapou"))) return;
 	else if (Tipo == TEXT("fugiu"))
 	{
 		Flutuar(TEXT("Foge!"), OndeEsta(Quem), Azul, 22.f);

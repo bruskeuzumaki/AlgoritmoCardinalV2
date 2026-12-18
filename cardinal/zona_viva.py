@@ -757,6 +757,7 @@ class ZonaViva:
         conj = j.conj or {}
         caido = j.caido(t)
         g = self.grupo_de(pid)
+        longe = {c.id for c in self.criaturas if c.dono is None and c.alvo != pid and _dist(c.pos, j.pos) > VISTA_DOS_BICHOS}
         return {
             "t": round(t, 3),
             "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": HP_DO_JOGADOR,
@@ -783,7 +784,8 @@ class ZonaViva:
                            "atordoada": round(max(0.0, c.atordoada_ate - t), 2)}
                           for c in self.criaturas if c.monstro is not None and c.dono in (None, pid) and (_dist(c.pos, j.pos) <= VISTA_DOS_BICHOS or c.alvo == pid)],
             "eventos": [e for e in self.eventos[max(0, desde + 1 - self.eventos[0]["n"]) if self.eventos else 0:] if e["n"] > desde and e.get("para", pid) == pid
-                        and pid not in e.get("fora", ())],
+                        and pid not in e.get("fora", ())
+                        and (e.get("criatura") not in longe or "para" in e or e["tipo"] == "jogador_caiu")],       # luta que não se vê não chega
         }
 
 

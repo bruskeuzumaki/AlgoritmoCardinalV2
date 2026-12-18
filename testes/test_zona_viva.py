@@ -308,6 +308,21 @@ class TestVariosJogadores(unittest.TestCase):
         self.assertEqual(cbb["alvo_de"], "a")
 
 
+class TestLutaLonge(unittest.TestCase):
+    def test_golpe_em_bicho_que_nao_se_ve_nao_chega_a_quem_esta_longe(self):
+        """Visto no jogo em 17/12/2026: com muitos companheiros, os números das lutas deles subiam no corpo de quem estava longe."""
+        z, _, _ = zona_com("lobo_cinzento")
+        for pid in ("perto", "longe"):
+            z.entrar(pid, cb_de("guerreiro"))
+        c = z.criaturas[0]
+        z.jogadores["perto"].pos = z.jogadores["perto"].desejado = (c.pos[0], c.pos[1] - 2.0)
+        z.jogadores["longe"].pos = z.jogadores["longe"].desejado = (c.pos[0] + zv.VISTA_DOS_BICHOS + 20.0, c.pos[1])
+        z._ferir(z.jogadores["perto"], c, 1.0, "automatico")
+        self.assertEqual((len(eventos_de(z, "perto", "dano")), eventos_de(z, "longe", "dano")), (1, []))
+        z._ferir(z.jogadores["perto"], c, 1e9, "automatico")
+        self.assertEqual((len(eventos_de(z, "perto", "abateu")), eventos_de(z, "longe", "abatida")), (1, []))
+
+
 class TestReanimar(unittest.TestCase):
     def _caido(self, grupos):
         z, _, _ = zona_com("lobo_cinzento", grupos=grupos)

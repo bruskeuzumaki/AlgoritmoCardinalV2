@@ -22,7 +22,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 def dias(rid, abates, quedas, horas=1.0, pessoas=8, ha=3, origem="gente", quando=HOJE):
     d = (quando - datetime.timedelta(days=ha)).isoformat()
     return [(d, origem, "abate", rid, abates, float(abates), pessoas), (d, origem, "queda", rid, quedas, float(quedas), pessoas),
-            (d, origem, "tempo", rid, 10, horas * 3600, pessoas)]
+            (d, origem, "tempo", rid, 10, horas * 3600, pessoas), (d, origem, "sozinho", rid, abates + quedas, float(quedas), pessoas)]
 
 
 class TestOpiniao(unittest.TestCase):
@@ -35,10 +35,10 @@ class TestOpiniao(unittest.TestCase):
 
     def test_endurece_so_longe_da_vila_e_com_muita_certeza(self):
         self.assertEqual(cs.Conselho().analisar(dias("cinzal", 100, 0), HOJE), [])
-        [p] = cs.Conselho().analisar(dias("cinzal", 900, 3), HOJE)
+        [p] = cs.Conselho().analisar(dias("cinzal", 900, 3, pessoas=60), HOJE)
         self.assertEqual((p.diffs[0]["para"], p.risco), (1.1, "medio"))
         for manso in C.campos_mansos:
-            self.assertEqual(cs.Conselho().analisar(dias(manso, 900, 3), HOJE), [])
+            self.assertEqual(cs.Conselho().analisar(dias(manso, 900, 3, pessoas=60), HOJE), [])
 
     def test_pouca_gente_teste_e_dia_velho_nao_contam(self):
         for linhas in (dias("bosque", 60, 50, pessoas=4), dias("bosque", 60, 50, origem="teste"), dias("bosque", 60, 50, ha=40), dias("bosque", 10, 9)):
@@ -49,6 +49,42 @@ class TestOpiniao(unittest.TestCase):
         linhas = dias("bosque", 300, 30, 3) + dias("dentes", 280, 30, 3) + dias("cinzal", 60, 6, 3)
         [p] = cs.Conselho().analisar(linhas, HOJE)
         self.assertEqual((p.alvo_chave, p.diffs[0]["caminho"], p.diffs[0]["para"]), ("campo:cinzal", ["criaturas"], 4))
+
+    def test_luta_de_grupo_nao_fala_por_quem_esta_so(self):
+        so_grupo = [x for x in dias("cinzal", 900, 3, pessoas=60) if x[2] != "sozinho"]
+        self.assertEqual(cs.Conselho().analisar(so_grupo, HOJE), [])
+        d = so_grupo[0][0]
+        [p] = cs.Conselho().analisar(so_grupo + [(d, "gente", "sozinho", "cinzal", 80, 48.0, 8)], HOJE)
+        self.assertEqual(p.diffs[0]["para"], 0.9)                                # o grupo passa, mas sozinho se cai em 6 de cada 10
+
+    def test_queda_omitida_nao_e_zero(self):
+        d = (HOJE - datetime.timedelta(days=3)).isoformat()
+        linhas = [(d, "gente", "abate", "cinzal", 900, 900.0, 8), (d, "gente", "queda", "cinzal", 600, 600.0, 4), (d, "gente", "tempo", "cinzal", 10, 3600.0, 8),
+                  (d, "gente", "sozinho", "cinzal", 900, 500.0, 4)]
+        self.assertEqual(cs.Conselho().analisar(linhas, HOJE), [])
+
+    def test_poucas_pessoas_jogando_muito_valem_menos(self):
+        self.assertLess(cs.peso(300, 5), cs.peso(300, 60))
+        self.assertEqual(cs.Conselho().analisar(dias("cinzal", 250, 1, pessoas=5), HOJE), [])
+
+    def test_campo_duro_nao_ganha_mais_bicho(self):
+        linhas = dias("bosque", 300, 30, 3) + dias("dentes", 280, 30, 3) + dias("cinzal", 40, 9, 3)
+        self.assertEqual([p.diffs[0]["caminho"] for p in cs.Conselho().analisar(linhas, HOJE) if p.alvo_chave == "campo:cinzal"], [])
+
+    def test_o_placar_so_conta_o_que_foi_medido(self):
+        c = cs.Conselho()
+        linhas = dias("bosque", 60, 50)
+        [p] = c.analisar(linhas, HOJE)
+        c.admin.aprovar(p.id, cs.AUTOR, cs.dia_de(HOJE))
+        depois = HOJE + datetime.timedelta(days=cs.CARENCIA + 5)
+        novas = linhas + dias("bosque", 100, 8, quando=depois)
+        self.assertFalse(c.julgar(novas, HOJE))                                 # cedo
+        self.assertTrue(c.julgar(novas, depois))
+        self.assertEqual(c.placar(), {"medidas": 1, "certas": 1, "passou": False})
+        self.assertEqual(cs.Conselho(c.para_guardar()).placar()["certas"], 1)   # fica escrito
+        c.julgadas = {str(k): "funcionou" if k > 2 else "piorou" for k in range(1, 11)}
+        self.assertTrue(c.placar()["passou"])
+        self.assertFalse(cs.Conselho({"julgadas": {**c.julgadas, "11": "piorou", "12": "piorou", "13": "piorou"}}).placar()["passou"])
 
     def test_depois_do_sim_a_conta_recomeca(self):
         c = cs.Conselho()

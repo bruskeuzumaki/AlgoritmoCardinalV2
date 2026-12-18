@@ -11,7 +11,9 @@ import re
 from pathlib import Path
 
 from cardinal import andar, bestiario, chamados, divida, guardiao, historia, informante, mapa, norte, servico, vestigios
+from cardinal.caminhos import CAMINHOS
 from cardinal.ferraria import RECEITAS
+from cardinal.habilidades import HABILIDADES
 
 NO_JOGO = ("campo_aberto", "dungeon")                       # onde se entra de verdade; as outras zonas só a simulação vê
 
@@ -25,6 +27,10 @@ def contar() -> dict[str, int]:
         "passos_da_jornada": len(historia.JORNADA),
         "bichos_em_jogo": len(bichos) + 2,                  # e os dois que não são bicho: o Cavaleiro e o Guardião
         "masmorras_em_jogo": sum(z in NO_JOGO for z in bestiario.ZONAS_DE_MASMORRA),
+        "masmorras_para_um": sum(z in NO_JOGO for z in bestiario.ZONAS_DE_MASMORRA),      # hoje toda masmorra aceita uma pessoa só; se uma deixar de aceitar, sai daqui
+        "caminhos": len(CAMINHOS),
+        # curar e ferir juntos é ajudar, não combinar: aqui só vale a arte que muda o golpe de outra pessoa
+        "combinacoes": sum(h.tecnica is not None and h.tecnica.efeito == "marca" for h in HABILIDADES.values()),
         "pessoas_no_assalto": guardiao.ASSALTO_MAX,
         "receitas": len(RECEITAS),
         "mercado_entre_pessoas": int(tem("mercado")),

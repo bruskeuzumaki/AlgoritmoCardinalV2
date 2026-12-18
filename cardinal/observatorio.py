@@ -5,6 +5,8 @@ Regras (docs/modulos/cardinal.md):
   - Guardam-se contagens por dia, nunca ações de alguém. Para saber quantas pessoas diferentes há numa contagem, usa-se um apelido
     cifrado com um sal que só vive na memória e muda todo dia: nem nós sabemos ligar um dia ao outro.
   - O que vem de companheiro de teste fica separado do que vem de gente.
+  - Luta de quem está sozinho tem conta própria ("sozinho": lutas em `vezes`, quedas em `soma`), no campo do BICHO, não onde a pessoa pisava.
+    Cada pessoa entra com poucas lutas por dia em cada campo: quem joga o dia inteiro não fala por todos.
   - Contagem de gente com poucas pessoas diferentes não sai em nenhum relatório.
 Aqui só se junta e se lê; nada aqui muda o mundo. Quem opina com isto é o conselho (conselho.py), e quem decide é o autor.
 """
@@ -20,7 +22,8 @@ from typing import Any, Callable, Iterable
 from .constituicao import CONSTITUICAO
 
 GENTE, TESTE = "gente", "teste"
-TEMAS = ("tempo", "abate", "queda", "habilidade", "contrato", "forja", "fornalha", "viagem", "vestigio", "caravana", "gasto")
+TEMAS = ("tempo", "abate", "queda", "habilidade", "contrato", "forja", "fornalha", "viagem", "vestigio", "caravana", "gasto", "sozinho")
+LUTAS_POR_PESSOA = 20                   # por dia e por campo, na conta de quem luta sozinho
 AMOSTRA_MINIMA = 30                     # antes disso, uma proporção não quer dizer nada
 Chave = tuple[str, str, str, str]       # (dia de verdade, origem, tema, o quê)
 
@@ -31,19 +34,37 @@ class Observatorio:
         self._dia, self._sal = hoje(), secrets.token_bytes(16)
         self._novas: dict[Chave, list[float]] = {}          # [vezes, soma] desde a última vez que foram guardadas
         self._quem: dict[Chave, set[str]] = {}
+        self._lutas: dict[tuple[str, str, str], int] = {}   # (origem, campo, apelido cifrado) -> lutas de hoje
 
     def notar(self, consentiu: str, pid: str, tema: str, oque: str, valor: float = 1.0) -> None:
         """`consentiu` é a origem (gente ou teste); vazio é quem não aceitou."""
         if consentiu not in (GENTE, TESTE) or tema not in TEMAS:
             return
-        dia = self._hoje()
-        if dia != self._dia:
-            self._dia, self._sal, self._quem = dia, secrets.token_bytes(16), {}
+        dia = self._virar_o_dia()
         k = (dia, consentiu, tema, oque)
         c = self._novas.setdefault(k, [0.0, 0.0])
         c[0] += 1
         c[1] += valor
-        self._quem.setdefault(k, set()).add(hmac.new(self._sal, pid.encode(), hashlib.sha256).hexdigest()[:12])
+        self._quem.setdefault(k, set()).add(self._cifrar(pid))
+
+    def _virar_o_dia(self) -> str:
+        dia = self._hoje()
+        if dia != self._dia:
+            self._dia, self._sal, self._quem, self._lutas = dia, secrets.token_bytes(16), {}, {}
+        return dia
+
+    def _cifrar(self, pid: str) -> str:
+        return hmac.new(self._sal, pid.encode(), hashlib.sha256).hexdigest()[:12]
+
+    def notar_luta(self, consentiu: str, pid: str, campo: str, caiu: bool) -> None:
+        """Uma luta de quem estava sozinho, ganha ou perdida. As primeiras do dia contam; o resto, não."""
+        if consentiu not in (GENTE, TESTE) or not campo:
+            return
+        self._virar_o_dia()
+        k = (consentiu, campo, self._cifrar(pid))
+        self._lutas[k] = self._lutas.get(k, 0) + 1
+        if self._lutas[k] <= LUTAS_POR_PESSOA:
+            self.notar(consentiu, pid, "sozinho", campo, 1.0 if caiu else 0.0)
 
     def tirar(self) -> list[tuple[Any, ...]]:
         """(dia, origem, tema, o quê, vezes, soma, pessoas) do que ainda não foi guardado."""

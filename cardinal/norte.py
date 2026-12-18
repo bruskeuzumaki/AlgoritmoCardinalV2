@@ -54,6 +54,7 @@ PESSOAS = (
     Pessoa("descobre", "Quem veio descobrir", "achar o que ninguém achou"),
     Pessoa("gente", "Quem veio pela companhia", "ter com quem, e motivo para voltar amanhã"),
     Pessoa("história", "Quem veio pela história", "querer saber o que acontece depois"),
+    Pessoa("sozinha", "Quem joga sozinho", "ir longe sem depender de companhia"),
     Pessoa("vinte_minutos", "Quem tem vinte minutos por noite", "fechar o jogo tendo feito alguma coisa"),
 )
 _PESSOA = {p.id: p for p in PESSOAS}
@@ -86,6 +87,10 @@ PERGUNTAS = (
     Pergunta("história", "primeira semana", "Há uma história que me leva pela mão?", "passos_da_jornada", 30, "historia_nos_objetos", "a jornada do primeiro Andar também é a história dele"),
     Pergunta("história", "primeira semana", "Há gente no mundo com quem conversar?", "gente_que_fala", 12, "historia_nos_objetos", "moradores com nome, rotina e opinião, no Pouso e na vila"),
     Pergunta("história", "primeiro mês", "Alguma escolha minha custou alguma coisa?", "escolhas_com_preco", 6, "escolha_sem_resposta", "pedidos com dois lados, em que os dois têm meia razão"),
+    Pergunta("sozinha", "primeira semana", "Há o que fazer hoje sem chamar ninguém?", "pedidos_de_hoje", 10, "sempre_ha_o_que_fazer", "pedidos do dia, escritos a partir do que falta ao mundo"),
+    Pergunta("sozinha", "primeiro mês", "Há masmorra em que eu entre só?", "masmorras_para_um", 4, "entender_o_ser", "as masmorras que já existem na simulação, uma por vez, com medida para um"),
+    Pergunta("luta", "temporada", "Há um jeito de lutar que seja o meu?", "caminhos", 18, "entender_o_ser", "a segunda leva de classes: Cavaleiro Pesado, Mestre Espadachim e Passo Mudo"),
+    Pergunta("gente", "primeiro mês", "O que eu faço muda o que o outro faz?", "combinacoes", 9, "feito_de_todos", "combinações entre caminhos: uma arte que prepara, e a de outra pessoa que aproveita"),
     Pergunta("vinte_minutos", "primeira semana", "O que dá para terminar hoje?", "pedidos_de_hoje", 10, "sempre_ha_o_que_fazer", "pedidos do dia, escritos a partir do que falta ao mundo"),
     Pergunta("vinte_minutos", "primeiro mês", "O mundo aconteceu enquanto eu estava fora?", "acontecimentos", 6, "mundo_responde", "trazer para o jogo a maré e o estouro, que hoje só a simulação vive"),
     Pergunta("gente", "temporada", "O lugar em que eu jogo muda porque estivemos aqui?", "mudancas_para_sempre", 3, "os_dois_lados_ganham", "cada temporada termina com uma coisa no mundo que não volta atrás"),

@@ -161,6 +161,7 @@ void ATerras::Plantar()
 			// o importador espelha o Y: o que gira para um lado na cena gira para o outro aqui
 			const FVector Onde((*V)[0]->AsNumber() * 100.0, -(*V)[1]->AsNumber() * 100.0, (*V)[2]->AsNumber() * 100.0);
 			const FTransform T(FRotator(0.0, -(*V)[3]->AsNumber(), 0.0), Onde, FVector((*V)[4]->AsNumber()));
+			if (bArvore) Mundo::AcrescentarTronco(Onde, (*V)[4]->AsNumber());
 			Talhoes.FindOrAdd(FIntPoint(FMath::FloorToInt32(Onde.X / Talhao), FMath::FloorToInt32(Onde.Y / Talhao))).Add(T);
 		}
 		UStaticMesh* Um = Modelo(bArvore ? Nome + TEXT("_tronco") : Nome);

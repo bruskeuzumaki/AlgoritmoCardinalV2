@@ -148,5 +148,45 @@
   "evidencia": "Terras.cpp",
   "saida": "Incluir a pasta no pacote (DirectoriesToAlwaysStageAsNonUFS) quando houver versão para distribuir.",
   "quando": "2026-12-17"
+ },
+ {
+  "id": "K001",
+  "modulo": "cardinal",
+  "gravidade": "grave",
+  "situacao": "corrigido",
+  "texto": "Queda de menos de cinco pessoas era omitida e lida como zero: o Cardinal propunha endurecer um campo em que se caía em 40% das lutas.",
+  "evidencia": "teste test_queda_omitida_nao_e_zero",
+  "saida": "Lutas e quedas de quem está sozinho viajam na mesma contagem; omitida, ele se cala.",
+  "quando": "2026-12-18"
+ },
+ {
+  "id": "K002",
+  "modulo": "cardinal",
+  "gravidade": "media",
+  "situacao": "corrigido",
+  "texto": "O abate contava onde a pessoa pisava, não no campo do bicho: 19% dos abates dos companheiros caíam fora de qualquer campo.",
+  "evidencia": "contagens do servidor de teste do autor, 17 e 18/12",
+  "saida": "Conta no campo do bicho, e o tempo de luta também.",
+  "quando": "2026-12-18"
+ },
+ {
+  "id": "K003",
+  "modulo": "cardinal",
+  "gravidade": "media",
+  "situacao": "corrigido",
+  "texto": "Luta de grupo contava uma vez por participante e escondia o perigo para quem vai só; uma pessoa jogando muito falava por todos.",
+  "evidencia": "estudos/prova_do_cardinal.py",
+  "saida": "Dificuldade só por luta sozinha, com teto por pessoa e margem maior quando há poucas pessoas.",
+  "quando": "2026-12-18"
+ },
+ {
+  "id": "C101",
+  "modulo": "cliente",
+  "gravidade": "media",
+  "situacao": "corrigido",
+  "texto": "O tronco é uma casca oca, e a correção de posição e a Investida levam a pessoa em linha reta sem conferir parede: dava para parar dentro da árvore e não sair.",
+  "evidencia": "captura do autor, 18/12; ele só andava, sem Investida. A causa exata não foi reproduzida no Unreal",
+  "saida": "Mundo::ForaDoTronco tira a pessoa pela casca, no andar e nos deslizes. Vale nas terras largas; as árvores do vale da vila são uma peça só e ainda não entram.",
+  "quando": "2026-12-18"
  }
 ]

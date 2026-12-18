@@ -3,6 +3,8 @@
 Ele só fala de duas coisas, e de nada mais (decisão do autor, 17/12/2026): a DIFICULDADE de um campo e quantas CRIATURAS vivem nele.
   - Nunca aplica nada. Cada proposta espera um sim, que só se dá na máquina do servidor (`conselho.py`), nunca pela rede.
   - Só lê gente que aceitou as contagens, somada e sem nome. Companheiro de teste nunca vira proposta.
+  - Dificuldade se julga por quem luta SOZINHO (decisão do autor, 18/12/2026: fora os chefes, o jogo tem de caber em um). Luta de grupo não entra.
+  - Contagem omitida por ter pouca gente é silêncio, nunca zero.
   - Compara só dias com a mesma regra: depois de uma mudança, a conta do campo recomeça no dia seguinte.
   - Mudança aprovada é medida depois, e qualquer uma tem volta.
 Os limites moram na Constituição. Os dias aqui são de verdade, não do mundo: quem joga vive no nosso calendário.
@@ -11,6 +13,7 @@ Os limites moram na Constituição. Os dias aqui são de verdade, não do mundo:
 from __future__ import annotations
 
 import datetime
+import math
 import statistics
 from dataclasses import asdict
 from typing import Any, Iterable, Optional
@@ -32,6 +35,10 @@ AMOSTRA_PARA_APERTAR = 200     # tornar mais difícil pede muito mais certeza do
 CAI_DEMAIS, CAI_DE_MENOS = 0.25, 0.04
 HORAS_MINIMAS = 2.0            # de gente num campo, para falar da caça dele
 POUCA_CACA = 0.4               # da caça por hora que os outros campos dão
+PARECIDO = 0.10                # quanto as lutas de uma mesma pessoa se parecem: trinta lutas de uma só não valem trinta pessoas
+QUEDA_PARA_POVOAR = 0.15       # acima disto, pouca caça é campo duro, e mais bicho só pioraria
+PROVA, ACERTOS = 10, 8         # o combinado com o autor: oito acertos nas últimas dez propostas medidas
+BOM, RUIM = ("funcionou", "melhorou"), ("fez o contrário", "piorou")       # "sem mudança clara" não conta para nenhum lado: um passo é pequeno, e pede muita gente para aparecer
 PADRAO = {"dificuldade": 1.0, "criaturas": mapa.PONTOS_POR_REGIAO}
 CAMPOS = {r.id: r for r in mapa.REGIOES["campo_aberto"]}
 Linhas = list[tuple[Any, ...]]
@@ -43,6 +50,11 @@ def dia_de(d: datetime.date) -> int:
 
 def _dia_da_linha(linha: tuple[Any, ...]) -> int:
     return datetime.date.fromisoformat(linha[0]).toordinal()
+
+
+def peso(n: float, pessoas: float) -> float:
+    """Quantas lutas independentes há em `n` lutas de `pessoas` pessoas."""
+    return n / (1.0 + max(0.0, n / max(1.0, pessoas) - 1.0) * PARECIDO)
 
 
 class Conselho:
@@ -59,9 +71,11 @@ class Conselho:
         self.admin.propostas = {p["id"]: Proposta(**p) for p in g.get("propostas", [])}
         # campo -> a versão de que o mundo já ouviu falar: a mudança vira boato uma vez só
         self.contado: dict[str, int] = dict(g.get("contado", {}))
+        # proposta -> veredito. Fica escrito, porque as contagens antigas saem da janela
+        self.julgadas: dict[str, str] = dict(g.get("julgadas", {}))
 
     def para_guardar(self) -> dict[str, Any]:
-        return {"catalogo": self.catalogo._v, "auditoria": self.auditoria.registros(), "contado": self.contado,
+        return {"catalogo": self.catalogo._v, "auditoria": self.auditoria.registros(), "contado": self.contado, "julgadas": self.julgadas,
                 "propostas": [asdict(p) for p in self.admin.propostas.values()]}
 
     def campo(self, rid: str) -> dict[str, Any]:
@@ -75,13 +89,22 @@ class Conselho:
     def _medir(self, linhas: Iterable[tuple[Any, ...]], rid: str, de: int, ate: int, origem: str) -> dict[str, float]:
         r, _ = observatorio.resumir((x for x in linhas if x[3] == rid and de <= _dia_da_linha(x) <= ate), origem, self.c.k_anonimato)
         pega = lambda tema, oque: r.get(tema, {}).get(rid, {}).get(oque, 0)
-        abates, quedas, horas = pega("abate", "vezes"), pega("queda", "vezes"), pega("tempo", "soma") / 3600.0
-        return {"abates": abates, "quedas": quedas, "lutas": abates + quedas, "horas": horas, "pessoas": max(pega("abate", "pessoas"), pega("tempo", "pessoas"))}
+        abates, horas = pega("abate", "vezes"), pega("tempo", "soma") / 3600.0
+        return {"abates": abates, "horas": horas, "cacadores": pega("abate", "pessoas"),
+                "lutas": pega("sozinho", "vezes"), "quedas": pega("sozinho", "soma"), "pessoas": pega("sozinho", "pessoas")}
+
+    @staticmethod
+    def _margem(m: dict[str, float]) -> tuple[float, float]:
+        """Entre quanto e quanto deve estar a queda de quem luta sozinho."""
+        if not m["lutas"]:
+            return 0.0, 1.0
+        n = peso(m["lutas"], m["pessoas"])
+        return intervalo_wilson(m["quedas"] / m["lutas"] * n, n)
 
     def opinar(self, linhas: Linhas, hoje: datetime.date, origem: str = observatorio.GENTE) -> list[Proposta]:
         """O que ele diria. Não guarda nem aplica: devolve propostas com id 0."""
         dia = dia_de(hoje)
-        linhas = [x for x in linhas if x[2] in ("abate", "queda", "tempo")]
+        linhas = [x for x in linhas if x[2] in ("abate", "tempo", "sozinho")]
         medidas = {rid: self._medir(linhas, rid, max(dia - JANELA, self._desde(rid)), dia, origem) for rid in CAMPOS}
         por_hora = {rid: m["abates"] / m["horas"] for rid, m in medidas.items() if m["horas"] >= HORAS_MINIMAS}
         meio = statistics.median(por_hora.values()) if len(por_hora) >= 3 else 0.0
@@ -90,17 +113,18 @@ class Conselho:
     def _do_campo(self, rid: str, m: dict[str, float], por_hora: Optional[float], meio: float, dia: int) -> Optional[Proposta]:
         agora, nome = self.campo(rid), CAMPOS[rid].nome
         n, q = int(m["lutas"]), int(m["quedas"])
-        baixo, alto = intervalo_wilson(q, n)
-        ev = {"campo": rid, "lutas": n, "quedas": q, "abates": int(m["abates"]), "horas": round(m["horas"], 1), "pessoas_num_dia": int(m["pessoas"]),
+        baixo, alto = self._margem(m)
+        ev = {"campo": rid, "lutas": n, "quedas": q, "abates": int(m["abates"]), "horas": round(m["horas"], 1), "pessoas_num_dia": int(m["pessoas"]), "sozinho": True,
               "taxa_de_queda": round(q / n, 3) if n else None, "ic95_queda": [round(baixo, 3), round(alto, 3)]}
         dif = agora["dificuldade"]
         if n >= AMOSTRA and baixo > CAI_DEMAIS:
             nova = round(max(self.c.campo_dificuldade_min, dif - 0.1), 2)
-            return self._nova(rid, "dificuldade", dif, nova, f"Em {nome} se cai demais: {q} quedas em {n} lutas. Aliviar um pouco.", ev, dia)
+            return self._nova(rid, "dificuldade", dif, nova, f"Em {nome}, quem vai sozinho cai demais: {q} quedas em {n} lutas. Aliviar um pouco.", ev, dia)
         if n >= AMOSTRA_PARA_APERTAR and alto < CAI_DE_MENOS:
             nova = round(min(self.c.teto_do_campo(rid), dif + 0.1), 2)
-            return self._nova(rid, "dificuldade", dif, nova, f"Em {nome} quase ninguém cai: {q} quedas em {n} lutas. O bicho pode morder um pouco mais, e render mais.", ev, dia)
-        if por_hora is not None and meio > 0 and por_hora < POUCA_CACA * meio:
+            return self._nova(rid, "dificuldade", dif, nova, f"Em {nome}, quem vai sozinho quase nunca cai: {q} quedas em {n} lutas. O bicho pode morder um pouco mais, e render mais.", ev, dia)
+        certeza = por_hora is not None and por_hora + 1.96 * math.sqrt(m["abates"] * max(1.0, m["abates"] / max(1.0, peso(m["abates"], m["cacadores"])))) / m["horas"]
+        if por_hora is not None and meio > 0 and certeza < POUCA_CACA * meio and n >= AMOSTRA and q / n < QUEDA_PARA_POVOAR:
             ev.update(abates_por_hora=round(por_hora, 1), nos_outros_campos=round(meio, 1))
             ha = agora["criaturas"]
             return self._nova(rid, "criaturas", ha, min(self.c.campo_criaturas_max, ha + 1),
@@ -113,13 +137,14 @@ class Conselho:
         if para == de or any(p.estado == "pendente" or (p.diffs[0]["caminho"] == [oque] and dia - max(p.criada_em, p.decidida_em or 0) < CARENCIA) for p in do_campo):
             return None
         diffs = [{"caminho": [oque], "de": de, "para": para}]
-        previsto = {"metodo": "hipótese: cai-se na proporção da força do bicho ao quadrado", "confianca": "baixa",
-                    "taxa_de_queda": round(ev["taxa_de_queda"] * (para / de) ** 2, 3)} if oque == "dificuldade" else {"metodo": "sem estimativa", "confianca": "baixa"}
+        # sem número: no motor de luta a queda é um degrau, que muda de lugar com a classe e com quantos bichos vêm (estudos/prova_do_cardinal.py)
+        previsto = {"metodo": "só a direção: " + ("cair menos" if oque == "dificuldade" and para < de else "cair mais" if oque == "dificuldade" else "caçar mais por hora"), "confianca": "baixa"}
         return Proposta(0, dia, "campo", chave, self.catalogo.versao(chave), diffs, motivo, ev, previsto, "baixo", self.c.classificar_risco("campo", diffs))
 
     # --- propor e decidir ------------------------------------------------------------------------------
     def analisar(self, linhas: Linhas, hoje: datetime.date) -> list[Proposta]:
         """Leva ao autor o que os números sustentam. Só contagem de gente."""
+        self.julgar(linhas, hoje)
         novas = self.opinar(linhas, hoje)
         for p in novas:
             p.id = max(self.admin.propostas, default=0) + 1
@@ -138,12 +163,30 @@ class Conselho:
             a, b = (m["abates"] / m["horas"] if m["horas"] >= HORAS_MINIMAS else None for m in (antes, depois))
             veredito = "cedo para dizer" if a is None or b is None else "melhorou" if b > 1.2 * a else "piorou" if b < 0.8 * a else "sem mudança clara"
             return {"medida": "abates por hora", "antes": a and round(a, 1), "depois": b and round(b, 1), "veredito": veredito}
-        (ab, aa), (db, da) = (intervalo_wilson(int(m["quedas"]), int(m["lutas"])) for m in (antes, depois))
+        (ab, aa), (db, da) = self._margem(antes), self._margem(depois)
         taxa = lambda m: round(m["quedas"] / m["lutas"], 3) if m["lutas"] >= AMOSTRA else None
         quis_aliviar = p.diffs[0]["para"] < p.diffs[0]["de"]
         mudou = "caiu" if da < ab else "subiu" if db > aa else ""
-        veredito = "cedo para dizer" if taxa(antes) is None or taxa(depois) is None or not mudou else "funcionou" if (mudou == "caiu") == quis_aliviar else "fez o contrário"
+        novo = fim - sim < CARENCIA
+        veredito = "cedo para dizer" if taxa(antes) is None or taxa(depois) is None or not mudou and novo else "sem mudança clara" if not mudou else "funcionou" if (mudou == "caiu") == quis_aliviar else "fez o contrário"
         return {"medida": "quedas por luta", "antes": taxa(antes), "depois": taxa(depois), "veredito": veredito}
+
+    # --- prestar contas ------------------------------------------------------------------------------
+    def julgar(self, linhas: Linhas, hoje: datetime.date) -> bool:
+        """Escreve o veredito das mudanças que já têm duas semanas. Verdadeiro se julgou alguma."""
+        antes = len(self.julgadas)
+        for p in self.admin.propostas.values():
+            if p.versao_aplicada and str(p.id) not in self.julgadas and dia_de(hoje) - (p.decidida_em or 0) >= CARENCIA:
+                v = self.medir_depois(p, linhas, hoje)["veredito"]
+                if v in BOM + RUIM:
+                    self.julgadas[str(p.id)] = v
+        return len(self.julgadas) > antes
+
+    def placar(self) -> dict[str, Any]:
+        """As últimas dez propostas medidas no mundo. `passou` não dá poder nenhum: diz que a conversa com o autor pode acontecer."""
+        ultimas = [self.julgadas[k] for k in sorted(self.julgadas, key=int)][-PROVA:]
+        certas = sum(v in BOM for v in ultimas)
+        return {"medidas": len(ultimas), "certas": certas, "passou": len(ultimas) == PROVA and certas >= ACERTOS}
 
     # --- o mundo fica sabendo -----------------------------------------------------------------------
     def por_contar(self) -> list[str]:

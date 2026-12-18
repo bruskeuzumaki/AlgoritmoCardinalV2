@@ -180,6 +180,7 @@ class Jogador:
     salto: int = 0                   # quantas vezes o servidor mudou o jogador de lugar (investida, renascer)
     salto_em: float = -99.0
     trajeto: list[tuple[float, float]] = field(default_factory=list)   # por onde o último salto passou
+    derrubado_por: str = ""          # a criatura da última queda
     embainhada: bool = False         # a espada está guardada
     postura: str = ""                # o caminho da pessoa (o preset): o jogo escolhe a guarda por ele; a zona só o repassa
     arma: str = ""                   # a aparência da lâmina (obras.vista); a zona só a repassa
@@ -796,6 +797,7 @@ class ZonaViva(Artes):
             espera = round(j.caido_ate - self.t, 1)
             self._ev("derrota", para=j.pid, jogador=j.pid, criatura=c.id, espera=espera)
             self._ev("jogador_caiu", fora=[j.pid], jogador=j.pid, criatura=c.id, espera=espera)
+            j.derrubado_por = c.id
             if self.ao_cair:
                 self.ao_cair(j.pid)
 

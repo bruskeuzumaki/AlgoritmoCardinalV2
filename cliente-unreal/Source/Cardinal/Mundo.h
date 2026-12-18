@@ -27,6 +27,10 @@ namespace Mundo
 	void Acrescentar(UStaticMeshComponent* C, bool bChao);
 	/** Uma ponte: entre as muretas, o piso é sempre o tabuleiro. */
 	void AcrescentarPonte(UStaticMeshComponent* C);
+	/** Uma árvore de pé: por dentro o tronco é oco, e quem parar ali não sai sozinho. */
+	void AcrescentarTronco(const FVector& Pe, double Tamanho);
+	/** O mesmo ponto ou, se ele cai dentro de um tronco, o lugar mais perto do lado de fora. */
+	FVector ForaDoTronco(const FVector& P);
 	/** O mesmo para uma peça criada pelo jogo. */
 	void Solidificar(UStaticMeshComponent* C);
 }

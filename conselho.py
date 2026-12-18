@@ -45,7 +45,10 @@ def mostrar(p):
     print(f"\n  nº {p.id}   {p.motivo}" if p.id else f"\n  {p.motivo}")
     print(f"        {NOMES[d['caminho'][0]]}: {d['de']} -> {d['para']}   (risco {p.risco})")
     if "taxa_de_queda" in p.simulacao:
-        print(f"        hoje cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas; o palpite é {por_cento(p.simulacao['taxa_de_queda'])}, com pouca certeza")
+        print(f"        hoje cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas; o palpite é {por_cento(p.simulacao['taxa_de_queda'])}, com pouca certeza")       # proposta de antes de 18/12/2026
+    elif p.evidencia.get("taxa_de_queda") is not None:
+        a, b = p.evidencia["ic95_queda"]
+        print(f"        sozinho, cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas (entre {por_cento(a)} e {por_cento(b)}). Espera-se {p.simulacao['metodo'].removeprefix('só a direção: ')}")
 
 
 def decidir(guardado):
@@ -70,7 +73,8 @@ try:
     else:
         def analisar(guardado):
             c = cs.Conselho(guardado)
-            return c.para_guardar() if c.analisar(linhas, hoje) else None
+            antes = len(c.julgadas)
+            return c.para_guardar() if c.analisar(linhas, hoje) or len(c.julgadas) > antes else None
         banco.mudar_conselho(analisar)
         c = cs.Conselho(banco.conselho()[1])
         esperam = c.admin.pendentes()
@@ -86,6 +90,9 @@ try:
             if p.versao_aplicada:
                 m = c.medir_depois(p, linhas, hoje)
                 print(f"        {m['medida']}: antes {m['antes'] if m['antes'] is not None else '?'}, depois {m['depois'] if m['depois'] is not None else '?'}. {m['veredito'].capitalize()}.")
+        k = c.placar()
+        print(f"\nO placar dele: {k['certas']} acerto(s) em {k['medidas']} mudança(s) medida(s) no mundo. O combinado é {cs.ACERTOS} em {cs.PROVA}."
+              + (" Chegou lá: é hora de conversar sobre dar a ele mais confiança." if k["passou"] else ""))
         print("\nOs campos agora")
         for rid, r in cs.CAMPOS.items():
             x = c.campo(rid)

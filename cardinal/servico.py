@@ -390,11 +390,12 @@ class Servico:
             return
         hoje = hoje or datetime.date.today()
         if self._conselho_em != hoje.isoformat():
-            linhas = self.banco.observacoes(conselho.JANELA)
+            linhas = self.banco.observacoes(3 * conselho.JANELA)      # o bastante para medir o antes e o depois
 
             def analisar(d: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
                 c = conselho.Conselho(d)
-                return c.para_guardar() if c.analisar(linhas, hoje) else None
+                antes = len(c.julgadas)
+                return c.para_guardar() if c.analisar(linhas, hoje) or len(c.julgadas) > antes else None
             self.banco.mudar_conselho(analisar)
             self._conselho_em = hoje.isoformat()
         if self.banco.conselho()[0] == self._conselho_lido:
@@ -1184,7 +1185,9 @@ class Servico:
                 if ficou:
                     zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_CHEIA)
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
-                    self._notar(v, "abate", mapa.onde(zc["viva"].jogadores[pid].pos))
+                    self._notar(v, "abate", c.regiao or mapa.onde(zc["viva"].jogadores[pid].pos))      # o campo é o do bicho, mesmo que a luta tenha corrido para longe
+                    if pids == [pid] and grupo_de(pid) is None:
+                        self.observatorio.notar_luta(v.observa, v.pid, c.regiao, False)
                 for ses in self.zonas_vivas.values():
                     if ses["token"] == token:
                         ses["abates"] += 1
@@ -1212,7 +1215,10 @@ class Servico:
                     self._pesar_a_arma(v)
                     zc["viva"]._ev("desgaste", para=pid, texto=LAMINA_CAIU.replace("{nome}", lamina["nome"]))
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
-                    self._notar(v, "queda", mapa.onde(zc["viva"].jogadores[pid].pos))
+                    quem = zc["viva"].criatura(zc["viva"].jogadores[pid].derrubado_por)
+                    self._notar(v, "queda", quem.regiao if quem is not None and quem.regiao else mapa.onde(zc["viva"].jogadores[pid].pos))
+                    if quem is not None and quem.participantes <= {pid} and grupo_de(pid) is None:
+                        self.observatorio.notar_luta(v.observa, v.pid, quem.regiao, True)
 
         def grupo_de(pid: str) -> Optional[str]:
             return self.grupo_de_token.get(self.pids.get(pid, ""))
@@ -1829,7 +1835,8 @@ class Servico:
                             self._notar(self.visitantes[token], "habilidade", e["id"])
                     z["demora"] = z.get("demora", 0.0) + passou
                     if z["demora"] >= 10.0:                      # de dez em dez segundos: contar não pode pesar
-                        self._notar(self.visitantes[token], "tempo", mapa.onde(j.pos), z["demora"])
+                        luta = next((c.regiao for c in viva.criaturas if c.viva and c.regiao and j.pid in c.ameaca), "")
+                        self._notar(self.visitantes[token], "tempo", luta or mapa.onde(j.pos), z["demora"])      # o tempo e o abate contam no mesmo campo
                         z["demora"] = 0.0
                 if z["lugar"] == "campo_aberto" and z.get("celula") != mapa.celula(j.pos):
                     z["celula"], mapas = mapa.celula(j.pos), self.visitantes[token].mapas

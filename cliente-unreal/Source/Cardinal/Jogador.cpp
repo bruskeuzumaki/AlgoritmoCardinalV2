@@ -54,7 +54,8 @@ void AJogador::BeginPlay()
 FVector AJogador::EmPe(const FVector& Onde) const
 {
 	const float Pes = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	return Mundo::NoPiso(GetWorld(), Onde, GetActorLocation().Z - Pes) + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3.f);
+	// o servidor conduz em linha reta, e o meio do caminho (ou o fim) pode cair dentro de uma árvore
+	return Mundo::NoPiso(GetWorld(), Mundo::ForaDoTronco(Onde), GetActorLocation().Z - Pes) + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3.f);
 }
 
 void AJogador::Corrigir(const FVector& Onde)
@@ -180,6 +181,14 @@ void AJogador::Tick(float DeltaSeconds)
 		Andado = 0.f;
 		Passada = (Passada + 1) % 3;
 		if (Efeitos.IsValid() && !bDeLeve) Efeitos->Som(FName(*FString::Printf(TEXT("passo_%d"), Passada + 1)), GetActorLocation() - FVector(0.f, 0.f, 90.f));
+	}
+
+	// dentro de um tronco não se fica: sai pela casca mais próxima
+	const FVector Aqui = GetActorLocation();
+	if (FVector::Dist2D(Mundo::ForaDoTronco(Aqui), Aqui) > 1.0)
+	{
+		GetCharacterMovement()->StopMovementImmediately();
+		SetActorLocation(EmPe(Aqui), false, nullptr, ETeleportType::TeleportPhysics);
 	}
 
 	// caiu para fora do mundo: volta para cima do terreno

@@ -101,6 +101,14 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 
 O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: passou nos testes automáticos, e ainda falta ver no jogo.
 
+### 18 de dezembro de 2026
+
+| | O que mudou | Situação |
+|---|---|---|
+| **O Cardinal fez prova** | Ele opinou sobre centenas de mundos de mentira com a resposta escondida. Acertava 60%; corrigido, acerta 97%. Agora julga um campo por quem luta sozinho e se cala quando há pouca gente. | Pronto: `py estudos/prova_do_cardinal.py` |
+| **O norte olha quem joga sozinho** | O Cardinal veste mais uma pele, e pergunta também se um caminho combina com o outro. | Pronto: `py norte.py` |
+| **Ninguém mais mora na árvore** | Dava para acabar preso dentro de um tronco. Agora a pessoa sai pela casca. | Na bancada |
+
 ### 17 de dezembro de 2026
 
 | | O que mudou | Situação |

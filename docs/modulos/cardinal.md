@@ -18,6 +18,25 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 12. Depois de uma mudança a conta do campo recomeça, e o resultado é medido contra o que havia antes. O mundo fica sabendo por boato, sem número.
 13. O norte (`norte.py`) é o Cardinal olhando o jogo como jogador, à luz das inspirações. Conta o que existe no código, não lê dado de ninguém e não propõe regra: põe em ordem o que falta. O que só a simulação tem vale zero. As metas são palpites do projeto, para a primeira temporada.
 
+14. Dificuldade se julga por quem luta **sozinho** (decisão do autor, 18/12/2026: fora os chefes, o jogo tem de caber em uma pessoa). A luta conta no campo do bicho, e cada pessoa entra com até 20 por dia em cada campo.
+15. Contagem omitida por ter pouca gente é silêncio, nunca zero. Lida como zero, 200 quedas de 4 pessoas viravam "quase ninguém cai".
+16. Mudou o conselho, roda-se a prova: `python3 estudos/prova_do_cardinal.py 300`, com semente nova. Menos de 80% certas, não entra.
+17. O placar (`python3 conselho.py`) conta só mudança aprovada e medida no mundo. Dez medidas com oito acertos abrem a conversa sobre ele aplicar sem o sim do autor; a prova de mentira não abre. Até lá vale a regra 1.
+
+## A prova, em 18/12/2026
+
+300 mundos de mentira que não serviram para ajustar nada (semente 50000). O gabarito sai do motor de luta.
+
+| | Antes | Depois |
+|---|---|---|
+| Propostas certas | 60% de 1219 | 97% de 496 |
+| Aliviar | 99% | 97% |
+| Endurecer | 55% | 98% |
+| Pôr mais criaturas | 27% | 96% |
+| Campos duros demais que deixou passar | 460 de 678 | 442 de 678 |
+
+Ele cala muito, quase sempre por falta de gente, e assim deve ser. O que a prova não diz: se gente se comporta como a gente de mentira.
+
 ## Como acrescentar
 
 - Sinal novo: entra agregado na telemetria, nunca por jogador.
@@ -27,6 +46,7 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 
 ## O que falta
 
+- Falar por classe: sozinho, com a mão dos companheiros de teste, o Aprendiz cai em 35% das lutas com lobos e 63% das com javalis, e quem tem classe quase nunca cai. A média do campo esconde isso. Contar por classe é assunto novo, e decisão do autor.
 - Amostra de gente de verdade: até lá o conselho fica calado, e está certo.
 - As margens (`CAI_DEMAIS`, `CAI_DE_MENOS`, `POUCA_CACA`) são palpites à espera de dados.
 - O Admin dos contratos simulados ainda é uma política roteirizada. Para o conselho, a tela é a linha de comando.

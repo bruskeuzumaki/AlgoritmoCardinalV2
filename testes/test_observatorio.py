@@ -24,6 +24,36 @@ class TestObservatorio(unittest.TestCase):
         self.assertNotIn("ana", json.dumps(linhas) + repr(o._quem))
         self.assertEqual(o.tirar(), [])
 
+    def test_luta_sozinha_tem_teto_por_pessoa(self):
+        dia = ["2026-12-17"]
+        o = observatorio.Observatorio(hoje=lambda: dia[0])
+        for _ in range(100):
+            o.notar_luta("gente", "ana", "mata", True)
+        o.notar_luta("gente", "beto", "mata", False)
+        o.notar_luta("", "caio", "mata", True)
+        o.notar_luta("gente", "ana", "", True)
+        t = observatorio.LUTAS_POR_PESSOA
+        self.assertEqual(o.tirar(), [("2026-12-17", "gente", "sozinho", "mata", t + 1, float(t), 2)])
+        self.assertNotIn("ana", repr(o._lutas))
+        dia[0] = "2026-12-18"
+        o.notar_luta("gente", "ana", "mata", False)
+        self.assertEqual(o.tirar()[0][4], 1)
+
+    def test_a_luta_conta_no_campo_do_bicho(self):
+        g = Jogo()
+        t, zid, v = g.novo()
+        g.s.observar(t, True)
+        viva = g.s.zonas_compartilhadas["campo_aberto"]["viva"]
+        c = next(c for c in viva.criaturas if c.viva and c.regiao == "bosque")
+        g.por(v, (0.0, 0.0))                                            # a briga correu para longe
+        viva._ferir(g.j(v), c, 1e6, "teste")
+        c = next(c for c in viva.criaturas if c.viva and c.regiao == "cinzal")
+        viva._acertar(c, g.j(v), 1e6, "teste")
+        linhas = {(x[2], x[3]): x[4:6] for x in g.s.observatorio.tirar()}
+        self.assertEqual(linhas[("sozinho", "bosque")], (1, 0.0))
+        self.assertEqual(linhas[("sozinho", "cinzal")], (1, 1.0))
+        self.assertEqual((linhas[("abate", "bosque")][0], linhas[("queda", "cinzal")][0]), (1, 1))
+
     def test_o_sal_muda_com_o_dia(self):
         dia = ["1"]
         o = observatorio.Observatorio(hoje=lambda: dia[0])

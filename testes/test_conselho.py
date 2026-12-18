@@ -86,6 +86,17 @@ class TestOpiniao(unittest.TestCase):
         self.assertTrue(c.placar()["passou"])
         self.assertFalse(cs.Conselho({"julgadas": {**c.julgadas, "11": "piorou", "12": "piorou", "13": "piorou"}}).placar()["passou"])
 
+    def test_avisa_do_caminho_que_sofre_e_nao_endurece_em_cima_dele(self):
+        d = (HOJE - datetime.timedelta(days=3)).isoformat()
+        faceis = dias("cinzal", 900, 3, pessoas=60)
+        por_caminho = [(d, "gente", "caminho", "aprendiz:lobo_cinzento", 90, 40.0, 9), (d, "gente", "caminho", "mago:lobo_cinzento", 300, 2.0, 20)]
+        c = cs.Conselho()
+        [a] = c.avisos(por_caminho)
+        self.assertEqual((a["caminho"], a["bicho"]), ("aprendiz", "lobo_cinzento"))
+        self.assertEqual(len(c.opinar(faceis, HOJE)), 1)
+        self.assertEqual(c.opinar(faceis + por_caminho, HOJE), [])
+        self.assertEqual(c.avisos([(d, "gente", "caminho", "aprendiz:lobo_cinzento", 90, 40.0, 4), por_caminho[1]]), [])
+
     def test_depois_do_sim_a_conta_recomeca(self):
         c = cs.Conselho()
         linhas = dias("bosque", 60, 50)

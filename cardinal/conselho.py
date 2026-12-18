@@ -61,6 +61,7 @@ class Conselho:
     def __init__(self, guardado: Optional[dict[str, Any]] = None, c: Constituicao = CONSTITUICAO) -> None:
         g = guardado or {}
         self.c = c
+        self.duros: set[tuple[str, str]] = set()      # (caminho, bicho) que a última leitura achou desigual
         self.catalogo, self.auditoria = Catalogo(), Auditoria()
         self.catalogo._v = {k: list(v) for k, v in g.get("catalogo", {}).items()}
         self.auditoria._reg = list(g.get("auditoria", []))
@@ -94,7 +95,7 @@ class Conselho:
                 "lutas": pega("sozinho", "vezes"), "quedas": pega("sozinho", "soma"), "pessoas": pega("sozinho", "pessoas")}
 
     @staticmethod
-    def _margem(m: dict[str, float]) -> tuple[float, float]:
+    def _margem(m: dict[str, Any]) -> tuple[float, float]:
         """Entre quanto e quanto deve estar a queda de quem luta sozinho."""
         if not m["lutas"]:
             return 0.0, 1.0
@@ -104,11 +105,30 @@ class Conselho:
     def opinar(self, linhas: Linhas, hoje: datetime.date, origem: str = observatorio.GENTE) -> list[Proposta]:
         """O que ele diria. Não guarda nem aplica: devolve propostas com id 0."""
         dia = dia_de(hoje)
+        linhas_de_caminho = self._recentes(linhas, hoje)
         linhas = [x for x in linhas if x[2] in ("abate", "tempo", "sozinho")]
         medidas = {rid: self._medir(linhas, rid, max(dia - JANELA, self._desde(rid)), dia, origem) for rid in CAMPOS}
         por_hora = {rid: m["abates"] / m["horas"] for rid, m in medidas.items() if m["horas"] >= HORAS_MINIMAS}
         meio = statistics.median(por_hora.values()) if len(por_hora) >= 3 else 0.0
+        self.duros = {(a["caminho"], a["bicho"]) for a in self.avisos(linhas_de_caminho, origem)}
         return [p for rid, m in medidas.items() if (p := self._do_campo(rid, m, por_hora.get(rid), meio, dia)) is not None]
+
+    @staticmethod
+    def _recentes(linhas: Linhas, hoje: datetime.date) -> Linhas:
+        return [x for x in linhas if x[2] == "caminho" and dia_de(hoje) - JANELA <= _dia_da_linha(x) <= dia_de(hoje)]
+
+    def avisos(self, linhas: Linhas, origem: str = observatorio.GENTE) -> list[dict[str, Any]]:
+        """O caminho que, sozinho, sofre contra um bicho muito mais do que os outros. É aviso para o autor: classe não é assunto de proposta."""
+        out = []
+        for bicho, deles in observatorio.por_caminho(linhas, origem, self.c.k_anonimato).items():
+            m = {x: {"lutas": c["vezes"], "quedas": c["soma"], "pessoas": c["pessoas"]} for x, c in deles.items()}
+            for x, dele in m.items():
+                resto = {k: sum(o[k] for y, o in m.items() if y != x) for k in dele}
+                if dele["lutas"] < AMOSTRA or resto["lutas"] < AMOSTRA:
+                    continue
+                if (baixo := self._margem(dele)[0]) > CAI_DEMAIS / 2 and baixo > self._margem(resto)[1]:
+                    out.append({"caminho": x, "bicho": bicho, "lutas": int(dele["lutas"]), "queda": round(dele["quedas"] / dele["lutas"], 3), "dos_outros": round(resto["quedas"] / resto["lutas"], 3)})
+        return sorted(out, key=lambda a: -a["queda"])
 
     def _do_campo(self, rid: str, m: dict[str, float], por_hora: Optional[float], meio: float, dia: int) -> Optional[Proposta]:
         agora, nome = self.campo(rid), CAMPOS[rid].nome
@@ -120,7 +140,8 @@ class Conselho:
         if n >= AMOSTRA and baixo > CAI_DEMAIS:
             nova = round(max(self.c.campo_dificuldade_min, dif - 0.1), 2)
             return self._nova(rid, "dificuldade", dif, nova, f"Em {nome}, quem vai sozinho cai demais: {q} quedas em {n} lutas. Aliviar um pouco.", ev, dia)
-        if n >= AMOSTRA_PARA_APERTAR and alto < CAI_DE_MENOS:
+        sofre = any(b == CAMPOS[rid].nativo for _, b in self.duros)       # a média diz que está fácil, e há um caminho que cai muito ali
+        if n >= AMOSTRA_PARA_APERTAR and alto < CAI_DE_MENOS and not sofre:
             nova = round(min(self.c.teto_do_campo(rid), dif + 0.1), 2)
             return self._nova(rid, "dificuldade", dif, nova, f"Em {nome}, quem vai sozinho quase nunca cai: {q} quedas em {n} lutas. O bicho pode morder um pouco mais, e render mais.", ev, dia)
         certeza = por_hora is not None and por_hora + 1.96 * math.sqrt(m["abates"] * max(1.0, m["abates"] / max(1.0, peso(m["abates"], m["cacadores"])))) / m["horas"]

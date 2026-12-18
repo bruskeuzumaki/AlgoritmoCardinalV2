@@ -1,6 +1,7 @@
 """Companheiros de teste: entram no Campo Aberto como jogadores de verdade, para ver o multijogador sem outra pessoa.
 
 Uso (com o servidor rodando):  python3 companheiro.py [--quantos 2] [--preset guerreiro] [--servidor http://127.0.0.1:8765]
+  --quantos 8 --preset misto --sozinhos    cada um caça por si: dá ao Cardinal lutas de quem joga só (py conselho.py --treino)
   --quantos 39 --assalto       enche o salão do Guardião: quatro esperam o seu convite, e os outros descem em grupos e aguardam você na entrada
 
 Cada um anda pelo campo, caça, usa habilidades, cai e renasce, só com o que a API pública permite a qualquer cliente.
@@ -50,10 +51,12 @@ def motivo(e):
     return str(e)
 
 
-def escolher_alvo(r, pos, atual, lider=None):
+def escolher_alvo(r, pos, atual, lider=None, so=False):
     """Continua no alvo; senão, quem o ataca; senão, a presa de outro jogador por perto; senão, a mais próxima.
     Em grupo, só entra em luta que já começou: quem escolhe a próxima briga é o líder."""
     vivas = [c for c in r["criaturas"] if c["estado"] not in ("morta", "voltando")]
+    if so:                                                # cada um por si: não encosta na presa de outra pessoa
+        vivas = [c for c in vivas if c["contra_voce"] or not c["alvo_de"]]
     if any(c["id"] == atual for c in vivas):
         return next(c for c in vivas if c["id"] == atual)
 
@@ -266,7 +269,7 @@ def personagem(servidor, nome, preset):
         return token
 
 
-def jogar(servidor, nome, preset, parar, limite=None, assalto=0):
+def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False):
     rng = random.Random(nome)
     token = personagem(servidor, nome, preset)
     post(servidor, "/api/observatorio", {"token": token, "aceita": True, "teste": True})      # entra nas contagens, do lado dos testes
@@ -359,7 +362,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0):
             elif not j["caido"]:
                 c = None
                 if (t >= descanso or lider) and (j["hp"] > 45 or j["em_combate"] or lider):
-                    c = escolher_alvo(r, pos, alvo, lider)
+                    c = escolher_alvo(r, pos, alvo, lider, so and lider is None)
                 lugar = None
                 if chefe:
                     lugar = [chefe["pos"][0] + 2.8 * math.cos(lado), chefe["pos"][1] + 2.8 * math.sin(lado)]
@@ -421,13 +424,14 @@ if __name__ == "__main__":
     ap.add_argument("--quantos", type=int, default=2, choices=range(1, len(NOMES) + 1), metavar=f"1 a {len(NOMES)}")
     ap.add_argument("--preset", default="guerreiro", choices=[*CAMINHOS, "misto"], help="misto: um de cada caminho")
     ap.add_argument("--assalto", action="store_true", help="quem não for do seu grupo forma o próprio e desce à pedreira, para enfrentar o Guardião com você")
+    ap.add_argument("--sozinhos", action="store_true", help="cada um caça por si, sem ajudar os outros: é disso que o Cardinal precisa para falar de quem joga só")
     ap.add_argument("--de", type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument("--segundos", type=float, default=None, help="sai sozinho depois deste tempo")
     a = ap.parse_args()
     if a.de:
         ARQUIVO = ARQUIVO.with_name(f"companheiros_{a.de}.json")      # cada programa guarda os seus
     parar = threading.Event()
-    fios = [threading.Thread(target=rodar, args=(a.servidor.rstrip("/"), n, CAMINHOS[k % len(CAMINHOS)] if a.preset == "misto" else a.preset, parar, a.segundos, a.quantos if a.assalto else 0))
+    fios = [threading.Thread(target=rodar, args=(a.servidor.rstrip("/"), n, CAMINHOS[k % len(CAMINHOS)] if a.preset == "misto" else a.preset, parar, a.segundos, a.quantos if a.assalto else 0, a.sozinhos))
             for k, n in list(enumerate(NOMES[: a.quantos]))[a.de: a.de + POR_PROGRAMA]]
     # muita gente num programa só se atropela: cada dez companheiros ganham o seu
     outros = [subprocess.Popen([sys.executable, __file__, *sys.argv[1:], "--de", str(k)]) for k in range(POR_PROGRAMA, a.quantos, POR_PROGRAMA)] if a.de == 0 else []

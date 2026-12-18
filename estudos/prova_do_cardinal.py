@@ -54,12 +54,14 @@ def pessoa(rng):
     return {"quem": rng.choice(list(CAMINHOS)), "mao": rng.lognormvariate(0.0, MAO), "joga": rng.lognormvariate(0.0, 0.8), "grupo": rng.random() < 0.4}
 
 
-def mundo(semente):
+def mundo(semente, igual=False, gente=(6, 12, 25, 60)):
     """(linhas do observatório, gabarito por campo)."""
     rng = random.Random(semente)
-    todos, linhas, gabarito = [pessoa(rng) for _ in range(rng.choice((6, 12, 25, 60)))], [], {}
+    todos, linhas, gabarito = [pessoa(rng) for _ in range(rng.choice(gente))], [], {}
+    contas = {}
     for r in conselho.CAMPOS.values():
         forca, poucos = rng.choice((0.4, 0.6, 1.0, 1.5, 2.2, 3.0)) * rng.uniform(0.9, 1.1), rng.random() < 0.2
+        forca = 1.0 if igual else forca
         fora = random.Random(9)                  # o gabarito é da gente toda que poderia ir, não de quem foi
         real = sum(sozinho(r.nativo, p["quem"], p["mao"], forca) for p in (pessoa(fora) for _ in range(300))) / 300
         gabarito[r.id] = {"queda": real, "poucos": poucos}
@@ -82,10 +84,15 @@ def mundo(semente):
                 if not p["grupo"]:
                     m = min(n, observatorio.LUTAS_POR_PESSOA)
                     lutas, quem_so = lutas + m, quem_so + 1
-                    caidas += q if m == n else sum(rng.random() < k for _ in range(m))
+                    destas = q if m == n else sum(rng.random() < k for _ in range(m))
+                    caidas += destas
+                    x = contas.setdefault((dia, f"{p['quem']}:{r.nativo}"), [0, 0.0, set()])
+                    x[0], x[1] = x[0] + m, x[1] + destas
+                    x[2].add(id(p))
             for tema, v, s, quantos in (("abate", abates, abates, quem_abate), ("queda", quedas, quedas, quem_cai), ("tempo", quem_esta * 6, tempo, quem_esta), ("sozinho", lutas, caidas, quem_so)):
                 if v:
                     linhas.append((dia, "gente", tema, r.id, v, float(s), quantos))
+    linhas += [(dia, "gente", "caminho", oque, n, float(q), len(quem)) for (dia, oque), (n, q, quem) in contas.items()]
     return linhas, gabarito
 
 
@@ -94,6 +101,21 @@ def certo(p, gab):
     if d["caminho"] == ["criaturas"]:
         return "povoar", g["poucos"] and g["queda"] <= 0.25
     return ("aliviar", g["queda"] > 0.25) if d["para"] < d["de"] else ("endurecer", g["queda"] < 0.04)
+
+
+def provar_avisos(mundos, semente):
+    """Os campos como são hoje, e gente bastante: ele aponta o caminho certo?"""
+    mao = random.Random(9)
+    maos = [mao.lognormvariate(0.0, MAO) for _ in range(300)]
+    real = {(q, b): sum(sozinho(b, q, m, 1.0) for m in maos) / 300 for q in CAMINHOS for b in {r.nativo for r in conselho.CAMPOS.values()}}
+    ditos = []
+    for k in range(mundos):
+        linhas, _ = mundo(semente + k, True, (60, 120, 200))
+        ditos += [(a["caminho"], a["bicho"]) for a in conselho.Conselho().avisos(linhas)]
+    certos = sum(real[x] > conselho.CAI_DEMAIS / 2 for x in ditos)
+    print(f"\navisos sobre caminhos: {certos} de {len(ditos)} certos, em {mundos} mundos")
+    for x in sorted(set(ditos), key=lambda x: -ditos.count(x)):
+        print(f"  {x[0]:12} {x[1]:18} dito em {ditos.count(x)} mundos; de verdade cai em {real[x]:.0%}")
 
 
 def provar(cs, mundos, semente):
@@ -133,3 +155,5 @@ if __name__ == "__main__":
         sys.modules[spec.name] = cs
         spec.loader.exec_module(cs)
     contar(cs, a.mundos, a.semente)
+    if cs is conselho:
+        provar_avisos(max(10, a.mundos // 5), a.semente)

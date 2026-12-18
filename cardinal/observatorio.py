@@ -7,6 +7,7 @@ Regras (docs/modulos/cardinal.md):
   - O que vem de companheiro de teste fica separado do que vem de gente.
   - Luta de quem está sozinho tem conta própria ("sozinho": lutas em `vezes`, quedas em `soma`), no campo do BICHO, não onde a pessoa pisava.
     Cada pessoa entra com poucas lutas por dia em cada campo: quem joga o dia inteiro não fala por todos.
+  - "caminho" é a mesma conta, por caminho e por bicho ("aprendiz:lobo_cinzento"), sem o campo: cruzar as três coisas apontaria pessoas.
   - Contagem de gente com poucas pessoas diferentes não sai em nenhum relatório.
 Aqui só se junta e se lê; nada aqui muda o mundo. Quem opina com isto é o conselho (conselho.py), e quem decide é o autor.
 """
@@ -22,7 +23,7 @@ from typing import Any, Callable, Iterable
 from .constituicao import CONSTITUICAO
 
 GENTE, TESTE = "gente", "teste"
-TEMAS = ("tempo", "abate", "queda", "habilidade", "contrato", "forja", "fornalha", "viagem", "vestigio", "caravana", "gasto", "sozinho")
+TEMAS = ("tempo", "abate", "queda", "habilidade", "contrato", "forja", "fornalha", "viagem", "vestigio", "caravana", "gasto", "sozinho", "caminho")
 LUTAS_POR_PESSOA = 20                   # por dia e por campo, na conta de quem luta sozinho
 AMOSTRA_MINIMA = 30                     # antes disso, uma proporção não quer dizer nada
 Chave = tuple[str, str, str, str]       # (dia de verdade, origem, tema, o quê)
@@ -56,7 +57,7 @@ class Observatorio:
     def _cifrar(self, pid: str) -> str:
         return hmac.new(self._sal, pid.encode(), hashlib.sha256).hexdigest()[:12]
 
-    def notar_luta(self, consentiu: str, pid: str, campo: str, caiu: bool) -> None:
+    def notar_luta(self, consentiu: str, pid: str, campo: str, caiu: bool, caminho: str = "", bicho: str = "") -> None:
         """Uma luta de quem estava sozinho, ganha ou perdida. As primeiras do dia contam; o resto, não."""
         if consentiu not in (GENTE, TESTE) or not campo:
             return
@@ -65,6 +66,8 @@ class Observatorio:
         self._lutas[k] = self._lutas.get(k, 0) + 1
         if self._lutas[k] <= LUTAS_POR_PESSOA:
             self.notar(consentiu, pid, "sozinho", campo, 1.0 if caiu else 0.0)
+            if caminho and bicho:
+                self.notar(consentiu, pid, "caminho", f"{caminho}:{bicho}", 1.0 if caiu else 0.0)
 
     def tirar(self) -> list[tuple[Any, ...]]:
         """(dia, origem, tema, o quê, vezes, soma, pessoas) do que ainda não foi guardado."""
@@ -92,6 +95,27 @@ def resumir(linhas: Iterable[tuple[Any, ...]], origem: str = GENTE, k: int = CON
             continue
         out.setdefault(tema, {})[oque] = c
     return out, omitidas
+
+
+def por_caminho(linhas: Iterable[tuple[Any, ...]], origem: str = GENTE, k: int = CONSTITUICAO.k_anonimato) -> dict[str, dict[str, dict[str, float]]]:
+    """{bicho: {caminho: {vezes, soma, pessoas}}} de quem luta sozinho.
+    Esconder só o grupo pequeno não basta: quem conhece o total o descobre por subtração. Se os escondidos de um bicho somam
+    menos de `k` pessoas, o menor dos que apareceriam se esconde junto."""
+    todos: dict[str, dict[str, dict[str, float]]] = {}
+    for oque, c in resumir((x for x in linhas if x[2] == "caminho"), origem, 0)[0].get("caminho", {}).items():
+        caminho, _, bicho = oque.partition(":")
+        todos.setdefault(bicho, {})[caminho] = c
+    if origem != GENTE:
+        return todos
+    out = {}
+    for bicho, deles in todos.items():
+        fila = sorted(deles, key=lambda x: (deles[x]["pessoas"], x))
+        fora = [x for x in fila if deles[x]["pessoas"] < k]
+        while fora and len(fora) < len(fila) and sum(deles[x]["pessoas"] for x in fora) < k:
+            fora.append(fila[len(fora)])
+        if len(fora) < len(fila):
+            out[bicho] = {x: deles[x] for x in fila[len(fora):]}
+    return out
 
 
 def sinais(resumo: dict[str, dict[str, dict[str, float]]]) -> list[str]:

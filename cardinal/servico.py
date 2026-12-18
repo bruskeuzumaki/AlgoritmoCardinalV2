@@ -1187,7 +1187,7 @@ class Servico:
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
                     self._notar(v, "abate", c.regiao or mapa.onde(zc["viva"].jogadores[pid].pos))      # o campo é o do bicho, mesmo que a luta tenha corrido para longe
                     if pids == [pid] and grupo_de(pid) is None:
-                        self.observatorio.notar_luta(v.observa, v.pid, c.regiao, False)
+                        self.observatorio.notar_luta(v.observa, v.pid, c.regiao, False, v.preset, c.monstro.id)
                 for ses in self.zonas_vivas.values():
                     if ses["token"] == token:
                         ses["abates"] += 1
@@ -1218,7 +1218,7 @@ class Servico:
                     quem = zc["viva"].criatura(zc["viva"].jogadores[pid].derrubado_por)
                     self._notar(v, "queda", quem.regiao if quem is not None and quem.regiao else mapa.onde(zc["viva"].jogadores[pid].pos))
                     if quem is not None and quem.participantes <= {pid} and grupo_de(pid) is None:
-                        self.observatorio.notar_luta(v.observa, v.pid, quem.regiao, True)
+                        self.observatorio.notar_luta(v.observa, v.pid, quem.regiao, True, v.preset, quem.monstro.id)
 
         def grupo_de(pid: str) -> Optional[str]:
             return self.grupo_de_token.get(self.pids.get(pid, ""))

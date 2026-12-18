@@ -16,6 +16,8 @@ import sys
 
 from cardinal import conselho as cs
 from cardinal import observatorio
+from cardinal.bestiario import PLURAL
+from cardinal.caminhos import CAMINHOS
 from cardinal.admin import ErroDeGovernanca
 from cardinal.persistencia import Banco
 
@@ -51,6 +53,16 @@ def mostrar(p):
         print(f"        sozinho, cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas (entre {por_cento(a)} e {por_cento(b)}). Espera-se {p.simulacao['metodo'].removeprefix('só a direção: ')}")
 
 
+def avisar(c, origem=observatorio.GENTE):
+    """Não é proposta: classe só o autor muda. É para ele saber."""
+    achados = c.avisos(c._recentes(linhas, hoje), origem)
+    if achados:
+        print("\nSobre os caminhos, para você saber (quem muda classe é você)")
+    for x in achados:
+        nome = CAMINHOS[x["caminho"]].nome if x["caminho"] in CAMINHOS else x["caminho"]
+        print(f"  {nome}, sozinho contra {PLURAL.get(x['bicho'], x['bicho'])}: cai em {por_cento(x['queda'])} de {x['lutas']} lutas. Os outros caminhos, em {por_cento(x['dos_outros'])}.")
+
+
 def decidir(guardado):
     c = cs.Conselho(guardado)
     faz = {"aprovar": c.admin.aprovar, "rejeitar": c.admin.rejeitar, "desfazer": c.admin.reverter}[a.acao]
@@ -69,7 +81,8 @@ try:
         for p in ditas:
             mostrar(p)
         if not ditas:
-            print("\n  Nada a dizer: falta amostra, ou está tudo dentro do esperado.")
+            print("\n  Nada a propor: falta amostra, ou está tudo dentro do esperado.")
+        avisar(cs.Conselho(banco.conselho()[1]), observatorio.TESTE)
     else:
         def analisar(guardado):
             c = cs.Conselho(guardado)
@@ -81,6 +94,7 @@ try:
         print(f"{len(esperam)} proposta(s) esperando você." if esperam else "Nenhuma proposta esperando. O Cardinal só fala quando os números sustentam.")
         for p in esperam:
             mostrar(p)
+        avisar(c)
         feitas = [p for p in c.admin.propostas.values() if p.estado != "pendente"]
         if feitas:
             print("\nJá decididas")

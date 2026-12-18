@@ -39,6 +39,14 @@ class TestObservatorio(unittest.TestCase):
         o.notar_luta("gente", "ana", "mata", False)
         self.assertEqual(o.tirar()[0][4], 1)
 
+    def test_grupo_pequeno_nao_se_descobre_por_subtracao(self):
+        l = lambda quem, n: ("d1", "gente", "caminho", f"{quem}:lobo_cinzento", 50, 10.0, n)
+        ver = lambda *xs: set(observatorio.por_caminho(list(xs)).get("lobo_cinzento", {}))
+        self.assertEqual(ver(l("mago", 9), l("cacador", 7)), {"mago", "cacador"})
+        self.assertEqual(ver(l("mago", 9), l("cacador", 7), l("aprendiz", 1)), {"mago"})       # o menor se esconde junto
+        self.assertEqual(ver(l("mago", 9), l("aprendiz", 3), l("ferreiro", 3)), {"mago"})      # os dois juntos já passam de cinco
+        self.assertEqual(ver(l("mago", 9), l("aprendiz", 1)), set())
+
     def test_a_luta_conta_no_campo_do_bicho(self):
         g = Jogo()
         t, zid, v = g.novo()
@@ -52,6 +60,7 @@ class TestObservatorio(unittest.TestCase):
         linhas = {(x[2], x[3]): x[4:6] for x in g.s.observatorio.tirar()}
         self.assertEqual(linhas[("sozinho", "bosque")], (1, 0.0))
         self.assertEqual(linhas[("sozinho", "cinzal")], (1, 1.0))
+        self.assertEqual(sum(n for (tema, oque), (n, _) in linhas.items() if tema == "caminho" and oque.startswith("guerreiro:")), 2)
         self.assertEqual((linhas[("abate", "bosque")][0], linhas[("queda", "cinzal")][0]), (1, 1))
 
     def test_o_sal_muda_com_o_dia(self):

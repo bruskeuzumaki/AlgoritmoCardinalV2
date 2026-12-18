@@ -106,6 +106,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | | O que mudou | Situação |
 |---|---|---|
 | **O Cardinal fez prova** | Ele opinou sobre centenas de mundos de mentira com a resposta escondida. Acertava 60%; corrigido, acerta 97%. Agora julga um campo por quem luta sozinho e se cala quando há pouca gente. | Pronto: `py estudos/prova_do_cardinal.py` |
+| **Nenhum caminho sofre calado** | O Cardinal percebe quando um caminho cai muito mais do que os outros contra o mesmo bicho, e avisa o autor. Tudo somado e sem nome: grupo pequeno não aparece, nem por subtração. | Pronto: `py conselho.py` |
 | **O norte olha quem joga sozinho** | O Cardinal veste mais uma pele, e pergunta também se um caminho combina com o outro. | Pronto: `py norte.py` |
 | **Ninguém mais mora na árvore** | Dava para acabar preso dentro de um tronco. Agora a pessoa sai pela casca. | Na bancada |
 

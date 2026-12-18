@@ -7,7 +7,7 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 1. O Cardinal propõe; só uma pessoa publica.
 2. O risco é calculado pela Constituição, não pelo próprio Cardinal.
 3. Ele só enxerga dados agregados, com consentimento e grupos grandes o bastante.
-4. Não lê classes, sorte, mercado nem o registro de feitos.
+4. Não lê condição de classe secreta, sorte, mercado nem o registro de feitos. O caminho que a pessoa escolheu ao acordar ele lê, só somado (decisão do autor, 18/12/2026).
 5. Só propõe com amostra que sustente a conclusão.
 6. O observatório só soma: contagem por dia, com consentimento, sem nome, e gente separada de companheiro de teste. Nenhuma regra do jogo depende dele sozinho.
 7. Tudo é versionado, tem volta e entra na auditoria.
@@ -23,6 +23,9 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 16. Mudou o conselho, roda-se a prova: `python3 estudos/prova_do_cardinal.py 300`, com semente nova. Menos de 80% certas, não entra.
 17. O placar (`python3 conselho.py`) conta só mudança aprovada e medida no mundo. Dez medidas com oito acertos abrem a conversa sobre ele aplicar sem o sim do autor; a prova de mentira não abre. Até lá vale a regra 1.
 
+18. Por caminho, a conta é por bicho e nunca por campo: cruzar as três coisas apontaria pessoas. Grupo com menos de 5 se cala, e se o que se calou dá para achar por subtração, o menor dos outros se cala junto.
+19. O que ele sabe dos caminhos vira **aviso**, nunca proposta. E onde um caminho sofre, ele não propõe endurecer, mesmo que a média diga que está fácil.
+
 ## A prova, em 18/12/2026
 
 300 mundos de mentira que não serviram para ajustar nada (semente 50000). O gabarito sai do motor de luta.
@@ -35,6 +38,8 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 | Pôr mais criaturas | 27% | 96% |
 | Campos duros demais que deixou passar | 460 de 678 | 442 de 678 |
 
+Com as contagens por caminho, em 40 mundos com os campos como são hoje, 77 de 81 avisos estavam certos (semente 70000).
+
 Ele cala muito, quase sempre por falta de gente, e assim deve ser. O que a prova não diz: se gente se comporta como a gente de mentira.
 
 ## Como acrescentar
@@ -46,7 +51,7 @@ Ele cala muito, quase sempre por falta de gente, e assim deve ser. O que a prova
 
 ## O que falta
 
-- Falar por classe: sozinho, com a mão dos companheiros de teste, o Aprendiz cai em 35% das lutas com lobos e 63% das com javalis, e quem tem classe quase nunca cai. A média do campo esconde isso. Contar por classe é assunto novo, e decisão do autor.
+- O Aprendiz, sozinho e com a mão dos companheiros de teste, cai em cerca de um terço das lutas com lobos e 60% das com javalis. O aviso existe; a solução é a estrada do Aprendiz até a primeira classe, que ainda não existe no jogo.
 - Amostra de gente de verdade: até lá o conselho fica calado, e está certo.
 - As margens (`CAI_DEMAIS`, `CAI_DE_MENOS`, `POUCA_CACA`) são palpites à espera de dados.
 - O Admin dos contratos simulados ainda é uma política roteirizada. Para o conselho, a tela é a linha de comando.

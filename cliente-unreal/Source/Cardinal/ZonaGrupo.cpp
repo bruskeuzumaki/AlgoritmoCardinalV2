@@ -24,6 +24,7 @@ void ACardinalZona::AbrirGrupo()
 	Painel = EPainel::Grupo;
 	SomDaTela(TEXT("alvo"));
 	NoGrupo(FString(), FString());
+	VoltarAOuvir(FString());
 }
 
 void ACardinalZona::NoGrupo(const FString& Acao, const FString& Quem)

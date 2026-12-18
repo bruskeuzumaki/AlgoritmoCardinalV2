@@ -197,6 +197,18 @@ retrato e nos eventos de quem é dono dela. O que leva ao encontro não se docum
 
 Grupos não são salvos (duram enquanto o servidor está de pé); apelido e id público são salvos com o personagem.
 
+### A conversa
+Implementação: `cardinal/conversa.py`; palavras em `mundos/<mundo>/conversa.json`.
+
+| rota | corpo | resposta |
+|---|---|---|
+| `POST /api/conversa` | `{token, canal: "perto"\|"grupo", texto}` | `{dito, perto}`: o texto já coberto e quantos estavam ao alcance (conta quem silenciou quem fala, para ninguém descobrir). Recusa: 422 com o motivo. |
+| `POST /api/conversa/silenciar` | `{token, id?, silenciar?}` | `{silenciados: [{id, apelido}]}`. Sem `id`, só mostra. Quem foi silenciado não ouve aviso, e também não consegue mais convidar. |
+| `POST /api/conversa/denunciar` | `{token, id, motivo}` | motivos: `ofensa`, `assedio`, `anuncio`, `dado_pessoal`, `outro`. Leva as últimas falas que quem denuncia ouviu, e silencia. |
+
+A fala chega no retrato como evento `fala {canal, de, apelido, texto, cru}`: `texto` com palavrões cobertos, `cru` como foi dito. "Perto" são 32 m.
+Três denúncias de pessoas sem grupo em comum, em uma hora, descansam a voz por meia hora; o resto quem decide é o autor, com `moderacao.py`.
+
 ## A jornada
 
 Implementação: `cardinal/jornada.py`. No Campo Aberto, o retrato traz `jornada`: `{passo, total, titulo, texto, marca: {pos, raio} | null}`, ou nulo se ela acabou ou foi dispensada. `raio` zero é um ponto; maior, um campo.

@@ -105,6 +105,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **A conversa** | Aperta-se Enter e fala-se com quem está por perto, ou só com o grupo. A fala aparece sobre a cabeça de quem falou. Ofensa, telefone, endereço e propaganda não passam; palavrão é coberto, se você quiser. Dá para deixar de ouvir alguém, e para denunciar com a conversa junto. | Na bancada |
 | **O Mago do Calor** | Ele não cria fogo: recolhe o calor de uma fornalha, de uma fogueira, do próprio bicho, que fica lento de frio. Guardado demais, o fogo queima quem o carrega, e é nessa hora que bate mais forte. A Última Fornalha devolve tudo de uma vez e o deixa apagado. | Na bancada |
 | **O Caçador** | Marca a presa e todos passam a ferir melhor onde ele apontou. Prende com o laço, salta para trás e quase não é ouvido. | Na bancada |
 | **A Sacerdotisa** | Canta, e as feridas se fecham: de um, de quem está em volta, e até de quem já caiu. | Na bancada |
@@ -129,6 +130,13 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **O conselho do Cardinal** | Ele lê o que as pessoas fazem, sempre somado e sem nome, e opina sobre duas coisas: quão duro é um campo de caça e quantas criaturas vivem nele. Só muda com o sim do autor, e aí o mundo comenta a mudança em boatos. Quem está começando fica protegido: os campos perto da vila nunca endurecem. | Na bancada |
 | **A caravana** | Vai e volta pela estrada, conta histórias a quem anda ao lado e precisa de ajuda quando os lobos vêm. | Na bancada |
 | **Um quilômetro de Andar** | Estrada, rio, ponte, bosques, o Pouso das Três Fumaças e seis fornalhas para acender e viajar. | Na bancada |
+
+**Para ver a conversa**, em quatro passos:
+
+1. Ligue o servidor, `py companheiro.py --quantos 2`, e abra o jogo.
+2. Perto deles, aperte **Enter**, escreva "oi", com acento e tudo no que vier depois, e **Enter** de novo. Um deles costuma responder.
+3. Convide os dois (**G**) e comece uma fala com `/g`: só o grupo ouve, de qualquer distância.
+4. Clique no nome de quem falou e escolha **Não ouvir mais**. Para desfazer, **G**. As denúncias aparecem com `py moderacao.py`.
 
 **Para ver os novos caminhos**, em cinco passos:
 

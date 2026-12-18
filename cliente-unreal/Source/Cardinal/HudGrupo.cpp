@@ -100,13 +100,20 @@ void ACardinalHud::Grupo(ACardinalZona* Z, float W, float H)
 		const ACriatura* O = Par.Value;
 		if (!O || Dentro.Contains(Par.Key)) continue;
 		++Livres;
-		if (C > Y + A - 120.f * S) break;
+		if (C > Y + A - 160.f * S) break;
 		const FString Nome = O->Nome;
 		Escrever(Nome, X + M, C + 7.f * S, 18.f, Texto);
 		if (Quantos < Maximo) Botao(TEXT("Convidar"), X + L - M - 130.f * S, C, 130.f * S, 36.f * S, true, [Z, Nome]() { Z->NoGrupo(TEXT("convidar"), Nome); });
 		C += 46.f * S;
 	}
 	if (Livres == 0) Escrever(TEXT("Ninguém mais no campo agora."), X + M, C, 16.f, Fraco);
+	if (Z->Silenciados.Num() > 0)
+	{
+		const FObj Ultimo = Z->Silenciados.Last();
+		const FString Id = Txt(Ultimo, TEXT("id"));
+		Escrever(TEXT("Você não ouve ") + Txt(Ultimo, TEXT("apelido")) + (Z->Silenciados.Num() > 1 ? FString::Printf(TEXT(" e mais %d"), Z->Silenciados.Num() - 1) : FString()), X + M, Y + A - 96.f * S, 15.f, Fraco);
+		Botao(TEXT("Voltar a ouvir"), X + L - M - 150.f * S, Y + A - 102.f * S, 150.f * S, 32.f * S, false, [Z, Id]() { Z->VoltarAOuvir(Id); });
+	}
 	if (G.IsValid()) Botao(TEXT("Sair do grupo"), X + M, Y + A - 58.f * S, 160.f * S, 36.f * S, false, [Z]() { Z->NoGrupo(TEXT("sair"), FString()); });
 }
 

@@ -79,7 +79,7 @@ void ACardinalHud::Escrever(const FString& Texto, float X, float Y, float Tamanh
 	Canvas->DrawItem(T);
 }
 
-float ACardinalHud::Paragrafo(const FString& Texto, float X, float Y, float Largura, float Tamanho, const FLinearColor& Cor)
+float ACardinalHud::Paragrafo(const FString& Texto, float X, float Y, float Largura, float Tamanho, const FLinearColor& Cor, bool bSoMedir)
 {
 	const int32 Cabem = FMath::Max(10, FMath::RoundToInt32(Largura / (Tamanho * S * 0.53f)));
 	TArray<FString> Palavras;
@@ -91,7 +91,7 @@ float ACardinalHud::Paragrafo(const FString& Texto, float X, float Y, float Larg
 	{
 		if (Linha.Len() > 0 && Linha.Len() + 1 + P.Len() > Cabem)
 		{
-			Escrever(Linha, X, Y + Usada, Tamanho, Cor);
+			if (!bSoMedir) Escrever(Linha, X, Y + Usada, Tamanho, Cor);
 			Usada += Passo;
 			Linha.Empty();
 		}
@@ -99,7 +99,7 @@ float ACardinalHud::Paragrafo(const FString& Texto, float X, float Y, float Larg
 	}
 	if (Linha.Len() > 0)
 	{
-		Escrever(Linha, X, Y + Usada, Tamanho, Cor);
+		if (!bSoMedir) Escrever(Linha, X, Y + Usada, Tamanho, Cor);
 		Usada += Passo;
 	}
 	return Usada;
@@ -548,7 +548,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 {
 	FOpcoes& O = FOpcoes::Minhas();
-	const float L = 640.f * S, A = 770.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S;
+	const float L = 640.f * S, A = 824.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Opções"), X + M, Y + 22.f * S, 30.f, Dourado);
 	Botao(TEXT("Fechar (O)"), X + L - M - 120.f * S, Y + 24.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
@@ -580,6 +580,7 @@ void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 	for (int32 i = 0; i < 3; ++i) Botao(Modos[i], X + L - M - (3 - i) * 102.f * S + 6.f * S, C, 96.f * S, 36.f * S, O.Janelas == i, [Z, i]() { FOpcoes::Minhas().Janelas = i; Z->OpcoesMudaram(); });
 	C += 54.f * S;
 	Chave(TEXT("Pessoas em proporção real (piloto)"), &O.bRealista);
+	Chave(TEXT("Cobrir palavrões na conversa"), &O.bCobrir);
 	Chave(TEXT("Mostrar quadros por segundo"), &O.bQuadros);
 	Chave(TEXT("Ajudar a melhorar o mundo"), &O.bObserva);
 	Escrever(TEXT("Conta por onde se anda, o que se caça e onde se cai. Sem nome, e só somado com o de outras pessoas."), X + M, C - 14.f * S, 13.f, Suave);
@@ -651,6 +652,7 @@ void ACardinalHud::DrawHUD()
 	for (const auto& Par : Z->Todas())
 		if (const ACriatura* C = Par.Value) Placa(C, CorDe(C), Par.Key == Z->Alvo, Z->Procurada(C->Monstro));
 	for (const auto& Par : Z->Outros()) if (Par.Value) Placa(Par.Value, Par.Value->bCaido ? FLinearColor(1.f, 0.3f, 0.16f) : Par.Value->bDoGrupo ? Verdinho : Celeste, false);
+	for (const auto& Par : Z->Outros()) if (Par.Value) Balao(Par.Value);
 	PlacaDaMestra(Z);
 	LetreiroDaForja(Z);
 	PlacaDaInformante(Z);
@@ -718,7 +720,7 @@ void ACardinalHud::DrawHUD()
 
 	// registro e avisos
 	float L = H - 40.f * S;
-	for (int32 i = Z->Registros.Num() - 1; i >= 0; --i)
+	for (int32 i = Z->Registros.Num() - 1; i >= 0 && L > H - 200.f * S; --i)
 	{
 		FLinearColor Cor = Z->Registros[i].Cor;
 		Cor.A = FMath::Clamp((22.f - (T - Z->Registros[i].Nasceu)) / 3.f, 0.f, 1.f);
@@ -726,6 +728,7 @@ void ACardinalHud::DrawHUD()
 		L -= 24.f * S;
 		Escrever(Z->Registros[i].Texto, 28.f * S, L, 16.f, Cor);
 	}
+	Conversa(Z, H);
 	if (T - Z->ErroEm < 2.f) Escrever(Z->Erro, W / 2.f, H * 0.24f, 24.f, FLinearColor(1.f, 0.25f, 0.15f), true);
 	if (Z->bCaido) TelaDeQueda(Z, W, H);
 	else if (!Z->Dica.IsEmpty())

@@ -50,7 +50,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import acervo, andar, caravana, casebre, chamados, conselho, divida as divida_, guardiao, informante, jornada, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
+from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, guardiao, informante, jornada, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -140,6 +140,7 @@ class Visitante:
     divida: dict[str, Any] = field(default_factory=divida_.nova)   # a conta com o Cavaleiro (divida.py)
     mapas: dict[str, str] = field(default_factory=dict)            # zona -> o que já viu dela (mapa.py)
     fornalhas: list[str] = field(default_factory=list)             # as que acendeu pelas estradas (andar.py)
+    silenciados: dict[str, str] = field(default_factory=dict)      # id público -> apelido de quem esta pessoa não quer ouvir (conversa.py)
     observa: str = ""                         # aceitou entrar nas contagens: "gente", "teste" ou nada (observatorio.py)
     palavra: str = ""                         # pid de quem tem a sua palavra
     sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
@@ -234,6 +235,7 @@ class Servico:
         self.grupos: dict[str, dict[str, Any]] = {}                 # gid -> {"lider": token, "membros": [tokens]}
         self.grupo_de_token: dict[str, str] = {}
         self.chamados: dict[str, dict[str, Any]] = {}              # a janela de cada um (chamados.py); só na memória
+        self.conversa = conversa.Conversa()
         self.convites: dict[str, dict[str, dict[str, Any]]] = {}    # token convidado -> gid -> {"de", "expira"}
         self.eventos: list[dict[str, Any]] = []
         self.observatorio = observatorio.Observatorio()
@@ -418,7 +420,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "jornada": v.jornada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "jornada": v.jornada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -435,7 +437,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -496,7 +498,9 @@ class Servico:
             saem = [t for t, v in self.visitantes.items() if t not in presos and not v.palavra and agora - self._visto.setdefault(t, agora) > FORA_DA_MEMORIA
                     and self._salvos.get(t) == json.dumps(self._registro(v, self.mundo_id), sort_keys=True, ensure_ascii=False)]
             for t in saem:
-                self.pids.pop(self.visitantes.pop(t).pid, None)
+                pid = self.visitantes.pop(t).pid
+                self.pids.pop(pid, None)
+                self.conversa.esquecer(pid)
                 for d in (self._salvos, self._visto, self.convites):
                     d.pop(t, None)
                 self._apareceram.discard(t)
@@ -1918,6 +1922,8 @@ class Servico:
             o = self._por_apelido(apelido)
             if o is v:
                 raise ErroDoServico("você não pode convidar a si mesmo")
+            if v.pid in o.silenciados:
+                raise ErroDoServico(f"{o.apelido} não está aceitando convites")
             if o.token in self.grupo_de_token:
                 raise ErroDoServico(f"{o.apelido} já está num grupo")
             gid = self.grupo_de_token.get(token)
@@ -1971,6 +1977,80 @@ class Servico:
                 elif g["lider"] == token:
                     g["lider"] = g["membros"][0]
             return self.grupo(token)
+
+    # --- a conversa ------------------------------------------------------------------------------
+    def dizer(self, token: Any, canal: Any, texto: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            if not _e_um(canal, conversa.CANAIS):
+                raise ErroDoServico("esse canal não existe")
+            g = self.grupos.get(self.grupo_de_token.get(token, ""))
+            if canal == "grupo" and g is None:
+                raise ErroDoServico("você não está num grupo")
+            aqui = next((z for z in self.zonas_vivas.values() if z["token"] == token), None)
+            if aqui is None:
+                raise ErroDoServico("só se conversa dentro do mundo", HTTPStatus.CONFLICT)
+            if self.banco is not None and self.banco.calado_ate(v.pid) > time.time():
+                raise ErroDoServico(conversa.RECUSAS["calado"], HTTPStatus.UNPROCESSABLE_ENTITY)
+            try:
+                coberto, cru = self.conversa.dizer(v.pid, texto, self.relogio(), v.vitorias < conversa.NOVATO)
+            except conversa.Recusada as e:
+                raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
+            do_grupo = {self.visitantes[t].pid for t in g["membros"]} if canal == "grupo" else set()
+            perto = 0
+            for nome, zc in self.zonas_compartilhadas.items():
+                viva: zv.ZonaViva = zc["viva"]
+                if canal == "perto" and nome != aqui["zona"]:
+                    continue
+                daqui = viva.jogadores.get(v.pid)
+                alcanca = {pid for pid, j in viva.jogadores.items() if (pid in do_grupo if canal == "grupo" else daqui is not None and math.dist(j.pos, daqui.pos) <= conversa.PERTO)}
+                ouve = {pid for pid in alcanca if v.pid not in self.visitantes[self.pids[pid]].silenciados}
+                if not ouve:
+                    continue
+                # um acontecimento só por zona, escondido de quem não deve ouvir
+                viva._ev("fala", fora=[p for p in viva.jogadores if p not in ouve], canal=canal, de=v.pid, apelido=v.apelido, texto=coberto, cru=cru)
+                for pid in ouve:
+                    self.conversa.ouviu(pid, {"de": v.pid, "apelido": v.apelido, "canal": canal, "texto": cru, "quando": round(time.time())})
+                perto += len(alcanca - {v.pid})
+            return {"dito": coberto, "perto": perto}             # conta quem o silenciou também: ninguém descobre que foi silenciado
+
+    def _quem_e(self, v: Visitante, pid: Any) -> str:
+        """O apelido de alguém que esta pessoa viu ou ouviu."""
+        if not isinstance(pid, str) or pid == v.pid:
+            raise ErroDoServico("escolha outra pessoa")
+        o = self.visitantes.get(self.pids.get(pid, ""))
+        nome = o.apelido if o is not None else next((f["apelido"] for f in self.conversa.lembra(v.pid, pid) if f["de"] == pid), v.silenciados.get(pid))
+        if nome is None:
+            raise ErroDoServico("ninguém com esse id por aqui", HTTPStatus.NOT_FOUND)
+        return nome
+
+    def silenciar(self, token: Any, pid: Any = None, calar: Any = True) -> dict[str, Any]:
+        """Deixar de ouvir alguém, ou voltar a ouvir. A outra pessoa não é avisada. Sem `pid`, só mostra a lista."""
+        with self.trava:
+            v = self._visitante(token)
+            if pid is not None:
+                nome = self._quem_e(v, pid)
+                if calar is True:
+                    if pid not in v.silenciados and len(v.silenciados) >= conversa.MAX_SILENCIADOS:
+                        raise ErroDoServico("sua lista está cheia")
+                    v.silenciados[pid] = nome
+                else:
+                    v.silenciados.pop(pid, None)
+            return {"silenciados": [{"id": p, "apelido": a} for p, a in v.silenciados.items()]}
+
+    def denunciar(self, token: Any, pid: Any, motivo: Any) -> dict[str, Any]:
+        """Leva junto o que quem denuncia ouviu, e já silencia. Sem nada ouvido, não há o que denunciar."""
+        with self.trava:
+            v = self._visitante(token)
+            if not _e_um(motivo, conversa.MOTIVOS):
+                raise ErroDoServico("diga o motivo")
+            nome, ouvido = self._quem_e(v, pid), self.conversa.lembra(v.pid, pid)
+            if not ouvido:
+                raise ErroDoServico("essa pessoa não disse nada perto de você há pouco", HTTPStatus.CONFLICT)
+            if self.banco is not None:
+                self.banco.anotar_denuncia(v.pid, pid, nome, motivo, ouvido)
+            self.conversa.denunciado(pid, v.pid, self.grupo_de_token.get(token), self.relogio())
+            return self.silenciar(token, pid)
 
     # --- combate clássico (alvo selecionado; cliente Unity) ------------------------------------
     def iniciar_classico(self, token: str, zona: str, chefe: bool = False) -> dict[str, Any]:
@@ -2196,6 +2276,12 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.dar_palavra(d.get("token"), d.get("id")))
                 if r == "/api/grupo/sair":
                     return self._json(servico.sair_do_grupo(d.get("token")))
+                if r == "/api/conversa":
+                    return self._json(servico.dizer(d.get("token"), d.get("canal", "perto"), d.get("texto")))
+                if r == "/api/conversa/silenciar":
+                    return self._json(servico.silenciar(d.get("token"), d.get("id"), d.get("silenciar", True)))
+                if r == "/api/conversa/denunciar":
+                    return self._json(servico.denunciar(d.get("token"), d.get("id"), d.get("motivo")))
                 if r == "/api/classico/iniciar":
                     return self._json(servico.iniciar_classico(d.get("token"), d.get("zona"), bool(d.get("chefe"))))
                 if r == "/api/classico/entradas":

@@ -26,7 +26,7 @@ private:
 
 	void Escrever(const FString& Texto, float X, float Y, float Tamanho, const FLinearColor& Cor, bool bCentro = false);
 	/** Quebra em linhas; devolve a altura usada. */
-	float Paragrafo(const FString& Texto, float X, float Y, float Largura, float Tamanho, const FLinearColor& Cor);
+	float Paragrafo(const FString& Texto, float X, float Y, float Largura, float Tamanho, const FLinearColor& Cor, bool bSoMedir = false);
 	void Caixa(float X, float Y, float L, float A);
 	void Medidor(float X, float Y, float L, float A, float Cheio, const FLinearColor& Cor);
 	void Imagem(FName Nome, float X, float Y, float L, float A, const FLinearColor& Cor = FLinearColor::White, float Giro = 0.f);
@@ -45,6 +45,9 @@ private:
 	// --- HudCaminhos.cpp ---
 	void Caminhos(ACardinalZona* Z, float W, float H);
 	void ReservaDoCaminho(ACardinalZona* Z);
+	// --- HudConversa.cpp ---
+	void Conversa(ACardinalZona* Z, float H);
+	void Balao(const ACriatura* C);
 	// --- HudJanela.cpp ---
 	void Janelas(ACardinalZona* Z, float W, float H);
 	/** Os chamados já atendidos, abaixo da jornada; devolve a altura em que acabam. */

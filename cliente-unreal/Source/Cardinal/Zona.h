@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Types/SlateEnums.h"
 #include "Zona.generated.h"
 
 class AArtes;
@@ -47,6 +48,14 @@ struct FLinhaDeRegistro
 	float Nasceu = 0.f;
 };
 
+/** Uma fala ouvida, já filtrada pelo servidor. */
+struct FFala
+{
+	FString De, Apelido, Texto;
+	bool bGrupo = false;
+	float Nasceu = 0.f;
+};
+
 enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
@@ -74,6 +83,7 @@ public:
 	ACardinalZona();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Motivo) override;
 
 	UPROPERTY(Config) FString Servidor = TEXT("http://127.0.0.1:8765");
 	UPROPERTY(Config) FString Preset = TEXT("guerreiro");
@@ -94,6 +104,17 @@ public:
 	TSharedPtr<FJsonObject> Jornada;
 	bool TemMarcaDaJornada(FVector& Onde, float& Raio) const;
 	void SeguirJornada(bool bSeguir);
+	// --- a conversa (ZonaConversa.cpp) ---
+	TArray<FFala> Falas;
+	TArray<TSharedPtr<FJsonObject>> Silenciados;
+	/** De quem é o nome clicado na conversa; vazio se nenhum. */
+	FString FalaAberta, NomeDaFala;
+	bool Escrevendo() const { return Escrita.IsValid(); }
+	void EscreverNaConversa();
+	/** Sem motivo, só silencia; com motivo, denuncia também. */
+	void NaoOuvir(const FString& Id, const FString& Motivo);
+	/** Com id vazio, só pede a lista. */
+	void VoltarAOuvir(const FString& Id);
 	// --- as artes e os caminhos (ZonaArtes.cpp) ---
 	/** O Calor do mago ou a Voz da sacerdotisa; vazio para quem não tem. */
 	TSharedPtr<FJsonObject> Reserva;
@@ -251,6 +272,13 @@ private:
 	void Evento(const TSharedPtr<FJsonObject>& E);
 	/** Verdadeiro se o evento era da masmorra. */
 	bool EventoDaMasmorra(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	void EscreveuNaConversa(const FText& Texto, ETextCommit::Type Como);
+	void FecharEscrita();
+	void Dizer(const FString& Dito);
+	void Ouvir(const TSharedPtr<FJsonObject>& E);
+	TSharedPtr<class SWidget> Escrita;
+	bool bFalaNoGrupo = false;
+	float EscreveuEm = -10.f;
 	UFigura* FiguraDe(const FString& Id) const;
 	AActor* CorpoDe(const FString& Id) const;
 	/** O golpe de quem fere de longe viaja; `Ao` espera ele chegar. Falso se esse golpe não viaja. */

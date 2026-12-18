@@ -13,6 +13,7 @@ struct FOpcoes
 	bool bDicas = true;
 	bool bRealista = true;        // piloto: pessoas em proporção real, no esqueleto humano do Unreal
 	bool bObserva = false;        // aceita entrar nas contagens sem nome; só vale se a pessoa ligar
+	bool bCobrir = true;          // cobre palavrões na conversa; o que é ofensa nunca chega, ligado ou não
 	bool bQuadros = false;        // mostra quantos quadros por segundo
 	int32 Janelas = 0;            // janelas de missão: 0 no canto da tela, 1 no ar ao lado de você, 2 nenhuma
 	FString Caminho;              // com quem se andou por último; vazio: pergunta

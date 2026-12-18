@@ -41,7 +41,7 @@
   },
   "plataforma": {
     "doc": "plataforma.md",
-    "arquivos": ["ciclo", "servico", "persistencia", "foto"],
+    "arquivos": ["ciclo", "servico", "persistencia", "foto", "conversa"],
     "usa": ["base", "historia", "profissao", "personagem", "combate", "mundo", "economia", "cardinal"]
   }
 }

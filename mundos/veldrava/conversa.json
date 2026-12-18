@@ -1,0 +1,14 @@
+{
+  "nunca": ["viado", "viadinho", "bicha", "sapatao", "traveco", "macaco preto", "crioulo", "negrinho", "preto fedido", "retardado", "mongoloide", "se mata", "se mate", "vai se matar", "va se matar", "vou te estuprar", "te estupro", "estuprar voce", "manda nude", "manda nudes", "manda foto pelada", "manda foto pelado", "nigger", "nigga", "faggot", "retard", "kill yourself", "kys"],
+  "pessoal": ["quantos anos voce tem", "qual sua idade", "onde voce mora", "qual seu endereco", "qual seu telefone", "manda seu numero", "me passa seu numero"],
+  "cobrir": ["porra", "caralho", "merda", "bosta", "puta", "puto", "putaria", "foda", "foder", "fodase", "foda-se", "fodido", "cu", "cuzao", "buceta", "pica", "pau no cu", "arrombado", "arrombada", "vagabunda", "vadia", "filho da puta", "filha da puta", "fdp", "vsf", "vtnc", "tnc", "pqp", "krl", "fuck", "fucking", "shit", "bitch", "asshole"],
+  "recusas": {
+    "nunca": "Isso não se diz aqui.",
+    "dado": "Telefone, idade, documento, e-mail e endereço ficam fora do mundo. É para proteger todo mundo.",
+    "endereco": "Endereços da internet não passam pela conversa.",
+    "depressa": "Devagar. Deixe os outros falarem.",
+    "repetida": "Você acabou de dizer isso.",
+    "calado": "Sua voz está descansando. Tente mais tarde.",
+    "vazia": "Nada foi dito."
+  }
+}

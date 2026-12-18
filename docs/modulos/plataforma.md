@@ -13,6 +13,8 @@ O servidor, as rotas, os grupos, o salvamento e o ciclo que chama todos os módu
 7. Só biblioteca padrão até uma decisão registrada em [ARQUITETURA](../ARQUITETURA.md).
 8. Trabalho de segundos (salvar um mundo antigo) vai para um processo à parte: a trava e o Python são de quem está jogando.
 9. Atraso nosso nunca vira castigo para quem joga: ninguém é puxado de volta para onde acabou de passar.
+10. Nenhuma fala chega a outra pessoa sem passar pelo filtro (`conversa.py`). O texto recusado não é guardado, e só a conversa denunciada vai para o banco, por no máximo 90 dias depois de julgada.
+11. Quem é silenciado nunca fica sabendo.
 
 ## Como acrescentar
 

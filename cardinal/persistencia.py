@@ -7,6 +7,8 @@ Um arquivo SQLite (biblioteca padrão):
   - livro: os acontecimentos públicos do mundo. Só se acrescenta; nunca se apaga.
   - observacoes: as contagens do observatório, por dia e sem nome.
   - conselho: as propostas do Cardinal sobre os campos de caça e o que o autor decidiu.
+  - denuncias: só a conversa que alguém denunciou, para o autor julgar (moderacao.py). Julgada, dura mais 90 dias.
+  - calados: quem o autor calou, e até quando.
   - meta: se o banco é OFICIAL, e se o mundo já nasceu.
 
 Banco de teste: se a foto não abrir, ela vai para `copias` e o mundo é simulado de novo.
@@ -70,6 +72,9 @@ class Banco:
                            "observacoes (dia TEXT NOT NULL, origem TEXT NOT NULL, tema TEXT NOT NULL, oque TEXT NOT NULL,"
                            " vezes INTEGER NOT NULL, soma REAL NOT NULL, pessoas INTEGER NOT NULL, PRIMARY KEY (dia, origem, tema, oque))",
                            "conselho (id INTEGER PRIMARY KEY CHECK (id = 1), revisao INTEGER NOT NULL, dados TEXT NOT NULL)",
+                           "denuncias (id INTEGER PRIMARY KEY AUTOINCREMENT, quando REAL NOT NULL, de TEXT NOT NULL, contra TEXT NOT NULL, apelido TEXT NOT NULL,"
+                           " motivo TEXT NOT NULL, conversa TEXT NOT NULL, decisao TEXT NOT NULL DEFAULT '', decidida_em REAL)",
+                           "calados (pid TEXT PRIMARY KEY, ate REAL NOT NULL)",
                            "meta (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)"):
                 self._con.execute(f"CREATE TABLE IF NOT EXISTS {tabela}")
 
@@ -138,6 +143,34 @@ class Banco:
             revisao = (linha[0] if linha else 0) + 1
             self._con.execute("INSERT OR REPLACE INTO conselho (id, revisao, dados) VALUES (1, ?, ?)", (revisao, json.dumps(novo, ensure_ascii=False)))
             return revisao
+
+    # --- a conversa denunciada -----------------------------------------------------------------------
+    def anotar_denuncia(self, de: str, contra: str, apelido: str, motivo: str, conversa: list[dict[str, Any]]) -> None:
+        agora = time.time()
+        with self._trava, self._con:
+            self._con.execute("DELETE FROM denuncias WHERE decidida_em IS NOT NULL AND decidida_em < ?", (agora - 90 * 86400,))
+            self._con.execute("INSERT INTO denuncias (quando, de, contra, apelido, motivo, conversa) VALUES (?, ?, ?, ?, ?, ?)",
+                              (agora, de, contra, apelido, motivo, json.dumps(conversa, ensure_ascii=False)))
+
+    def denuncias(self, abertas: bool = True) -> list[dict[str, Any]]:
+        with self._trava:
+            linhas = self._con.execute("SELECT id, quando, de, contra, apelido, motivo, conversa, decisao FROM denuncias" + (" WHERE decidida_em IS NULL" if abertas else "") + " ORDER BY id").fetchall()
+        return [dict(zip(("id", "quando", "de", "contra", "apelido", "motivo", "conversa", "decisao"), (*x[:6], json.loads(x[6]), x[7]))) for x in linhas]
+
+    def julgar(self, denuncia: int, decisao: str, calar_dias: float = 0.0) -> bool:
+        with self._trava, self._con:
+            linha = self._con.execute("SELECT contra FROM denuncias WHERE id = ?", (denuncia,)).fetchone()
+            if linha is None:
+                return False
+            self._con.execute("UPDATE denuncias SET decisao = ?, decidida_em = ? WHERE id = ?", (decisao, time.time(), denuncia))
+            if calar_dias > 0:
+                self._con.execute("INSERT OR REPLACE INTO calados (pid, ate) VALUES (?, ?)", (linha[0], time.time() + calar_dias * 86400))
+            return True
+
+    def calado_ate(self, pid: str) -> float:
+        with self._trava:
+            linha = self._con.execute("SELECT ate FROM calados WHERE pid = ?", (pid,)).fetchone()
+        return linha[0] if linha else 0.0
 
     # --- o livro: o que aconteceu, para sempre ---------------------------------------------------
     def anotar_no_livro(self, mundo_id: str, eventos: list[dict[str, Any]]) -> None:

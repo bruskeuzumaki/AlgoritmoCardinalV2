@@ -569,6 +569,11 @@ void ACardinalZona::Evento(const FObj& E)
 	const FString NomeDela = C ? C->Nome : TEXT("A criatura");
 
 	if (Tipo == TEXT("caravana") && EventoDaCaravana(E)) return;
+	if (Tipo == TEXT("fala"))
+	{
+		Ouvir(E);
+		return;
+	}
 	if (EventoDasArtes(Tipo, E)) return;
 	if (Tipo == TEXT("dano"))
 	{
@@ -795,6 +800,12 @@ void ACardinalZona::Teclas()
 		float FX = 0.f, FY = 0.f;
 		ACardinalHud* DaForja = Cast<ACardinalHud>(C->GetHUD());
 		if (C->WasInputKeyJustPressed(EKeys::LeftMouseButton) && DaForja && C->GetMousePosition(FX, FY)) DaForja->Clicar(FX, FY);
+		return;
+	}
+	if (Escrevendo()) return;                                   // as teclas são letras
+	if (C->WasInputKeyJustPressed(EKeys::Enter) && GetWorld()->GetTimeSeconds() - EscreveuEm > 0.2)
+	{
+		EscreverNaConversa();
 		return;
 	}
 	if (C->WasInputKeyJustPressed(EKeys::Tab)) ProximoAlvo();

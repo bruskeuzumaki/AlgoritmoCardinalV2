@@ -66,6 +66,20 @@ def escolher_alvo(r, pos, atual, lider=None):
     return min(vivas, key=nota) if vivas else None
 
 
+RESPOSTAS = {"oi": ("Oi! Também acabei de chegar.", "Salve! Cuidado com a mata."), "ajuda": ("Estou indo.", "Segura aí!"), "obrigad": ("De nada!", "Você faria o mesmo."),
+             "tchau": ("Até a próxima fornalha.", "Boa estrada!")}
+CONVERSA_FIADA = ("Ouvi dizer que tem gente parando a caravana.", "Esse lugar tem um barulho, não tem? Uma batida.", "Vai para o sul? Leve água.", "Minha lâmina já viu dias melhores.", "Boa pergunta.")
+DITAS = {x for xs in RESPOSTAS.values() for x in xs} | set(CONVERSA_FIADA)
+
+
+def responder(e, eu, rng):
+    """O que dizer a quem falou, se algo. Companheiro não responde a companheiro: nunca acabaria."""
+    if e["de"] == eu or e["texto"] in DITAS or e["canal"] == "perto" and rng.random() > 0.35:
+        return None
+    dito = e["texto"].casefold()
+    return rng.choice(next((xs for k, xs in RESPOSTAS.items() if k in dito), CONVERSA_FIADA))
+
+
 def de_longe(barra):
     return any(b["id"] in ("dardo_de_brasa", "flecha_certeira", "nota_aguda") for b in barra)
 
@@ -262,6 +276,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0):
     barra, r, desde = z["barra"], z["retrato"], 0
     pos, alvo, descanso = list(r["jogador"]["pos"]), None, 0.0
     lider, ver_grupo, fundo = None, 0.0, None
+    falar = None                           # (quando, canal, o quê)
     k = NOMES.index(nome)
     meu_grupo = NOMES[SEUS + (k - SEUS) // 5 * 5:][:5][: max(0, assalto - SEUS - (k - SEUS) // 5 * 5)] if assalto and k >= SEUS else []
     abre_caminho = bool(meu_grupo) and meu_grupo[0] == nome
@@ -372,10 +387,18 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0):
                 if e["tipo"] == "abateu":
                     print(f"{nome} abateu {e['nome']} (+{e.get('xp', 0)} XP)")
                     descanso = t + rng.uniform(1.0, 4.0)
+                elif e["tipo"] == "fala" and falar is None and (resposta := responder(e, j["id"], rng)):
+                    falar = (time.monotonic() + rng.uniform(1.2, 3.5), e["canal"], resposta)
                 elif e["tipo"] == "derrota":
                     print(f"{nome} caiu.")
                 elif e["tipo"] == "reanimado" and e["por"] == j["id"]:
                     print(f"{nome} levantou alguém do grupo.")
+            if falar is not None and time.monotonic() >= falar[0]:
+                try:
+                    post(servidor, "/api/conversa", {"token": token, "canal": falar[1], "texto": falar[2]})
+                except urllib.error.HTTPError:
+                    pass                                  # falou demais, ou saiu do grupo
+                falar = None
             parar.wait(PASSO)
     finally:
         try:

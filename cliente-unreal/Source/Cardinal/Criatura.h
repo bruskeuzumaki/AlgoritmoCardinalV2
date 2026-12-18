@@ -45,6 +45,9 @@ public:
 	FString Id, Monstro, Nome, AlvoDe;
 	float Vida = 1.f, GolpePesado = 0.f, DuracaoDoPesado = 1.5f;
 	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false, bMarcada = false, bPresa = false, bLenta = false;
+	/** O que disse por último, e quando. */
+	FString Fala;
+	float FalaEm = -100.f;
 	/** O outro jogador está levantando alguém. */
 	bool bReanimando = false;
 	/** Para onde olhar quando luta; nulo = para onde anda. */

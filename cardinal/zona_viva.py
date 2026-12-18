@@ -174,6 +174,7 @@ class Jogador:
     engajado: Optional[str] = None   # criatura do ataque automático
     prox_auto: float = 0.0
     defesa_ate: float = -1.0
+    defesa_vale: float = REDUCAO_DA_COURACA      # quanto do golpe fica nela
     caido_ate: float = -1.0          # > t: caído
     ultimo_dano: float = -99.0
     passivo: float = 0.0
@@ -238,6 +239,7 @@ class ZonaViva(Artes):
         self.ao_poupar: Optional[Callable[[str], None]] = None         # deixou fugir quem já estava vencido
         self.ao_usar: Optional[Callable[[Jogador, str], Optional[str]]] = None       # None = valeu; senão, o motivo
         self.avisados: set[str] = set()                                # a quem nenhum bicho pega de surpresa
+        self.ao_acontecer: Optional[Callable[[str, dict[str, Any]], None]] = None     # quem conta o que as pessoas vivem (a estrada)
         self.palavra_de: Callable[[str], Optional[str]] = lambda pid: None             # com quem esta pessoa tem a palavra dada
         self.ao_passar: Optional[Callable[["ZonaViva"], None]] = None    # o que anda sozinho na zona (a caravana)
         self.t = 0.0
@@ -289,6 +291,15 @@ class ZonaViva(Artes):
         self._ev("chegou", jogador=pid, apelido=j.apelido)
         return j
 
+    def mudou(self, pid: str) -> None:
+        """A pessoa aprendeu, ou trocou o que leva na mão: o que é dela se refaz sem sair do lugar."""
+        j = self.jogadores.get(pid)
+        if j is None:
+            return
+        j.passivo = sum(h.potencia for h in j.cb.habilidades if not h.ativa and _aplicavel(h, j.cb.arma, j.cb.calor))
+        f = self.caminho(j).folego
+        j.reserva = 0.0 if f is None else j.reserva or f.comeca
+
     def sair(self, pid: str) -> Optional[Jogador]:
         j = self.jogadores.pop(pid, None)
         if j is None:
@@ -315,6 +326,8 @@ class ZonaViva(Artes):
             e["fora"] = list(fora)
         self.eventos.append(e)
         self._prox_evento += 1
+        if self.ao_acontecer is not None:
+            self.ao_acontecer(tipo, k)
         if len(self.eventos) > MAX_EVENTOS:
             del self.eventos[: len(self.eventos) - MAX_EVENTOS]
 
@@ -504,7 +517,7 @@ class ZonaViva(Artes):
         teto = 1.0 + 3.0 * (CONSTITUICAO.habilidade_potencia_max - 1.0)
         mult = min(teto, 1.0 + 3.0 * bonus_da_habilidade(h, j.cb.arma, PRECISAO_CLASSICA))
         if tc.efeito == "defesa":
-            j.defesa_ate = self.t + tc.duracao
+            j.defesa_ate, j.defesa_vale = self.t + tc.duracao, REDUCAO_DA_COURACA
             self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
             return
         if c is None or not c.viva:
@@ -779,7 +792,8 @@ class ZonaViva(Artes):
         dano = (DANO_DO_MONSTRO * self._M(c) / math.sqrt(max(0.5, j.cb.poder)) * j.ritmo.dano
                 * FATOR_DE_DANO_DO_MONSTRO * fator * self._forca(c) * self.caminho(j).fere)
         if self.t < j.defesa_ate:
-            dano *= 1.0 - REDUCAO_DA_COURACA
+            self._ev("segurou", para=j.pid, jogador=j.pid, criatura=c.id, valor=round(dano * j.defesa_vale, 1), golpe=tipo)
+            dano *= 1.0 - j.defesa_vale
         j.hp -= dano
         j.ultimo_dano = self.t
         if j.ritmo.piso_hp:

@@ -31,6 +31,7 @@ ap.add_argument("--dia-em", type=float, default=None, help="segundos por dia do 
 ap.add_argument("--divida-em", type=int, default=None, metavar="DIAS", help="só para testar a história: quantos dias do mundo dura um ano")
 ap.add_argument("--guardiao", type=int, default=None, choices=(1, 2, 3), metavar="FASE", help="só para testar a luta da pedreira: acorda o Guardião já nesta fase")
 ap.add_argument("--gente", type=int, default=0, metavar="N", help="com --guardiao: fixar a luta na medida de N pessoas (sem isto, ela segue quem descer, de 10 a 40)")
+ap.add_argument("--aprendiz", type=int, default=1, choices=range(1, 9), metavar="NIVEL", help="só para testar: em que nível acorda quem é criado agora (no 8 já se escolhe a classe)")
 ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
 ap.add_argument("--banco", default=None, help="arquivo SQLite onde personagens e mundo são salvos")
 ap.add_argument("--sem-banco", action="store_true", help="não salvar nada (tudo some ao fechar)")
@@ -41,6 +42,8 @@ if a.oficial and a.divida_em is not None:
     ap.error("no mundo oficial um ano é um ano")
 if a.oficial and a.guardiao is not None:
     ap.error("no mundo oficial ninguém acorda o Guardião por comando")
+if a.oficial and a.aprendiz > 1:
+    ap.error("no mundo oficial todos começam do começo")
 if a.oficial and a.sem_banco:
     ap.error("um mundo oficial precisa de banco")
 caminho = a.banco or ("dados/veldrava.db" if a.oficial else "dados/cardinal.db")
@@ -69,6 +72,7 @@ except ErroDoMundo as e:
           "Volte à versão anterior do código, ou veja as cópias com --copias.")
     sys.exit(1)
 print(f"Mundo: {s.situacao_do_mundo}")
+s.nivel_de_teste = a.aprendiz
 if a.guardiao is not None:
     s.acordar_guardiao(a.guardiao, a.gente)
     print(f"Teste: o Guardião da pedreira está acordado, na fase {a.guardiao}, " + (f"na medida de {a.gente}." if a.gente else "na medida de quem descer, de 10 a 40."))

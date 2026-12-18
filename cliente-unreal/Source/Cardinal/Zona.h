@@ -29,7 +29,7 @@ struct FHabilidade
 	FString Texto;
 	float Recarga = 0.f, Conjuracao = 0.f, AlcanceMinimo = 0.f, AlcanceMaximo = 0.f, Custa = 0.f, Ganha = 0.f;
 	/** Cura, salto ou defesa: não pede bicho nenhum. */
-	bool SemBicho() const { return Efeito == TEXT("defesa") || Efeito == TEXT("passo") || Efeito == TEXT("recuo") || Efeito == TEXT("coro") || DeGente(); }
+	bool SemBicho() const { return Efeito == TEXT("defesa") || Efeito == TEXT("passo") || Efeito == TEXT("recuo") || Efeito == TEXT("coro") || Efeito == TEXT("guarda") || Efeito == TEXT("folego") || DeGente(); }
 	bool DeGente() const { return Efeito == TEXT("cura") || Efeito == TEXT("repique") || Efeito == TEXT("chamar"); }
 };
 
@@ -56,7 +56,7 @@ struct FFala
 	float Nasceu = 0.f;
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -86,7 +86,7 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Motivo) override;
 
 	UPROPERTY(Config) FString Servidor = TEXT("http://127.0.0.1:8765");
-	UPROPERTY(Config) FString Preset = TEXT("guerreiro");
+	UPROPERTY(Config) FString Preset = TEXT("aprendiz");
 	UPROPERTY(Config) FString Apelido;
 	UPROPERTY(Config) float Volume = 0.8f;
 
@@ -128,6 +128,14 @@ public:
 	void Acordar(const FString& Caminho);
 	void TrocarDePersonagem();
 	bool JaAndou(const FString& Caminho) const;
+	// --- a estrada e as árvores (ZonaEstrada.cpp) ---
+	/** Degrau, nível e quanto falta para o próximo, de 0 a 1. */
+	TSharedPtr<FJsonObject> Estrada;
+	/** O caminho em que você já clicou uma vez para escolher. */
+	FString CaminhoCerto;
+	void AbrirArvores();
+	/** provar ou escolher. Provar "aprendiz" devolve o que foi emprestado. */
+	void Trilhar(const FString& Acao, const FString& Caminho);
 	// --- as janelas de missão (ZonaJanela.cpp) ---
 	/** O chamado que se abriu aqui; vazio se não há nenhum. */
 	TSharedPtr<FJsonObject> Janela;
@@ -290,6 +298,8 @@ private:
 	/** A janela que acabou de ser respondida, até o servidor saber. */
 	FString Respondida;
 	bool EventoDaJornada(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	bool EventoDaEstrada(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	void LerBarra(const TArray<TSharedPtr<FJsonObject>>& Habilidades);
 	bool EventoDoCavaleiro(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	/** E diante do cavaleiro. Verdadeiro se a tecla era para ele. */
 	bool TeclasDoCavaleiro(const APlayerController* C);

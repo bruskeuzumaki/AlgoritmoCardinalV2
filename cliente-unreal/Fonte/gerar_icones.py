@@ -561,7 +561,22 @@ def chamar_de_volta(c):
     for s in (-1, 1): _linha(c, [(128 + s * 34, 120), (128 + s * 74, 74)], 15, (.90, .94, 1))
 
 
-DOS_CAMINHOS = (dardo_de_brasa, colher_o_calor, chuva_de_forja, passo_de_cinza, ultima_fornalha, flecha_certeira, marcar_a_presa, laco, salto_para_tras, nota_aguda, canto_morno, repique, coro, chamar_de_volta)
+def guarda(c):
+    fundo(c, (.40, .50, .62), (.07, .10, .17)); espada(c, 96, 196, .62, 1.0); espada(c, 160, 196, -.62, 1.0); bola_ = (128, 120); c.new_path(); c.arc(*bola_, 24, 0, math.tau); pintar(c, 96, 144, (1, .97, .82), (1, .70, .28), contorno=8)
+    for k in range(6): a = -math.pi / 2 + (k - 2.5) * .42; _linha(c, [(128 + 42 * math.cos(a), 120 + 42 * math.sin(a)), (128 + 66 * math.cos(a), 120 + 66 * math.sin(a))], 8, (1, .90, .60), 7)
+
+
+def folego(c):
+    fundo(c, (.40, .66, .58), (.06, .18, .17)); _pessoa(c, 92, 148, .98, (1, .98, .90), (.62, .80, .70))
+    for y, x, r in ((92, 170, 22), (134, 196, 26), (178, 168, 18)): c.new_path(); c.move_to(128, y); c.line_to(x, y); c.arc_negative(x, y - r, r, math.pi / 2, -math.pi * .8); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(24); c.set_source_rgb(*ESCURO); c.stroke_preserve(); c.set_line_width(12); c.set_source_rgb(.92, 1, .94); c.stroke()
+
+
+def passo_para_o_lado(c):
+    fundo(c, (.60, .50, .30), (.16, .11, .05)); c.push_group(); _pessoa(c, 72, 138, .92, (1, .92, .74), (.80, .62, .36)); c.pop_group_to_source(); c.paint_with_alpha(.38); _pessoa(c, 184, 138, .98, (1, .99, .92), (.92, .72, .40))
+    forma(c, [(92, 206), (150, 206), (150, 188), (190, 216), (150, 244), (150, 226), (92, 226)], (1, .95, .80), (.96, .72, .28), contorno=7)
+
+
+DOS_CAMINHOS = (guarda, folego, passo_para_o_lado, dardo_de_brasa, colher_o_calor, chuva_de_forja, passo_de_cinza, ultima_fornalha, flecha_certeira, marcar_a_presa, laco, salto_para_tras, nota_aguda, canto_morno, repique, coro, chamar_de_volta)
 HABILIDADES = (golpe_firme, investida, lamina_ressoante, brasa_na_lamina, martelo_de_batalha, olhar_do_armeiro, couraca_de_ferro, *DOS_CAMINHOS)
 PECAS = (moldura_mapa, ponto, seta, moeda, brilho, martelo)
 

@@ -106,6 +106,11 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 	const FVector Onde = OndeFoi(E, TEXT("pos")), De = OndeFoi(E, TEXT("de"));
 	const float Raio = static_cast<float>(Num(E, TEXT("raio"))) * 100.f;
 	if (!F || !Artes || !Efeitos) return true;                    // longe demais para ver
+	if (Arte == TEXT("guarda") || Arte == TEXT("folego") || Arte == TEXT("passo_para_o_lado"))        // ninguém golpeia para se defender
+	{
+		Efeitos->Som(Arte == TEXT("guarda") ? TEXT("bigorna") : Arte == TEXT("folego") ? TEXT("fole") : TEXT("passo_2"), De, Arte == TEXT("folego") ? 1.5f : 0.9f);
+		return true;
+	}
 	F->Golpe(Arte);
 	if (Arte == TEXT("chuva_de_forja"))
 	{
@@ -163,7 +168,27 @@ void ACardinalZona::EscolherCaminho()
 		[this](const FObj& R)
 		{
 			bOcupado = false;
-			Caminhos = Lista(R, TEXT("caminhos"));
+			Caminhos.Reset();
+			// o primeiro é a estrada; os outros são quem já andou por aqui. Sempre sobra um lugar para alguém novo
+			for (const FObj& K : Lista(R, TEXT("caminhos")))
+			{
+				const FString Id = Txt(K, TEXT("id"));
+				if (Id != TEXT("aprendiz"))
+				{
+					if (JaAndou(Id)) Caminhos.Add(K);
+					continue;
+				}
+				for (int32 N = 1; N <= 4; ++N)
+				{
+					const FString Lugar_ = N == 1 ? Id : FString::Printf(TEXT("aprendiz_%d"), N);
+					const FObj Outro = MakeShared<FJsonObject>();
+					Outro->Values = K->Values;
+					Outro->SetStringField(TEXT("id"), Lugar_);
+					Outro->SetStringField(TEXT("nome"), JaAndou(Lugar_) ? FString::Printf(TEXT("Quem acordou na estrada, %d"), N) : FString(TEXT("Alguém que acaba de acordar")));
+					Caminhos.Add(Outro);
+					if (!JaAndou(Lugar_)) break;
+				}
+			}
 			if (Caminhos.Num() == 0)
 			{
 				Aviso = TEXT("Este servidor é de uma versão antiga. Atualize e ligue de novo.");

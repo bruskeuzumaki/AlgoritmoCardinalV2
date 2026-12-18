@@ -50,7 +50,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, guardiao, informante, jornada, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
+from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, estrada, guardiao, informante, jornada, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -147,6 +147,7 @@ class Visitante:
     casa: dict[str, Any] = field(default_factory=casebre.nova)      # o casebre e o baú (casebre.py)
     jornada: dict[str, Any] = field(default_factory=jornada.nova)        # em que passo da jornada está (jornada.py)
     ouvido: dict[str, Any] = field(default_factory=informante.novo)     # o que contou à informante e o que comprou dela
+    estrada: dict[str, Any] = field(default_factory=dict)          # níveis e árvores (estrada.py); vazia: já existia com um caminho pronto
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
@@ -240,6 +241,7 @@ class Servico:
         self.eventos: list[dict[str, Any]] = []
         self.observatorio = observatorio.Observatorio()
         self.atalho_de_teste = False
+        self.nivel_de_teste = 1                                     # em que nível um Aprendiz novo acorda; só em mundo de teste
         self.conselho = conselho.Conselho()                         # o que o autor aprovou para os campos de caça
         self._conselho_lido, self._conselho_em = -1, ""             # a revisão que está valendo e o dia da última análise
         self._ferro_da_estrada = self._perda_da_estrada = -1         # o último dia do mundo em que a caravana mudou alguma coisa
@@ -421,7 +423,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "jornada": v.jornada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -442,6 +444,13 @@ class Servico:
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
+        v.estrada = dict(r.get("estrada", {}))
+        if v.preset == "aprendiz" and "estrada" not in r:              # o aprendiz de antes não tinha para onde ir: o que viveu conta
+            v.estrada = estrada.nova()
+            estrada.ganhar(v.estrada, v.preset, v.xp)
+            for o in v.obras:
+                if o["autor"] == pid:
+                    estrada.forjou(v.estrada, o["nota"], o["trincou"])
         self._pesar_a_arma(v)
         self.pids[pid] = token
         return v
@@ -582,15 +591,21 @@ class Servico:
 
     # --- visitantes --------------------------------------------------------------------
     def novo_visitante(self, preset: str) -> dict[str, Any]:
+        """Todos acordam como Aprendiz. Um caminho pronto só serve para teste, e o mundo oficial o recusa."""
         if not _e_um(preset, PRESETS):
             raise ErroDoServico("preset desconhecido")
+        if preset != "aprendiz" and self.banco is not None and self.banco.oficial:
+            raise ErroDoServico("neste mundo todos acordam como aprendiz")
         p = PRESETS[preset]
         token = secrets.token_hex(8)
         cb = Combatente(token, poder_base(p["classe"], p["arma"], p["nivel"]),
                         tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], p["calor"], preset)
         with self.trava:
             pid = _novo_pid()
-            self.visitantes[token] = Visitante(token, preset, cb, pid=pid, apelido=_apelido_padrao(pid))
+            self.visitantes[token] = Visitante(token, preset, cb, pid=pid, apelido=_apelido_padrao(pid), estrada=estrada.nova() if preset == "aprendiz" else {})
+            if preset == "aprendiz" and self.nivel_de_teste > 1 and not (self.banco is not None and self.banco.oficial):
+                self.visitantes[token].estrada["nivel"] = min(self.nivel_de_teste, estrada.NIVEIS["aprendiz"])
+            self._pesar_a_arma(self.visitantes[token])
             self.pids[pid] = token
         return {"token": token, **self.perfil(token)}
 
@@ -626,7 +641,7 @@ class Servico:
     def _perfil(self, v: Visitante) -> dict[str, Any]:
         # a resposta vira texto depois que a trava é solta: só cópias saem daqui
         p = PRESETS[v.preset]
-        return {"preset": v.preset, "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2),
+        return {"preset": v.preset, "estrada": estrada.para_ver(v.estrada, v.preset), "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2),
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
@@ -787,8 +802,53 @@ class Servico:
         return {"icone": "devolvida", "unica": so_uma, "historia": TEXTO_DA_ESPADA if so_uma else TEXTO_DA_LEMBRANCA}
 
     def _pesar_a_arma(self, v: Visitante) -> None:
-        p = PRESETS[v.preset]
-        v.combatente.poder = poder_base(p["classe"], p["arma"], p["nivel"]) * (1.0 + obras.ganho_da_nota(self._na_mao(v)))
+        p, cb = PRESETS[v.preset], v.combatente
+        if v.estrada:
+            cb.poder, cb.arma, cb.habilidades, cb.caminho = estrada.poder(v.estrada, v.preset), estrada.arma(v.estrada, v.preset), estrada.habilidades(v.estrada, v.preset), v.preset
+        else:
+            cb.poder = poder_base(p["classe"], p["arma"], p["nivel"])
+        cb.poder *= 1.0 + obras.ganho_da_nota(self._na_mao(v))
+
+    @staticmethod
+    def _teto(v: Visitante) -> str:
+        """A raridade até onde a pessoa forja."""
+        return estrada.teto_do_oficio(v.estrada) if v.estrada else PRESETS[v.preset]["classe"]
+
+    def _viver(self, v: Visitante, quanto: float = 0.0, mudou: Optional[list[dict[str, Any]]] = None) -> None:
+        """Experiência, e o que ela mudou. A pessoa fica sabendo onde estiver, e a barra dela se refaz."""
+        mudou = [*(mudou or []), *estrada.ganhar(v.estrada, v.preset, quanto)]
+        if not mudou:
+            return
+        self._mostrar_arma(v)
+        for zc in self.zonas_compartilhadas.values():
+            if v.pid in zc["viva"].jogadores:
+                zc["viva"].mudou(v.pid)
+                for m in mudou:
+                    zc["viva"]._ev("estrada", para=v.pid, **m, barra=classico.barra_de_habilidades(v.combatente))
+
+    def na_estrada(self, token: Any, acao: Any, caminho: Any) -> dict[str, Any]:
+        """Provar um caminho, devolver o que foi emprestado, ou escolher de vez. Nunca no meio de uma luta."""
+        with self.trava:
+            v = self._visitante(token)
+            if not _e_um(acao, ("provar", "escolher")) or not _e_um(caminho, PRESETS):
+                raise ErroDoServico("ação desconhecida")
+            for z in self.zonas_vivas.values():
+                viva = self.zonas_compartilhadas[z["zona"]]["viva"]
+                j = viva.jogadores.get(v.pid) if z["token"] == token else None
+                if j is not None and (z["lugar"] != "campo_aberto" or j.caido(viva.t) or j.conj is not None or viva.em_combate(v.pid)):
+                    raise ErroDoServico("espere a luta acabar, no campo aberto", HTTPStatus.CONFLICT)
+            try:
+                if acao == "escolher":
+                    mudou = [estrada.escolher(v.estrada, caminho)]
+                else:
+                    estrada.provar(v.estrada, caminho)
+                    mudou = [{"titulo": PRESETS[caminho]["nome"], "texto": CAMINHOS[caminho].dom if caminho != "aprendiz" else "Você devolve o que pegou emprestado.", "aprendeu": []}]
+            except estrada.ErroDaEstrada as e:
+                raise ErroDoServico(str(e)) from None
+            v.preset = caminho
+            self._viver(v, 0.0, mudou)
+            self._mostrar_arma(v)
+            return {"texto": mudou[0]["texto"], **self._perfil(v)}
 
     def _mostrar_arma(self, v: Visitante) -> None:
         self._pesar_a_arma(v)
@@ -826,7 +886,7 @@ class Servico:
             if not isinstance(material, str) or not isinstance(raridade, str) or (material, raridade) not in v.inventario:
                 raise ErroDoServico("isso não está na sua mochila")
             try:
-                obras.engastar(obra, material, raridade, PRESETS[v.preset]["classe"])
+                obras.engastar(obra, material, raridade, self._teto(v))
             except obras.ErroDaObra as e:
                 raise ErroDoServico(str(e)) from None
             v.inventario.remove((material, raridade))
@@ -1003,11 +1063,12 @@ class Servico:
                     "receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
                     "nota": item.score, "qualidade": item.tier, "trincou": item.trincou,
                     "autor": v.pid, "nascenca": secrets.randbits(32)}       # o que faz dela única; a aparência nasce daqui
-            obra = obras.completar(obra, PRESETS[v.preset]["classe"])
+            obra = obras.completar(obra, self._teto(v))
             v.obras.append(obra)
             if obra["receita"] in jornada.LAMINAS and not obra["trincou"]:
                 jornada.viver(v.jornada, "lamina")
             self._notar(v, "forja", f"{f.receita}:{f.material}", item.score)
+            self._viver(v, 0.0, estrada.forjou(v.estrada, item.score, item.trincou))
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]
             return {"obra": obra["id"], "nome": obra["nome"], "de_empunhar": obras.pode_empunhar(obra), "raridade": obra["raridade"],
@@ -1171,6 +1232,7 @@ class Servico:
 
         def ao_abater(c, pids: list[str]) -> dict[str, dict[str, Any]]:
             out: dict[str, dict[str, Any]] = {}
+            subiram: list[tuple[Visitante, float]] = []
             for pid in pids:                  # cada participante: o seu XP e o seu saque
                 token = self.pids.get(pid)
                 v = self.visitantes.get(token) if token else None
@@ -1187,7 +1249,7 @@ class Servico:
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
                     self._notar(v, "abate", c.regiao or mapa.onde(zc["viva"].jogadores[pid].pos))      # o campo é o do bicho, mesmo que a luta tenha corrido para longe
                     if pids == [pid] and grupo_de(pid) is None:
-                        self.observatorio.notar_luta(v.observa, v.pid, c.regiao, False, v.preset, c.monstro.id)
+                        self.observatorio.notar_luta(v.observa, v.pid, c.regiao, False, estrada.rotulo(v.estrada, v.preset), c.monstro.id)
                 for ses in self.zonas_vivas.values():
                     if ses["token"] == token:
                         ses["abates"] += 1
@@ -1196,6 +1258,8 @@ class Servico:
                 out[pid] = {"dito": dito_do_abate(c.monstro.id, c.monstro.nome, drops, v.vitorias), "xp": round(xp, 1), "drops": [{"material": m, "raridade": r} for m, r in drops],
                             "contratos": self._progresso_de_caca(v, zona, c.monstro.id)}
                 self._a_lamina_viu(v, "abates", zc["viva"])
+                estrada.contar(v.estrada, "abates")
+                subiram.append((v, xp))
                 if any(o != pid and grupo_de(pid) is not None and grupo_de(o) == grupo_de(pid) for o in pids):
                     self._a_lamina_viu(v, "juntos", zc["viva"])
             if not c.errante:
@@ -1203,6 +1267,8 @@ class Servico:
                     ab.abater(c.monstro.id)        # o mundo sente: um monstro a menos (uma vez, não por participante)
                 except ValueError:
                     pass
+            for v, xp in subiram:
+                self._viver(v, xp)
             return out
 
         def ao_cair(pid: str) -> None:
@@ -1218,7 +1284,7 @@ class Servico:
                     quem = zc["viva"].criatura(zc["viva"].jogadores[pid].derrubado_por)
                     self._notar(v, "queda", quem.regiao if quem is not None and quem.regiao else mapa.onde(zc["viva"].jogadores[pid].pos))
                     if quem is not None and quem.participantes <= {pid} and grupo_de(pid) is None:
-                        self.observatorio.notar_luta(v.observa, v.pid, quem.regiao, True, v.preset, quem.monstro.id)
+                        self.observatorio.notar_luta(v.observa, v.pid, quem.regiao, True, estrada.rotulo(v.estrada, v.preset), quem.monstro.id)
 
         def grupo_de(pid: str) -> Optional[str]:
             return self.grupo_de_token.get(self.pids.get(pid, ""))
@@ -1256,11 +1322,21 @@ class Servico:
             return v.palavra or None if v is not None else None
 
         zc["viva"].palavra_de = com_quem
+
+        def ao_acontecer(tipo: str, k: dict[str, Any]) -> None:
+            """O que uma classe vive vira conta. A pessoa não vê a conta, nem sabe que ela existe."""
+            quem = k.get("por") if tipo == "curou" else k.get("jogador") if tipo in ("interrompeu", "segurou", "transbordou", "arte") else None
+            v = self.visitantes.get(self.pids.get(quem, "")) if quem else None
+            if v is not None and v.estrada and v.estrada["degrau"] != "aprendiz":
+                estrada.contar(v.estrada, f"arte:{k['id']}" if tipo == "arte" else tipo)
+
+        zc["viva"].ao_acontecer = ao_acontecer
         if zona == "campo_aberto":
             def ao_poupar(pid: str) -> None:
                 v = self.visitantes.get(self.pids.get(pid, ""))
                 if v is not None:
                     divida_.anotar(v.divida, "poupou")
+                    estrada.contar(v.estrada, "poupou")
 
             def ao_usar(j: zv.Jogador, oque: str) -> Optional[str]:
                 enc = next((s["encontro"] for s in self.zonas_vivas.values() if s["pid"] == j.pid and s.get("encontro")), None)
@@ -1375,7 +1451,7 @@ class Servico:
                     "nota": 88 if primeiro else 70, "qualidade": "Obra-prima" if primeiro else "Excelente", "trincou": False, "autor": "cavaleiro",
                     "nascenca": secrets.randbits(32), "nome": ESPADA_DO_CAVALEIRO if primeiro else LEMBRANCA_DO_CAVALEIRO,
                     "raridade": "epica" if primeiro else "incomum", "palavras": ["ANDRO"]}
-            v.obras.append(obras.completar(obra, PRESETS[v.preset]["classe"]))
+            v.obras.append(obras.completar(obra, self._teto(v)))
         return CAVALEIRO_PRIMEIRA if primeiro else CAVALEIRO_ECO
 
     # --- a palavra entre jogadores: só existe num mundo em que a dívida foi paga ------------------------------
@@ -1470,6 +1546,8 @@ class Servico:
         carroca = self.zonas_compartilhadas[ses["zona"]].get("caravana")
         if carroca is not None:
             r["caravana"] = carroca.retrato(viva, ses["pid"])
+        if (dela := estrada.resumo(self.visitantes[ses["token"]].estrada, self.visitantes[ses["token"]].preset)):
+            r["estrada"] = dela
         if ses["lugar"] == "campo_aberto":
             r["jornada"] = self._na_jornada(ses, viva, carroca)
             r["janela"] = self._chamar(ses, viva, carroca)
@@ -1483,8 +1561,10 @@ class Servico:
         if dela["passo"] < len(jornada.PASSOS):
             if carroca is not None and carroca.juntos.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
                 jornada.viver(dela, "caravana")
+            antes = dela["passo"]
             if jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido):
                 fim = dela["passo"] >= len(jornada.PASSOS)
+                self._viver(v, estrada.POR_PASSO * (dela["passo"] - antes))
                 if fim:
                     v.moedas += jornada.MOEDAS_NO_FIM
                 if not dela["dispensada"]:
@@ -1505,6 +1585,7 @@ class Servico:
                 chamados.cumpriu(m, cid, agora)
                 self._notar(v, "contrato", f"entregou:{self._que_contrato(cid)}")
                 viva._ev("chamado_cumprido", para=v.pid, titulo=a["titulo"], texto=a["fim"], moedas=a["recompensa"])
+                self._viver(v, estrada.POR_PEDIDO)
         ensinado = v.jornada["dispensada"] or v.jornada["passo"] >= chamados.PRIMEIRO_PASSO
         pode = ensinado and not j.caido(viva.t) and j.conj is None and not viva.em_combate(v.pid) and len(v.aceitos) < MAX_ACEITOS
         # os bichos que estão ali, e não a conta do mundo: os caçadores da simulação a deixam quase sempre no chão
@@ -1764,6 +1845,7 @@ class Servico:
             del v.aceitos[pid]
             self._notar(v, "contrato", f"entregou:{self._que_contrato(pid)}")
             v.moedas += a["recompensa"]
+            self._viver(v, estrada.POR_PEDIDO)
             divida_.anotar(v.divida, "cumpriu")
             mudanca = ""
             p = self._pedido_do_mundo(pid)
@@ -2261,6 +2343,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.viajar(d.get("token"), d.get("zona_viva"), d.get("para")))
                 if r == "/api/chamado":
                     return self._json(servico.responder_chamado(d.get("token"), d.get("id"), d.get("aceitar")))
+                if r == "/api/estrada":
+                    return self._json(servico.na_estrada(d.get("token"), d.get("acao"), d.get("caminho")))
                 if r == "/api/jornada":
                     return self._json(servico.seguir_jornada(d.get("token"), d.get("seguir")))
                 if r == "/api/mapa":

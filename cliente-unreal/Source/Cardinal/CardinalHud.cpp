@@ -225,7 +225,7 @@ void ACardinalHud::Barra(ACardinalZona* Z, float W, float H)
 		Escrever(FString::Printf(TEXT("Recarga de %.1f s  ·  "), B.Recarga) + (B.Conjuracao > 0.f ? FString::Printf(TEXT("conjura em %.1f s"), B.Conjuracao) : FString(TEXT("na hora"))), CX + 14.f * S, CY + 35.f * S, 14.f, Claro);
 		Paragrafo(B.Texto, CX + 14.f * S, CY + 79.f * S, L - 28.f * S, 14.f, Claro);
 		if (B.Custa > 0.f || B.Ganha > 0.f) Escrever(FString::Printf(TEXT("%s %.0f"), B.Custa > 0.f ? TEXT("gasta") : TEXT("junta"), B.Custa > 0.f ? B.Custa : B.Ganha), CX + L - 96.f * S, CY + 11.f * S, 15.f, FLinearColor(1.f, 0.62f, 0.25f));
-		Escrever(B.Efeito == TEXT("defesa") || B.Efeito == TEXT("passo") || B.Efeito == TEXT("recuo") ? FString(TEXT("Em você")) : B.Efeito == TEXT("coro") ? FString(TEXT("Todos em volta")) : B.DeGente() ? FString::Printf(TEXT("Em quem mais precisa, até %.0f m"), B.AlcanceMaximo) : B.AlcanceMinimo > 0.f ? FString::Printf(TEXT("Alcance de %.0f a %.0f m"), B.AlcanceMinimo, B.AlcanceMaximo)
+		Escrever(B.Efeito == TEXT("defesa") || B.Efeito == TEXT("passo") || B.Efeito == TEXT("recuo") || B.Efeito == TEXT("guarda") || B.Efeito == TEXT("folego") ? FString(TEXT("Em você")) : B.Efeito == TEXT("coro") ? FString(TEXT("Todos em volta")) : B.DeGente() ? FString::Printf(TEXT("Em quem mais precisa, até %.0f m"), B.AlcanceMaximo) : B.AlcanceMinimo > 0.f ? FString::Printf(TEXT("Alcance de %.0f a %.0f m"), B.AlcanceMinimo, B.AlcanceMaximo)
 			: FString::Printf(TEXT("Alcance de %.1f m"), B.AlcanceMaximo), CX + 14.f * S, CY + 55.f * S, 14.f, Suave);
 	}
 }
@@ -395,6 +395,7 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float H)
 
 	const int32 Guardados = Lista(P, TEXT("inventario")).Num();
 	Botao(Guardados > 0 ? FString::Printf(TEXT("Abrir a bolsa: %d itens (B)"), Guardados) : FString(TEXT("Abrir a bolsa (B)")), X + M, C + 6.f * S, 300.f * S, 42.f * S, true, [Z]() { Z->AbrirBolsa(); });
+	Botao(TEXT("As suas árvores (T)"), X + M + 312.f * S, C + 6.f * S, 220.f * S, 42.f * S, true, [Z]() { Z->AbrirArvores(); });
 }
 
 void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
@@ -683,6 +684,7 @@ void ACardinalHud::DrawHUD()
 	DrawRect(Fundo, 24.f * S, 24.f * S, 320.f * S, (Z->Reserva.IsValid() ? 100.f : 84.f) * S);
 	ReservaDoCaminho(Z);
 	Escrever(Z->MeuApelido, 40.f * S, 34.f * S, 21.f, Claro);
+	MeuNivel(Z);
 	Medidor(40.f * S, 70.f * S, 288.f * S, 20.f * S, Z->Vida / Z->VidaMaxima, FLinearColor(0.1f, 0.5f, 0.12f));
 	Escrever(FString::Printf(TEXT("%d / %d"), FMath::RoundToInt32(Z->Vida), FMath::RoundToInt32(Z->VidaMaxima)), 184.f * S, 70.f * S, 16.f, FLinearColor::White, true);
 
@@ -752,4 +754,5 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Casa) Casa(Z, W, H);
 	else if (Z->Painel == EPainel::Informante) Informante(Z, W, H);
 	else if (Z->Painel == EPainel::Pedreira) PainelDaPedreira(Z, W, H);
+	else if (Z->Painel == EPainel::Arvores) Arvores(Z, W, H);
 }

@@ -22,7 +22,7 @@ from typing import Any, Optional
 
 from . import acervo
 
-EFEITOS = ("dano", "investida", "defesa", "colher", "area", "fornalha", "marca", "laco", "passo", "recuo", "cura", "repique", "coro", "chamar")
+EFEITOS = ("dano", "investida", "defesa", "colher", "area", "fornalha", "marca", "laco", "passo", "recuo", "cura", "repique", "coro", "chamar", "guarda", "folego")
 
 
 @dataclass(frozen=True)

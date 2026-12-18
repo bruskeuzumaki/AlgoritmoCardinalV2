@@ -16,7 +16,7 @@
   },
   "personagem": {
     "doc": "personagem.md",
-    "arquivos": ["classes", "arvore", "progressao", "habilidades", "missoes_secretas", "desavencas", "jogadores"],
+    "arquivos": ["classes", "arvore", "progressao", "habilidades", "missoes_secretas", "desavencas", "jogadores", "estrada"],
     "usa": ["base", "combate"]
   },
   "combate": {

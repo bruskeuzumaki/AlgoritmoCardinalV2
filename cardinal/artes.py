@@ -24,7 +24,7 @@ from .habilidades import Habilidade, Tecnica
 if TYPE_CHECKING:                                       # só para ler: quem herda daqui é a zona
     from .zona_viva import Criatura, Jogador
 
-SEM_ALVO = ("defesa", "passo", "recuo", "coro")         # não pedem bicho nenhum
+SEM_ALVO = ("defesa", "passo", "recuo", "coro", "guarda", "folego")         # não pedem bicho nenhum
 DE_GENTE = ("cura", "repique", "chamar")                # o alvo é uma pessoa
 PARADO_PARA_TOCAR = 0.35                                # s: quem toca de longe precisa parar
 LUTANDO = 6.0                                           # s desde o último golpe dado ou levado
@@ -74,6 +74,8 @@ class Artes:
             return "ninguém caído por perto" if tc.efeito == "chamar" else "ninguém por perto está ferido"
         if tc.a_distancia and c is not None and not self._longe_ve(j.pos, c.pos):
             return "não dá para ver daqui"
+        if tc.efeito == "folego" and j.hp >= HP_DO_JOGADOR - 0.5:
+            return "você não está ferido"
         if tc.efeito in ("passo", "recuo") and self._para_onde(j, tc.valor) is None:
             return "não há para onde ir"
         return None
@@ -142,7 +144,7 @@ class Artes:
         mult = self._multiplicador(j, h)
         tinha = j.reserva
         j.reserva -= tc.custa
-        if tc.efeito not in ("passo", "recuo"):
+        if tc.efeito not in ("passo", "recuo", "guarda", "folego"):
             j.ultimo_golpe = self.t
         onde = conj.get("pos") or (c.pos if c is not None else o.pos if o is not None else j.pos)
         k = {"id": h.id, "jogador": j.pid, "de": [round(x, 2) for x in j.pos], "pos": [round(x, 2) for x in onde], "raio": tc.raio}
@@ -197,7 +199,16 @@ class Artes:
     def _arte_recuo(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         de, para = j.pos, self._para_onde(j, tc.valor) or j.pos
         self._levar(j, para, [de, para])
-        j.ligeiro_ate = self.t + tc.duracao
+        if tc.duracao > 0:
+            j.ligeiro_ate = self.t + tc.duracao
+
+    def _arte_guarda(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
+        """Curta, para o instante do golpe: quem a usa à toa fica sem ela quando o pesado vem."""
+        j.defesa_ate, j.defesa_vale = self.t + tc.duracao, tc.valor
+        self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
+
+    def _arte_folego(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
+        self._curar(j, j, tc.valor, h.id)
 
     def _curar(self, j: "Jogador", o: "Jogador", quanto: float, fonte: str, mostrar: bool = True) -> None:
         de_fato = min(quanto, HP_DO_JOGADOR - o.hp)

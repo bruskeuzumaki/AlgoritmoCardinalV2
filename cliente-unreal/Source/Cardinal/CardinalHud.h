@@ -45,6 +45,12 @@ private:
 	// --- HudCaminhos.cpp ---
 	void Caminhos(ACardinalZona* Z, float W, float H);
 	void ReservaDoCaminho(ACardinalZona* Z);
+	// --- HudEstrada.cpp ---
+	void Arvores(ACardinalZona* Z, float W, float H);
+	/** Uma árvore, de cima para baixo; devolve onde acabou. */
+	float Arvore(const FString& Titulo, const TArray<TSharedPtr<FJsonObject>>& Nos, const FString& Vazia, float X, float Y, float L);
+	/** Nível e experiência, na sua moldura. */
+	void MeuNivel(ACardinalZona* Z);
 	// --- HudConversa.cpp ---
 	void Conversa(ACardinalZona* Z, float H);
 	void Balao(const ACriatura* C);

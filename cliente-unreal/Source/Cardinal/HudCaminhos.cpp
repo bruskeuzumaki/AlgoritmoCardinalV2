@@ -17,25 +17,26 @@ void ACardinalHud::Caminhos(ACardinalZona* Z, float W, float H)
 	const float L = FMath::Min(1240.f * S, W - 60.f * S), A = 780.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 34.f * S, Faixa = 360.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Quem acorda na estrada?"), X + M, Y + 24.f * S, 34.f, Chama);
-	Escrever(TEXT("Dá para ter um de cada, e trocar quando quiser nas Opções (O)"), X + M, Y + 70.f * S, 15.f, Palido);
+	Escrever(TEXT("Todos acordam sem nada, e viram alguém andando. Troque de personagem nas Opções (O)"), X + M, Y + 70.f * S, 15.f, Palido);
 	float C = Y + 110.f * S;
+	const float Vao = 10.f * S, Alto = FMath::Min(78.f * S, (A - 130.f * S) / FMath::Max(1, Z->Caminhos.Num()) - Vao);
 	for (int32 i = 0; i < Z->Caminhos.Num(); ++i)
 	{
 		const FObj K = Z->Caminhos[i];
 		const FString Id = Txt(K, TEXT("id"));
-		const bool bEste = i == Z->CaminhoVisto, bEmCima = MouseEm(X + M, C, Faixa, 78.f * S);
-		DrawRect(bEste ? FLinearColor(0.22f, 0.11f, 0.04f, 0.95f) : bEmCima ? FLinearColor(0.12f, 0.08f, 0.05f, 0.9f) : FLinearColor(0.04f, 0.035f, 0.035f, 0.85f), X + M, C, Faixa, 78.f * S);
-		DrawRect(bEste ? Chama : FLinearColor(1.f, 1.f, 1.f, 0.08f), X + M, C, 4.f * S, 78.f * S);
+		const bool bEste = i == Z->CaminhoVisto, bEmCima = MouseEm(X + M, C, Faixa, Alto);
+		DrawRect(bEste ? FLinearColor(0.22f, 0.11f, 0.04f, 0.95f) : bEmCima ? FLinearColor(0.12f, 0.08f, 0.05f, 0.9f) : FLinearColor(0.04f, 0.035f, 0.035f, 0.85f), X + M, C, Faixa, Alto);
+		DrawRect(bEste ? Chama : FLinearColor(1.f, 1.f, 1.f, 0.08f), X + M, C, 4.f * S, Alto);
 		const TArray<FObj> Sabe = Lista(K, TEXT("habilidades"));
-		if (Sabe.Num() > 0) Imagem(FName(*Txt(Sabe[0], TEXT("id"))), X + M + 14.f * S, C + 9.f * S, 60.f * S, 60.f * S);
-		Escrever(Txt(K, TEXT("nome")), X + M + 88.f * S, C + 14.f * S, 21.f, bEste ? Chama : Papel);
-		Escrever(Z->JaAndou(Id) ? TEXT("já andou por Veldrava") : TEXT("nunca acordou"), X + M + 88.f * S, C + 44.f * S, 14.f, Palido);
-		Botoes.Add({X + M, C, Faixa, 78.f * S, [Z, i]()
+		if (Sabe.Num() > 0) Imagem(FName(*Txt(Sabe[0], TEXT("id"))), X + M + 14.f * S, C + 9.f * S, Alto - 18.f * S, Alto - 18.f * S);
+		Escrever(Txt(K, TEXT("nome")), X + M + 88.f * S, C + Alto * 0.18f, 21.f, bEste ? Chama : Papel);
+		Escrever(Z->JaAndou(Id) ? TEXT("já andou por Veldrava") : TEXT("nunca acordou"), X + M + 88.f * S, C + Alto * 0.56f, 14.f, Palido);
+		Botoes.Add({X + M, C, Faixa, Alto, [Z, i]()
 		{
 			Z->CaminhoVisto = i;
 			Z->SomDaTela(TEXT("alvo"));
 		}});
-		C += 88.f * S;
+		C += Alto + Vao;
 	}
 	if (!Z->Caminhos.IsValidIndex(Z->CaminhoVisto)) return;
 	const FObj K = Z->Caminhos[Z->CaminhoVisto];
@@ -50,8 +51,8 @@ void ACardinalHud::Caminhos(ACardinalZona* Z, float W, float H)
 	{
 		Imagem(FName(*Txt(U, TEXT("id"))), DX, D, 52.f * S, 52.f * S);
 		Escrever(Txt(U, TEXT("nome")), DX + 66.f * S, D, 17.f, Papel);
-		const float Alto = Paragrafo(Txt(U, TEXT("texto")), DX + 66.f * S, D + 23.f * S, DL - 66.f * S, 14.f, Palido);
-		D += FMath::Max(62.f * S, 34.f * S + Alto);
+		const float Desceu = Paragrafo(Txt(U, TEXT("texto")), DX + 66.f * S, D + 23.f * S, DL - 66.f * S, 14.f, Palido);
+		D += FMath::Max(62.f * S, 34.f * S + Desceu);
 	}
 	const bool bJa = Z->JaAndou(Id);
 	Botao(bJa ? FString(TEXT("Voltar a andar")) : FString(TEXT("Acordar")), X + L - M - 240.f * S, Y + A - 74.f * S, 240.f * S, 46.f * S, true, [Z, Id]() { Z->Acordar(Id); });

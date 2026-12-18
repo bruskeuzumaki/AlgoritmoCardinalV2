@@ -1,0 +1,22 @@
+[
+  {"id": "guerreiro", "golpe_firme": true, "aprende": [["normal", 1, "investida"], ["incomum", 1, "lamina_ressoante"]],
+   "pede": {"incomum": {"abates": 60, "interrompeu": 12}, "rara": {"abates": 180, "interrompeu": 45}},
+   "escolheu": "Você para de pensar antes de cada golpe. A espada já sabe.",
+   "sobe": {"incomum": "Alguém no campo se vira para ver quem gritou, e era a sua lâmina.", "rara": "Os lobos ainda vêm. Mas agora olham duas vezes antes."}},
+  {"id": "guardiao", "golpe_firme": true, "aprende": [["normal", 1, "olhar_do_armeiro"], ["rara", 1, "couraca_de_ferro"]],
+   "pede": {"incomum": {"abates": 50, "segurou": 15}, "rara": {"abates": 150, "segurou": 60}},
+   "escolheu": "Todos dão um passo para trás. Você percebe que não deu.",
+   "sobe": {"incomum": "O golpe veio inteiro, e parou em você.", "rara": "O ferro em volta do seu corpo começa a responder antes da sua mão."}},
+  {"id": "mago", "golpe_firme": false, "aprende": [["normal", 1, "dardo_de_brasa"], ["normal", 1, "colher_o_calor"], ["normal", 1, "passo_de_cinza"], ["incomum", 1, "chuva_de_forja"], ["rara", 1, "ultima_fornalha"]],
+   "pede": {"incomum": {"abates": 60, "arte:colher_o_calor": 25}, "rara": {"abates": 180, "transbordou": 5, "arte:chuva_de_forja": 40}},
+   "escolheu": "O cajado está quente na ponta. Ninguém o acendeu.",
+   "sobe": {"incomum": "O fogo que você pediu emprestado trouxe outros com ele.", "rara": "Por um instante você não sentiu frio nenhum. Isso devia preocupar."}},
+  {"id": "cacador", "golpe_firme": false, "aprende": [["normal", 1, "flecha_certeira"], ["normal", 3, "marcar_a_presa"], ["incomum", 1, "salto_para_tras"], ["rara", 1, "laco"]],
+   "pede": {"incomum": {"abates": 60, "arte:marcar_a_presa": 15}, "rara": {"abates": 180, "arte:marcar_a_presa": 50, "poupou": 1}},
+   "escolheu": "A mata ficou quieta. Desta vez, por sua causa.",
+   "sobe": {"incomum": "Você ouviu o bicho mudar de ideia antes de ele mudar.", "rara": "Há um rastro no chão que ninguém mais vê. É o seu, de amanhã."}},
+  {"id": "sacerdotisa", "golpe_firme": false, "aprende": [["normal", 1, "nota_aguda"], ["normal", 1, "canto_morno"], ["normal", 4, "repique"], ["incomum", 1, "coro"], ["rara", 1, "chamar_de_volta"]],
+   "pede": {"incomum": {"abates": 45, "curou": 30}, "rara": {"abates": 130, "curou": 140}},
+   "escolheu": "Você abre a boca para falar, e sai a primeira nota.",
+   "sobe": {"incomum": "Alguém longe dali parou o que fazia para escutar.", "rara": "O nome veio inteiro, dito do jeito certo. Você nunca o tinha ouvido."}}
+]

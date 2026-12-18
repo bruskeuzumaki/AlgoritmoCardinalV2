@@ -7,10 +7,12 @@ import math
 import random
 import statistics
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from cardinal import estrada  # noqa: E402
 from cardinal import combate_classico as classico  # noqa: E402
 from cardinal import zona_viva as zv  # noqa: E402
 from cardinal.bestiario import BESTIARIO  # noqa: E402
@@ -28,14 +30,20 @@ def combatente(quem):
     return Combatente(quem, poder_base(p.classe, p.arma, p.nivel), tuple(HABILIDADES[h] for h in p.habilidades), p.arma, p.calor, quem)
 
 
-def lutar(quem, monstro, semente, limite=240.0, quantos=1):
+def na_estrada(quem, degrau, nivel):
+    """Quem veio pela estrada, num degrau e nível (estrada.py)."""
+    e = {**estrada.nova(), "degrau": degrau, "nivel": nivel}
+    return Combatente(quem, estrada.poder(e, quem), estrada.habilidades(e, quem), estrada.arma(e, quem), 0.0, quem)
+
+
+def lutar(quem, monstro, semente, limite=240.0, quantos=1, cb=None):
     """(segundos, vida que sobra, caiu?) de uma pessoa contra `quantos` bichos, um de cada vez no alvo."""
     m = BICHO[monstro]
     z = zv.ZonaViva("campo_aberto", semente, lambda: (m, m.patamar, False), lambda c, p: {})
     z.criaturas = z.criaturas[:quantos]
     for i, c in enumerate(z.criaturas):
         c.ponto = c.pos = c.destino = (i * 2.5, 0.0)
-    cb = combatente(quem)
+    cb = cb or combatente(quem)
     j, rng, barra = z.entrar("a", cb), random.Random(semente), classico.barra_de_habilidades(cb)
     pos, t, comecou, longe = [0.0, -14.0], 0.0, None, de_longe(barra)
     j.pos = j.desejado = tuple(pos)
@@ -62,6 +70,23 @@ def lutar(quem, monstro, semente, limite=240.0, quantos=1):
 
 
 if __name__ == "__main__":
+    if "--estrada" in sys.argv:
+        VEM = ((1, .6), (2, .25), (3, .15))
+        print("Sozinho, quantas vezes cai (a mão varia de pessoa para pessoa, e os bichos vêm de um a três)")
+        mao = random.Random(9)
+        maos = [mao.lognormvariate(0.0, 0.35) for _ in range(24)]
+        for quem, degrau, nivel in [("aprendiz", "aprendiz", k) for k in (1, 2, 3, 5, 8)] + [(q, d, k) for q in estrada.ESTRADAS for d, k in (("normal", 1), ("normal", 8), ("incomum", 1), ("rara", 1))]:
+            notas = []
+            for monstro in ("coelho_chifrudo", "lobo_cinzento", "javali_de_ferro"):
+                cai = 0.0
+                for k, h in enumerate(maos):
+                    m = BICHO[monstro]
+                    BICHO[monstro] = replace(m, patamar=m.patamar * h)
+                    cai += sum(p * sum(lutar(quem, monstro, 7 + k * 5 + s, quantos=q, cb=na_estrada(quem, degrau, nivel))[2] for s in range(2)) / 2 for q, p in VEM)
+                    BICHO[monstro] = m
+                notas.append(cai / len(maos))
+            print(f"  {quem:12} {degrau:9} nível {nivel}   coelho {notas[0]:4.0%}   lobo {notas[1]:4.0%}   javali {notas[2]:4.0%}")
+        sys.exit()
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 30
     for monstro, quantos in (("lobo_cinzento", 1), ("javali_de_ferro", 1), ("lobo_cinzento", 3), ("golem_de_minerio", 1)):
         print(f"{BICHO[monstro].nome} x{quantos}")

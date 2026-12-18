@@ -296,3 +296,12 @@ num formato próprio que sobrevive às mudanças do código (`cardinal/foto.py`)
 mundo oficial (`--oficial`) em `dados/veldrava.db`, que nunca é simulado de novo. Detalhes na decisão 3 de
 [ARQUITETURA](ARQUITETURA.md). `POST /api/perfil {token}` com uma chave de sessão anterior carrega o personagem do banco;
 `401 jogador desconhecido` quer dizer que a chave não existe (o cliente cria outro).
+
+## A estrada
+
+`POST /api/estrada {token, acao, caminho}`: `provar` (do nível 6 do Aprendiz em diante; `caminho: "aprendiz"` devolve o que foi emprestado) ou `escolher` (no nível 8, sem volta). Só no campo aberto e fora de luta. Responde o perfil e `texto`.
+`POST /api/jogador` cria um Aprendiz. Outro `preset` só vale em mundo de teste.
+
+O perfil traz `estrada`: `nivel`, `degrau`, `xp`, `falta`, `prova`, `pode_provar`, `pode_escolher`, `caminhos` (só para o Aprendiz) e as árvores `combate` e `oficio`, listas de `{nome, degrau, situacao, nivel, ate, traz}` com `situacao` em `feito`, `agora` ou `veu`. Em personagem de antes da estrada, `pronto` é verdadeiro.
+O retrato traz `estrada` `{degrau, nivel, parte}`, que falta em quem já existia pronto.
+Eventos só para a pessoa: `estrada {titulo, texto, aprendeu, barra}`, em que `barra` substitui a atual, e `segurou {criatura, valor, golpe}`, o que a Guarda ou a Couraça tirou de um golpe.

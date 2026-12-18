@@ -174,7 +174,8 @@ void ACardinalZona::Entrar()
 
 void ACardinalZona::CriarPersonagem()
 {
-	Pedir(TEXT("/api/jogador"), TEXT("{\"preset\":") + Aspas(Preset) + TEXT("}"),
+	// todos acordam como aprendiz; `Preset` é só o nome do arquivo em que este personagem fica guardado
+	Pedir(TEXT("/api/jogador"), TEXT("{\"preset\":\"aprendiz\"}"),
 		[this](const FObj& P)
 		{
 			Chave = Txt(P, TEXT("token"));
@@ -282,21 +283,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	MeuApelido = Txt(I, TEXT("apelido"));
 	ZonaViva = Txt(I, TEXT("zona_viva"));
 	NomeDaZona = Txt(I, TEXT("nome"));
-	for (const FObj& H : Lista(I, TEXT("barra")))
-	{
-		FHabilidade Nova;
-		Nova.Id = Txt(H, TEXT("id"));
-		Nova.Nome = Txt(H, TEXT("nome"));
-		Nova.Efeito = Txt(H, TEXT("efeito"));
-		Nova.Recarga = static_cast<float>(Num(H, TEXT("recarga")));
-		Nova.Conjuracao = static_cast<float>(Num(H, TEXT("conjuracao")));
-		Nova.AlcanceMinimo = static_cast<float>(Num(H, TEXT("alcance_min")));
-		Nova.AlcanceMaximo = static_cast<float>(Num(H, TEXT("alcance_max")));
-		Nova.Custa = static_cast<float>(Num(H, TEXT("custa")));
-		Nova.Ganha = static_cast<float>(Num(H, TEXT("ganha")));
-		Nova.Texto = Txt(H, TEXT("texto"));
-		Barra.Add(Nova);
-	}
+	LerBarra(Lista(I, TEXT("barra")));
 	const double Pesado = Num(Sub(I, TEXT("regras")), TEXT("golpe_pesado"));
 	if (Pesado > 0.0) DuracaoDoPesado = static_cast<float>(Pesado);
 
@@ -428,6 +415,7 @@ void ACardinalZona::Receber(const FObj& R)
 	if (Salao) Salao->Receber(Sub(R, TEXT("guardiao")));
 	if (Caravana) Caravana->Receber(Sub(R, TEXT("caravana")));
 	Jornada = Sub(R, TEXT("jornada"));
+	Estrada = Sub(R, TEXT("estrada"));
 	ReceberJanela(R);
 	ReceberJogadores(R);
 	ReceberCriaturas(R);
@@ -689,7 +677,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
-	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDaJanela(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
+	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDaEstrada(Tipo, E) || EventoDaJanela(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
 	else if (!C && (Tipo == TEXT("fugiu") || Tipo == TEXT("escapou"))) return;
 	else if (Tipo == TEXT("fugiu"))
 	{
@@ -822,6 +810,7 @@ void ACardinalZona::Teclas()
 	if (C->WasInputKeyJustPressed(EKeys::B)) AbrirBolsa();
 	if (C->WasInputKeyJustPressed(EKeys::O)) AbrirOpcoes();
 	if (C->WasInputKeyJustPressed(EKeys::G)) AbrirGrupo();
+	if (C->WasInputKeyJustPressed(EKeys::T)) AbrirArvores();
 	if (C->WasInputKeyJustPressed(EKeys::X)) GuardarOuSacar();
 	if (TeclasDoCavaleiro(C)) return;
 	if (bCaido && C->WasInputKeyJustPressed(EKeys::R)) VoltarAVila();

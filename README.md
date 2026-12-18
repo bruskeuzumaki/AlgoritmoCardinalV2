@@ -105,6 +105,9 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **Todos acordam como Aprendiz** | Ninguém nasce Mago. Acorda-se com uma espada e um golpe, e o nível sobe caçando, forjando e cumprindo a jornada. | Na bancada |
+| **Três ferramentas** | Guarda, Fôlego e Passo para o Lado, uma de cada vez. São suas para sempre, e é com elas que se joga só. | Na bancada |
+| **Duas árvores** | Tecla **T**: a de combate e a de ofício, lado a lado. No nível 6 se prova o cajado, o arco e o sino; no 8, um deles fica. A primeira peça da forja planta a outra árvore. O que vem depois, ninguém conta. | Na bancada |
 | **O Cardinal fez prova** | Ele opinou sobre centenas de mundos de mentira com a resposta escondida. Acertava 60%; corrigido, acerta 97%. Agora julga um campo por quem luta sozinho e se cala quando há pouca gente. | Pronto: `py estudos/prova_do_cardinal.py` |
 | **Nenhum caminho sofre calado** | O Cardinal percebe quando um caminho cai muito mais do que os outros contra o mesmo bicho, e avisa o autor. Tudo somado e sem nome: grupo pequeno não aparece, nem por subtração. | Pronto: `py conselho.py` |
 | **O norte olha quem joga sozinho** | O Cardinal veste mais uma pele, e pergunta também se um caminho combina com o outro. | Pronto: `py norte.py` |
@@ -147,10 +150,18 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 3. Convide os dois (**G**) e comece uma fala com `/g`: só o grupo ouve, de qualquer distância.
 4. Clique no nome de quem falou e escolha **Não ouvir mais**. Para desfazer, **G**. As denúncias aparecem com `py moderacao.py`.
 
+**Para ver a estrada**, em cinco passos:
+
+1. Ligue com `py servidor.py`. No jogo, abra as Opções (**O**), **Trocar de personagem**, e escolha **Alguém que acaba de acordar**.
+2. Cace alguns coelhos. No nível 2 aparece a Guarda: use quando o bicho preparar o golpe pesado, e leia quanto ela segurou.
+3. Aperte **T** e veja as duas árvores. Forje uma faca, e a do ofício brota.
+4. Para não caçar uma hora: feche o servidor, ligue com `py servidor.py --aprendiz 8` e acorde outra pessoa. Em **T**, prove dois caminhos e escolha um (são dois cliques).
+5. Conte o que pareceu lento, rápido demais ou difícil de entender.
+
 **Para ver os novos caminhos**, em cinco passos:
 
 1. Ligue o servidor e abra o jogo. Se ele não perguntar quem você é, abra as Opções (**O**) e escolha **Trocar de personagem**.
-2. Acorde como **Mago do Calor**. Perto da fornalha da vila, veja o Calor subir embaixo da sua vida.
+2. Entre com o seu **Mago do Calor**, ou escolha um pela estrada. Perto da fornalha da vila, veja o Calor subir embaixo da sua vida.
 3. Na caça, use Dardo de Brasa algumas vezes. Passando da marca branca você fica em brasa: bate mais forte e se queima. Solte a Última Fornalha ali.
 4. Troque para a **Sacerdotisa** e chame `py companheiro.py --quantos 2`. Clique na moldura de um companheiro para escolher quem recebe o canto.
 5. Conte o que pareceu fraco, forte demais ou difícil de enxergar.

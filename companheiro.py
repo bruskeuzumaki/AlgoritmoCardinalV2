@@ -96,6 +96,14 @@ def escolher_arte(r, barra, c, pos, rng):
     prontas = {b["id"]: b for b in barra if b["id"] not in em_recarga and b.get("custa", 0.0) <= tem}
     alcanca = lambda i: i in prontas and c is not None and prontas[i]["alcance_min"] <= d <= prontas[i]["alcance_max"] - 0.3
     usar = lambda i, alvo=None: {"tipo": "habilidade", "id": i, "alvo": alvo}
+    contra = [x for x in r["criaturas"] if x["contra_voce"]]
+    if contra:                                            # as ferramentas do Aprendiz, que ninguém perde: cada uma tem a sua hora
+        if "guarda" in prontas and (any(0.0 < x["golpe_pesado"] < 1.0 for x in contra) or len(contra) > 1 and j["hp"] < 80) and rng.random() < 0.8:
+            return usar("guarda")
+        if "folego" in prontas and j["hp"] < 55:
+            return usar("folego")
+        if "passo_para_o_lado" in prontas and len(contra) > 2 and j["hp"] < 45 and "folego" not in prontas:
+            return usar("passo_para_o_lado")
     if "canto_morno" in {b["id"] for b in barra}:
         perto = [o for o in r["outros"] if math.dist(pos, o["pos"]) < 20.0]
         if "chamar_de_volta" in prontas and any(o["caido"] for o in perto):
@@ -125,7 +133,7 @@ def escolher_arte(r, barra, c, pos, rng):
                 return usar("salto_para_tras")
         ordem = ["marcar_a_presa"] * (not c.get("marcada") and c["estado"] == "combate") + ["flecha_certeira"]
         return next((usar(i, c["id"]) for i in ordem if alcanca(i)), None)
-    servem = [i for i in prontas if alcanca(i)]
+    servem = [i for i in prontas if alcanca(i) and i not in ("guarda", "folego", "passo_para_o_lado")]
     return usar(rng.choice(servem), c["id"]) if servem else None
 
 

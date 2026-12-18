@@ -15,7 +15,7 @@ import os
 import sys
 
 from cardinal import conselho as cs
-from cardinal import observatorio
+from cardinal import estrada, observatorio
 from cardinal.bestiario import PLURAL
 from cardinal.caminhos import CAMINHOS
 from cardinal.admin import ErroDeGovernanca
@@ -59,7 +59,8 @@ def avisar(c, origem=observatorio.GENTE):
     if achados:
         print("\nSobre os caminhos, para você saber (quem muda classe é você)")
     for x in achados:
-        nome = CAMINHOS[x["caminho"]].nome if x["caminho"] in CAMINHOS else x["caminho"]
+        qual, _, degrau = x["caminho"].partition(".")
+        nome = (CAMINHOS[qual].nome if qual in CAMINHOS else qual) + (f" {estrada.NOME_DO_DEGRAU.get(degrau, degrau)}" if degrau else "")
         print(f"  {nome}, sozinho contra {PLURAL.get(x['bicho'], x['bicho'])}: cai em {por_cento(x['queda'])} de {x['lutas']} lutas. Os outros caminhos, em {por_cento(x['dos_outros'])}.")
 
 

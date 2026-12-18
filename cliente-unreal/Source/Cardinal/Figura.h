@@ -8,6 +8,10 @@
 #include "Figura.generated.h"
 
 class UAnimSequence;
+
+/** O que a pessoa leva na mão direita. Quem não é da espada leva a lâmina na cintura. */
+enum class ENaMao : uint8 { Espada, Cajado, Arco, Baculo };
+
 class UBonecoAnim;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
@@ -37,6 +41,13 @@ public:
 	void Ferido();
 	/** O caminho da pessoa, que o servidor informa: cada um tem a sua guarda. */
 	void Postura(const FString& Caminho);
+	/** Fere de longe: o golpe sai da arma e viaja. */
+	bool DeLonge() const { return NaMaoDele != ENaMao::Espada; }
+	ENaMao OQueLeva() const { return NaMaoDele; }
+	/** De onde saem brasas, flechas e notas. */
+	FVector PontaDaArma() const;
+	/** De 0 a 1, o calor que um mago guarda: a brasa do cajado acende com ele. */
+	void Aquecer(float Quanto) { Chama = Quanto; }
 	/** Segundos até a lâmina encostar no alvo: é quando o som e as faíscas devem vir. */
 	float AteOContato() const;
 	void Caido(bool bSim) { bCaido = bSim; }
@@ -71,6 +82,17 @@ private:
 	void PorNaCintura(USceneComponent* Espada_);
 	FTransform NoCorpo(FName Osso) const;
 	void Despir();
+	// --- o que cada caminho leva (FiguraCaminho.cpp) ---
+	void Apetrechar();
+	void PorOApetrecho();
+	void Arder(float DeltaTime);
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Apetrecho;
+	/** Capuz, túnica e saiote: o que se veste no lugar do metal. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Panos;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Nucleo;
+	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> LuzDoNucleo;
+	ENaMao NaMaoDele = ENaMao::Espada;
+	float Chama = 0.f, ChamaVista = 0.f;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> PecasDoCorpo;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Capa;
 	FVector Assento = FVector::ZeroVector, LugarNaMao = FVector::ZeroVector;
@@ -95,7 +117,7 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> TintasDasPalavras;
 	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Halo;
 	FLamina Lamina;
-	FString VistaAtual;
+	FString VistaAtual = TEXT("?");                             // nenhuma ainda: até a espada comum precisa ser montada
 	FName Encaixe;
 	FQuat GiroDaLamina = FQuat::Identity;
 	void PorNasCostas(USceneComponent* Espada_, double ParaCima);

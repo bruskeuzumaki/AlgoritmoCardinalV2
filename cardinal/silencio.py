@@ -53,7 +53,7 @@ DA_HABILIDADE, DO_GOLPE, DE_APANHAR = 45.0, 30.0, 10.0
 SOSSEGA = 40.0                  # por segundo
 ESQUECE = 2.5                   # s que ele ainda segue o último som
 
-FORCA = 0.85                    # o peso geral da mão dele (calibrado em estudos/guardiao.py)
+FORCA = 1.4                     # o peso geral da mão dele (calibrado em estudos/guardiao.py)
 PASSA_DE_FRENTE, PASSA_DE_LADO, PASSA_ABERTO = 0.2, 0.6, 1.5        # quanto do golpe entra: em quem ele caça, nos outros, e quando está aberto
 BATIDA_CADA, BATIDA_DURA = (26.0, 30.0), (7.0, 5.5)                  # por fase (1 e 2)
 AVISO_DA_BATIDA = 2.5
@@ -71,7 +71,7 @@ DO_PEDIDO, DO_GRITO = 3.6, 8.5       # a força do que se evita calando, e do qu
 IMPACIENCIA = 0.10              # quanto a mão dele pesa a mais a cada minuto da mesma tentativa
 TATO = 3.2                      # m: tão perto assim, ele nem precisa ouvir
 MENOR, MAIOR = 10, 40           # para quantas pessoas a luta pode ser medida; quem desce com menos enfrenta a de dez
-VIDA_POR_LUGAR = 4000.0         # a vida inteira dele, por pessoa do assalto (medida em estudos/guardiao.py)
+VIDA_POR_LUGAR = 4600.0         # a vida inteira dele, por pessoa do assalto (medida em estudos/guardiao.py)
 COMECO = {1: 1.0, 2: 0.66, 3: 0.33}                  # a parte da vida em que cada fase começa; só o mundo de teste começa depois da primeira
 DO_ECO = 5                      # a lembrança é de um grupo
 FECHA_EM = 12.0                 # s entre ele acordar e a passagem se fechar: o tempo de o assalto inteiro entrar
@@ -238,17 +238,26 @@ class Silencio(ZonaViva):
         antes = j.gcd
         super()._tentar(j, h, alvo_id)
         if j.gcd != antes:
-            self.soar(j, DA_HABILIDADE)
+            self.soar(j, DA_HABILIDADE * self.caminho(j).barulho)
             if self.fase == 2 and self.ele.estado == "combate" and j.pos[1] > DO_SALAO and sum(p["tipo"] == "eco" for p in self.pancadas) < 5 and self._longe_de_outro_eco(j.pos):
                 self._cair_em("eco", j.pos)
 
     def _longe_de_outro_eco(self, pos: tuple[float, float]) -> bool:
         return all(p["tipo"] != "eco" or _dist(p["pos"], pos) > RAIO_DO_ECO * 0.6 for p in self.pancadas)
 
-    def _efeito(self, j: Jogador, h: Any, c: Optional[Criatura]) -> None:
+    def _efeito(self, j: Jogador, h: Any, c: Optional[Criatura], conj: Optional[dict[str, Any]] = None) -> None:
         antes = self.ele.atordoada_ate
-        super()._efeito(j, h, c)
+        super()._efeito(j, h, c, conj)
         self.ele.atordoada_ate = antes                        # nada que uma pessoa faça o atordoa
+
+    paredes = True                                           # as pedras do salão também param flechas
+
+    def _curou(self, j: Jogador, o: Jogador, quanto: float) -> None:
+        if self.ele.estado == "combate":
+            self.fizeram.add(j.pid)
+
+    def _pode_levar(self, j: Jogador, para: tuple[float, float]) -> bool:
+        return not self._fechada() or (j.pos[1] > PASSAGEM) == (para[1] > PASSAGEM)
 
     def _provocar(self, c: Criatura, pid: str, ameaca: float) -> None:
         self._acordar()
@@ -290,7 +299,7 @@ class Silencio(ZonaViva):
         if self.vencida or not c.viva:
             return
         if fonte == "automatico":
-            self.soar(j, DO_GOLPE)
+            self.soar(j, DO_GOLPE * self.caminho(j).barulho)
         self._acordar()
         if self.t < self.parado_ate:
             valor = 0.0                                       # enquanto muda, nada entra

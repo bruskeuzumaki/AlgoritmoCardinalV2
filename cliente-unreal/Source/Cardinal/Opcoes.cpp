@@ -34,13 +34,14 @@ void FOpcoes::Ler()
 		else if (Nome == TEXT("Quadros")) bQuadros = V > 0.5f;
 		else if (Nome == TEXT("Dicas")) bDicas = V > 0.5f;
 		else if (Nome == TEXT("Janelas")) Janelas = FMath::Clamp(FCString::Atoi(*Valor), 0, 2);
+		else if (Nome == TEXT("Caminho")) Caminho = Valor.TrimStartAndEnd();
 		else if (Nome == TEXT("DicasVistas")) DicasVistas = FCString::Atoi(*Valor);
 	}
 }
 
 void FOpcoes::Guardar() const
 {
-	const FString Tudo = FString::Printf(TEXT("Volume=%.2f\nCamera=%.2f\nInterface=%.2f\nInverterY=%d\nTremor=%d\nDicas=%d\nRealista=%d\nQuadros=%d\nObserva=%d\nJanelas=%d\nDicasVistas=%d\n"),
-		Volume, Camera, Interface, bInverterY ? 1 : 0, bTremor ? 1 : 0, bDicas ? 1 : 0, bRealista ? 1 : 0, bQuadros ? 1 : 0, bObserva ? 1 : 0, Janelas, DicasVistas);
+	const FString Tudo = FString::Printf(TEXT("Volume=%.2f\nCamera=%.2f\nInterface=%.2f\nInverterY=%d\nTremor=%d\nDicas=%d\nRealista=%d\nQuadros=%d\nObserva=%d\nJanelas=%d\nDicasVistas=%d\nCaminho=%s\n"),
+		Volume, Camera, Interface, bInverterY ? 1 : 0, bTremor ? 1 : 0, bDicas ? 1 : 0, bRealista ? 1 : 0, bQuadros ? 1 : 0, bObserva ? 1 : 0, Janelas, DicasVistas, *Caminho);
 	FFileHelper::SaveStringToFile(Tudo, *ArquivoDeOpcoes());
 }

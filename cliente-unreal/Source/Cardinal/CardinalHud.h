@@ -42,6 +42,9 @@ private:
 	void Contratos(ACardinalZona* Z, float W, float Y);
 	/** Desenha o passo da jornada e devolve a altura em que ele acaba. */
 	float PassoDaJornada(ACardinalZona* Z, float W, float Y);
+	// --- HudCaminhos.cpp ---
+	void Caminhos(ACardinalZona* Z, float W, float H);
+	void ReservaDoCaminho(ACardinalZona* Z);
 	// --- HudJanela.cpp ---
 	void Janelas(ACardinalZona* Z, float W, float H);
 	/** Os chamados já atendidos, abaixo da jornada; devolve a altura em que acabam. */

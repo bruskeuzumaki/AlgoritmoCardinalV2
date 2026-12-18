@@ -20,7 +20,7 @@ void ACardinalHud::Aliados(ACardinalZona* Z)
 	if (!G.IsValid()) return;
 	const APawn* Meu = GetOwningPawn();
 	const float T = static_cast<float>(GetWorld()->GetTimeSeconds()), X = 24.f * S, L = 250.f * S;
-	float Y = 122.f * S;
+	float Y = (Z->Reserva.IsValid() ? 138.f : 122.f) * S;
 	for (const FObj& M : Lista(G, TEXT("membros")))
 	{
 		const FString Id = Txt(M, TEXT("id"));
@@ -31,6 +31,8 @@ void ACardinalHud::Aliados(ACardinalZona* Z)
 		const float Pisca = bCaido ? 0.5f + 0.5f * FMath::Sin(T * 6.f) : 0.f;
 		DrawRect(FLinearColor(0.012f + 0.35f * Pisca, 0.013f, 0.02f, 0.78f), X, Y, L, 54.f * S);
 		DrawRect(bCaido ? Queda : DoGrupo, X, Y, 4.f * S, 54.f * S);
+		if (Z->AliadoEscolhido == Id) DrawRect(FLinearColor(1.f, 0.82f, 0.4f), X + L - 4.f * S, Y, 4.f * S, 54.f * S);
+		Botoes.Add({X, Y, L, 54.f * S, [Z, Id]() { Z->EscolherAliado(Id); }});
 		Escrever(Txt(M, TEXT("apelido")) + (Sim(M, TEXT("lider")) ? TEXT("  ·  líder") : TEXT("")), X + 14.f * S, Y + 5.f * S, 16.f, O ? Texto : Fraco);
 		if (!O) Escrever(TEXT("longe daqui"), X + 14.f * S, Y + 28.f * S, 14.f, Fraco);
 		else

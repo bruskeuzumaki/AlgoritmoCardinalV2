@@ -4,6 +4,7 @@
 #include "CardinalHud.h"
 #include "Cavaleiro.h"
 #include "Criatura.h"
+#include "Artes.h"
 #include "Efeitos.h"
 #include "Figura.h"
 #include "Forja.h"
@@ -61,6 +62,8 @@ void ACardinalZona::BeginPlay()
 		C->bShowMouseCursor = true;
 	}
 	Efeitos = GetWorld()->SpawnActor<AEfeitos>(AEfeitos::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	Artes = GetWorld()->SpawnActor<AArtes>(AArtes::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	if (Artes) Artes->Efeitos = Efeitos;
 	Mestra = GetWorld()->SpawnActor<AMestra>(AMestra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Forja = GetWorld()->SpawnActor<AForja>(AForja::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	if (Forja) Forja->Zona = this;
@@ -82,6 +85,7 @@ void ACardinalZona::BeginPlay()
 	}
 	UE_LOG(LogTemp, Display, TEXT("Cardinal: servidor em %s"), *Servidor);
 	Inicio = FPlatformTime::Seconds();
+	if (!FOpcoes::Minhas().Caminho.IsEmpty()) Preset = FOpcoes::Minhas().Caminho;
 	Entrar();
 }
 
@@ -139,6 +143,11 @@ void ACardinalZona::SemServidor(const FString& Motivo)
 void ACardinalZona::Entrar()
 {
 	if (bOcupado) return;
+	if (FOpcoes::Minhas().Caminho.IsEmpty() && !JaAndou(Preset))
+	{
+		EscolherCaminho();                                      // ninguém acordou ainda nesta máquina
+		return;
+	}
 	bOcupado = true;
 	Aviso = TEXT("Conectando ao servidor...");
 	FString Salva;
@@ -283,6 +292,9 @@ void ACardinalZona::Comecar(const FObj& I)
 		Nova.Conjuracao = static_cast<float>(Num(H, TEXT("conjuracao")));
 		Nova.AlcanceMinimo = static_cast<float>(Num(H, TEXT("alcance_min")));
 		Nova.AlcanceMaximo = static_cast<float>(Num(H, TEXT("alcance_max")));
+		Nova.Custa = static_cast<float>(Num(H, TEXT("custa")));
+		Nova.Ganha = static_cast<float>(Num(H, TEXT("ganha")));
+		Nova.Texto = Txt(H, TEXT("texto"));
 		Barra.Add(Nova);
 	}
 	const double Pesado = Num(Sub(I, TEXT("regras")), TEXT("golpe_pesado"));
@@ -360,6 +372,7 @@ void ACardinalZona::Receber(const FObj& R)
 	VidaMaxima = FMath::Max(1.f, static_cast<float>(Num(J, TEXT("hp_max"))));
 	bCaido = Sim(J, TEXT("caido"));
 	RenasceEm = static_cast<float>(Num(J, TEXT("renasce_em")));
+	Reserva = Sub(J, TEXT("reserva"));
 	RecargaGlobalAte = Agorinha + static_cast<float>(Num(J, TEXT("recarga_global")));
 	ProntoEm.Empty();
 	for (const FObj& Rc : Lista(J, TEXT("recargas_lista"))) ProntoEm.Add(Txt(Rc, TEXT("id")), Agorinha + static_cast<float>(Num(Rc, TEXT("resta"))));
@@ -378,6 +391,7 @@ void ACardinalZona::Receber(const FObj& R)
 		Eu->Figura->Embainhar(bEmbainhada);
 		Eu->Figura->Postura(Txt(J, TEXT("postura")));
 		Eu->Figura->Conjurar(!ConjurandoId.IsEmpty());
+		Eu->Figura->Aquecer(static_cast<float>(Num(Reserva, TEXT("valor"))) / 100.f);
 		const FVector Onde = Posicao(J, TEXT("pos"));
 		// Investida ou renascimento: o servidor mudou você de lugar, vai direto para lá.
 		// Fora isso, só se corrige quem está onde nunca esteve. Um servidor atrasado vê você onde você estava,
@@ -490,6 +504,9 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		C->DuracaoDoPesado = DuracaoDoPesado;
 		C->bContraVoce = Sim(D, TEXT("contra_voce"));
 		C->bPacifica = Sim(D, TEXT("pacifica"));
+		C->bMarcada = Sim(D, TEXT("marcada"));
+		C->bPresa = Sim(D, TEXT("presa"));
+		C->bLenta = Sim(D, TEXT("lenta"));
 		C->bVoltando = Estado == TEXT("voltando");
 		C->AlvoDe = Txt(D, TEXT("alvo_de"));
 		C->IrPara(Onde);
@@ -529,6 +546,7 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		O->Figura->Embainhar(Sim(D, TEXT("embainhada")));
 		O->Figura->Postura(Txt(D, TEXT("postura")));
 		O->Figura->Conjurar(!Txt(D, TEXT("conjurando")).IsEmpty());
+		O->Figura->Aquecer(static_cast<float>(Num(D, TEXT("chama"))));
 		O->IrPara(Onde);
 	}
 	for (auto It = Jogadores.CreateIterator(); It; ++It)
@@ -551,6 +569,7 @@ void ACardinalZona::Evento(const FObj& E)
 	const FString NomeDela = C ? C->Nome : TEXT("A criatura");
 
 	if (Tipo == TEXT("caravana") && EventoDaCaravana(E)) return;
+	if (EventoDasArtes(Tipo, E)) return;
 	if (Tipo == TEXT("dano"))
 	{
 		const FString De = Txt(E, TEXT("de")), Fonte = Txt(E, TEXT("fonte"));
@@ -561,7 +580,7 @@ void ACardinalZona::Evento(const FObj& E)
 			if (Eu)
 			{
 				if (C && Eu->GetVelocity().Size2D() < 50.0) Eu->Olhar(C->GetActorLocation());
-				Eu->Figura->Golpe(bAuto ? FString() : Fonte);
+				if (!Eu->Figura->DeLonge()) Eu->Figura->Golpe(bAuto ? FString() : Fonte);
 			}
 			// o impacto espera a lâmina encostar; o dano já valeu no servidor
 			const FVector Alto = OndeEsta(Quem);
@@ -576,6 +595,7 @@ void ACardinalZona::Evento(const FObj& E)
 				if (Atingida.IsValid()) Efeitos->Clarao(Atingida->CorpoVisivel(), FLinearColor(1.f, 0.93f, 0.8f), bAuto ? 0.6f : 1.f);
 			};
 			const float Espera = Eu ? Eu->Figura->AteOContato() : 0.f;
+			if (DeLonge(MeuId, Fonte, C, Impacto)) return;
 			if (Espera > 0.02f)
 			{
 				FTimerHandle Relogio;
@@ -588,8 +608,9 @@ void ACardinalZona::Evento(const FObj& E)
 			if (const TObjectPtr<ACriatura>* O = Jogadores.Find(De); O && *O)
 			{
 				(*O)->Olhando = C;
-				(*O)->Figura->Golpe(bAuto ? FString() : Fonte);
+				if (!(*O)->Figura->DeLonge()) (*O)->Figura->Golpe(bAuto ? FString() : Fonte);
 			}
+			if (DeLonge(De, Fonte, C, [this, Valor, Ali = OndeEsta(Quem)]() { Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), Ali, Cinza, 16.f); })) return;
 			Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), OndeEsta(Quem), Cinza, 16.f);
 			if (Efeitos) Efeitos->Faiscas(Meio, ETipoDeFaisca::Azul, 6, 0.7f);      // discreto e sem som: o seu golpe se destaca
 		}
@@ -762,7 +783,10 @@ void ACardinalZona::Teclas()
 	if (!C) return;
 	if (!bAtivo)
 	{
-		if (C->WasInputKeyJustPressed(EKeys::Enter)) Entrar();
+		float EX = 0.f, EY = 0.f;
+		ACardinalHud* Escolha = Cast<ACardinalHud>(C->GetHUD());
+		if (bEscolhendo && Escolha && C->WasInputKeyJustPressed(EKeys::LeftMouseButton) && C->GetMousePosition(EX, EY)) Escolha->Clicar(EX, EY);
+		else if (!bEscolhendo && C->WasInputKeyJustPressed(EKeys::Enter)) Entrar();
 		return;
 	}
 	if (Forja && (Forja->Aberta() || GFrameCounter == Forja->MudouNoQuadro))
@@ -876,12 +900,19 @@ void ACardinalZona::Usar(int32 Indice)
 {
 	if (!Barra.IsValidIndex(Indice)) return;
 	const FHabilidade& H = Barra[Indice];
-	if (Alvo.IsEmpty() && H.Efeito != TEXT("defesa"))
+	const bool bSemBicho = H.SemBicho();
+	if (Alvo.IsEmpty() && !bSemBicho)
 	{
-		MostrarErro(TEXT("Nenhum alvo selecionado (Tab)"));
+		ProximoAlvo();                                          // sem alvo, serve o mais perto: ninguém devia perder a luta por esquecer o Tab
+		if (Alvo.IsEmpty()) return;
+	}
+	if (const ACriatura* C = Criatura(Alvo); C && Eu && !bSemBicho) Eu->Olhar(C->GetActorLocation());
+	if (bSemBicho)
+	{
+		const FString Para = H.DeGente() ? AliadoEscolhido : FString();
+		Fila.Add(FString::Printf(TEXT("{\"tipo\":\"habilidade\",\"t\":%.3f,\"id\":%s,\"alvo\":%s}"), Agora(), *Aspas(H.Id), Para.IsEmpty() ? TEXT("null") : *Aspas(Para)));
 		return;
 	}
-	if (const ACriatura* C = Criatura(Alvo); C && Eu) Eu->Olhar(C->GetActorLocation());
 	Fila.Add(FString::Printf(TEXT("{\"tipo\":\"habilidade\",\"t\":%.3f,\"id\":%s,\"alvo\":%s}"), Agora(), *Aspas(H.Id), Alvo.IsEmpty() ? TEXT("null") : *Aspas(Alvo)));
 }
 

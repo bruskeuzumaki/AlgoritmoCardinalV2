@@ -15,6 +15,7 @@ struct FOpcoes
 	bool bObserva = false;        // aceita entrar nas contagens sem nome; só vale se a pessoa ligar
 	bool bQuadros = false;        // mostra quantos quadros por segundo
 	int32 Janelas = 0;            // janelas de missão: 0 no canto da tela, 1 no ar ao lado de você, 2 nenhuma
+	FString Caminho;              // com quem se andou por último; vazio: pergunta
 	int32 DicasVistas = 0;        // um bit por dica que já cumpriu o seu papel
 
 	void Ler();

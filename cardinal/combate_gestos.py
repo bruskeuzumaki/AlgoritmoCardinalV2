@@ -177,6 +177,7 @@ class Combatente:
     habilidades: tuple[Habilidade, ...] = ()
     arma: Optional[Arma] = None
     calor: float = 0.0
+    caminho: str = ""                 # caminhos.CAMINHOS: só a luta no mundo olha
 
 
 @dataclass
@@ -264,7 +265,7 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
     usadas: list[tuple[int, str, float]] = []
     falhas = 0
     caidos: set[int] = set()
-    passivo = [sum(h.potencia for h in x.habilidades if h.gesto is None and _aplicavel(h, x.arma, x.calor))
+    passivo = [sum(h.potencia for h in x.habilidades if not h.ativa and _aplicavel(h, x.arma, x.calor))
                for x in combatentes]
     teto_hab = 1.0 + 3.0 * (c.habilidade_potencia_max - 1.0)
     defesas: dict[int, list[dict[str, Any]]] = {i: [] for i in range(n)}

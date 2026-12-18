@@ -22,7 +22,7 @@ namespace
 	}
 
 	struct FGuarda { FPasso Passo; FVector PeEsquerdo, PeDireito; EGolpe Um, Outro; };
-	struct FGolpe { float T[3]; FPasso Chaves[3]; float Fim; FVector Plano; };
+	struct FGolpe { float T[3]; FPasso Chaves[3]; float Fim; FVector Plano; float Fio = 1.f; };      // Fio: só lâmina procura o lado do corte
 
 	// aprendiz: a ponta baixa e as duas mãos perto do cabo; guerreiro: guarda média, ponta nos olhos do outro;
 	// ferreiro: a espada no ombro, como um martelo; guardião: a lâmina em pé diante do corpo.
@@ -30,7 +30,17 @@ namespace
 		{Passo_(8.0f, 12.0f, FVector(0.0, 2.0, -6.0), FVector(-13.0, 40.0, 102.0), FVector(0.28, 0.9, 0.34), FVector(0.0, 40.0, 97.0)), FVector(2.0, 10.0, 0.0), FVector(-2.0, -6.0, 0.0), EGolpe::Descendente, EGolpe::DeCima},
 		{Passo_(24.0f, 7.0f, FVector(0.0, -2.0, -9.0), FVector(-21.0, 34.0, 110.0), FVector(0.22, 0.8, 0.56), FVector(27.0, 24.0, 114.0)), FVector(2.0, 22.0, 0.0), FVector(-7.0, -17.0, 0.0), EGolpe::Descendente, EGolpe::Reves},
 		{Passo_(20.0f, 9.0f, FVector(0.0, 0.0, -8.0), FVector(-27.0, 15.0, 138.0), FVector(-0.1, -0.8, 0.59), FVector(25.0, 17.0, 102.0)), FVector(9.0, 10.0, 0.0), FVector(-9.0, -8.0, 0.0), EGolpe::DeCima, EGolpe::Descendente},
-		{Passo_(14.0f, -1.0f, FVector(0.0, -2.0, -5.0), FVector(-17.0, 33.0, 118.0), FVector(0.16, 0.12, 0.98), FVector(9.0, 29.0, 126.0)), FVector(5.0, 12.0, 0.0), FVector(-8.0, -10.0, 0.0), EGolpe::Reves, EGolpe::Estocada}};
+		{Passo_(14.0f, -1.0f, FVector(0.0, -2.0, -5.0), FVector(-17.0, 33.0, 118.0), FVector(0.16, 0.12, 0.98), FVector(9.0, 29.0, 126.0)), FVector(5.0, 12.0, 0.0), FVector(-8.0, -10.0, 0.0), EGolpe::Reves, EGolpe::Estocada},
+		// mago: o cajado em pé ao lado e a outra mão aberta, sentindo o ar; caçador: o arco baixo, de lado; sacerdotisa: ereta, o báculo à frente
+		{Passo_(20.0f, 3.0f, FVector(0.0, -1.0, -5.0), FVector(-31.0, 25.0, 108.0), FVector(0.06, 0.14, 0.99), FVector(27.0, 36.0, 108.0)), FVector(3.0, 14.0, 0.0), FVector(-7.0, -9.0, 0.0), EGolpe::Lancar, EGolpe::Lancar},
+		{Passo_(-30.0f, 5.0f, FVector(0.0, 0.0, -7.0), FVector(-22.0, 36.0, 100.0), FVector(0.36, 0.22, 0.9), FVector(8.0, 26.0, 104.0)), FVector(4.0, -10.0, 0.0), FVector(-4.0, 15.0, 0.0), EGolpe::Atirar, EGolpe::Atirar},
+		{Passo_(6.0f, -2.0f, FVector(0.0, 0.0, -2.0), FVector(-24.0, 27.0, 106.0), FVector(0.0, 0.08, 1.0), FVector(13.0, 29.0, 120.0)), FVector(1.0, 5.0, 0.0), FVector(-2.0, -3.0, 0.0), EGolpe::Cantar, EGolpe::Cantar}};
+
+	// o que o corpo segura enquanto conjura, na ordem de Mago, Cacador e Sacerdotisa
+	const FPasso Conjuras[] = {
+		Passo_(26.0f, -7.0f, FVector(0.0, -4.0, -4.0), FVector(-34.0, 16.0, 142.0), FVector(-0.05, 0.28, 0.96), FVector(22.0, 48.0, 140.0)),
+		Passo_(-58.0f, 0.0f, FVector(0.0, 0.0, -7.0), FVector(-10.0, 61.0, 142.0), FVector(0.0, 0.05, 1.0), FVector(5.0, 2.0, 150.0)),
+		Passo_(0.0f, -9.0f, FVector(0.0, -1.0, 0.0), FVector(-32.0, 22.0, 150.0), FVector(-0.08, 0.05, 1.0), FVector(32.0, 24.0, 144.0))};
 
 	// armar, acertar, seguir o movimento; depois o corpo volta à guarda. Plano nulo: o que contém armar e acertar.
 	const FGolpe Golpes[] = {
@@ -53,7 +63,32 @@ namespace
 		{{0.24f, 0.36f, 0.58f},
 		 {Passo_(58.0f, -6.0f, FVector(-5.0, -8.0, -8.0), FVector(-54.0, -26.0, 138.0), FVector(-0.45, -0.85, 0.28), FVector(16.0, 36.0, 124.0)),
 		  Passo_(2.0f, 10.0f, FVector(0.0, 12.0, -15.0), FVector(-22.0, 52.0, 122.0), FVector(-0.2, 0.98, 0.02), FVector(34.0, 10.0, 114.0)),
-		  Passo_(-62.0f, 12.0f, FVector(6.0, 9.0, -13.0), FVector(32.0, 16.0, 128.0), FVector(0.8, -0.55, 0.22), FVector(32.0, -26.0, 116.0))}, 1.12f, FVector(0.0, 0.0, 0.0)}};
+		  Passo_(-62.0f, 12.0f, FVector(6.0, 9.0, -13.0), FVector(32.0, 16.0, 128.0), FVector(0.8, -0.55, 0.22), FVector(32.0, -26.0, 116.0))}, 1.12f, FVector(0.0, 0.0, 0.0)},
+		// lançar: o cajado recua e aponta
+		{{0.12f, 0.21f, 0.40f},
+		 {Passo_(38.0f, -5.0f, FVector(-2.0, -8.0, -4.0), FVector(-42.0, -2.0, 130.0), FVector(-0.1, -0.12, 0.98), FVector(16.0, 44.0, 130.0)),
+		  Passo_(-28.0f, 14.0f, FVector(1.0, 12.0, -10.0), FVector(-12.0, 60.0, 130.0), FVector(0.02, 0.74, 0.67), FVector(34.0, -6.0, 110.0)),
+		  Passo_(-24.0f, 12.0f, FVector(1.0, 11.0, -10.0), FVector(-13.0, 56.0, 128.0), FVector(0.02, 0.7, 0.71), FVector(33.0, -4.0, 110.0))}, 0.80f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// erguer: para o alto com as duas mãos, e bate no chão
+		{{0.20f, 0.34f, 0.62f},
+		 {Passo_(6.0f, -15.0f, FVector(0.0, -6.0, 0.0), FVector(-15.0, 20.0, 182.0), FVector(0.0, 0.1, 1.0), FVector(12.0, 22.0, 174.0)),
+		  Passo_(-6.0f, 17.0f, FVector(0.0, 10.0, -14.0), FVector(-14.0, 44.0, 104.0), FVector(0.0, 0.2, 0.98), FVector(24.0, 34.0, 106.0)),
+		  Passo_(-6.0f, 14.0f, FVector(0.0, 9.0, -13.0), FVector(-14.0, 42.0, 104.0), FVector(0.0, 0.18, 0.98), FVector(26.0, 32.0, 106.0))}, 1.05f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// colher: a mão livre vai até o calor e o traz ao peito
+		{{0.15f, 0.28f, 0.50f},
+		 {Passo_(34.0f, 9.0f, FVector(0.0, 8.0, -8.0), FVector(-34.0, 4.0, 112.0), FVector(0.0, 0.05, 1.0), FVector(8.0, 64.0, 136.0)),
+		  Passo_(-8.0f, -4.0f, FVector(0.0, -4.0, -5.0), FVector(-32.0, 24.0, 112.0), FVector(0.0, 0.1, 1.0), FVector(14.0, 24.0, 124.0)),
+		  Passo_(-6.0f, -5.0f, FVector(0.0, -4.0, -5.0), FVector(-32.0, 24.0, 112.0), FVector(0.0, 0.1, 1.0), FVector(10.0, 22.0, 126.0))}, 0.86f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// atirar: a mão direita firma o arco, a esquerda traz a corda ao rosto e solta
+		{{0.18f, 0.25f, 0.42f},
+		 {Passo_(-58.0f, 0.0f, FVector(0.0, 0.0, -7.0), FVector(-10.0, 61.0, 142.0), FVector(0.0, 0.05, 1.0), FVector(5.0, 2.0, 150.0)),
+		  Passo_(-58.0f, -2.0f, FVector(0.0, -1.0, -7.0), FVector(-10.0, 62.0, 142.0), FVector(0.0, 0.08, 1.0), FVector(16.0, -17.0, 147.0)),
+		  Passo_(-54.0f, 0.0f, FVector(0.0, 0.0, -7.0), FVector(-11.0, 60.0, 138.0), FVector(0.05, 0.15, 0.98), FVector(20.0, -22.0, 139.0))}, 0.80f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// cantar: os braços se abrem e os sinos balançam uma vez
+		{{0.18f, 0.30f, 0.60f},
+		 {Passo_(4.0f, -9.0f, FVector(0.0, -2.0, 0.0), FVector(-29.0, 23.0, 152.0), FVector(0.06, 0.05, 1.0), FVector(29.0, 25.0, 143.0)),
+		  Passo_(4.0f, -5.0f, FVector(0.0, 2.0, -2.0), FVector(-26.0, 32.0, 138.0), FVector(-0.14, 0.16, 0.98), FVector(31.0, 34.0, 130.0)),
+		  Passo_(3.0f, -5.0f, FVector(0.0, 1.0, -1.0), FVector(-27.0, 29.0, 143.0), FVector(0.07, 0.08, 1.0), FVector(31.0, 31.0, 134.0))}, 0.98f, FVector(-1.0, 0.0, 0.0), 0.f}};
 
 	float Suave(float X)
 	{
@@ -392,7 +427,9 @@ void UBonecoAnim::NativeUpdateAnimation(float DeltaSeconds)
 		const FGuarda& Minha = Guardas[static_cast<int32>(Guarda)];
 		PeEsquerdo = PeEsquerdo + (Minha.PeEsquerdo - PeEsquerdo) * static_cast<double>(FMath::Min(1.f, DeltaSeconds * 8.f));
 		PeDireito = PeDireito + (Minha.PeDireito - PeDireito) * static_cast<double>(FMath::Min(1.f, DeltaSeconds * 8.f));
-		FPasso Base = Minha.Passo;
+		const bool bArte = static_cast<int32>(Guarda) >= static_cast<int32>(EGuarda::Mago);
+		PesoDaConjura = FMath::FInterpTo(PesoDaConjura, bConjura && bArte ? 1.f : 0.f, DeltaSeconds, bConjura ? 9.f : 14.f);
+		FPasso Base = bArte && PesoDaConjura > 0.01f ? Entre(Minha.Passo, Conjuras[static_cast<int32>(Guarda) - static_cast<int32>(EGuarda::Mago)], PesoDaConjura) : Minha.Passo;
 		Base.Peso = PesoDaGuarda;
 		// ninguém fica em guarda como estátua: o peito respira, o peso passa de um pé para o outro e a ponta da espada passeia
 		if (Folego < 0.f) Folego = FMath::FRandRange(0.f, 40.f);
@@ -413,7 +450,7 @@ void UBonecoAnim::NativeUpdateAnimation(float DeltaSeconds)
 			FPasso Chave[3] = {G.Chaves[0], G.Chaves[1], G.Chaves[2]};
 			for (FPasso& C : Chave)
 			{
-				C.Corte = 1.f;
+				C.Corte = G.Fio;
 				C.Peso = 0.97f;
 				C.Plano = G.Plano.IsNearlyZero() ? G.Chaves[0].Lamina ^ G.Chaves[1].Lamina : G.Plano;
 			}
@@ -429,7 +466,7 @@ void UBonecoAnim::NativeUpdateAnimation(float DeltaSeconds)
 				const float K = Suave((T - G.T[2]) / (G.Fim - G.T[2]));
 				Base.Plano = Chave[2].Plano;
 				Golpe = PorFora(Chave[2], Base, K);
-				Golpe.Corte = FMath::Max(0.f, 1.f - 1.9f * K);
+				Golpe.Corte = G.Fio * FMath::Max(0.f, 1.f - 1.9f * K);
 				if (T >= G.Fim) QualGolpe = EGolpe::Nenhum;
 			}
 		}

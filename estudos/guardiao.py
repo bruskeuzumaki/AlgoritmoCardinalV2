@@ -21,12 +21,13 @@ from cardinal.habilidades import HABILIDADES  # noqa: E402
 from cardinal.servico import PRESETS  # noqa: E402
 from companheiro import PASSO, NoFundo  # noqa: E402
 
+QUEM = ("guerreiro", "sacerdotisa", "mago", "cacador", "guardiao", "guerreiro", "sacerdotisa", "mago", "cacador", "ferreiro")      # um assalto variado
 SEM_FIM = 1_000_000.0                # por lugar: vida que não acaba, para medir uma fase de cada vez
 
 
 def combatente(preset):
     p = PRESETS[preset]
-    return Combatente(preset, poder_base(p["classe"], p["arma"], p["nivel"]), tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], p["calor"])
+    return Combatente(preset, poder_base(p["classe"], p["arma"], p["nivel"]), tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], p["calor"], preset)
 
 
 DA_PARA_SAIR = ("mao", "impeto", "pedra", "eco", "pedido", "grito")      # o que avisa antes de cair: quem conhece a luta não está lá
@@ -48,7 +49,7 @@ def tentar(fase, pessoas, atencao, semente, limite=600.0, tamanho=None, por_luga
     saber_sair(z, pericia, random.Random(semente + 1))
     bots = {}
     for i in range(pessoas):
-        cb = combatente(("guerreiro", "guardiao", "guerreiro", "ferreiro", "guerreiro")[i % 5])
+        cb = combatente(QUEM[i % len(QUEM)])
         j = z.entrar(f"p{i}", cb)
         j.pos = j.desejado = ((i % 10 - 4.5) * 1.6, 16.0 + i // 10 * 1.4)
         bots[f"p{i}"] = (NoFundo(random.Random(rng.random()), classico.barra_de_habilidades(cb), atencao), list(j.pos))

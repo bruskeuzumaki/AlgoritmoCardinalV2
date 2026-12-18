@@ -135,6 +135,32 @@ def alvo():
     return (seno(1480, t) + .4 * seno(2960, t)) * cai(t, 75) * .5
 
 
+def dardo():                     # um estilhaço de fogo que sai da mão: sopro com um assobio dentro
+    t = tempo(.42); k = t / t[-1]
+    return ruido(t, 400, 5200) * np.sin(np.pi * k ** .55) ** 1.5 * .8 + seno(760 - 420 * k, t) * cai(t, 9, .01) * .16 + ruido(t, 60, 240) * cai(t, 12) * .6
+
+
+def explosao():                  # a fornalha que se abre de uma vez
+    t = tempo(1.7)
+    return ruido(t, 45, 420) * cai(t, 3.0, .006) + ruido(t, 500, 6000) * cai(t, 8) * .55 + seno(64 * np.exp(-t * 3) + 30, t) * cai(t, 2.6, .004) * .9 + ruido(t, 2500, 9000) * cai(t, 2.4, .05) * .14
+
+
+def corda():                     # o arco solta
+    t = tempo(.34)
+    return (seno(196 * np.exp(-t * .8), t) + .5 * seno(392, t) + .3 * seno(611, t)) * cai(t, 21) * .55 + ruido(t, 900, 6500) * cai(t, 60) * .6 + ruido(t, 1500, 5000) * np.sin(np.pi * np.minimum(1, t / .3)) ** 2 * .12
+
+
+def canto():                     # uma voz que se aproxima, e a quinta por cima dela
+    t = tempo(1.5); k = t / t[-1]; tremor = 1 + .006 * seno(5.4, t) * np.minimum(1, k * 3); env = np.sin(np.pi * k ** .6) ** 1.3
+    voz = lambda f: sum(a * seno(f * n * tremor, t) for n, a in ((1, 1), (2, .42), (3, .20), (4, .07)))
+    return (voz(392) + .62 * voz(587.3) * np.clip(k * 3 - .5, 0, 1) + .3 * voz(784) * np.clip(k * 3 - 1.2, 0, 1)) * env * .3 + ruido(t, 2500, 7000) * env * .025
+
+
+def sininho():
+    t = tempo(1.0)
+    return sum(a * seno(f, t) * cai(t, v) for f, a, v in ((1568, 1, 5), (3140, .5, 7), (4390, .3, 10), (6270, .15, 14))) * .4
+
+
 def passo(semente):              # bota na grama
     t = tempo(.17)
     return ruido(t, 300 + 60 * semente, 3200) * cai(t, 30, .012) * .5 + seno(78 + 8 * semente, t) * cai(t, 34) * .5
@@ -142,7 +168,7 @@ def passo(semente):              # bota na grama
 
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
-    sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, bigorna, chiado, fole, lixa, batida, gongo, grito, desaba, pagina, erro, alvo)}
+    sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, bigorna, chiado, fole, lixa, batida, gongo, grito, desaba, pagina, erro, alvo, dardo, explosao, corda, canto, sininho)}
     sons.update({f"passo_{i + 1}": passo(i) for i in range(3)})
     for nome, s in sons.items():
         s = s - s.mean()

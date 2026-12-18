@@ -8,7 +8,7 @@
 class UAnimSequence;
 
 /** Um golpe de espada é desenhado aqui, por cima do que as pernas fazem: dá para golpear correndo. */
-enum class EGolpe : uint8 { Nenhum, Descendente, Reves, DeCima, Estocada, Arco };
+enum class EGolpe : uint8 { Nenhum, Descendente, Reves, DeCima, Estocada, Arco, Lancar, Erguer, Colher, Atirar, Cantar };
 
 /** Onde o golpe está agora, no espaço do corpo (cm; frente +Y, lado direito -X). */
 struct FPasso
@@ -25,7 +25,7 @@ struct FPasso
 };
 
 /** O jeito de cada caminho segurar a espada. Na ordem da tabela em BonecoAnim.cpp. */
-enum class EGuarda : uint8 { Aprendiz, Guerreiro, Ferreiro, Guardiao };
+enum class EGuarda : uint8 { Aprendiz, Guerreiro, Ferreiro, Guardiao, Mago, Cacador, Sacerdotisa };
 
 UCLASS(Transient, NotBlueprintable)
 class CARDINAL_API UBonecoAnim : public UAnimInstance
@@ -55,6 +55,8 @@ public:
 	/** A lâmina está no trecho que corta: é quando ela deixa rastro. */
 	bool Cortando() const;
 	void FecharAMao(bool bSim) { bMaoFechada = bSim; }
+	/** Está conjurando: o corpo segura o gesto até a hora de soltar. */
+	void Conjurando(bool bSim) { bConjura = bSim; }
 	void MudarRitmo(float Ritmo) { RitmoAtual = Ritmo; }
 
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Atual;
@@ -65,6 +67,8 @@ public:
 	FPasso Golpe, GolpeDeOnde;
 	EGuarda Guarda = EGuarda::Guerreiro;
 	int32 Alterna = 0;
+	bool bConjura = false;
+	float PesoDaConjura = 0.f;
 	float Folego = -1.f;                            // o relógio da respiração; cada pessoa começa num ponto
 	float PesoDaGuarda = 0.f, Firme = 0.f, GuardaPedida = 0.f, FirmePedido = 0.f;
 	FVector PeEsquerdo = FVector::ZeroVector, PeDireito = FVector::ZeroVector;

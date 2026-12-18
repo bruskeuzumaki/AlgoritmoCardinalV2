@@ -1,0 +1,204 @@
+// O que se vê quando alguém usa uma arte: brasas, flechas, notas, curas, círculos no chão. E a escolha de quem você é.
+#include "Zona.h"
+#include "Artes.h"
+#include "CardinalHud.h"
+#include "Criatura.h"
+#include "Efeitos.h"
+#include "Figura.h"
+#include "Jogador.h"
+#include "Leitura.h"
+#include "Mundo.h"
+#include "Opcoes.h"
+#include "Engine/World.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+using namespace Leitura;
+
+namespace
+{
+	const FLinearColor Cura(0.45f, 1.f, 0.5f), DeBrasa(1.f, 0.62f, 0.25f), DePoeira(0.72f, 0.66f, 0.54f);
+
+	bool NoChao(const FString& Arte) { return Arte == TEXT("chuva_de_forja") || Arte == TEXT("ultima_fornalha"); }
+
+	FVector OndeFoi(const FObj& E, const TCHAR* Campo)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* P = nullptr;
+		return E.IsValid() && E->TryGetArrayField(Campo, P) && P && P->Num() >= 2 ? Mundo::DoServidor((*P)[0]->AsNumber(), (*P)[1]->AsNumber()) : FVector::ZeroVector;
+	}
+}
+
+UFigura* ACardinalZona::FiguraDe(const FString& Id) const
+{
+	if (Id == MeuId) return Eu ? Eu->Figura.Get() : nullptr;
+	const TObjectPtr<ACriatura>* O = Jogadores.Find(Id);
+	return O && *O ? (*O)->Figura.Get() : nullptr;
+}
+
+AActor* ACardinalZona::CorpoDe(const FString& Id) const
+{
+	if (Id == MeuId) return Eu.Get();
+	if (ACriatura* C = Criatura(Id)) return C;
+	const TObjectPtr<ACriatura>* O = Jogadores.Find(Id);
+	return O ? O->Get() : nullptr;
+}
+
+bool ACardinalZona::DeLonge(const FString& Quem, const FString& Fonte, ACriatura* Atingida, TFunction<void()> Ao)
+{
+	UFigura* F = FiguraDe(Quem);
+	if (!F || !F->DeLonge() || !Artes || !Atingida) return false;
+	const bool bAuto = Fonte == TEXT("automatico");
+	if (NoChao(Fonte) || Fonte == TEXT("colher_o_calor"))
+	{
+		if (Fonte == TEXT("colher_o_calor")) for (int32 i = 0; i < 4; ++i) Artes->Recolher(Atingida, F, 0.12f + 0.05f * i);
+		Ao();
+		return true;
+	}
+	if (bAuto) F->Golpe(FString());
+	const bool bArco = F->OQueLeva() == ENaMao::Arco, bCajado = F->OQueLeva() == ENaMao::Cajado;
+	const float Espera = F->AteOContato();
+	if (Efeitos) Efeitos->Som(bArco ? TEXT("corda") : bCajado ? TEXT("dardo") : TEXT("sininho"), F->PontaDaArma(), bAuto ? 1.15f : 0.95f);
+	Artes->Disparar(F, Atingida, bArco ? EDisparo::Flecha : bCajado ? EDisparo::Brasa : EDisparo::Nota, Espera, bAuto ? 0.8f : 1.7f, MoveTemp(Ao));
+	return true;
+}
+
+bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
+{
+	const FString Quem = Txt(E, TEXT("jogador"));
+	if (Tipo == TEXT("conjurando"))
+	{
+		// o chão se marca para todos: quem está de fora também precisa saber onde vai cair
+		const float Raio = static_cast<float>(Num(E, TEXT("raio"))) * 100.f;
+		if (Artes && Raio > 0.f) Artes->Circulo(OndeFoi(E, TEXT("pos")), Raio, FMath::Clamp(static_cast<float>(Num(E, TEXT("fim")) - Num(E, TEXT("t"))), 0.2f, 5.f));
+		if (const UFigura* F = FiguraDe(Quem); F && F->OQueLeva() == ENaMao::Baculo && Efeitos) Efeitos->Som(TEXT("canto"), F->GetComponentLocation(), Txt(E, TEXT("id")) == TEXT("coro") ? 0.85f : 1.05f);
+		return true;
+	}
+	if (Tipo == TEXT("curou"))
+	{
+		const float Valor = static_cast<float>(Num(E, TEXT("valor")));
+		AActor* Corpo = CorpoDe(Quem);
+		UFigura* F = FiguraDe(Quem);
+		if (!Corpo) return true;
+		const bool bMinha = Txt(E, TEXT("por")) == MeuId || Quem == MeuId;
+		if (bMinha && Valor >= 1.f) Flutuar(TEXT("+") + FString::FromInt(FMath::RoundToInt32(Valor)), Corpo->GetActorLocation() + FVector(0.0, 0.0, 115.0), Cura, Txt(E, TEXT("fonte")) == TEXT("repique") ? 18.f : 27.f);
+		if (Efeitos)
+		{
+			if (F) Efeitos->Clarao(F, FLinearColor(0.5f, 1.f, 0.45f), 0.5f);
+			Efeitos->Faiscas(Corpo->GetActorLocation() - FVector(0.0, 0.0, 40.0), ETipoDeFaisca::Ouro, 7, 0.45f);
+		}
+		return true;
+	}
+	if (Tipo == TEXT("transbordou"))
+	{
+		if (Quem == MeuId)
+		{
+			Registrar(TEXT("O calor passou do que cabia em você."), DeBrasa);
+			if (Eu) Eu->Tremer(9.f);
+			SomDaTela(TEXT("chiado"), 0.9f);
+		}
+		if (const AActor* Corpo = CorpoDe(Quem); Corpo && Efeitos) Efeitos->Faiscas(Corpo->GetActorLocation(), ETipoDeFaisca::Fogo, 46, 1.3f);
+		return true;
+	}
+	if (Tipo != TEXT("arte")) return false;
+
+	const FString Arte = Txt(E, TEXT("id")), Sobre = Txt(E, TEXT("sobre"));
+	UFigura* F = FiguraDe(Quem);
+	const FVector Onde = OndeFoi(E, TEXT("pos")), De = OndeFoi(E, TEXT("de"));
+	const float Raio = static_cast<float>(Num(E, TEXT("raio"))) * 100.f;
+	if (!F || !Artes || !Efeitos) return true;                    // longe demais para ver
+	F->Golpe(Arte);
+	if (Arte == TEXT("chuva_de_forja"))
+	{
+		Artes->Chover(Mundo::NoPiso(GetWorld(), Onde, Onde.Z), Raio);
+		Efeitos->Som(TEXT("explosao"), Onde, 1.25f);
+	}
+	else if (Arte == TEXT("ultima_fornalha"))
+	{
+		const FVector Chao = Mundo::NoPiso(GetWorld(), Onde, Onde.Z);
+		Artes->Disparar(F, CorpoDe(Sobre), EDisparo::Brasa, 0.f, 3.4f, nullptr);
+		Artes->Explodir(Chao, Raio);
+		Efeitos->Som(TEXT("explosao"), Onde, 0.8f);
+		if (Eu && FVector::Dist2D(Eu->GetActorLocation(), Onde) < 3500.0) Eu->Tremer(Quem == MeuId ? 22.f : 10.f);
+	}
+	else if (Arte == TEXT("passo_de_cinza") || Arte == TEXT("salto_para_tras"))
+	{
+		const FVector Saiu = Mundo::NoPiso(GetWorld(), De, De.Z) + FVector(0.0, 0.0, 70.0);
+		const bool bCinza = Arte == TEXT("passo_de_cinza");
+		Efeitos->Faiscas(Saiu, bCinza ? ETipoDeFaisca::Fogo : ETipoDeFaisca::Ouro, bCinza ? 60 : 14, bCinza ? 1.1f : 0.6f);
+		Efeitos->Som(bCinza ? TEXT("fole") : TEXT("passo_2"), Saiu, bCinza ? 1.4f : 0.8f);
+	}
+	else if (Arte == TEXT("marcar_a_presa"))
+	{
+		Efeitos->Som(TEXT("alvo"), Onde, 0.7f);
+		if (ACriatura* C = Criatura(Sobre)) Efeitos->Clarao(C->CorpoVisivel(), FLinearColor(1.f, 0.8f, 0.2f), 1.f);
+	}
+	else if (Arte == TEXT("laco")) Efeitos->Som(TEXT("corda"), Onde, 0.7f);
+	else if (Arte == TEXT("coro"))
+	{
+		if (const AActor* Corpo = CorpoDe(Quem)) Artes->Circulo(Corpo->GetActorLocation() - FVector(0.0, 0.0, 95.0), Raio, 0.9f);
+	}
+	else if (Arte == TEXT("canto_morno") || Arte == TEXT("repique") || Arte == TEXT("chamar_de_volta"))
+	{
+		if (Arte == TEXT("repique")) Efeitos->Som(TEXT("sininho"), F->PontaDaArma(), 1.2f);
+		if (Sobre != Quem) Artes->Disparar(F, CorpoDe(Sobre), EDisparo::Nota, 0.05f, 1.2f, nullptr);
+	}
+	return true;
+}
+
+bool ACardinalZona::EscolherAliado(const FString& Id)
+{
+	AliadoEscolhido = AliadoEscolhido == Id ? FString() : Id;      // clicar de novo devolve a escolha a quem canta
+	SomDaTela(TEXT("alvo"), AliadoEscolhido.IsEmpty() ? 0.8f : 1.1f);
+	return true;
+}
+
+// --- quem acorda na estrada -------------------------------------------------------------------------------------
+
+void ACardinalZona::EscolherCaminho()
+{
+	if (bOcupado) return;
+	bOcupado = true;
+	Aviso = TEXT("Conectando ao servidor...");
+	Pedir(TEXT("/api/regras"), FString(),
+		[this](const FObj& R)
+		{
+			bOcupado = false;
+			Caminhos = Lista(R, TEXT("caminhos"));
+			if (Caminhos.Num() == 0)
+			{
+				Aviso = TEXT("Este servidor é de uma versão antiga. Atualize e ligue de novo.");
+				return;
+			}
+			Aviso.Empty();
+			CaminhoVisto = 0;
+			for (int32 i = 0; i < Caminhos.Num(); ++i) if (Txt(Caminhos[i], TEXT("id")) == Preset) CaminhoVisto = i;
+			bEscolhendo = true;
+			SomDaTela(TEXT("pagina"));
+		},
+		[this](const FString& Motivo) { SemServidor(Motivo); }, TEXT("GET"));
+}
+
+bool ACardinalZona::JaAndou(const FString& Caminho) const
+{
+	return FPaths::FileExists(FPaths::ProjectSavedDir() / (TEXT("personagem_") + Caminho + TEXT(".txt")));
+}
+
+void ACardinalZona::Acordar(const FString& Caminho)
+{
+	bEscolhendo = false;
+	Preset = Caminho;
+	FOpcoes::Minhas().Caminho = Caminho;
+	FOpcoes::Minhas().Guardar();
+	SomDaTela(TEXT("batida"), 1.f);
+	Entrar();
+}
+
+void ACardinalZona::TrocarDePersonagem()
+{
+	if (bTrocando) return;
+	if (bAtivo) PedirComChave(TEXT("/api/zona/sair"), TEXT(",\"zona_viva\":") + Aspas(ZonaViva), [](const FObj&) {}, [](const FString&) {});
+	bAtivo = false;
+	Painel = EPainel::Nenhum;
+	Lugar = TEXT("campo_aberto");
+	EscolherCaminho();
+}

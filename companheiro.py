@@ -24,7 +24,8 @@ from cardinal import masmorra, silencio, terreno
 NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto", "Abel", "Alba", "Breno", "Cora", "Dara", "Elias", "Enzo", "Flora", "Gael", "Gilda", "Heitor",
          "Ines", "Ivo", "Jonas", "Julia", "Laura", "Lino", "Malu", "Mauro", "Noa", "Olga", "Pedro", "Quina", "Raul", "Sara", "Tadeu", "Teca", "Ugo", "Vera", "Yara", "Zeca"]
 SEUS = 4                    # num assalto, os primeiros esperam o seu convite; os outros formam grupos entre eles e descem sozinhos
-CAMINHOS = ["aprendiz", "guerreiro", "ferreiro", "guardiao"]
+CAMINHOS = ["guerreiro", "sacerdotisa", "guardiao", "mago", "cacador", "ferreiro", "aprendiz"]
+DE_LONGE = 13.0           # m: onde fica quem fere de longe
 PASSO = 0.15
 POR_PROGRAMA = 10
 FOGO_DA_VILA, PEDREIRA = (-3.5, -8.5), (318.5, -560.0)
@@ -63,6 +64,52 @@ def escolher_alvo(r, pos, atual, lider=None):
         do_grupo = {o["id"] for o in r["outros"] if o["grupo"]}
         vivas = [c for c in vivas if c["contra_voce"] or c["alvo_de"] in do_grupo]
     return min(vivas, key=nota) if vivas else None
+
+
+def de_longe(barra):
+    return any(b["id"] in ("dardo_de_brasa", "flecha_certeira", "nota_aguda") for b in barra)
+
+
+def escolher_arte(r, barra, c, pos, rng):
+    """O que usar agora, se algo. Quem não é da espada pensa um pouco: cura quem precisa, junta calor, prende quem chega perto."""
+    j, d = r["jogador"], math.dist(pos, c["pos"]) if c else 999.0
+    if j["conjurando"]["id"] or j["recarga_global"] > 0:
+        return None
+    em_recarga, tem = {x["id"] for x in j["recargas_lista"]}, (j.get("reserva") or {}).get("valor", 0.0)
+    prontas = {b["id"]: b for b in barra if b["id"] not in em_recarga and b.get("custa", 0.0) <= tem}
+    alcanca = lambda i: i in prontas and c is not None and prontas[i]["alcance_min"] <= d <= prontas[i]["alcance_max"] - 0.3
+    usar = lambda i, alvo=None: {"tipo": "habilidade", "id": i, "alvo": alvo}
+    if "canto_morno" in {b["id"] for b in barra}:
+        perto = [o for o in r["outros"] if math.dist(pos, o["pos"]) < 20.0]
+        if "chamar_de_volta" in prontas and any(o["caido"] for o in perto):
+            return usar("chamar_de_volta")
+        vidas = sorted([j["hp"] / j["hp_max"], *(o["vida"] for o in perto if not o["caido"])])
+        if "coro" in prontas and sum(v < 0.72 for v in vidas) >= 3:
+            return usar("coro")
+        if vidas[0] < 0.6 and "canto_morno" in prontas:
+            return usar("canto_morno")
+        if vidas[0] < 0.88 and "repique" in prontas:
+            return usar("repique")
+        return usar("nota_aguda", c["id"]) if alcanca("nota_aguda") else None
+    if "dardo_de_brasa" in {b["id"] for b in barra}:
+        if c is None:
+            return None
+        if c["contra_voce"] and d < 4.5 and "passo_de_cinza" in prontas:
+            return usar("passo_de_cinza")
+        ordem = ["ultima_fornalha"] * (tem >= 82) + ["chuva_de_forja"] * (tem >= 58) + ["colher_o_calor"] * (tem < 55) + ["dardo_de_brasa"] * (tem < 84)
+        return next((usar(i, c["id"]) for i in ordem if alcanca(i)), None)
+    if "flecha_certeira" in {b["id"] for b in barra}:
+        if c is None:
+            return None
+        if c["contra_voce"] and d < 5.0:
+            if alcanca("laco") and not c.get("presa"):
+                return usar("laco", c["id"])
+            if "salto_para_tras" in prontas:
+                return usar("salto_para_tras")
+        ordem = ["marcar_a_presa"] * (not c.get("marcada") and c["estado"] == "combate") + ["flecha_certeira"]
+        return next((usar(i, c["id"]) for i in ordem if alcanca(i)), None)
+    servem = [i for i in prontas if alcanca(i)]
+    return usar(rng.choice(servem), c["id"]) if servem else None
 
 
 def andar(chao, pos, ate, parar_a):
@@ -170,12 +217,13 @@ class NoFundo:
             volta = self.chao.livre_perto((ele["pos"][0] + 8.0 * math.cos(a), ele["pos"][1] + 8.0 * math.sin(a)))
             return (self._ir(pos, volta, 0.0, self.CORRE) if volta else pos), []
         saida = []
-        prontas = [] if j["conjurando"]["id"] or j["recarga_global"] > 0 else [
-            b for b in self.barra if b["id"] not in {x["id"] for x in j["recargas_lista"]} and b["alcance_min"] <= d <= b["alcance_max"] - 0.3]
-        if prontas and (aberto or g["fase"] == 3 or not ele["alvo_de"] or self.rng.random() < 0.04):
-            saida.append({"tipo": "habilidade", "id": self.rng.choice(prontas)["id"], "alvo": silencio.ELE})
-        if not j["conjurando"]["id"] and d > 2.8:
-            pos = self._ir(pos, ele["pos"], 2.4, self.CORRE if aberto or g["fase"] == 3 else self.LEVE)
+        arte, longe = escolher_arte(r, self.barra, ele, pos, self.rng), de_longe(self.barra)
+        cura = arte is not None and arte["alvo"] is None and arte["id"] not in ("passo_de_cinza", "salto_para_tras")
+        if arte and (cura or aberto or g["fase"] == 3 or not ele["alvo_de"] or self.rng.random() < (0.12 if longe else 0.04)):
+            saida.append(arte)
+        fica = DE_LONGE if longe else 2.4
+        if not j["conjurando"]["id"] and d > fica + 0.4 and not (longe and saida):
+            pos = self._ir(pos, ele["pos"], fica, self.CORRE if aberto or g["fase"] == 3 else self.LEVE)
         return pos, saida
 
 
@@ -309,14 +357,15 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0):
                 alvo = c["id"] if c else None
                 if c:
                     d = math.dist(pos, c["pos"])
-                    prontas = [] if j["conjurando"]["id"] or j["recarga_global"] > 0 else [
-                        b for b in barra if b["id"] not in {x["id"] for x in j["recargas_lista"]}
-                        and b["alcance_min"] <= d <= b["alcance_max"] - 0.3]
-                    if not j["conjurando"]["id"] and d > 2.6:
-                        pos = andar(chao, pos, c["pos"], 2.2)
+                    fica = DE_LONGE if de_longe(barra) else 2.2
+                    arte = escolher_arte(r, barra, c, pos, rng)
+                    if not j["conjurando"]["id"] and d > fica + 0.4 and not (arte and fica > 3.0):
+                        pos = andar(chao, pos, c["pos"], fica)
                         entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
-                    if prontas:
-                        entradas.append({"tipo": "habilidade", "t": t, "id": rng.choice(prontas)["id"], "alvo": c["id"]})
+                    if arte:
+                        entradas.append({**arte, "t": t})
+                elif (arte := escolher_arte(r, barra, None, pos, rng)) is not None:
+                    entradas.append({**arte, "t": t})                    # entre uma luta e outra, quem cura cura
             r = post(servidor, "/api/zona/entradas", {"token": token, "zona_viva": z["zona_viva"], "entradas": entradas, "desde": desde})
             for e in r["eventos"]:
                 desde = max(desde, e["n"])

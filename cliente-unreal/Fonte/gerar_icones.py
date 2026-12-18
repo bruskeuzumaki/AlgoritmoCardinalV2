@@ -471,12 +471,103 @@ BOLSA.update({n: globals()[n] for n in ("nucleo_de_ferro_selvagem", "nucleo_de_m
 for q in ("reta", "folha", "larga", "onda", "curva"): BOLSA[f"ic_lamina_{q}"], BOLSA[f"ic_faca_{q}"] = ic_lamina(q, 1), ic_lamina(q, .58)
 
 
-HABILIDADES = (golpe_firme, investida, lamina_ressoante, brasa_na_lamina, martelo_de_batalha, olhar_do_armeiro, couraca_de_ferro)
+# ---------------------------------------------------------------- mago, caçador e sacerdotisa
+def _linha(c, pontos, larg, cor, contorno=12):
+    c.new_path(); c.move_to(*pontos[0]); [c.line_to(*p) for p in pontos[1:]]; c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    c.set_line_width(larg + contorno); c.set_source_rgb(*ESCURO); c.stroke_preserve(); c.set_line_width(larg); c.set_source_rgb(*cor); c.stroke()
+
+
+def _flecha(c, x, y, ang, e=1.0, cor=(1, .95, .82)):
+    c.save(); c.translate(x, y); c.rotate(ang); c.scale(e, e); _linha(c, [(-92, 0), (70, 0)], 9, (.72, .46, .24))
+    forma(c, [(60, -20), (112, 0), (60, 20), (72, 0)], (1, 1, 1), ACO, (.50, .58, .70), contorno=7)
+    for s in (-1, 1): forma(c, [(-96, 0), (-116, s * 24), (-74, s * 24), (-54, 0)], cor, contorno=6)
+    c.restore()
+
+
+def _sino(c, x, y, e, *cores):
+    c.save(); c.translate(x, y); c.scale(e, e); c.new_path(); c.move_to(-12, -62); c.curve_to(-34, -50, -36, -6, -44, 24); c.line_to(-58, 44); c.line_to(58, 44); c.line_to(44, 24)
+    c.curve_to(36, -6, 34, -50, 12, -62); c.close_path(); pintar(c, -62, 44, *cores, contorno=8); c.arc(0, 56, 13, 0, math.tau); pintar(c, 43, 69, (1, .90, .55), (.74, .44, .12), contorno=7); c.arc(0, -70, 12, 0, math.tau); pintar(c, -82, -58, (1, .90, .55), (.74, .44, .12), contorno=7); c.restore()
+
+
+def _pessoa(c, x, y, e, *cores):
+    c.save(); c.translate(x, y); c.scale(e, e); c.arc(0, -52, 24, 0, math.tau); pintar(c, -76, -28, *cores, contorno=8)
+    c.new_path(); c.move_to(-46, 62); c.curve_to(-46, -10, -30, -22, 0, -22); c.curve_to(30, -22, 46, -10, 46, 62); c.close_path(); pintar(c, -22, 62, *cores, contorno=8); c.restore()
+
+
+def dardo_de_brasa(c):
+    fundo(c, (.92, .42, .12), (.28, .05, .03)); c.save(); c.translate(148, 108); c.rotate(.78)
+    for x, e, cor in ((0, 1.30, ((1, .50, .10), (.80, .12, .04))), (0, .82, ((1, .92, .55), (1, .55, .10)))): chama(c, x, 30, e, *cor)
+    c.restore(); c.arc(112, 148, 20, 0, math.tau); c.set_source_rgba(1, 1, .92, .9); c.fill()
+
+
+def colher_o_calor(c):
+    fundo(c, (.20, .42, .60), (.04, .09, .18))
+    for k in range(3): a = k * math.tau / 3 - .5; arco(c, 128, 128, 88, a, a + 1.35, 13, (1, .62, .22)); x, y = 128 + 88 * math.cos(a), 128 + 88 * math.sin(a); c.arc(x, y, 13, 0, math.tau); pintar(c, y - 13, y + 13, (1, .95, .7), contorno=6)
+    chama(c, 128, 136, .62, (1, .95, .6), (1, .50, .08))
+
+
+def chuva_de_forja(c):
+    fundo(c, (.62, .20, .12), (.14, .03, .05)); c.save(); c.translate(128, 208); c.scale(1, .34); c.arc(0, 0, 98, 0, math.tau); c.set_line_width(26); c.set_source_rgb(*ESCURO); c.stroke_preserve(); c.set_line_width(13); c.set_source_rgb(1, .66, .2); c.stroke(); c.restore()
+    for x, y, e in ((74, 104, .62), (134, 74, .86), (192, 118, .58), (112, 160, .46), (172, 172, .40)): c.save(); c.translate(x, y); c.rotate(math.pi + .22); chama(c, 0, 0, e, (1, .55, .12), (1, .90, .5)); c.restore()
+
+
+def passo_de_cinza(c):
+    fundo(c, (.46, .42, .46), (.10, .08, .11))
+    for x, a in ((60, .28), (98, .52)): c.push_group(); _pessoa(c, x, 140, 1.02, (.80, .72, .70), (.46, .38, .40)); c.pop_group_to_source(); c.paint_with_alpha(a)
+    _pessoa(c, 162, 136, 1.12, (1, .84, .52), (.90, .34, .10))
+    for x, y, r in ((36, 206, 7), (62, 222, 5), (92, 214, 8), (28, 168, 5), (120, 226, 5)): c.arc(x, y, r, 0, math.tau); c.set_source_rgb(1, .55, .18); c.fill()
+
+
+def ultima_fornalha(c):
+    fundo(c, (1, .62, .18), (.46, .07, .03))
+    for k in range(12): a = k * math.tau / 12; r = 112 if k % 2 else 84; forma(c, [(128 + 42 * math.cos(a - .20), 130 + 42 * math.sin(a - .20)), (128 + r * math.cos(a), 130 + r * math.sin(a)), (128 + 42 * math.cos(a + .20), 130 + 42 * math.sin(a + .20))], (1, .90, .5), (1, .42, .06), contorno=6)
+    c.arc(128, 130, 52, 0, math.tau); pintar(c, 78, 182, (1, 1, .9), (1, .78, .28), contorno=8); chama(c, 128, 138, .42, (1, .60, .10), (.86, .14, .04))
+
+
+def flecha_certeira(c): fundo(c, (.28, .50, .24), (.05, .13, .07)); [arco(c, 128, 128, r, 0, math.tau, 9, cor) for r, cor in ((92, (.95, .92, .78)), (56, (.95, .92, .78)))]; c.arc(128, 128, 20, 0, math.tau); pintar(c, 108, 148, (1, .50, .28), (.74, .12, .08), contorno=6); _flecha(c, 104, 152, -.785, .92)
+
+
+def marcar_a_presa(c):
+    fundo(c, (.56, .24, .20), (.15, .04, .05)); forma(c, [(70, 74), (96, 128), (160, 128), (186, 74), (190, 138), (166, 190), (128, 222), (90, 190), (66, 138)], (.62, .58, .60), (.28, .25, .29))
+    for s in (-1, 1): forma(c, [(128 + s * 18, 148), (128 + s * 46, 136), (128 + s * 40, 158)], (1, .86, .3), contorno=4)
+    for k in range(4): a = k * math.pi / 2 + .785; arco(c, 128, 134, 100, a - .42, a + .42, 11, (1, .84, .38))
+
+
+def laco(c):
+    fundo(c, (.48, .40, .20), (.13, .09, .04)); _linha(c, [(128, 18), (128, 96)], 14, (.86, .70, .42)); c.save(); c.translate(128, 156); c.scale(1, .62); c.arc(0, 0, 78, -1.2, 4.4); c.restore()
+    c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(28); c.set_source_rgb(*ESCURO); c.stroke_preserve(); c.set_line_width(15); c.set_source_rgb(.92, .76, .46); c.stroke(); bola_ = (128, 102); c.arc(*bola_, 18, 0, math.tau); pintar(c, 84, 120, (1, .86, .55), (.66, .44, .20), contorno=7)
+    for x, h in ((34, 54), (58, 80), (200, 76), (226, 50)): forma(c, [(x - 9, 240), (x + 4, 240 - h), (x + 11, 240)], (.60, .80, .36), (.22, .40, .14), contorno=5)
+
+
+def salto_para_tras(c): fundo(c, (.24, .46, .56), (.05, .12, .18)); c.new_path(); c.arc_negative(140, 176, 92, -.35, -2.65); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(38); c.set_source_rgb(*ESCURO); c.stroke_preserve(); c.set_line_width(22); c.set_source_rgb(1, .95, .80); c.stroke(); forma(c, [(22, 112), (90, 104), (56, 170)], (1, .95, .80), (.96, .72, .28)); _flecha(c, 160, 196, -.10, .62)
+
+
+def nota_aguda(c): fundo(c, (.42, .34, .66), (.10, .06, .20)); [arco(c, 74, 128, r, -.62, .62, 12, (.86, .80, 1), a) for r, a in ((76, 1), (112, .8), (148, .55))]; _sino(c, 72, 130, .92, (1, .92, .60), (.82, .50, .14))
+def canto_morno(c): fundo(c, (.98, .70, .36), (.46, .18, .08)); c.new_path(); c.move_to(128, 216); c.curve_to(26, 150, 30, 58, 88, 54); c.curve_to(112, 54, 126, 74, 128, 88); c.curve_to(130, 74, 144, 54, 168, 54); c.curve_to(226, 58, 230, 150, 128, 216); c.close_path(); pintar(c, 54, 216, (1, .96, .84), (1, .62, .36), (.82, .24, .16)); chama(c, 128, 140, .46, (1, .95, .6), (1, .58, .16))
+
+
+def repique(c):
+    fundo(c, (.34, .58, .42), (.06, .17, .12))
+    for x, y, e, a in ((62, 104, .66, -.22), (128, 138, .82, 0), (196, 104, .66, .22)): c.save(); c.translate(x, y); c.rotate(a); _sino(c, 0, 0, e, (1, .94, .66), (.80, .52, .16)); c.restore()
+
+
+def coro(c):
+    fundo(c, (.94, .78, .42), (.34, .20, .08)); [arco(c, 128, 150, r, math.pi * 1.08, math.pi * 1.92, 8, (1, .97, .82), a) for r, a in ((122, .7), (98, 1))]
+    for x, e in ((58, .70), (198, .70), (128, .96)): _pessoa(c, x, 166, e, (1, .98, .90), (.86, .66, .40))
+
+
+def chamar_de_volta(c):
+    fundo(c, (.30, .52, .74), (.05, .12, .26)); forma(c, [(98, 20), (158, 20), (204, 236), (52, 236)], (1, .98, .84), (.98, .84, .50), contorno=2); _pessoa(c, 128, 128, .92, (1, 1, 1), (.62, .74, .90))
+    for s in (-1, 1): _linha(c, [(128 + s * 34, 120), (128 + s * 74, 74)], 15, (.90, .94, 1))
+
+
+DOS_CAMINHOS = (dardo_de_brasa, colher_o_calor, chuva_de_forja, passo_de_cinza, ultima_fornalha, flecha_certeira, marcar_a_presa, laco, salto_para_tras, nota_aguda, canto_morno, repique, coro, chamar_de_volta)
+HABILIDADES = (golpe_firme, investida, lamina_ressoante, brasa_na_lamina, martelo_de_batalha, olhar_do_armeiro, couraca_de_ferro, *DOS_CAMINHOS)
 PECAS = (moldura_mapa, ponto, seta, moeda, brilho, martelo)
 
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
-    folha = cairo.ImageSurface(cairo.FORMAT_ARGB32, (N + 16) * 6, (N + 16) * 3)
+    folha = cairo.ImageSurface(cairo.FORMAT_ARGB32, (N + 16) * 6, (N + 16) * 5)
     f = cairo.Context(folha); f.set_source_rgb(.25, .32, .22); f.paint()
     for i, d in enumerate(HABILIDADES + PECAS):
         s = cairo.ImageSurface(cairo.FORMAT_ARGB32, N, N)

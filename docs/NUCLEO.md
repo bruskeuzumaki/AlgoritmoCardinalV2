@@ -491,17 +491,18 @@ barulho nenhum por 75 segundos. Ele abre a passagem, e o mundo guarda que foi em
 algo está acontecendo, sem dizer o quê. Na terceira fase já não há como: ele não ouve o silêncio de ninguém. Nenhum retrato,
 erro ou rota o denuncia.
 
-**Calibração** (`python3 estudos/guardiao.py 8 10 --inteira`; 4.000 de vida por pessoa, equipamento de nível médio). Os companheiros são
-desajeitados, então a régua diz quanto dos golpes avisados uma pessoa treinada teria evitado:
+**Calibração** (`python3 estudos/guardiao.py 4 10 --inteira`; 4.600 de vida por pessoa, `FORCA` 1,4, assalto variado com duas sacerdotisas em dez,
+17/12/2026). Com cura no grupo a régua antiga ficou fácil, então a mão dele pesa mais e a vida cresceu. Os companheiros são desajeitados: a régua diz
+quanto dos golpes avisados uma pessoa treinada teria evitado. São só quatro tentativas por linha, então leia a tendência, não o número:
 
 | Sai de | Vence (assalto de 10) | O que resta dele, no meio | Quanto dura |
 |---|---|---|---|
-| 0% | 0 de 8 | 77% | 2 min e meio |
-| 50% | 0 de 8 | 63% | 4 min |
-| 80% | 0 de 8 | 28% | quase 10 min |
-| 95% | 7 de 8 | nada | quase 10 min |
-
-Com quarenta pessoas e 95%, 3 de 4, em 9 minutos. Quatro pessoas a 95% não passam de 5% da vida dele: o segundo Peso acaba com a tentativa.
+| 0% | 0 de 4 | 59% | 4 min e meio |
+| 50% | 0 de 4 | 48% | quase 7 min |
+| 70% | 1 de 4 | 3% | 11 min |
+| 80% | 1 de 4 | 23% | 9 min |
+| 90% | 2 de 4 | 15% | 9 min e meio |
+| 97% | 3 de 4 | nada | 10 min |
 
 ## O Cavaleiro da Dívida (segredo)
 

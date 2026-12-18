@@ -61,6 +61,7 @@ void UFigura::Conferir()
 	const bool bGuardada = bEmbainhada;
 	Despir();
 	VestirCavaleiro(AlturaPedida);
+	Apetrechar();
 	VistaAtual = TEXT("?");                                     // obriga a montar a lâmina de novo no corpo novo
 	Empunhar(Arma);
 	Embainhar(bGuardada);
@@ -84,6 +85,12 @@ void UFigura::Despir()
 	Halo = nullptr;
 	Eixo = nullptr;
 	Capa = nullptr;
+	Panos.Empty();
+	if (Apetrecho) Apetrecho->DestroyComponent();
+	if (LuzDoNucleo) LuzDoNucleo->DestroyComponent();
+	Apetrecho = nullptr;
+	LuzDoNucleo = nullptr;
+	Nucleo = nullptr;
 	Clipes.Empty();
 	Encaixe = NAME_None;
 	LugarNaMao = FVector::ZeroVector;
@@ -212,14 +219,14 @@ void UFigura::Empunhar(const FString& Vista)
 {
 	if (Vista == VistaAtual || Encaixe.IsNone() || !GetOwner()) return;
 	VistaAtual = Vista;
-	const FString Mostra = Vista.IsEmpty() && bReal && !NaMao ? FString(TEXT("espada_curta|ferro_refinado|55|normal|10||")) : Vista;       // a espada comum, na medida de gente
+	const FString Mostra = Vista.IsEmpty() && bReal && !NaMao && !DeLonge() ? FString(TEXT("espada_curta|ferro_refinado|55|normal|10||")) : Vista;       // a espada comum, na medida de gente
 	for (UStaticMeshComponent* C : Pecas) if (C) C->DestroyComponent();
 	Pecas.Empty();
 	TintasDasPalavras.Empty();
 	TintaDaLamina = nullptr;
 	if (Halo) Halo->SetVisibility(false);
 	const bool bForjada = FLamina::Ler(Mostra, Lamina);
-	if (NaMao) NaMao->SetVisibility(!bForjada);
+	if (NaMao) NaMao->SetVisibility(!bForjada && !DeLonge());
 	if (!bForjada) return;
 	if (!Eixo)
 	{
@@ -238,7 +245,7 @@ void UFigura::Empunhar(const FString& Vista)
 	UStaticMeshComponent* Fio = Peca(TEXT("lamina_") + FLamina::NomeDaForma(Lamina.Forma), Guarda, Comprimento);
 	if (!Fio)
 	{
-		if (NaMao) NaMao->SetVisibility(true);                  // modelos ainda não importados: melhor a espada comum que mão vazia
+		if (NaMao) NaMao->SetVisibility(!DeLonge());            // modelos ainda não importados: melhor a espada comum que mão vazia
 		return;
 	}
 	TintaDaLamina = Tinta(Fio, 0, TEXT("M_lamina"));
@@ -283,7 +290,13 @@ void UFigura::Empunhar(const FString& Vista)
 		Halo->SetIntensity(34.f * static_cast<float>(Lamina.Raridade));
 		Halo->SetVisibility(true);
 	}
-	if (bEmbainhada) PorNasCostas(Eixo, 1.0);
+	if (Nucleo && Lamina.Raridade >= 2)
+	{
+		// o cajado bebe da lâmina que a pessoa forjou: o fogo dele pega a cor dela
+		const FLinearColor Dele = NaMaoDele == ENaMao::Cajado ? FLinearColor(1.f, 0.34f, 0.05f) : FLinearColor(1.f, 0.80f, 0.42f);
+		Nucleo->SetVectorParameterValue(FName("Brilho"), FLinearColor(0.5f * (Dele.R + Lamina.Brilho.R), 0.5f * (Dele.G + Lamina.Brilho.G), 0.5f * (Dele.B + Lamina.Brilho.B)));
+	}
+	if (bEmbainhada || DeLonge()) PorNasCostas(Eixo, 1.0);      // quem leva cajado, arco ou báculo tem a lâmina na cintura
 	Pulso = 0.6f;                                               // ao ser empunhada, ela se mostra
 }
 
@@ -311,6 +324,11 @@ void UFigura::Embainhar(bool bSim)
 	if (bSim == bEmbainhada || Encaixe.IsNone()) return;
 	bEmbainhada = bSim;
 	if (UBonecoAnim* A = Anim()) A->FecharAMao(!bSim);
+	if (DeLonge())
+	{
+		PorOApetrecho();
+		return;
+	}
 	if (bSim)
 	{
 		PorNasCostas(NaMao, bPackParaCima ? 1.0 : -1.0);
@@ -365,6 +383,14 @@ void UFigura::Golpe(const FString& Habilidade)
 	{
 		UBonecoAnim* A = Anim();
 		if (!A || bCaido) return;
+		if (DeLonge())
+		{
+			if (Nome == FName("chuva_de_forja") || Nome == FName("ultima_fornalha")) A->Golpear(EGolpe::Erguer);
+			else if (Nome == FName("colher_o_calor")) A->Golpear(EGolpe::Colher);
+			else if (Nome == FName("passo_de_cinza") || Nome == FName("salto_para_tras") || Nome == FName("marcar_a_presa")) return;
+			else A->GolpeComum();
+			return;
+		}
 		if (Nome == FName("investida")) A->Golpear(EGolpe::Estocada);
 		else if (Nome == FName("golpe_firme") || Nome == FName("martelo_de_batalha")) A->Golpear(EGolpe::DeCima);
 		else if (Nome == FName("lamina_ressoante")) A->Golpear(EGolpe::Arco);
@@ -404,10 +430,15 @@ void UFigura::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 	}
 	if (bReal)
 	{
-		if (UBonecoAnim* A = Anim()) A->EmGuarda(MinhaGuarda, !bEmbainhada && !bCaido && !bNoAr && !bConjurando, Passo);
+		if (UBonecoAnim* A = Anim())
+		{
+			A->Conjurando(bConjurando);
+			A->EmGuarda(MinhaGuarda, !bEmbainhada && !bCaido && !bNoAr && (!bConjurando || DeLonge()), Passo);
+		}
 		Balancar(DeltaTime);
 		Rastrear();
 	}
+	if (DeLonge()) Arder(DeltaTime);
 	if (Pulso > 0.f)
 	{
 		Pulso = FMath::Max(0.f, Pulso - DeltaTime * 0.8f);

@@ -29,7 +29,7 @@ from .combate import _aplicavel, bonus_da_habilidade, poder_do_monstro
 from .combate_gestos import (DANO_DO_JOGADOR, DANO_DO_MONSTRO, ENFURECE_EM, HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL,
                              VIDA_DO_MONSTRO, Combatente, Ritmo)
 from .constituicao import CONSTITUICAO, Constituicao
-from .habilidades import HABILIDADES, Habilidade
+from .habilidades import HABILIDADES, Habilidade, Tecnica
 
 PASSO = 0.05                   # s: passo da reprodução
 RECARGA_GLOBAL = 1.5           # s entre habilidades
@@ -55,27 +55,10 @@ class ErroDoClassico(Exception):
     """Entrada malformada ou impossível."""
 
 
-@dataclass(frozen=True)
-class Tecnica:
-    """Como uma habilidade funciona no modo clássico."""
-    recarga: float
-    conjuracao: float = 0.0
-    alcance_min: float = 0.0
-    alcance_max: float = ALCANCE_CORPO
-    efeito: str = "dano"       # dano | investida | defesa
-    duracao: float = 0.0
-
-
-_ESPECIAIS = {
-    "investida": Tecnica(12.0, 0.0, 8.0, 25.0, "investida", 1.5),       # corre até o alvo e o atordoa
-    "couraca_de_ferro": Tecnica(20.0, 0.0, 0.0, 1e9, "defesa", 6.0),   # reduz o dano recebido
-}
-
-
 def tecnica(h: Habilidade) -> Tecnica:
-    """Mais potência, mais recarga e conjuração mais longa. Os casos especiais estão em _ESPECIAIS."""
-    if h.id in _ESPECIAIS:
-        return _ESPECIAIS[h.id]
+    """Mais potência, mais recarga e conjuração mais longa. Quem foge disso traz a técnica na ficha."""
+    if h.tecnica is not None:
+        return h.tecnica
     conj = 0.0 if h.potencia < 0.5 else round(min(2.5, 1.5 * h.potencia), 1)
     return Tecnica(round(4.0 + 10.0 * h.potencia, 1), conj)
 
@@ -91,12 +74,13 @@ def barra_de_habilidades(cb: Combatente) -> list[dict[str, Any]]:
     """O que o cliente mostra na barra: só as habilidades ativas que o personagem tem."""
     out = []
     for h in cb.habilidades:
-        if h.gesto is None:
+        if not h.ativa:
             continue
         tc = tecnica(h)
         out.append({"id": h.id, "nome": h.nome, "tipo": h.tipo, "custo_calor": h.custo_calor, "recarga": tc.recarga,
                     "conjuracao": tc.conjuracao, "alcance_min": tc.alcance_min,
-                    "alcance_max": min(tc.alcance_max, 999.0), "efeito": tc.efeito})
+                    "alcance_max": min(tc.alcance_max, 999.0), "efeito": tc.efeito,
+                    "custa": tc.custa, "ganha": tc.ganha, "raio": tc.raio, "texto": h.texto})
     return out
 
 
@@ -111,7 +95,7 @@ def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
     if not isinstance(entradas, list) or len(entradas) > MAX_ENTRADAS:
         raise ErroDoClassico("entradas malformadas")
     out = []
-    ids = {h.id for h in cb.habilidades if h.gesto is not None}
+    ids = {h.id for h in cb.habilidades if h.ativa}
     for e in entradas:
         if not isinstance(e, dict):
             raise ErroDoClassico("entrada malformada")
@@ -182,7 +166,7 @@ def reproduzir(cb: Combatente, perigo: float, semente: int, log: list[dict[str, 
     rng = random.Random(semente * 2654435761 % (2 ** 32) + 17)
     penetracao = min(1.0, 1.2 * (cb.poder / M) ** 0.7)
     golpe = DANO_DO_JOGADOR * cb.poder * penetracao
-    passivo = sum(h.potencia for h in cb.habilidades if h.gesto is None and _aplicavel(h, cb.arma, cb.calor))
+    passivo = sum(h.potencia for h in cb.habilidades if not h.ativa and _aplicavel(h, cb.arma, cb.calor))
     teto = 1.0 + 3.0 * (c.habilidade_potencia_max - 1.0)
     aggro, prox_auto, prox_monstro = False, 0.0, 0.0
     gcd, recargas = 0.0, {}

@@ -94,6 +94,8 @@ def terreno_da_planta() -> Terreno:
 
 
 class Masmorra(ZonaViva):
+    paredes = True
+
     def __init__(self, semente: int, ao_abater: Callable[..., Any], ao_cair: Optional[Callable[[str], None]] = None,
                  grupo_de: Optional[Callable[[str], Optional[str]]] = None,
                  ao_vencer: Optional[Callable[[list[str], bool], dict[str, dict[str, Any]]]] = None):
@@ -225,6 +227,15 @@ class Masmorra(ZonaViva):
             self._vencer(sorted(c.participantes & set(self.jogadores)), em_paz=False)
         if c.id in DA_SALA_DO_MINERIO and not any(self.criatura(x).viva for x in DA_SALA_DO_MINERIO):
             self._abrir("minerio")
+
+    def _porta_no_meio(self, a: tuple[float, float], b: tuple[float, float]) -> bool:
+        return any(not self.portas[p] and min(a[1], b[1]) < z <= max(a[1], b[1]) for p, z in PORTAS.items())
+
+    def _pode_levar(self, j: Jogador, para: tuple[float, float]) -> bool:
+        return not self._porta_no_meio(j.pos, para)
+
+    def _longe_ve(self, a: tuple[float, float], b: tuple[float, float]) -> bool:
+        return not self._porta_no_meio(a, b) and super()._longe_ve(a, b)
 
     def _golpe_especial(self, c: Criatura, j: Jogador) -> bool:
         if c.id != REI:

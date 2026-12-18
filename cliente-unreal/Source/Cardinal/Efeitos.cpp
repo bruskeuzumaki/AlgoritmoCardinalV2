@@ -18,7 +18,8 @@ namespace
 	struct FReceita { const TCHAR* Nome; float Volume; };
 	const FReceita Receitas[] = {
 		{TEXT("golpe"), 0.75f}, {TEXT("forte"), 1.f}, {TEXT("ferido"), 0.95f}, {TEXT("corte"), 0.35f}, {TEXT("abate"), 0.6f}, {TEXT("aviso"), 0.55f},
-		{TEXT("interrompido"), 0.9f}, {TEXT("erro"), 0.3f}, {TEXT("bigorna"), 0.9f}, {TEXT("chiado"), 0.75f}, {TEXT("fole"), 0.5f}, {TEXT("lixa"), 0.4f}, {TEXT("batida"), 1.f}, {TEXT("gongo"), 0.9f}, {TEXT("desaba"), 0.95f}, {TEXT("pagina"), 0.5f}, {TEXT("alvo"), 0.3f}, {TEXT("passo_1"), 0.2f}, {TEXT("passo_2"), 0.2f}, {TEXT("passo_3"), 0.2f}};
+		{TEXT("interrompido"), 0.9f}, {TEXT("erro"), 0.3f}, {TEXT("bigorna"), 0.9f}, {TEXT("chiado"), 0.75f}, {TEXT("fole"), 0.5f}, {TEXT("lixa"), 0.4f}, {TEXT("batida"), 1.f}, {TEXT("gongo"), 0.9f}, {TEXT("desaba"), 0.95f}, {TEXT("pagina"), 0.5f}, {TEXT("alvo"), 0.3f}, {TEXT("passo_1"), 0.2f}, {TEXT("passo_2"), 0.2f}, {TEXT("passo_3"), 0.2f},
+		{TEXT("dardo"), 0.6f}, {TEXT("corda"), 0.55f}, {TEXT("sininho"), 0.5f}, {TEXT("canto"), 0.55f}, {TEXT("explosao"), 0.95f}};
 
 	float VolumeDe(FName Nome)
 	{

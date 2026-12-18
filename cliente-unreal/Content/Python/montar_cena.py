@@ -304,7 +304,17 @@ def material_runa():
     return m.pronto()
 
 
-TINTAS_DE_LAMINA = {"lamina": material_lamina, "guarnicao": material_guarnicao, "runa": material_runa}
+def material_pano():
+    """O pano de capas e capuzes: o jogo escolhe a cor de cada caminho."""
+    m = Material("pano")
+    cor = m.no("VectorParameter", parameter_name="Cor", default_value=unreal.LinearColor(.16, .03, .02, 1))
+    m.sair(cor, P.MP_BASE_COLOR)
+    m.sair(m.numero(.93), P.MP_ROUGHNESS)
+    m.sair(m.numero(.15), P.MP_SPECULAR)
+    return m.pronto()
+
+
+TINTAS_DE_LAMINA = {"lamina": material_lamina, "guarnicao": material_guarnicao, "runa": material_runa, "pano": material_pano}
 
 
 def tintas_de_lamina():

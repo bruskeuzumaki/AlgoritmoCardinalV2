@@ -82,7 +82,14 @@
   "poco",
   "placa_de_estrada",
   "cerca",
-  "carroca"
+  "carroca",
+  "cajado",
+  "baculo",
+  "arco_de_cacador",
+  "flecha",
+  "capuz",
+  "tunica",
+  "saiote"
  ],
  "lisas": {
   "pelo": [
@@ -189,6 +196,31 @@
    0.006,
    0.006,
    0.008
+  ],
+  "pau_queimado": [
+   0.06,
+   0.034,
+   0.02
+  ],
+  "pau_claro": [
+   0.34,
+   0.23,
+   0.13
+  ],
+  "ferro_negro": [
+   0.04,
+   0.04,
+   0.046
+  ],
+  "corda": [
+   0.55,
+   0.48,
+   0.36
+  ],
+  "pena": [
+   0.62,
+   0.58,
+   0.5
   ]
  },
  "luzes": {
@@ -949,6 +981,65 @@
     "ferro",
     "telhado"
    ]
+  },
+  "cajado": {
+   "triangulos": 2002,
+   "materiais": [
+    "pau_queimado",
+    "ferro_negro",
+    "latao",
+    "runa"
+   ]
+  },
+  "baculo": {
+   "triangulos": 2280,
+   "materiais": [
+    "pau_claro",
+    "latao",
+    "corda",
+    "runa"
+   ]
+  },
+  "arco_de_cacador": {
+   "triangulos": 1532,
+   "materiais": [
+    "pau_claro",
+    "ferro_negro",
+    "corda",
+    "latao"
+   ]
+  },
+  "flecha": {
+   "triangulos": 56,
+   "materiais": [
+    "pau_claro",
+    "ferro_negro",
+    "pena"
+   ]
+  },
+  "capuz": {
+   "triangulos": 2974,
+   "materiais": [
+    "pano",
+    "escuro",
+    "latao"
+   ]
+  },
+  "tunica": {
+   "triangulos": 2344,
+   "materiais": [
+    "pano",
+    "couro_do_punho",
+    "latao"
+   ]
+  },
+  "saiote": {
+   "triangulos": 1636,
+   "materiais": [
+    "pano",
+    "couro_do_punho",
+    "latao"
+   ]
   }
  },
  "marcador": [
@@ -1019,5 +1110,14 @@
   "placa_de_estrada",
   "cerca",
   "carroca"
+ ],
+ "caminhos": [
+  "cajado",
+  "baculo",
+  "arco_de_cacador",
+  "flecha",
+  "capuz",
+  "tunica",
+  "saiote"
  ]
 }

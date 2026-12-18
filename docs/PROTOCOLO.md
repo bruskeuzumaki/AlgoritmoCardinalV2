@@ -151,6 +151,14 @@ Eventos só seus: `hesitou` (o golpe de surpresa não veio), `aggro`, `ferido` (
 **Posição e atraso:** o retrato sempre fala do passado. O cliente guarda por onde passou nos últimos 2,5 s e só corrige o jogador se o servidor
 o vê num ponto onde ele nunca esteve (ou se `salto` mudou). O servidor recupera até 0,7 s de corrida de uma vez; a média nunca passa da velocidade máxima.
 
+### Caminhos e artes
+`GET /api/regras` traz `caminhos`: `{id, nome, dom, texto, na_mao, habilidades: [{id, nome, texto}]}`. Mago, Caçador e Sacerdotisa só existem na zona viva.
+
+- **Barra:** cada habilidade traz também `texto`, `custa`, `ganha` e `raio`.
+- **Retrato:** `jogador.reserva` é `{nome, valor, brasa, limite, apagado}` ou nulo (Calor do mago, Voz da sacerdotisa, de 0 a 100); `outros[].chama` vai de 0 a 1; `criaturas[]` traz `lenta`, `presa` e `marcada`.
+- **Entrada `habilidade`:** em cura, repique e chamar de volta, `alvo` pode ser o id de um jogador. Nulo: o servidor escolhe quem mais precisa.
+- **Eventos:** `arte {id, jogador, de, pos, raio, sobre}`, `curou {jogador, por, fonte, valor}`, `transbordou {jogador, valor}`, `conjurando {jogador, id, fim, pos?, raio?}`.
+
 ### O mapa
 Implementação: `cardinal/mapa.py`. As criaturas do Campo Aberto nascem em três **regiões**, cada uma com o seu bicho. `regras.regioes`, na entrada, traz `id`,
 `nome`, `pos`, `raio` e `nativo`. Em `/api/guilda`, cada item de `meus` traz `monstro` (vazio = qualquer um) e `regioes` (para onde a missão aponta).

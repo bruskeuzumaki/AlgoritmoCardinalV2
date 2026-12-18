@@ -6,7 +6,9 @@
 #include "GameFramework/Actor.h"
 #include "Zona.generated.h"
 
+class AArtes;
 class ACriatura;
+class UFigura;
 class AEfeitos;
 class ACavaleiro;
 class AForja;
@@ -23,7 +25,11 @@ class FJsonObject;
 struct FHabilidade
 {
 	FString Id, Nome, Efeito;
-	float Recarga = 0.f, Conjuracao = 0.f, AlcanceMinimo = 0.f, AlcanceMaximo = 0.f;
+	FString Texto;
+	float Recarga = 0.f, Conjuracao = 0.f, AlcanceMinimo = 0.f, AlcanceMaximo = 0.f, Custa = 0.f, Ganha = 0.f;
+	/** Cura, salto ou defesa: não pede bicho nenhum. */
+	bool SemBicho() const { return Efeito == TEXT("defesa") || Efeito == TEXT("passo") || Efeito == TEXT("recuo") || Efeito == TEXT("coro") || DeGente(); }
+	bool DeGente() const { return Efeito == TEXT("cura") || Efeito == TEXT("repique") || Efeito == TEXT("chamar"); }
 };
 
 struct FFlutuante
@@ -88,6 +94,19 @@ public:
 	TSharedPtr<FJsonObject> Jornada;
 	bool TemMarcaDaJornada(FVector& Onde, float& Raio) const;
 	void SeguirJornada(bool bSeguir);
+	// --- as artes e os caminhos (ZonaArtes.cpp) ---
+	/** O Calor do mago ou a Voz da sacerdotisa; vazio para quem não tem. */
+	TSharedPtr<FJsonObject> Reserva;
+	/** Quem você escolheu para curar, clicando na moldura; vazio: quem mais precisa. */
+	FString AliadoEscolhido;
+	bool EscolherAliado(const FString& Id);
+	bool bEscolhendo = false;
+	TArray<TSharedPtr<FJsonObject>> Caminhos;
+	int32 CaminhoVisto = 0;
+	void EscolherCaminho();
+	void Acordar(const FString& Caminho);
+	void TrocarDePersonagem();
+	bool JaAndou(const FString& Caminho) const;
 	// --- as janelas de missão (ZonaJanela.cpp) ---
 	/** O chamado que se abriu aqui; vazio se não há nenhum. */
 	TSharedPtr<FJsonObject> Janela;
@@ -232,6 +251,11 @@ private:
 	void Evento(const TSharedPtr<FJsonObject>& E);
 	/** Verdadeiro se o evento era da masmorra. */
 	bool EventoDaMasmorra(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	UFigura* FiguraDe(const FString& Id) const;
+	AActor* CorpoDe(const FString& Id) const;
+	/** O golpe de quem fere de longe viaja; `Ao` espera ele chegar. Falso se esse golpe não viaja. */
+	bool DeLonge(const FString& Quem, const FString& Fonte, ACriatura* Atingida, TFunction<void()> Ao);
+	bool EventoDasArtes(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	bool EventoDaJanela(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	void ReceberJanela(const TSharedPtr<FJsonObject>& R);
 	void AbrirCumprida(const FString& Cabeca, const FString& Titulo, const FString& Texto, int32 Moedas);
@@ -271,6 +295,7 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<ACriatura>> Jogadores;
 	UPROPERTY(Transient) TObjectPtr<AJogador> Eu;
 	UPROPERTY(Transient) TObjectPtr<AEfeitos> Efeitos;
+	UPROPERTY(Transient) TObjectPtr<AArtes> Artes;
 	UPROPERTY(Transient) TObjectPtr<AMestra> Mestra;
 	UPROPERTY(Transient) TObjectPtr<AForja> Forja;
 	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;

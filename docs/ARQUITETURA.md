@@ -85,8 +85,8 @@ Hoje uma trava só guarda tudo: enquanto o dia do mundo passa (22 ms, já vimos 
 Criaturas, receitas, habilidades, vestígios e falas passam a arquivos de dados conferidos por teste. Dá para criar conteúdo sem programar, e o Cardinal pode propor mudanças neles. O motivo maior: **o Cardinal será o núcleo de outros jogos e aplicações**, e por isso não pode conhecer Veldrava por dentro.
 
 - Cada mundo é uma pasta em `mundos/`, lida por `cardinal/acervo.py`; `CARDINAL_MUNDO` escolhe qual.
-- **Já saíram do código:** criaturas e materiais, contratos e chamados.
-- **Faltam, nesta ordem:** habilidades e classes (antes da primeira classe nova), receitas, vestígios, falas, e por fim os lugares, que também vivem na cena do Unreal.
+- **Já saíram do código:** criaturas e materiais, contratos, chamados, habilidades e caminhos jogáveis.
+- **Faltam, nesta ordem:** receitas, vestígios, falas, e por fim os lugares, que também vivem na cena do Unreal.
 
 ### 6. Conexão permanente e só o que mudou — **proposta, antes de jogar pela internet**
 Trocar as 10 perguntas por segundo por uma conexão aberta (WebSocket), mandando só as diferenças e só quem está perto. No mesmo passo: conexão cifrada e conta com login, porque hoje a chave do personagem viaja aberta. Até lá, jogar só na própria máquina ou em rede de confiança. É aqui que entra a primeira biblioteca externa, e o banco passa de SQLite a PostgreSQL se houver mais de um processo gravando.

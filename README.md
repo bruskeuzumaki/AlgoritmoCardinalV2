@@ -54,6 +54,12 @@ A espada é a mesma. A mão, não. Quem conhece Veldrava sabe com quem está fal
 | **Guerreiro** | Ponta nos olhos do outro. Já decidiu. |
 | **Ferreiro de batalha** | A espada no ombro, como um martelo. Ferro é ferro. |
 | **Guardião do aço** | A lâmina em pé diante do corpo. Por ali ninguém passa. |
+| **Mago do Calor** | O cajado fincado no chão e a outra mão aberta, como quem pede. Ninguém cria fogo: ele é emprestado, e às vezes não quer voltar. |
+| **Caçador** | O arco baixo e o ouvido alto. Quando você o viu, ele já tinha visto você. |
+| **Sacerdotisa** | O báculo na altura do peito, e o sino quieto. Antes do martelo houve a voz. |
+
+![As vestes do Mago do Calor, do Caçador e da Sacerdotisa, com cajado, arco e báculo](docs/imagens/vestes.jpg)
+*Estudo das vestes e das armas, feito fora do jogo.*
 
 Estes são os caminhos que se conhecem. Os outros não estão escritos em lugar nenhum: abrem-se para quem faz por merecer, e muitas vezes sem aviso.
 
@@ -81,7 +87,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | A vila, com a Guilda e a oficina | Informantes em outros cantos, e gente que mente melhor |
 | A forja com as próprias mãos e lâminas únicas | Criaturas e construções no mesmo realismo das pessoas |
 | A primeira masmorra, o Depósito do Rei Golem | Os cinco povos e as suas línguas |
-| O mapa que se desenha andando, com as missões marcadas | Novos caminhos: quem cura, quem caça de longe, quem veste uma parede de ferro |
+| O mapa que se desenha andando, com as missões marcadas | Novos caminhos: quem veste uma parede de ferro, quem ensina a espada |
 | O primeiro dos que juraram | Os outros seis |
 | Pessoas em proporção real, com armadura, capa e guarda própria | |
 | Um quilômetro de estrada, rio, bosques e fornalhas a acender | |
@@ -89,6 +95,7 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | Um casebre para chamar de seu, e uma lâmina que pede cuidado | |
 | A primeira informante, que vive do que as pessoas descobrem | |
 | O primeiro Guardião, e o trabalho de um Andar inteiro para chegar a ele | |
+| O Mago do Calor, o Caçador e a Sacerdotisa | |
 
 ## Diário da construção
 
@@ -98,6 +105,10 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **O Mago do Calor** | Ele não cria fogo: recolhe o calor de uma fornalha, de uma fogueira, do próprio bicho, que fica lento de frio. Guardado demais, o fogo queima quem o carrega, e é nessa hora que bate mais forte. A Última Fornalha devolve tudo de uma vez e o deixa apagado. | Na bancada |
+| **O Caçador** | Marca a presa e todos passam a ferir melhor onde ele apontou. Prende com o laço, salta para trás e quase não é ouvido. | Na bancada |
+| **A Sacerdotisa** | Canta, e as feridas se fecham: de um, de quem está em volta, e até de quem já caiu. | Na bancada |
+| **Quem acorda na estrada?** | O jogo agora pergunta quem você é. Dá para ter um personagem de cada caminho e trocar nas Opções. | Na bancada |
 | **A jornada do primeiro Andar** | Quem acorda na estrada agora tem um norte: oito passos, um de cada vez, da Mestra da Guilda ao Pouso das Três Fumaças. Cada um com uma frase, uma marca no mapa e a distância. Quem prefere andar sem guia, dispensa. | Na bancada |
 | **O registro fala como o mundo** | "O lobo tomba, e a mata fica quieta por um instante." O número saiu da frase e sobe de quem caiu. | Na bancada |
 | **Cada um vê a sua luta** | Com muita gente em campo, os golpes dados longe dali apareciam como números em cima de você. Agora só chega o que acontece por perto. | Na bancada |
@@ -118,6 +129,14 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **O conselho do Cardinal** | Ele lê o que as pessoas fazem, sempre somado e sem nome, e opina sobre duas coisas: quão duro é um campo de caça e quantas criaturas vivem nele. Só muda com o sim do autor, e aí o mundo comenta a mudança em boatos. Quem está começando fica protegido: os campos perto da vila nunca endurecem. | Na bancada |
 | **A caravana** | Vai e volta pela estrada, conta histórias a quem anda ao lado e precisa de ajuda quando os lobos vêm. | Na bancada |
 | **Um quilômetro de Andar** | Estrada, rio, ponte, bosques, o Pouso das Três Fumaças e seis fornalhas para acender e viajar. | Na bancada |
+
+**Para ver os novos caminhos**, em cinco passos:
+
+1. Ligue o servidor e abra o jogo. Se ele não perguntar quem você é, abra as Opções (**O**) e escolha **Trocar de personagem**.
+2. Acorde como **Mago do Calor**. Perto da fornalha da vila, veja o Calor subir embaixo da sua vida.
+3. Na caça, use Dardo de Brasa algumas vezes. Passando da marca branca você fica em brasa: bate mais forte e se queima. Solte a Última Fornalha ali.
+4. Troque para a **Sacerdotisa** e chame `py companheiro.py --quantos 2`. Clique na moldura de um companheiro para escolher quem recebe o canto.
+5. Conte o que pareceu fraco, forte demais ou difícil de enxergar.
 
 **Para ver o Guardião**, em cinco passos (só no mundo de teste; no oficial, o bloco espera o segundo Andar ficar pronto):
 

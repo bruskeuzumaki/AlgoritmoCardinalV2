@@ -34,6 +34,7 @@ from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
 from .bestiario import BESTIARIO, PLURAL, ZONAS, Monstro, monstros_da_zona, rolar_drops
+from .caminhos import CAMINHOS
 from .cacada_livre import PODER_MINIMO_DA_ZONA
 from .ciclo import Ciclo
 from .combate import Arma, poder_base, poder_do_monstro
@@ -71,20 +72,9 @@ TIPOS_PUBLICOS = ("rumor", "estouro", "mare", "mutacao", "feito")
 NOMES = {"campo_aberto": "Campo Aberto", "dungeon": "Dungeon do Rei Golem", "ruinas_antigas": "Ruínas Antigas",
          "abismo_da_forja": "Abismo da Forja", "coracao_da_forja": "Coração da Forja", "fundo": "Fundo da Pedreira"}
 
-PRESETS: dict[str, dict[str, Any]] = {
-    "aprendiz": {"nome": "Aprendiz", "classe": "normal", "nivel": 1, "arma": Arma("normal", 50.0),
-                 "habilidades": ("golpe_firme",), "calor": 0.0,
-                 "texto": "Começando agora. O Campo Aberto é o seu lugar."},
-    "guerreiro": {"nome": "Guerreiro", "classe": "rara", "nivel": 3, "arma": Arma("incomum", 65.0),
-                  "habilidades": ("golpe_firme", "investida", "lamina_ressoante"), "calor": 0.0,
-                  "texto": "Especialista em combate. Três gestos desenhados no ar."},
-    "ferreiro": {"nome": "Ferreiro de batalha", "classe": "normal", "nivel": 4, "arma": Arma("rara", 80.0, True),
-                 "habilidades": ("brasa_na_lamina", "martelo_de_batalha"), "calor": 80.0,
-                 "texto": "Luta com a própria obra e o calor da forja."},
-    "guardiao": {"nome": "Guardião do aço", "classe": "epica", "nivel": 3, "arma": Arma("rara", 75.0),
-                 "habilidades": ("olhar_do_armeiro", "couraca_de_ferro"), "calor": 0.0,
-                 "texto": "O combatente que entende de equipamento. Para as zonas altas."},
-}
+PRESETS: dict[str, dict[str, Any]] = {                        # os caminhos de quem acorda (mundos/<mundo>/caminhos.json)
+    c.id: {"nome": c.nome, "classe": c.classe, "nivel": c.nivel, "arma": c.arma, "habilidades": c.habilidades, "calor": c.calor, "texto": c.texto}
+    for c in CAMINHOS.values()}
 
 
 # O treino: o mesmo combate, num ritmo lento e sem consequências. Cada lição só termina quando o SERVIDOR
@@ -433,7 +423,7 @@ class Servico:
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
         cb = Combatente(token, poder_base(p["classe"], p["arma"], p["nivel"]),
-                        tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], float(r.get("calor", p["calor"])))
+                        tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], float(r.get("calor", p["calor"])), r["preset"])
         aceitos = dict(r.get("aceitos", {}))
         if r.get("mundo_id") != self.mundo_id:
             # o mundo foi refeito: pedidos do mundo antigo não existem mais (contratos continuam)
@@ -592,7 +582,7 @@ class Servico:
         p = PRESETS[preset]
         token = secrets.token_hex(8)
         cb = Combatente(token, poder_base(p["classe"], p["arma"], p["nivel"]),
-                        tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], p["calor"])
+                        tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], p["calor"], preset)
         with self.trava:
             pid = _novo_pid()
             self.visitantes[token] = Visitante(token, preset, cb, pid=pid, apelido=_apelido_padrao(pid))
@@ -839,9 +829,15 @@ class Servico:
             return self.perfil(token)
 
     # --- a luta ao vivo -----------------------------------------------------------------
+    @staticmethod
+    def _so_no_mundo(v: Visitante) -> None:
+        if CAMINHOS[v.preset].no_mundo:
+            raise ErroDoServico("este caminho ainda não tem gestos: ele se joga no mundo aberto")
+
     def iniciar_luta(self, token: str, zona: str, chefe: bool = False) -> dict[str, Any]:
         with self.trava:
             v = self._visitante(token)
+            self._so_no_mundo(v)
             if zona not in ZONAS:
                 raise ErroDoServico("zona desconhecida")
             ab = self.ciclo.aberto
@@ -878,6 +874,7 @@ class Servico:
         """Uma lição do treino: monstro de brinquedo, ritmo lento, nada de XP, drops ou mudança no mundo."""
         with self.trava:
             v = self._visitante(token)
+            self._so_no_mundo(v)
             if not _e_um(licao, LICAO):
                 raise ErroDoServico("lição desconhecida")
             lc = LICAO[licao]
@@ -1260,6 +1257,8 @@ class Servico:
                 return enc.usar(zc["viva"], j, oque, self.ciclo.dia) if enc else "não há nada assim aqui"
 
             zc["viva"].fogem, zc["viva"].ao_poupar, zc["viva"].ao_usar = True, ao_poupar, ao_usar
+
+            zc["viva"].fogos = (*(f.pos for f in andar.FORNALHAS), jornada.OFICINA)        # de onde um mago tira calor
 
             def ao_chegar(destino: str, carga: float, pids: list[str]) -> None:
                 for pid in pids:
@@ -2108,7 +2107,9 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.mundo_publico())
                 if r == "/api/regras":
                     return self._json({"regras": regras_publicas(),
-                                       "presets": {k: {"nome": p["nome"], "texto": p["texto"]} for k, p in PRESETS.items()},
+                                       "presets": {k: {"nome": p["nome"], "texto": p["texto"]} for k, p in PRESETS.items() if not CAMINHOS[k].no_mundo},
+                                       "caminhos": [{"id": c.id, "nome": c.nome, "dom": c.dom, "texto": c.texto, "na_mao": c.na_mao,
+                                                     "habilidades": [{"id": h, "nome": HABILIDADES[h].nome, "texto": HABILIDADES[h].texto} for h in c.habilidades]} for c in CAMINHOS.values()],
                                        "licoes": [Servico._info_licao(l["id"]) for l in LICOES],
                                        "forja": Servico.catalogo_da_forja()})
                 if r == "/api/eventos":

@@ -166,6 +166,7 @@ void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo
 	if (X > Canvas->SizeX - 320.f * S && Y < 400.f * S) return;      // o canto do minimapa é só dele
 	Escrever(C->Nome + (C->bVoltando ? TEXT(" (voltando)") : C->bCaido ? TEXT(" (no chão)") : TEXT("")), X, Y - 24.f * S, bAlvo ? 18.f : 15.f, Cor, true);
 	if (bProcurada) Imagem(TEXT("mp_alvo"), X - 9.f * S, Y - 46.f * S, 18.f * S, 18.f * S);      // conta para uma missão sua
+	if (C->bMarcada || C->bPresa || C->bLenta) Escrever(C->bPresa ? TEXT("preso") : C->bLenta ? TEXT("com frio") : TEXT("marcado"), X, Y + 11.f * S, 13.f, FLinearColor(1.f, 0.82f, 0.4f), true);
 	if (C->Vida < 0.999f || bAlvo) Medidor(X - L / 2.f, Y, L, 7.f * S, C->Vida, Cor);
 }
 
@@ -207,6 +208,7 @@ void ACardinalHud::Barra(ACardinalZona* Z, float W, float H)
 		}
 		const float Falta = Propria > 0.f && B.Recarga > 0.f ? Propria / B.Recarga : Global / 1.5f;
 		if (Falta > 0.f) DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.72f), X + 4.f * S, Y + 4.f * S, Lado - 8.f * S, (Lado - 8.f * S) * FMath::Min(1.f, Falta));
+		if (B.Custa > 0.f && Num(Z->Reserva, TEXT("valor")) < B.Custa) DrawRect(FLinearColor(0.05f, 0.06f, 0.16f, 0.62f), X + 4.f * S, Y + 4.f * S, Lado - 8.f * S, Lado - 8.f * S);
 		if (Propria > 0.05f) Escrever(FString::Printf(TEXT("%.1f"), Propria), X + Lado / 2.f, Y + 25.f * S, 25.f, FLinearColor::White, true);
 		Escrever(FString::FromInt((i + 1) % 10), X + 9.f * S, Y + 5.f * S, 16.f, Claro);
 		if (MouseEm(X, Y, Lado, Lado)) Apontada = i;
@@ -217,11 +219,13 @@ void ACardinalHud::Barra(ACardinalZona* Z, float W, float H)
 	if (Z->Barra.IsValidIndex(Apontada))
 	{
 		const FHabilidade& B = Z->Barra[Apontada];
-		const float L = 330.f * S, A = 82.f * S, CX = W / 2.f - L / 2.f, CY = Y - A - 70.f * S;
+		const float L = 400.f * S, A = (82.f + (B.Texto.Len() / 46 + 1) * 19.f) * S, CX = W / 2.f - L / 2.f, CY = Y - A - 70.f * S;
 		Caixa(CX, CY, L, A);
 		Escrever(B.Nome, CX + 14.f * S, CY + 9.f * S, 20.f, Dourado);
 		Escrever(FString::Printf(TEXT("Recarga de %.1f s  ·  "), B.Recarga) + (B.Conjuracao > 0.f ? FString::Printf(TEXT("conjura em %.1f s"), B.Conjuracao) : FString(TEXT("na hora"))), CX + 14.f * S, CY + 35.f * S, 14.f, Claro);
-		Escrever(B.Efeito == TEXT("defesa") ? FString(TEXT("Em você")) : B.AlcanceMinimo > 0.f ? FString::Printf(TEXT("Alcance de %.0f a %.0f m"), B.AlcanceMinimo, B.AlcanceMaximo)
+		Paragrafo(B.Texto, CX + 14.f * S, CY + 79.f * S, L - 28.f * S, 14.f, Claro);
+		if (B.Custa > 0.f || B.Ganha > 0.f) Escrever(FString::Printf(TEXT("%s %.0f"), B.Custa > 0.f ? TEXT("gasta") : TEXT("junta"), B.Custa > 0.f ? B.Custa : B.Ganha), CX + L - 96.f * S, CY + 11.f * S, 15.f, FLinearColor(1.f, 0.62f, 0.25f));
+		Escrever(B.Efeito == TEXT("defesa") || B.Efeito == TEXT("passo") || B.Efeito == TEXT("recuo") ? FString(TEXT("Em você")) : B.Efeito == TEXT("coro") ? FString(TEXT("Todos em volta")) : B.DeGente() ? FString::Printf(TEXT("Em quem mais precisa, até %.0f m"), B.AlcanceMaximo) : B.AlcanceMinimo > 0.f ? FString::Printf(TEXT("Alcance de %.0f a %.0f m"), B.AlcanceMinimo, B.AlcanceMaximo)
 			: FString::Printf(TEXT("Alcance de %.1f m"), B.AlcanceMaximo), CX + 14.f * S, CY + 55.f * S, 14.f, Suave);
 	}
 }
@@ -579,6 +583,7 @@ void ACardinalHud::Opcoes(ACardinalZona* Z, float W, float H)
 	Chave(TEXT("Mostrar quadros por segundo"), &O.bQuadros);
 	Chave(TEXT("Ajudar a melhorar o mundo"), &O.bObserva);
 	Escrever(TEXT("Conta por onde se anda, o que se caça e onde se cai. Sem nome, e só somado com o de outras pessoas."), X + M, C - 14.f * S, 13.f, Suave);
+	Botao(TEXT("Trocar de personagem"), X + L - M - 220.f * S, Y + A - 60.f * S, 220.f * S, 36.f * S, true, [Z]() { Z->TrocarDePersonagem(); });
 	Botao(TEXT("Ver as dicas de novo"), X + M, Y + A - 60.f * S, 210.f * S, 36.f * S, false, [Z]() { FOpcoes::Minhas().DicasVistas = 0; FOpcoes::Minhas().bDicas = true; Z->OpcoesMudaram(); });
 }
 
@@ -631,6 +636,11 @@ void ACardinalHud::DrawHUD()
 		for (const auto& Par : Z->Outros()) if (Par.Value) ++Gente;
 		Escrever(FString::Printf(TEXT("%d quadros por segundo  ·  pior %d  ·  %d na cena"), FMath::RoundToInt32(1.f / QuadroMedio), FMath::RoundToInt32(1.f / QuadroPior), Gente), W / 2.f, H - 34.f * S, 15.f, FLinearColor(0.6f, 0.9f, 0.6f), true);
 	}
+	if (Z->bEscolhendo)
+	{
+		Caminhos(Z, W, H);
+		return;
+	}
 	if (!Z->bAtivo) return;
 	if (AForja* F = Z->Oficina(); F && F->Aberta())
 	{
@@ -668,7 +678,8 @@ void ACardinalHud::DrawHUD()
 		}
 
 	// você
-	DrawRect(Fundo, 24.f * S, 24.f * S, 320.f * S, 84.f * S);
+	DrawRect(Fundo, 24.f * S, 24.f * S, 320.f * S, (Z->Reserva.IsValid() ? 100.f : 84.f) * S);
+	ReservaDoCaminho(Z);
 	Escrever(Z->MeuApelido, 40.f * S, 34.f * S, 21.f, Claro);
 	Medidor(40.f * S, 70.f * S, 288.f * S, 20.f * S, Z->Vida / Z->VidaMaxima, FLinearColor(0.1f, 0.5f, 0.12f));
 	Escrever(FString::Printf(TEXT("%d / %d"), FMath::RoundToInt32(Z->Vida), FMath::RoundToInt32(Z->VidaMaxima)), 184.f * S, 70.f * S, 16.f, FLinearColor::White, true);

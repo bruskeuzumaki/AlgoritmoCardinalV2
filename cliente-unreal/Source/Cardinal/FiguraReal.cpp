@@ -125,6 +125,7 @@ void UFigura::Armadura()
 			const FTransform Preso = Peca_.GetRelativeTransform(NoCorpo(Osso));
 			C->SetRelativeTransform(Preso);
 			ACavaleiro::Polir(C);
+			C->ComponentTags.Add(FName(E.Modelo));
 			PecasDoCorpo.Add(C);
 			if (FString(E.Modelo) == TEXT("ar_capa"))
 			{
@@ -176,7 +177,10 @@ void UFigura::PorNaCintura(USceneComponent* Espada_)
 
 void UFigura::Postura(const FString& Caminho)
 {
-	MinhaGuarda = Caminho == TEXT("aprendiz") ? EGuarda::Aprendiz : Caminho == TEXT("ferreiro") ? EGuarda::Ferreiro : Caminho == TEXT("guardiao") ? EGuarda::Guardiao : EGuarda::Guerreiro;
+	const EGuarda Antes = MinhaGuarda;
+	MinhaGuarda = Caminho == TEXT("aprendiz") ? EGuarda::Aprendiz : Caminho == TEXT("ferreiro") ? EGuarda::Ferreiro : Caminho == TEXT("guardiao") ? EGuarda::Guardiao
+		: Caminho == TEXT("mago") ? EGuarda::Mago : Caminho == TEXT("cacador") ? EGuarda::Cacador : Caminho == TEXT("sacerdotisa") ? EGuarda::Sacerdotisa : EGuarda::Guerreiro;
+	if (Antes != MinhaGuarda) Apetrechar();
 }
 
 float UFigura::AteOContato() const
@@ -192,7 +196,7 @@ void UFigura::Rastrear()
 	const int32 Tinha = Tracos.Num();
 	Tracos.RemoveAll([Agora](const FTraco& T) { return Agora - T.Quando > 0.13f; });
 	const UBonecoAnim* A = Anim();
-	if (A && Eixo && !bEmbainhada && A->Cortando())
+	if (A && Eixo && !bEmbainhada && !DeLonge() && A->Cortando())
 	{
 		const double Comeca = CaboAbaixo + 29.0, Ate = Comeca + (Lamina.Receita == TEXT("faca") ? 40.0 : 78.0);
 		const FVector Onde = Eixo->GetComponentLocation(), Sobe = Eixo->GetUpVector();

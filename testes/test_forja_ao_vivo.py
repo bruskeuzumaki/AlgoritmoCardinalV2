@@ -126,6 +126,9 @@ class _Relogio:
 def _ferreiro(servico, relogio, token, receita="ferradura", material="ferro_refinado", teclado=False):
     """Um jogador roteirizado: aquece até o laranja, bate onde está mais grosso, volta ao fogo quando
     a cor apaga, termina a peça e lixa. Mouse (balanço) ou teclado (carga)."""
+    from cardinal import minerio
+    if receita in minerio.CUSTO_DA_PECA:                       # a forja gasta o metal: o roteiro traz o dele
+        servico.visitantes[token].inventario += [(material, "normal")] * minerio.custo_no_metal(receita, material)
     ini = servico.iniciar_forja(token, receita, material, "teclado" if teclado else "mouse")
     f, alvo, inicio = ini["forja"], RECEITAS[receita]["perfil_alvo"], relogio.t
     agora = lambda: relogio.t - inicio
@@ -207,6 +210,7 @@ class TestForjaNoServico(unittest.TestCase):
 
     def test_a_peca_esfria_na_bigorna_e_esquenta_no_fogo(self):
         tk = self.novo()
+        self.s.visitantes[tk].inventario += [("aco", "normal")]
         ini = self.s.iniciar_forja(tk, "ferradura", "aco")
         f = ini["forja"]
         self.s.entradas_da_forja(f, tk, [{"tipo": "peca", "t": 0.0, "onde": "fogo"}])
@@ -219,6 +223,7 @@ class TestForjaNoServico(unittest.TestCase):
 
     def test_martelar_no_fogo_ou_depois_da_tempera_e_recusado_sem_deixar_rastro(self):
         tk = self.novo()
+        self.s.visitantes[tk].inventario += [("aco", "normal")]
         f = self.s.iniciar_forja(tk, "ferradura", "aco")["forja"]
         self.s.entradas_da_forja(f, tk, [{"tipo": "peca", "t": 0.0, "onde": "fogo"}])
         self.relogio.t += 1.0
@@ -229,6 +234,7 @@ class TestForjaNoServico(unittest.TestCase):
 
     def test_acao_do_futuro_e_recusada(self):
         tk = self.novo()
+        self.s.visitantes[tk].inventario += [("aco", "normal")]
         f = self.s.iniciar_forja(tk, "ferradura", "aco")["forja"]
         with self.assertRaises(ErroDoServico):
             self.s.entradas_da_forja(f, tk, [{"tipo": "peca", "t": 30.0, "onde": "fogo"}])

@@ -43,17 +43,19 @@ class TestJornada(unittest.TestCase):
         v.inventario.append(("pele_de_lobo", "normal"))
         self.assertEqual(passo(g, t, zid), 3)
         g.s.vender_saque(t)
-        self.assertEqual(passo(g, t, zid), 4)
-        v.obras.append(obras.completar({**crua(nota=60), "id": 1, "autor": v.pid, "trincou": True}, "normal"))
-        self.assertEqual(passo(g, t, zid), 4)
-        v.obras[0]["trincou"] = False
+        self.assertEqual(passo(g, t, zid), 4)                     # o veio: sem ferro, a jornada espera
+        v.inventario.append(("ferro_bruto", "normal"))
         self.assertEqual(passo(g, t, zid), 5)
-        jornada.viver(v.jornada, "lobo")
+        v.obras.append(obras.completar({**crua(nota=60), "id": 1, "autor": v.pid, "trincou": True}, "normal"))
+        self.assertEqual(passo(g, t, zid), 5)
+        v.obras[0]["trincou"] = False
         self.assertEqual(passo(g, t, zid), 6)
-        v.fornalhas.append("encruzilhada")
+        jornada.viver(v.jornada, "lobo")
         self.assertEqual(passo(g, t, zid), 7)
-        g.s.zonas_compartilhadas["campo_aberto"]["caravana"].juntos[v.pid] = 50.0
+        v.fornalhas.append("encruzilhada")
         self.assertEqual(passo(g, t, zid), 8)
+        g.s.zonas_compartilhadas["campo_aberto"]["caravana"].juntos[v.pid] = 50.0
+        self.assertEqual(passo(g, t, zid), 9)
         antes = v.moedas
         g.por(v, informante.POSTO)
         g.s.informante(t, zid)
@@ -62,7 +64,7 @@ class TestJornada(unittest.TestCase):
         self.assertIsNone(passo(g, t, zid))
         self.assertEqual(v.moedas, antes + jornada.MOEDAS_NO_FIM)           # uma vez só
         fins = [e for e in g.s.zonas_compartilhadas["campo_aberto"]["viva"].eventos if e["tipo"] == "jornada"]
-        self.assertEqual([e["fim"] for e in fins], [False] * 7 + [True])
+        self.assertEqual([e["fim"] for e in fins], [False] * 8 + [True])
 
     def test_quem_ja_fez_nao_faz_de_novo(self):
         g = Jogo()
@@ -74,9 +76,9 @@ class TestJornada(unittest.TestCase):
         self.assertEqual(sum(e["tipo"] == "jornada" for e in g.s.zonas_compartilhadas["campo_aberto"]["viva"].eventos), 1)
 
     def test_chegar_ao_pouso_sem_a_caravana_tambem_vale(self):
-        dela = {**jornada.nova(), "passo": 6, "fatos": ["oria"]}
+        dela = {**jornada.nova(), "passo": 7, "fatos": ["oria"]}
         jornada.andar_nela(dela, abates=0, moedas=0, obras=[], pid="a", fornalhas=[], ouvido=informante.novo())
-        self.assertEqual(dela["passo"], 8)
+        self.assertEqual(dela["passo"], 9)
 
     def test_dispensar_e_chamar_de_volta(self):
         g = Jogo()

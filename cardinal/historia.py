@@ -46,6 +46,14 @@ MATERIAIS: dict[str, tuple[str, str]] = {
                           "Três letras no centro, quase apagadas: VEL. Na escuridão, elas acendem quando o chão treme."),
 }
 
+# o que a fundição faz do ferro bruto: não cai de bicho nenhum, por isso não está entre os materiais do bestiário
+METAIS_FUNDIDOS: dict[str, tuple[str, str]] = {
+    "ferro_refinado": ("Ferro Refinado",
+                       "Saiu do fogo mais claro do que entrou. Quem o segura diz que ele faz o que a mão pede, e que isso nem sempre é bom."),
+    "aco": ("Aço",
+            "Canta quando cai no chão. Os ferreiros velhos o chamam pelo nome de uma palavra que ninguém na vila sabe mais traduzir."),
+}
+
 POVO = (
     "Na taverna, juram que o trovão debaixo da terra é só trovão preso.",
     "As mães de Veldrava ainda assustam as crianças com Velandro, o ladrão que quis roubar o fogo.",
@@ -193,7 +201,7 @@ CAMADAS = (("juramentada", JURAMENTADA, 400), ("proibida", PROIBIDA, 60), ("povo
 
 
 def descrever(material: str) -> dict[str, str]:
-    nome, texto = MATERIAIS.get(material, (material.replace("_", " ").capitalize(), ""))
+    nome, texto = {**MATERIAIS, **METAIS_FUNDIDOS}.get(material, (material.replace("_", " ").capitalize(), ""))
     return {"nome": nome, "texto": texto}
 
 
@@ -334,6 +342,9 @@ JORNADA = (
     ("O que vale uma pele",
      "Aqui tudo serve para alguém. Leve à Mestra o que você tirou do campo, e descubra quanto vale uma manhã de trabalho.",
      "Moeda de ferro, gasta de um lado só. Todo mundo aqui confere o peso antes de guardar."),
+    ("O que a terra guarda",
+     "O ferro da vila não nasce na oficina. Ao sul, perto da fornalha apagada, há uma rocha escura que brilha. Chegue perto e bata nela: o que cair é seu.",
+     "Pesado e frio, como se tivesse esperado por isso. Agora você sabe de onde vem a espada de todo mundo."),
     ("Feita por você",
      "O ferreiro velho largou a oficina aberta e foi embora resmungando. Acenda o fogo e faça uma faca, ou uma espada curta. Não precisa ser bonita. Precisa ser sua.",
      "Está morna ainda. Entre tantas lâminas do mundo, nenhuma outra é igual a esta."),

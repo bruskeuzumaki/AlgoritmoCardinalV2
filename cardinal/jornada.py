@@ -1,6 +1,6 @@
 """A jornada: o que fazer agora, e o que vem depois, para quem acabou de acordar na estrada.
 
-Oito passos que levam da vila ao Pouso usando só o que o mundo já tem. Um de cada vez: uma frase na tela e uma marca no mapa.
+Nove passos que levam da vila ao Pouso usando só o que o mundo já tem. Um de cada vez: uma frase na tela e uma marca no mapa.
   - Não tranca nada. Quem faz o mundo noutra ordem encontra o passo já cumprido, e quem não quer ser guiado dispensa.
   - Quem diz que um passo foi cumprido é o que a pessoa fez, e não um botão.
   - Segredo nunca entra aqui: a jornada mostra a estrada, não o que há fora dela.
@@ -20,16 +20,18 @@ ABATES = 3
 METROS_COM_A_CARAVANA = 40.0
 MOEDAS_NO_FIM = 30
 LAMINAS = ("faca", "espada_curta")
-PASSOS = ("mestra", "caca", "venda", "lamina", "lobo", "fornalha", "caravana", "oria")
+VERSAO = 2                                                      # 2: o passo do veio entrou no índice 3
+PASSOS = ("mestra", "caca", "venda", "veio", "lamina", "lobo", "fornalha", "caravana", "oria")
+VEIO_NO_INDICE = PASSOS.index("veio")
 _R = {r.id: r for r in mapa.REGIOES["campo_aberto"]}
 _F = {f.id: f for f in andar.FORNALHAS}
 ONDE: dict[str, tuple[andar.Ponto, float]] = {                 # a marca: um ponto, ou um campo largo
-    "mestra": (MESTRA, 0.0), "caca": (_R["baixada"].centro, _R["baixada"].raio), "venda": (MESTRA, 0.0), "lamina": (OFICINA, 0.0),
+    "mestra": (MESTRA, 0.0), "caca": (_R["baixada"].centro, _R["baixada"].raio), "venda": (MESTRA, 0.0), "veio": (andar.VEIOS[0].pos, 0.0), "lamina": (OFICINA, 0.0),
     "lobo": (_R["mata"].centro, _R["mata"].raio), "fornalha": (_F["encruzilhada"].pos, 0.0), "oria": (informante.POSTO, 0.0)}
 
 
 def nova() -> dict[str, Any]:
-    return {"passo": 0, "fatos": [], "dispensada": False}
+    return {"passo": 0, "fatos": [], "dispensada": False, "v": VERSAO}
 
 
 def viver(dela: dict[str, Any], fato: str) -> None:
@@ -37,13 +39,15 @@ def viver(dela: dict[str, Any], fato: str) -> None:
         dela["fatos"].append(fato)
 
 
-def _feito(passo: str, dela: dict[str, Any], abates: int, moedas: int, obras: Iterable[dict[str, Any]], pid: str, fornalhas: Iterable[str], ouvido: dict[str, Any]) -> bool:
+def _feito(passo: str, dela: dict[str, Any], abates: int, moedas: int, obras: Iterable[dict[str, Any]], pid: str, fornalhas: Iterable[str], ouvido: dict[str, Any], ferro: bool = False) -> bool:
     if passo in dela["fatos"]:
         return True
     if passo == "caca":
         return abates >= ABATES
     if passo == "venda":
         return moedas > 0
+    if passo == "veio":                                          # quem já tem ferro, ou já forjou, não precisa que lhe mostrem de onde ele vem
+        return ferro or any(o["autor"] == pid for o in obras)
     if passo == "lamina":
         return any(o["autor"] == pid and o["receita"] in LAMINAS and not o["trincou"] for o in obras)
     if passo == "fornalha":

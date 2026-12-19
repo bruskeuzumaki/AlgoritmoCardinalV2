@@ -132,7 +132,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **O Caçador** | Marca a presa e todos passam a ferir melhor onde ele apontou. Prende com o laço, salta para trás e quase não é ouvido. | Na bancada |
 | **A Sacerdotisa** | Canta, e as feridas se fecham: de um, de quem está em volta, e até de quem já caiu. | Na bancada |
 | **Quem acorda na estrada?** | O jogo agora pergunta quem você é. Dá para ter um personagem de cada caminho e trocar nas Opções. | Na bancada |
-| **A jornada do primeiro Andar** | Quem acorda na estrada agora tem um norte: oito passos, um de cada vez, da Mestra da Guilda ao Pouso das Três Fumaças. Cada um com uma frase, uma marca no mapa e a distância. Quem prefere andar sem guia, dispensa. | Na bancada |
+| **A jornada do primeiro Andar** | Quem acorda na estrada agora tem um norte: nove passos (um deles, o veio de ferro, ensina de onde vem o metal da forja), um de cada vez, da Mestra da Guilda ao Pouso das Três Fumaças. Cada um com uma frase, uma marca no mapa e a distância. Quem prefere andar sem guia, dispensa. | Na bancada |
 | **O registro fala como o mundo** | "O lobo tomba, e a mata fica quieta por um instante." O número saiu da frase e sobe de quem caiu. | Na bancada |
 | **Cada um vê a sua luta** | Com muita gente em campo, os golpes dados longe dali apareciam como números em cima de você. Agora só chega o que acontece por perto. | Na bancada |
 | **Os chamados** | A missão agora encontra você. Entre na mata, e uma janela se abre no canto da tela: alguém precisa de alguém, ali. Aceita-se com uma tecla, cumpre-se no lugar, recebe-se na hora. Ela pode ficar presa no canto ou flutuar ao seu lado, que é como será na realidade virtual. | Vista no jogo |

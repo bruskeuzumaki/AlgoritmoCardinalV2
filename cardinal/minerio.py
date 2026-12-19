@@ -94,6 +94,44 @@ def custo(receita: str) -> int:
     return CUSTO_DA_PECA[receita]
 
 
+# Fundição (provisório): o metal refinado rende mais por pedaço, mas custa o dobro para fazer e moedas de carvão.
+METAIS = ("ferro_bruto", "ferro_refinado", "aco")
+FUNDICAO = {"ferro_refinado": ("ferro_bruto", 2, 4), "aco": ("ferro_refinado", 2, 8)}      # produto: (do que sai, quantos por um, moedas de carvão)
+VEZES_POR_FUNDIDA = 10
+
+
+def custo_no_metal(receita: str, metal: str) -> int:
+    """Quantos pedaços do metal escolhido a peça gasta: o bruto, o custo cheio; o refinado e o aço, metade (arredondada para cima)."""
+    c = CUSTO_DA_PECA[receita]
+    return c if metal == MATERIAL else -(-c // 2)
+
+
+def quantos(bolsa: list[tuple[str, str]], metal: str) -> int:
+    return sum(1 for i in bolsa if i[0] == metal)
+
+
+def gastar(bolsa: list[tuple[str, str]], metal: str, n: int) -> None:
+    """Tira n pedaços do metal da bolsa, os de menor raridade primeiro. Quem chama já conferiu que há."""
+    for d in sorted((i for i in bolsa if i[0] == metal), key=lambda i: i[1] != "normal")[:n]:
+        bolsa.remove(d)
+
+
+def fundir(bolsa: list[tuple[str, str]], produto: Any, vezes: Any, moedas: int) -> int:
+    """Funde `vezes` vezes. Muda a bolsa e devolve as moedas de carvão gastas; sem o que fundir, ou sem moedas, não muda nada."""
+    if not isinstance(produto, str) or produto not in FUNDICAO:
+        raise ErroDoVeio("isso não se funde")
+    if type(vezes) is not int or not 1 <= vezes <= VEZES_POR_FUNDIDA:
+        raise ErroDoVeio(f"funda de 1 a {VEZES_POR_FUNDIDA} vezes por vez")
+    de, por, carvao = FUNDICAO[produto]
+    if quantos(bolsa, de) < por * vezes:
+        raise ErroDoVeio(f"faltam pedaços: cada {produto.replace('_', ' ')} leva {por} de {de.replace('_', ' ')}")
+    if moedas < carvao * vezes:
+        raise ErroDoVeio(f"o carvão custa {carvao} moedas por fundida")
+    gastar(bolsa, de, por * vezes)
+    bolsa.extend([(produto, "normal")] * vezes)
+    return carvao * vezes
+
+
 def juntar(bolsa: list[tuple[str, str]], receita: str, pecas: int, indice_da_raridade: Any) -> list[list[tuple[str, str]]]:
     """O que cada peça do lote gasta, tirado de `bolsa` (que é uma cópia: quem chama a devolve se tudo der certo). O mais simples primeiro."""
     gastos: list[list[tuple[str, str]]] = []

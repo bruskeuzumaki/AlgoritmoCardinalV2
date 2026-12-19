@@ -523,6 +523,11 @@ class Servico:
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
+        if (r.get("jornada") or {}).get("v") is None and r.get("jornada") and isinstance(v.jornada.get("passo"), int) and v.jornada["passo"] >= jornada.VEIO_NO_INDICE:
+            v.jornada["passo"] += 1                          # a jornada de antes do passo do veio: o índice salvo vale um a mais
+            if v.jornada["passo"] >= len(jornada.PASSOS) and "fim" not in v.jornada["fatos"]:
+                v.jornada["fatos"].append("fim")             # já acabou e já recebeu: não recebe de novo
+        v.jornada["v"] = jornada.VERSAO
         v.estrada = {**estrada.nova(), **r.get("estrada", {})} if r.get("estrada") else {}
         if v.preset == "aprendiz" and "estrada" not in r:              # o aprendiz de antes não tinha para onde ir: o que viveu conta
             v.estrada = estrada.nova()
@@ -1093,6 +1098,7 @@ class Servico:
             if not _e_um(material, MATERIAIS):
                 raise ErroDoServico("material desconhecido")
             disp = dispositivo if _e_um(dispositivo, DISPOSITIVOS) else "mouse"     # só para telemetria; não muda regra
+            self._conferir_metal(self.visitantes[token], receita, material)
             f = Forja(secrets.token_hex(6), token, receita, material, disp, self.relogio())
             self.forjas[f.id] = f
             self._varrer()
@@ -1147,21 +1153,45 @@ class Servico:
                 raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
             return retrato
 
+    @staticmethod
+    def _conferir_metal(v: Visitante, receita: str, material: str) -> int:
+        """A forja gasta o metal que escolheu. Sem ele, a peça não começa: o ferro vem do veio, e o refinado e o aço, da fundição."""
+        if receita not in minerio.CUSTO_DA_PECA:
+            return 0                                                       # receita antiga, sem custo definido
+        n = minerio.custo_no_metal(receita, material)
+        if minerio.quantos(v.inventario, material) < n:
+            veio = " Bata no veio de ferro, ao sul da vila." if material == minerio.MATERIAL else " Funda mais na fornalha."
+            raise ErroDoServico(f"Faltam {n - minerio.quantos(v.inventario, material)} de {material.replace('_', ' ')} na mochila.{veio}")
+        return n
+
+    def fundir(self, token: Any, produto: Any, vezes: Any = 1) -> dict[str, Any]:
+        """Ferro bruto vira refinado, e o refinado vira aço. Perde-se metade a cada passo e paga-se o carvão em moedas."""
+        with self.trava:
+            v = self._visitante(token)
+            try:
+                gasto = minerio.fundir(v.inventario, produto, vezes, v.moedas)
+            except minerio.ErroDoVeio as e:
+                raise ErroDoServico(str(e)) from None
+            v.moedas -= gasto
+            return {"produto": produto, "vezes": vezes, "carvao": gasto, "jogador": self.perfil(token)}
+
     def concluir_forja(self, forja_id: Any, token: Any) -> dict[str, Any]:
         with self.trava:
             f = self._forja(forja_id, token)
             if f.concluida:
                 raise ErroDoServico("forja já concluída", HTTPStatus.CONFLICT)
+            v = self.visitantes[token]
+            gasto = self._conferir_metal(v, f.receita, f.material)           # vendido ou fundido no meio: a peça não sai
             agora = min(forja_ao_vivo.LIMITE_DA_FORJA, self.relogio() - f.inicio)
             s, _, _ = self._reproduzir_forja(f, agora)
             item = s.finalizar()
             f.concluida = True
-            v = self.visitantes[token]
             obra = {"id": _id_da_obra(v), "entregue": False,
                     "receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
                     "nota": item.score, "qualidade": item.tier, "trincou": item.trincou,
                     "autor": v.pid, "nascenca": secrets.randbits(32)}       # o que faz dela única; a aparência nasce daqui
             obra = obras.completar(obra, self._teto(v))
+            minerio.gastar(v.inventario, f.material, gasto)            # só depois de a obra existir: erro antes disso não custa metal
             v.obras.append(obra)
             serie.registrar_ao_vivo(v.serie, f.receita, item.score, obra["raridade"], item.trincou)      # a prova e a maestria do lote de armas
             if obra["receita"] in jornada.LAMINAS and not obra["trincou"]:
@@ -2323,13 +2353,15 @@ class Servico:
             if carroca is not None and carroca.juntos.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
                 jornada.viver(dela, "caravana")
             antes = dela["passo"]
-            if jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido):
+            if jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido, ferro=any(i[0] in minerio.METAIS for i in v.inventario)):
                 fim = dela["passo"] >= len(jornada.PASSOS)
                 self._viver(v, estrada.POR_PASSO * (dela["passo"] - antes))
-                if fim:
+                paga = fim and "fim" not in dela["fatos"]               # o prêmio do fim é uma vez só, mesmo se a lista de passos mudar
+                if paga:
+                    dela["fatos"].append("fim")
                     v.moedas += jornada.MOEDAS_NO_FIM
                 if not dela["dispensada"]:
-                    viva._ev("jornada", para=v.pid, texto=jornada.ao_cumprir(dela), fim=fim, moedas=jornada.MOEDAS_NO_FIM if fim else 0)
+                    viva._ev("jornada", para=v.pid, texto=jornada.ao_cumprir(dela), fim=fim, moedas=jornada.MOEDAS_NO_FIM if paga else 0)
         return jornada.para_ver(dela, carroca.pos if carroca is not None else None)
 
     # --- os chamados: a missão que aparece onde a pessoa está ---------------------------------------------
@@ -2441,6 +2473,8 @@ class Servico:
             self._golpe_de_veio = {p: ate for p, ate in self._golpe_de_veio.items() if ate > agora}      # só o que ainda espera
             self._golpe_de_veio[v.pid] = agora + minerio.ESPERA_ENTRE_GOLPES
             v.inventario.extend((minerio.MATERIAL, r) for r in saiu)
+            if saiu:
+                jornada.viver(v.jornada, "veio")
             self._notar(v, "veio", vo.id, len(saiu))
             return {"id": vo.id, "nome": vo.nome, "texto": vo.texto, "pedacos": [{"material": minerio.MATERIAL, "raridade": r} for r in saiu],
                     "nivel": minerio.nivel(self.ciclo.mundo.veios, vo.id, self.ciclo.dia), "veios": self._veios(), "jogador": self.perfil(token)}
@@ -3270,6 +3304,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.encomenda_cancelar(d.get("token"), d.get("id")))
                 if r == "/api/encomenda/entregar":
                     return self._json(servico.encomenda_entregar(d.get("token"), d.get("id"), d.get("obra")))
+                if r == "/api/fundicao":
+                    return self._json(servico.fundir(d.get("token"), d.get("produto"), d.get("vezes", 1)))
                 if r == "/api/leilao":
                     return self._json(servico.leilao_ver(d.get("token"), d.get("pagina", 0)))
                 if r == "/api/leilao/anunciar":

@@ -111,6 +111,12 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 		Efeitos->Som(Arte == TEXT("guarda") ? TEXT("bigorna") : Arte == TEXT("folego") ? TEXT("fole") : TEXT("passo_2"), De, Arte == TEXT("folego") ? 1.5f : 0.9f);
 		return true;
 	}
+	if (Arte == TEXT("reparo_de_campo"))
+	{
+		Efeitos->Som(TEXT("bigorna"), De, 1.3f);
+		Efeitos->Faiscas(De + FVector(0.0, 0.0, 90.0), ETipoDeFaisca::Fogo, 24, 0.8f);
+		return true;
+	}
 	F->Golpe(Arte);
 	if (Arte == TEXT("chuva_de_forja"))
 	{

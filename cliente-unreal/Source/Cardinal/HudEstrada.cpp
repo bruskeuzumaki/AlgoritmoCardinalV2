@@ -71,6 +71,43 @@ void ACardinalHud::Arvores(ACardinalZona* Z, float W, float H)
 	Arvore(TEXT("Combate"), Lista(E, TEXT("combate")), FString(), X + M, Y + 72.f * S, Col);
 	Arvore(TEXT("Ofício"), Lista(E, TEXT("oficio")), bPronto ? FString(TEXT("Este personagem é de antes da estrada. Continua como sempre foi.")) : FString(TEXT("A primeira peça inteira que você terminar na forja planta esta árvore.")), X + 2.f * M + Col, Y + 72.f * S, Col);
 
+	// quando as duas viram uma
+	const float DX = X + 2.f * M + Col, BY = Y + 478.f * S;
+	const TArray<FObj> Unida = Lista(E, TEXT("hibrido"));
+	if (Unida.Num() > 0) Arvore(TEXT("As duas, numa só"), Unida, FString(), DX, Y + 630.f * S, Col);
+	const FObj Convite_ = Sub(E, TEXT("convite"));
+	const TArray<FObj> Herancas = Lista(Unida.Num() > 0 ? E : Convite_, TEXT("herancas"));
+	if (Herancas.Num() > 0)
+	{
+		float C = Unida.Num() > 0 ? BY : BY - 60.f * S;
+		if (Convite_.IsValid())
+		{
+			DrawRect(FLinearColor(0.14f, 0.06f, 0.03f, 0.95f), DX - 10.f * S, C - 14.f * S, Col + 20.f * S, Y + A - C - 6.f * S);
+			Escrever(Txt(Convite_, TEXT("nome")), DX, C, 24.f, ChamaDaArvore);
+			C += 38.f * S;
+			C += Paragrafo(Txt(Convite_, TEXT("chama")), DX, C, Col, 15.f, PapelDaArvore) + 10.f * S;
+			C += Paragrafo(Txt(Convite_, TEXT("preco")), DX, C, Col, 15.f, FLinearColor(1.f, 0.55f, 0.40f)) + 12.f * S;
+		}
+		Escrever(TEXT("O que fica de cada uma, para sempre"), DX, C, 17.f, ChamaDaArvore);
+		C += 28.f * S;
+		for (const FObj& U : Herancas)
+		{
+			Escrever(Txt(U, TEXT("nome")), DX, C, 15.f, PapelDaArvore);
+			C += 20.f * S;
+			C += Paragrafo(Txt(U, TEXT("texto")), DX, C, Col, 13.f, PalidoDaArvore) + 6.f * S;
+		}
+		if (Convite_.IsValid())
+		{
+			const FString Qual = Txt(Convite_, TEXT("id"));
+			const bool bCerteza = Z->CaminhoCerto == Qual;
+			Botao(bCerteza ? FString(TEXT("Tenho certeza: não há volta")) : FString(TEXT("Deixar que virem uma só")), DX, Y + A - 70.f * S, 320.f * S, 42.f * S, true, [Z, Qual, bCerteza]()
+			{
+				if (bCerteza) Z->Trilhar(TEXT("fundir"), Qual);
+				else Z->CaminhoCerto = Qual;
+			});
+		}
+	}
+
 	const TArray<FObj> Quais = Lista(E, TEXT("caminhos"));
 	if (Quais.Num() == 0) return;
 	const bool bProva = Sim(E, TEXT("pode_provar")), bEscolhe = Sim(E, TEXT("pode_escolher"));

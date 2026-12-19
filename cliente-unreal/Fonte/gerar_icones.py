@@ -576,7 +576,12 @@ def passo_para_o_lado(c):
     forma(c, [(92, 206), (150, 206), (150, 188), (190, 216), (150, 244), (150, 226), (92, 226)], (1, .95, .80), (.96, .72, .28), contorno=7)
 
 
-DOS_CAMINHOS = (guarda, folego, passo_para_o_lado, dardo_de_brasa, colher_o_calor, chuva_de_forja, passo_de_cinza, ultima_fornalha, flecha_certeira, marcar_a_presa, laco, salto_para_tras, nota_aguda, canto_morno, repique, coro, chamar_de_volta)
+def reparo_de_campo(c):
+    fundo(c, (.72, .40, .20), (.20, .07, .04)); espada(c, 74, 204, .82, 1.0); c.save(); c.translate(158, 92); c.rotate(.5); forma(c, [(-12, 0), (12, 0), (12, 104), (-12, 104)], (.72, .48, .28), (.36, .20, .10), contorno=8); forma(c, [(-52, -34), (52, -34), (52, 14), (-52, 14)], (.98, .99, 1), ACO, (.42, .48, .58), contorno=9); c.restore()
+    for a in (2.4, 2.9, 3.4): _linha(c, [(116 + 18 * math.cos(a), 158 + 18 * math.sin(a)), (116 + 46 * math.cos(a), 158 + 46 * math.sin(a))], 8, (1, .86, .42), 6)
+
+
+DOS_CAMINHOS = (reparo_de_campo, guarda, folego, passo_para_o_lado, dardo_de_brasa, colher_o_calor, chuva_de_forja, passo_de_cinza, ultima_fornalha, flecha_certeira, marcar_a_presa, laco, salto_para_tras, nota_aguda, canto_morno, repique, coro, chamar_de_volta)
 HABILIDADES = (golpe_firme, investida, lamina_ressoante, brasa_na_lamina, martelo_de_batalha, olhar_do_armeiro, couraca_de_ferro, *DOS_CAMINHOS)
 PECAS = (moldura_mapa, ponto, seta, moeda, brilho, martelo)
 

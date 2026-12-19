@@ -44,7 +44,6 @@ A Sacerdotisa comum não cai nunca, e o Mago comum cai em 33% com javalis: é o 
 
 ## O que falta
 
-- O Ferreiro de Batalha funciona no servidor, e falta a tela no Unreal que mostra o convite e as heranças.
 - Do épico para cima, só na simulação. O segundo ofício também.
 - O nível do Ferreiro só conta para a raridade que ele alcança; ainda não muda a forja em si.
 - O Guardião do aço não aprende nada novo ao virar incomum.

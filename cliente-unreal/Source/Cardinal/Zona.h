@@ -29,7 +29,7 @@ struct FHabilidade
 	FString Texto;
 	float Recarga = 0.f, Conjuracao = 0.f, AlcanceMinimo = 0.f, AlcanceMaximo = 0.f, Custa = 0.f, Ganha = 0.f;
 	/** Cura, salto ou defesa: não pede bicho nenhum. */
-	bool SemBicho() const { return Efeito == TEXT("defesa") || Efeito == TEXT("passo") || Efeito == TEXT("recuo") || Efeito == TEXT("coro") || Efeito == TEXT("guarda") || Efeito == TEXT("folego") || DeGente(); }
+	bool SemBicho() const { return Efeito == TEXT("defesa") || Efeito == TEXT("passo") || Efeito == TEXT("recuo") || Efeito == TEXT("coro") || Efeito == TEXT("guarda") || Efeito == TEXT("folego") || Efeito == TEXT("reparo") || DeGente(); }
 	bool DeGente() const { return Efeito == TEXT("cura") || Efeito == TEXT("repique") || Efeito == TEXT("chamar"); }
 };
 

@@ -14,7 +14,9 @@ namespace
 float ACardinalHud::PassoDaJornada(ACardinalZona* Z, float W, float Y)
 {
 	if (!Z->Jornada.IsValid()) return Y;
-	const float X = W - 300.f * S, L = 280.f * S;
+	const float X = W - 300.f * S, L = 280.f * S, Comeco = Y;
+	// folhas e nomes de bicho passavam por trás do texto: o fundo tem a altura que ele ocupou no quadro anterior
+	if (AltoDaJornada > 0.f) DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.62f), X - 14.f * S, Y - 10.f * S, L + 24.f * S, AltoDaJornada + 8.f * S);
 	// um ponto aceso para cada passo já dado: dá para ver que a jornada é curta
 	const int32 Passo = Int(Z->Jornada, TEXT("passo")), Total = FMath::Min(Int(Z->Jornada, TEXT("total")), 20);
 	for (int32 i = 0; i < Total; ++i) DrawRect(i < Passo - 1 ? Chama : i == Passo - 1 ? Papel : FLinearColor(1.f, 1.f, 1.f, 0.16f), X + i * 16.f * S, Y, 11.f * S, 4.f * S);
@@ -34,5 +36,6 @@ float ACardinalHud::PassoDaJornada(ACardinalZona* Z, float W, float Y)
 		Escrever(Metros < 6.0 ? FString(Raio > 0.f ? TEXT("É aqui") : TEXT("Bem perto")) : FString::Printf(TEXT("%d m, %s"), FMath::RoundToInt32(Metros), Lados[Lado]), X, Y, 14.f, Palido);
 		Y += 22.f * S;
 	}
+	AltoDaJornada = Y - Comeco;
 	return Y + 14.f * S;
 }

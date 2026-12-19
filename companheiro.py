@@ -2,6 +2,7 @@
 
 Uso (com o servidor rodando):  python3 companheiro.py [--quantos 2] [--preset guerreiro] [--servidor http://127.0.0.1:8765]
   --quantos 8 --preset misto --sozinhos    cada um caça por si: dá ao Cardinal lutas de quem joga só (py conselho.py --treino)
+  --quantos 39 --vida                       cada um com a sua vida: uns caçam sós, uns em grupo, uns seguem a caravana, espalhados pelos nove campos
   --quantos 39 --assalto       enche o salão do Guardião: quatro esperam o seu convite, e os outros descem em grupos e aguardam você na entrada
 
 Cada um anda pelo campo, caça, usa habilidades, cai e renasce, só com o que a API pública permite a qualquer cliente.
@@ -20,7 +21,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from cardinal import masmorra, silencio, terreno
+from cardinal import andar as o_andar
+from cardinal import mapa, masmorra, silencio, terreno
+from cardinal.estrada import ESTRADAS
 
 NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto", "Abel", "Alba", "Breno", "Cora", "Dara", "Elias", "Enzo", "Flora", "Gael", "Gilda", "Heitor",
          "Ines", "Ivo", "Jonas", "Julia", "Laura", "Lino", "Malu", "Mauro", "Noa", "Olga", "Pedro", "Quina", "Raul", "Sara", "Tadeu", "Teca", "Ugo", "Vera", "Yara", "Zeca"]
@@ -81,6 +84,49 @@ def responder(e, eu, rng):
         return None
     dito = e["texto"].casefold()
     return rng.choice(next((xs for k, xs in RESPOSTAS.items() if k in dito), CONVERSA_FIADA))
+
+
+# --- a vida de cada um (--vida) -----------------------------------------------------------------------------
+CAMPOS = {x.id: x for x in mapa.REGIOES["campo_aberto"]}
+ORDEM = ("baixada", "mata", "lombada", "charneca", "barranco", "bosque", "dentes", "campina", "cinzal")
+TROCA = (240.0, 420.0)                                    # s num campo até procurar outro
+FORA_DA_ESTRADA = 3.0                                     # quanto custa a mais andar pelo mato: assim ninguém atravessa o rio
+
+
+def papel(k, quantos):
+    """O que o companheiro `k` veio fazer. De cada dez: quatro caçam sós, quatro formam um grupo, dois acompanham a caravana."""
+    dezena, d = k // 10, k % 10
+    if d < 4:
+        return {"faz": "so", "campo": ORDEM[(dezena * 4 + d) % 9], "grupo": []}
+    if d < 8:
+        return {"faz": "grupo", "campo": ORDEM[(3 + dezena * 2) % 9], "grupo": [x for x in range(dezena * 10 + 4, dezena * 10 + 8) if x < quantos]}
+    return {"faz": "estrada", "campo": "", "grupo": []}
+
+
+def rota(de, para):
+    """Pelas estradas, que são onde há ponte. Devolve os pontos até `para`."""
+    de, para = tuple(de), tuple(para)
+    if math.dist(de, para) < 40.0:
+        return [para]
+    liga = {}
+    for c in o_andar.CAMINHOS:
+        for a, b in zip(c, c[1:]):
+            liga.setdefault(a, set()).add(b)
+            liga.setdefault(b, set()).add(a)
+    custo = {n: math.dist(de, n) * FORA_DA_ESTRADA for n in liga}
+    veio, abertos = {}, set(liga)
+    while abertos:
+        n = min(abertos, key=custo.get)
+        abertos.remove(n)
+        for m in liga[n] & abertos:
+            if custo[n] + math.dist(n, m) < custo[m]:
+                custo[m], veio[m] = custo[n] + math.dist(n, m), n
+    n = min(liga, key=lambda n: custo[n] + math.dist(n, para) * FORA_DA_ESTRADA)
+    pontos = [para, n]
+    while n in veio:
+        n = veio[n]
+        pontos.append(n)
+    return pontos[::-1]
 
 
 def de_longe(barra):
@@ -277,7 +323,7 @@ def personagem(servidor, nome, preset):
         return token
 
 
-def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False):
+def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=None):
     rng = random.Random(nome)
     token = personagem(servidor, nome, preset)
     post(servidor, "/api/observatorio", {"token": token, "aceita": True, "teste": True})      # entra nas contagens, do lado dos testes
@@ -290,7 +336,10 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False):
     falar = None                           # (quando, canal, o quê)
     k = NOMES.index(nome)
     meu_grupo = NOMES[SEUS + (k - SEUS) // 5 * 5:][:5][: max(0, assalto - SEUS - (k - SEUS) // 5 * 5)] if assalto and k >= SEUS else []
+    if vida is not None:
+        meu_grupo, so = [NOMES[x] for x in vida["grupo"]], vida["faz"] == "so"
     abre_caminho = bool(meu_grupo) and meu_grupo[0] == nome
+    trajeto, troca = [], rng.uniform(*TROCA)
     lado = k * 2.4 + 0.6                  # cada um tem o seu lugar em volta do líder
     print(f"{z['apelido']} entrou no {z['nome']}.")
     try:
@@ -303,6 +352,18 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False):
                 if g["grupo"] is None and g["convites"]:
                     print(f"{nome} aceitou o convite de {g['convites'][0]['de']}.")
                     g = post(servidor, "/api/grupo/aceitar", {"token": token, "grupo": g["convites"][0]["grupo"]})
+                if vida is not None and (r.get("janela") or {}).get("id"):
+                    try:
+                        post(servidor, "/api/chamado", {"token": token, "id": r["janela"]["id"], "aceitar": rng.random() < 0.7})
+                    except urllib.error.HTTPError:
+                        pass                              # a janela já tinha fechado
+                dela = r.get("estrada") or {}
+                if dela.get("degrau") == "Aprendiz" and dela["nivel"] >= 8 and not j["em_combate"] and not j["caido"] and z["zona"] == "campo_aberto":
+                    try:
+                        p = post(servidor, "/api/estrada", {"token": token, "acao": "escolher", "caminho": rng.choice(sorted(ESTRADAS))})
+                        print(f"{nome} escolheu: {p['nome']}.")
+                    except urllib.error.HTTPError:
+                        pass                              # uma luta começou: tenta depois
                 if abre_caminho:
                     ja = {m["apelido"] for m in g["grupo"]["membros"]} if g["grupo"] else {nome}
                     for outro in [x for x in meu_grupo if x not in ja][:1]:
@@ -310,7 +371,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False):
                             post(servidor, "/api/grupo/convidar", {"token": token, "apelido": outro})
                         except urllib.error.HTTPError:
                             pass                          # ainda não chegou
-                    if z["zona"] == "campo_aberto" and math.dist(pos, PEDREIRA) < 5.0 and (len(ja) == len(meu_grupo) or t > 40):
+                    if assalto and z["zona"] == "campo_aberto" and math.dist(pos, PEDREIRA) < 5.0 and (len(ja) == len(meu_grupo) or t > 40):
                         try:
                             z = post(servidor, "/api/zona/entrar", {"token": token, "zona": "fundo"})
                         except urllib.error.HTTPError as e:
@@ -346,7 +407,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False):
             if fundo is not None and "guardiao" in r:
                 pos, feitas = fundo.decidir(r, pos, t)
                 entradas += [{**e, "t": t} for e in feitas] + [{"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]}]
-            elif abre_caminho and z["zona"] == "campo_aberto" and not j["caido"]:
+            elif assalto and abre_caminho and z["zona"] == "campo_aberto" and not j["caido"]:
                 if math.dist(pos, FOGO_DA_VILA) < 400 and math.dist(pos, PEDREIRA) > 150:
                     pos = andar(chao, pos, FOGO_DA_VILA, 2.5)
                     if math.dist(pos, FOGO_DA_VILA) < 3.2:
@@ -380,6 +441,22 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False):
                     c = None
                     pos = andar(chao, pos, lugar, 0.5)
                     entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
+                elif vida is not None and lider is None and z["zona"] == "campo_aberto":
+                    if vida["campo"] and t > troca:       # cansou do lugar: vai ver outro
+                        vida["campo"], troca, trajeto = rng.choice([x for x in ORDEM if x != vida["campo"]]), t + rng.uniform(*TROCA), []
+                    carroca = r.get("caravana")
+                    centro, perto = (CAMPOS[vida["campo"]].centro, CAMPOS[vida["campo"]].raio) if vida["campo"] else (tuple(carroca["pos"]), 7.0) if carroca else (o_andar.ESTRADA[0], 7.0)
+                    if math.dist(pos, centro) > perto:
+                        if c is None or not c["contra_voce"]:
+                            c = None                      # no caminho, só luta quem é atacado
+                            if carroca and not vida["campo"] or not trajeto:
+                                trajeto = rota(pos, centro)
+                            if math.dist(pos, trajeto[0]) < 5.0 and len(trajeto) > 1:
+                                trajeto.pop(0)
+                            pos = andar(chao, pos, trajeto[0], 0.5)
+                            entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
+                    else:
+                        trajeto = []
                 alvo = c["id"] if c else None
                 if c:
                     d = math.dist(pos, c["pos"])
@@ -402,6 +479,10 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False):
                     falar = (time.monotonic() + rng.uniform(1.2, 3.5), e["canal"], resposta)
                 elif e["tipo"] == "derrota":
                     print(f"{nome} caiu.")
+                    trajeto = []
+                elif e["tipo"] == "estrada":
+                    barra = e["barra"]
+                    print(f"{nome}: {e['titulo']}")
                 elif e["tipo"] == "reanimado" and e["por"] == j["id"]:
                     print(f"{nome} levantou alguém do grupo.")
             if falar is not None and time.monotonic() >= falar[0]:
@@ -433,13 +514,18 @@ if __name__ == "__main__":
     ap.add_argument("--preset", default="guerreiro", choices=[*CAMINHOS, "misto"], help="misto: um de cada caminho")
     ap.add_argument("--assalto", action="store_true", help="quem não for do seu grupo forma o próprio e desce à pedreira, para enfrentar o Guardião com você")
     ap.add_argument("--sozinhos", action="store_true", help="cada um caça por si, sem ajudar os outros: é disso que o Cardinal precisa para falar de quem joga só")
+    ap.add_argument("--vida", action="store_true", help="cada um com o seu objetivo, sozinho ou em grupo, espalhados pelo Andar")
     ap.add_argument("--de", type=int, default=0, help=argparse.SUPPRESS)
     ap.add_argument("--segundos", type=float, default=None, help="sai sozinho depois deste tempo")
     a = ap.parse_args()
+    if a.vida and a.assalto:
+        ap.error("ou cada um tem a sua vida, ou todos descem juntos")
+    if a.vida and not any(x.startswith("--preset") for x in sys.argv):
+        a.preset = "misto"
     if a.de:
         ARQUIVO = ARQUIVO.with_name(f"companheiros_{a.de}.json")      # cada programa guarda os seus
     parar = threading.Event()
-    fios = [threading.Thread(target=rodar, args=(a.servidor.rstrip("/"), n, CAMINHOS[k % len(CAMINHOS)] if a.preset == "misto" else a.preset, parar, a.segundos, a.quantos if a.assalto else 0, a.sozinhos))
+    fios = [threading.Thread(target=rodar, args=(a.servidor.rstrip("/"), n, CAMINHOS[k % len(CAMINHOS)] if a.preset == "misto" else a.preset, parar, a.segundos, a.quantos if a.assalto else 0, a.sozinhos, papel(k, a.quantos) if a.vida else None))
             for k, n in list(enumerate(NOMES[: a.quantos]))[a.de: a.de + POR_PROGRAMA]]
     # muita gente num programa só se atropela: cada dez companheiros ganham o seu
     outros = [subprocess.Popen([sys.executable, __file__, *sys.argv[1:], "--de", str(k)]) for k in range(POR_PROGRAMA, a.quantos, POR_PROGRAMA)] if a.de == 0 else []

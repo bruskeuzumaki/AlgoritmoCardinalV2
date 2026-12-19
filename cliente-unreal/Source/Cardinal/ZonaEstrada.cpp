@@ -70,7 +70,7 @@ void ACardinalZona::Trilhar(const FString& Acao, const FString& Caminho)
 		{
 			Perfil = P;
 			CaminhoCerto.Empty();
-			if (Acao == TEXT("escolher")) Fechar();                 // o letreiro conta o que aconteceu
+			if (Acao != TEXT("provar")) Fechar();                 // o letreiro conta o que aconteceu
 		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); SomDaTela(TEXT("erro")); });
 }

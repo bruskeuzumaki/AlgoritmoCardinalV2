@@ -156,6 +156,11 @@ public:
 	TSharedPtr<FJsonObject> MeuGrupo;
 
 	void Usar(int32 Indice);
+	/** Começa o golpe comum no alvo; sem alvo, na criatura mais próxima. */
+	void Atacar();
+	/** Em quem o golpe comum está batendo, pelo servidor; vazio, em ninguém. */
+	FString AtacandoId;
+	bool bAoAlcance = false;
 	void Fechar();
 	void AbrirPersonagem();
 	void AbrirGuilda();
@@ -315,6 +320,12 @@ private:
 	void Selecionar(const FString& Id);
 	void ProximoAlvo();
 	void AlvoNoCursor();
+	/** A criatura viva neste ponto da tela; vazio, nenhuma. */
+	FString CriaturaEm(float X, float Y) const;
+	/** Botão direito: segurado, olha em volta; um toque numa criatura, ataca. */
+	void BotaoDireito(const APlayerController* C);
+	FVector2D OndeApertou = FVector2D::ZeroVector;
+	float ApertouEm = -1.f, JaArrastado = 0.f;
 	void BuscarPerfil();
 	void BuscarMundo();
 	void Examinar(const FString& Id);

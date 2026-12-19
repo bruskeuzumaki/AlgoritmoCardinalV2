@@ -172,6 +172,7 @@ class Jogador:
     conj: Optional[dict[str, Any]] = None
     alvo: Optional[str] = None       # criatura selecionada (Tab/clique)
     engajado: Optional[str] = None   # criatura do ataque automático
+    atacando: Optional[str] = None   # a que a pessoa mandou atacar: não espera ela revidar, nem a deixa fugir
     prox_auto: float = 0.0
     defesa_ate: float = -1.0
     defesa_vale: float = REDUCAO_DA_COURACA      # quanto do golpe fica nela
@@ -399,6 +400,10 @@ class ZonaViva(Artes):
         elif e["tipo"] == "alvo":
             c = self._alvo_de(j, e.get("id"))
             j.alvo = c.id if c is not None and c.viva else None
+            if j.engajado and j.alvo and c.estado == "combate" and pid in c.ameaca:
+                j.engajado = c.id                                 # quem já luta e escolhe outro dos que o atacam passa a bater nele
+        elif e["tipo"] == "atacar":
+            self._atacar(j, e.get("alvo"))
         elif e["tipo"] == "arma":
             j.embainhada = e["guardada"]
             if e["guardada"]:
@@ -416,6 +421,20 @@ class ZonaViva(Artes):
         elif e["tipo"] == "renascer":
             if j.caido(self.t):
                 self._renascer(j)
+
+    def _atacar(self, j: Jogador, alvo_id: Optional[str]) -> None:
+        """A ordem de atacar, sem gastar habilidade: saca a arma, e os golpes comuns saem assim que o alvo estiver ao alcance."""
+        c = self._alvo_de(j, alvo_id)
+        motivo = "você caiu" if j.caido(self.t) else "nenhum alvo" if c is None or not c.viva or c.estado == "voltando" else None
+        if motivo:
+            self._ev("falhou", para=j.pid, id="atacar", motivo=motivo)
+            return
+        j.embainhada = False
+        j.alvo = j.engajado = j.atacando = c.id
+
+    def _alcance_comum(self, j: Jogador) -> float:
+        toque = self.caminho(j).toque
+        return toque.alcance if toque else ALCANCE_CORPO
 
     def _tentar(self, j: Jogador, h: Habilidade, alvo_id: Optional[str]) -> None:
         tc = tecnica(h)
@@ -544,6 +563,9 @@ class ZonaViva(Artes):
         if c.foge and c.estado == "combate" and 0 < c.vida <= VIDA_DE_FUGIR * c.vida_total:
             c.estado, c.foge, c.foge_ate, c.pesado_ate = "fugindo", False, self.t + TEMPO_DE_FUGA, -1.0
             self._ev("fugiu", criatura=c.id)
+            for o in self.jogadores.values():
+                if o.atacando == c.id:
+                    o.atacando = None                             # quem quiser ir atrás precisa mandar de novo: deixar ir é uma escolha
         c.participantes.add(j.pid)
         self._ev("dano", criatura=c.id, fonte=fonte, valor=round(valor, 1), de=j.pid)
         if c.vida <= 0:
@@ -649,8 +671,9 @@ class ZonaViva(Artes):
                         self._efeito(j, h, alvo, conj)
         alvo = self._alvo_de(j, j.engajado)
         toque = self.caminho(j).toque
-        if (j.conj is None and not j.embainhada and alvo is not None and alvo.estado == "combate" and t >= j.prox_auto
-                and _dist(j.pos, alvo.pos) <= (toque.alcance if toque else ALCANCE_CORPO)):
+        if (j.conj is None and not j.embainhada and alvo is not None and t >= j.prox_auto
+                and (alvo.estado == "combate" or (alvo.estado in ("ociosa", "fugindo") and j.atacando == alvo.id))
+                and _dist(j.pos, alvo.pos) <= self._alcance_comum(j)):
             if toque is None:
                 self._ferir(j, alvo, self._golpe(j, alvo) * FATOR_AUTOMATICO * (1.0 + j.passivo), "automatico")
                 if j.cb.heranca and j.cb.arma is not None and j.cb.arma.forjada_por_si:
@@ -827,13 +850,17 @@ class ZonaViva(Artes):
         caido = j.caido(t)
         g = self.grupo_de(pid)
         longe = {c.id for c in self.criaturas if c.dono is None and c.alvo != pid and _dist(c.pos, j.pos) > VISTA_DOS_BICHOS}
+        luta = self._alvo_de(j, j.engajado)
+        if luta is not None and luta.estado == "fugindo" and j.atacando != luta.id:
+            luta = None                                           # ninguém está batendo em quem foge
         return {
             "t": round(t, 3),
             "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": HP_DO_JOGADOR,
                         "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "salto": j.salto,
                         "trajeto": [[round(x, 2), round(z, 2)] for x, z in j.trajeto], "caido": caido,
                         "renasce_em": round(max(0.0, j.caido_ate - t), 2) if caido else 0.0,
-                        "alvo": j.alvo or "", "em_combate": self.em_combate(pid),
+                        "alvo": j.alvo or "", "atacando": luta.id if luta is not None and not j.embainhada else "",
+                        "ao_alcance": luta is not None and _dist(j.pos, luta.pos) <= self._alcance_comum(j), "em_combate": self.em_combate(pid),
                         "conjurando": {"id": conj.get("id", ""), "alvo": conj.get("alvo") or "",
                                        "inicio": conj.get("inicio", 0.0), "fim": conj.get("fim", 0.0)},
                         "recarga_global": round(max(0.0, j.gcd - t), 2),
@@ -902,6 +929,10 @@ def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
                 out[-1]["salto"] = salto
         elif tipo == "alvo":
             out.append({"t": t, "tipo": "alvo", "id": alvo})
+        elif tipo == "atacar":
+            if alvo is None:
+                raise ErroDaZona("atacar quem?")
+            out.append({"t": t, "tipo": "atacar", "alvo": alvo})
         elif tipo == "habilidade":
             if e.get("id") not in ids:
                 raise ErroDaZona("habilidade que este personagem não tem")

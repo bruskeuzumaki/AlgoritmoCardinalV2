@@ -365,6 +365,8 @@ void ACardinalZona::Receber(const FObj& R)
 	for (const FObj& Rc : Lista(J, TEXT("recargas_lista"))) ProntoEm.Add(Txt(Rc, TEXT("id")), Agorinha + static_cast<float>(Num(Rc, TEXT("resta"))));
 	const FObj Conj = Sub(J, TEXT("conjurando"));
 	ConjurandoId = Txt(Conj, TEXT("id"));
+	AtacandoId = Txt(J, TEXT("atacando"));
+	bAoAlcance = Sim(J, TEXT("ao_alcance"));
 	ConjuraDe = Agorinha + static_cast<float>(Num(Conj, TEXT("inicio"))) - T;
 	ConjuraAte = Agorinha + static_cast<float>(Num(Conj, TEXT("fim"))) - T;
 
@@ -820,6 +822,8 @@ void ACardinalZona::Teclas()
 		return;
 	}
 	if (C->WasInputKeyJustPressed(EKeys::Tab)) ProximoAlvo();
+	if (C->WasInputKeyJustPressed(EKeys::F)) Atacar();
+	BotaoDireito(C);
 	if (C->WasInputKeyJustPressed(EKeys::LeftMouseButton))
 	{
 		float X = 0.f, Y = 0.f;
@@ -907,16 +911,67 @@ void ACardinalZona::AlvoNoCursor()
 	const APlayerController* C = GetWorld()->GetFirstPlayerController();
 	float X = 0.f, Y = 0.f;
 	if (!C || !C->GetMousePosition(X, Y)) return;
+	const FString Melhor = CriaturaEm(X, Y);
+	if (!Melhor.IsEmpty()) Selecionar(Melhor);
+}
+
+FString ACardinalZona::CriaturaEm(float X, float Y) const
+{
+	const APlayerController* C = GetWorld()->GetFirstPlayerController();
 	FString Melhor;
-	double Perto = 70.0;
+	if (!C) return Melhor;
+	double Perto = 1.0;
 	for (const auto& Par : Criaturas)
 	{
-		FVector2D Tela;
-		if (!Par.Value || Par.Value->Morta() || !C->ProjectWorldLocationToScreen(Par.Value->GetActorLocation() + FVector(0.0, 0.0, 50.0), Tela)) continue;
-		const double D = FVector2D::Distance(Tela, FVector2D(X, Y));
-		if (D < Perto) { Perto = D; Melhor = Par.Key; }
+		const ACriatura* Uma = Par.Value;
+		FVector2D Cima, Baixo;
+		if (!Uma || Uma->Morta()) continue;
+		const FVector Alto = Uma->Topo(), Pe(Alto.X, Alto.Y, Uma->GetActorLocation().Z);
+		if (!C->ProjectWorldLocationToScreen(Alto, Cima) || !C->ProjectWorldLocationToScreen(Pe, Baixo)) continue;
+		// o corpo inteiro vale, do chão ao alto; de perto ele ocupa mais tela, e o alvo cresce junto
+		const double Longe = FMath::PointDistToSegment(FVector(X, Y, 0.0), FVector(Cima.X, Cima.Y, 0.0), FVector(Baixo.X, Baixo.Y, 0.0));
+		const double Cabe = Longe / FMath::Max(55.0, FVector2D::Distance(Cima, Baixo) * 0.45);
+		if (Cabe < Perto)
+		{
+			Perto = Cabe;
+			Melhor = Par.Key;
+		}
 	}
-	if (!Melhor.IsEmpty()) Selecionar(Melhor);
+	return Melhor;
+}
+
+void ACardinalZona::BotaoDireito(const APlayerController* C)
+{
+	const float Ja = static_cast<float>(GetWorld()->GetTimeSeconds());
+	if (C->WasInputKeyJustPressed(EKeys::RightMouseButton))
+	{
+		float X = 0.f, Y = 0.f;
+		const ACardinalHud* Tela = Cast<ACardinalHud>(C->GetHUD());
+		const bool bNoMundo = C->GetMousePosition(X, Y) && !(Tela && Tela->Cobre(X, Y));
+		ApertouEm = bNoMundo ? Ja : -1.f;
+		OndeApertou = FVector2D(X, Y);
+		JaArrastado = Eu ? Eu->Arrastado : 0.f;
+	}
+	if (!C->WasInputKeyJustReleased(EKeys::RightMouseButton) || ApertouEm < 0.f) return;
+	const bool bToque = Ja - ApertouEm < 0.35f && Eu && Eu->Arrastado - JaArrastado < 1.f;      // uns 14 pontos da tela: mais que isso é olhar em volta
+	ApertouEm = -1.f;
+	if (!bToque || bCaido || (Devedor && Devedor->bAjoelhado)) return;
+	const FString Ali = CriaturaEm(static_cast<float>(OndeApertou.X), static_cast<float>(OndeApertou.Y));
+	if (!Ali.IsEmpty())
+	{
+		if (Ali != Alvo) Selecionar(Ali);
+		Atacar();
+	}
+	// errou o bicho que já está em cima de você: vale assim mesmo. Bicho quieto ou espada guardada, não: ninguém puxa briga nem saca sem querer
+	else if (const ACriatura* Dele = Criatura(Alvo); Dele && Dele->bContraVoce && !bEmbainhada) Atacar();
+}
+
+void ACardinalZona::Atacar()
+{
+	if (Alvo.IsEmpty()) ProximoAlvo();
+	if (Alvo.IsEmpty() || bCaido) return;
+	if (const ACriatura* C = Criatura(Alvo); C && Eu) Eu->Olhar(C->GetActorLocation());
+	Fila.Add(FString::Printf(TEXT("{\"tipo\":\"atacar\",\"t\":%.3f,\"alvo\":%s}"), Agora(), *Aspas(Alvo)));
 }
 
 void ACardinalZona::Usar(int32 Indice)
@@ -1077,7 +1132,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	if (Eu->Girado > 60.f) O.DicasVistas |= Girou;
 	if (Painel == EPainel::Guilda) O.DicasVistas |= Falou;
 	if (!Alvo.IsEmpty()) O.DicasVistas |= Mirou;
-	if (ProntoEm.Num() > 0) O.DicasVistas |= Bateu;
+	if (ProntoEm.Num() > 0 || !AtacandoId.IsEmpty()) O.DicasVistas |= Bateu;
 	if (Painel == EPainel::Vestigio) O.DicasVistas |= Examinou;
 	if (Forja && Forja->Estado == EForja::Bancada) O.DicasVistas |= Forjou;
 	if (Painel == EPainel::Grupo || Sub(MeuGrupo, TEXT("grupo")).IsValid()) O.DicasVistas |= Agrupou;
@@ -1121,7 +1176,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (!(V & Andou)) Dica = TEXT("W A S D para andar");
 	else if (!(V & Girou)) Dica = TEXT("Segure o botão direito e mova o mouse para olhar em volta");
 	else if (!(V & Mirou) && bCriaturaPerto) Dica = TEXT("Tab escolhe a criatura mais próxima");
-	else if (!(V & Bateu) && !Alvo.IsEmpty()) Dica = TEXT("Chegue perto: o golpe comum é automático. As teclas 1, 2 e 3 são as suas habilidades");
+	else if (!(V & Bateu) && !Alvo.IsEmpty()) Dica = TEXT("Botão direito na criatura, ou F, começa o ataque. As teclas 1, 2 e 3 são as suas habilidades");
 	else if (!(V & Empunhou) && Lista(Perfil, TEXT("armas")).Num() > 0) Dica = TEXT("Você tem uma lâmina que você mesmo forjou. K para empunhar");
 	else if (!(V & Agrupou) && Jogadores.Num() > 0) Dica = TEXT("Tem mais gente no campo. G mostra quem está por perto e convida para um grupo");
 	else if (!(V & Examinou) && bAlgoBrilha) Dica = TEXT("Alguma coisa brilha em azul aqui perto. Vá olhar");

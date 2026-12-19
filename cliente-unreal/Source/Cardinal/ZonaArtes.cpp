@@ -122,7 +122,7 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 	{
 		if (Arte != TEXT("passo_para_o_lado")) F->Golpe(Arte);
 		if (Arte == TEXT("guarda")) Depois(0.12f, [this, De]() { if (Efeitos) Efeitos->Som(TEXT("firmar"), De); });      // quando a lâmina chega ao lugar
-		else Efeitos->Som(Arte == TEXT("folego") ? TEXT("fole") : TEXT("queda"), De, Arte == TEXT("folego") ? 1.1f : 1.25f);
+		else Efeitos->Som(Arte == TEXT("folego") ? TEXT("fole") : TEXT("pouso"), De, Arte == TEXT("folego") ? 1.1f : 1.25f);
 		return true;
 	}
 	if (Arte == TEXT("reparo_de_campo"))
@@ -155,7 +155,7 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 		const FVector Saiu = Mundo::NoPiso(GetWorld(), De, De.Z) + FVector(0.0, 0.0, 70.0);
 		const bool bCinza = Arte == TEXT("passo_de_cinza");
 		Efeitos->Faiscas(Saiu, bCinza ? ETipoDeFaisca::Fogo : ETipoDeFaisca::Ouro, bCinza ? 60 : 14, bCinza ? 1.1f : 0.6f);
-		Efeitos->Som(bCinza ? TEXT("fole") : TEXT("queda"), Saiu, bCinza ? 1.4f : 1.2f);
+		Efeitos->Som(bCinza ? TEXT("fole") : TEXT("pouso"), Saiu, bCinza ? 1.4f : 1.2f);
 	}
 	else if (Arte == TEXT("marcar_a_presa"))
 	{

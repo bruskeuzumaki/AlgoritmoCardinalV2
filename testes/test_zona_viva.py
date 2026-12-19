@@ -224,12 +224,64 @@ class TestZona(unittest.TestCase):
         z.aplicar("a", {"tipo": "habilidade", "id": "golpe_firme", "alvo": z.criaturas[0].id})
         self.assertEqual([e["motivo"] for e in eventos_de(z, "a", "falhou")], ["nenhum alvo", "fora de alcance"])
 
+    def test_atacar_comeca_a_luta_sem_gastar_habilidade(self):
+        z, abates, _ = zona_com("lobo_cinzento")
+        z.entrar("a", cb_de("guerreiro"))
+        j, c = z.jogadores["a"], z.criaturas[0]
+        c.estado, c.pos = "ociosa", c.ponto
+        j.pos = j.desejado = (c.ponto[0], c.ponto[1] - 2.0)
+        j.embainhada = True
+        z.aplicar("a", {"tipo": "atacar", "alvo": c.id})
+        self.assertFalse(j.embainhada)
+        z.avancar(z.t + 0.3)
+        self.assertEqual(["automatico"], [e["fonte"] for e in eventos_de(z, "a", "dano")])
+        self.assertEqual(("combate", c.id, True), (c.estado, z.retrato("a")["jogador"]["atacando"], z.retrato("a")["jogador"]["ao_alcance"]))
+        self.assertEqual({}, j.recargas)
+
+    def test_atacar_de_longe_espera_chegar_perto(self):
+        z, _, _ = zona_com("lobo_cinzento")
+        z.entrar("a", cb_de("guerreiro"))
+        j, c = z.jogadores["a"], z.criaturas[0]
+        c.estado, c.pos = "ociosa", (j.pos[0], j.pos[1] + 30.0)
+        z.aplicar("a", {"tipo": "atacar", "alvo": c.id})
+        z.avancar(z.t + 0.2)
+        self.assertEqual(([], False, "ociosa"), (eventos_de(z, "a", "dano"), z.retrato("a")["jogador"]["ao_alcance"], c.estado))
+
+    def test_quem_foge_so_apanha_se_mandarem_de_novo(self):
+        z, _, _ = zona_com("lobo_cinzento")
+        z.entrar("a", cb_de("guerreiro"))
+        j, c = z.jogadores["a"], z.criaturas[0]
+        c.estado, c.pos = "ociosa", c.ponto
+        j.pos = j.desejado = (c.ponto[0], c.ponto[1] - 1.0)
+        z.aplicar("a", {"tipo": "atacar", "alvo": c.id})
+        c.foge, c.vida = True, zv.VIDA_DE_FUGIR * c.vida_total + 0.5 * z._golpe(j, c) * zv.FATOR_AUTOMATICO
+        z.avancar(z.t + 0.1)
+        self.assertEqual(("fugindo", ""), (c.estado, z.retrato("a")["jogador"]["atacando"]))
+        n, j.prox_auto = len(eventos_de(z, "a", "dano")), 0.0
+        c.pos, c.vida = j.pos, c.vida_total * 0.1
+        z.avancar(z.t + 0.1)
+        self.assertEqual(n, len(eventos_de(z, "a", "dano")))
+        z.aplicar("a", {"tipo": "atacar", "alvo": c.id})
+        z.avancar(z.t + 0.1)
+        self.assertEqual(n + 1, len(eventos_de(z, "a", "dano")))
+
+    def test_trocar_de_alvo_leva_o_golpe_so_para_quem_ja_o_ataca(self):
+        z, _, _ = zona_com("lobo_cinzento")
+        z.entrar("a", cb_de("guerreiro"))
+        j, (c, d) = z.jogadores["a"], z.criaturas[:2]
+        z.aplicar("a", {"tipo": "atacar", "alvo": c.id})
+        z.aplicar("a", {"tipo": "alvo", "id": d.id})
+        self.assertEqual(c.id, j.engajado)                                  # só olhar um bicho quieto não puxa briga
+        z._provocar(d, "a", 1.0)
+        z.aplicar("a", {"tipo": "alvo", "id": d.id})
+        self.assertEqual(d.id, j.engajado)
+
     def test_entradas_invalidas(self):
         cb = cb_de("guerreiro")
         for e in ({"t": 1, "tipo": "voar"}, {"t": -1, "tipo": "cancelar"},
                   {"t": 1, "tipo": "habilidade", "id": "heranca_da_forja_primordial"},
                   {"t": 1, "tipo": "posicao", "x": 1e5, "z": 0}, {"t": 1, "tipo": "alvo", "id": 7},
-                  {"t": 1, "tipo": "reanimar"}):
+                  {"t": 1, "tipo": "reanimar"}, {"t": 1, "tipo": "atacar"}):
             with self.assertRaises(ErroDaZona):
                 traduzir([e], cb)
 

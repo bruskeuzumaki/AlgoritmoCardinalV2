@@ -37,6 +37,8 @@ public:
 	void Tremer(float Forca);
 	/** Graus que a câmera já girou: serve para a dica saber que você descobriu como. */
 	float Girado = 0.f;
+	/** Quanto o mouse já andou com o botão direito apertado: separa olhar em volta de clicar. */
+	float Arrastado = 0.f;
 	/** Na bancada da forja, as teclas são da forja. */
 	bool bMaosOcupadas = false;
 

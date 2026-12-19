@@ -8,7 +8,7 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 2. Dica aparece quando serve e some depois que a pessoa faz aquilo uma vez.
 3. E interage com o que está perto e fecha painéis. Quem caiu vem primeiro.
 4. Toda ação por tecla tem botão na tela, e vice-versa.
-5. O mouse mira e o teclado age.
+5. O mouse mira e o teclado age. Uma exceção, pedida pelo autor: um toque do botão direito numa criatura começa o ataque automático (a tecla F faz o mesmo).
 6. Nenhuma informação só por cor ou só por som.
 7. Tremor, volume, câmera e tamanho da tela são escolhas da pessoa.
 8. O brilho de uma peça diz a raridade dela. Peça comum não brilha.

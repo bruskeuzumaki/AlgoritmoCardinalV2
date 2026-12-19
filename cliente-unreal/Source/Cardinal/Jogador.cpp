@@ -120,6 +120,7 @@ void AJogador::Tick(float DeltaSeconds)
 		Vista.Yaw += X * Giro;
 		Vista.Pitch = FMath::Clamp(Vista.Pitch + Y * Giro * (FOpcoes::Minhas().bInverterY ? -1.0 : 1.0), -75.0, 8.0);
 		Girado += FMath::Abs(X * Giro);
+		Arrastado += FMath::Abs(X) + FMath::Abs(Y);
 	}
 	if (C->IsInputKeyDown(EKeys::Left)) Vista.Yaw -= 110.f * DeltaSeconds;
 	if (C->IsInputKeyDown(EKeys::Right)) Vista.Yaw += 110.f * DeltaSeconds;

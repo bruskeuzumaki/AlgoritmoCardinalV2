@@ -20,8 +20,8 @@ namespace
 		{TEXT("golpe"), 0.75f}, {TEXT("forte"), 1.f}, {TEXT("ferido"), 0.95f}, {TEXT("corte"), 0.35f}, {TEXT("abate"), 0.6f}, {TEXT("aviso"), 0.55f},
 		{TEXT("interrompido"), 0.9f}, {TEXT("erro"), 0.3f}, {TEXT("bigorna"), 0.9f}, {TEXT("chiado"), 0.75f}, {TEXT("fole"), 0.5f}, {TEXT("lixa"), 0.4f}, {TEXT("batida"), 1.f}, {TEXT("gongo"), 0.9f}, {TEXT("desaba"), 0.95f}, {TEXT("pagina"), 0.5f}, {TEXT("alvo"), 0.3f}, {TEXT("passo_1"), 0.2f}, {TEXT("passo_2"), 0.2f}, {TEXT("passo_3"), 0.2f},
 		{TEXT("dardo"), 0.6f}, {TEXT("corda"), 0.55f}, {TEXT("sininho"), 0.5f}, {TEXT("canto"), 0.55f}, {TEXT("explosao"), 0.95f}, {TEXT("grito"), 0.95f},
-		{TEXT("pisada_1"), 0.26f}, {TEXT("pisada_2"), 0.26f}, {TEXT("pisada_3"), 0.26f}, {TEXT("pisada_4"), 0.26f}, {TEXT("placa_1"), 0.07f}, {TEXT("placa_2"), 0.07f}, {TEXT("placa_3"), 0.07f},
-		{TEXT("queda"), 0.4f}, {TEXT("zunido"), 0.4f}, {TEXT("zunido_grave"), 0.5f}, {TEXT("firmar"), 0.6f}, {TEXT("toque"), 0.4f}};
+		{TEXT("pisada_1"), 0.26f}, {TEXT("pisada_2"), 0.26f}, {TEXT("pisada_3"), 0.26f}, {TEXT("pisada_4"), 0.26f}, {TEXT("malha_1"), 0.09f}, {TEXT("malha_2"), 0.09f}, {TEXT("malha_3"), 0.09f},
+		{TEXT("pouso"), 0.4f}, {TEXT("zunido"), 0.4f}, {TEXT("zunido_grave"), 0.5f}, {TEXT("firmar"), 0.6f}, {TEXT("toque"), 0.4f}};
 
 	float VolumeDe(FName Nome)
 	{

@@ -20,6 +20,8 @@ public:
 	virtual void DrawHUD() override;
 	/** Clique do mouse: verdadeiro se caiu na interface (e não deve escolher um alvo no mundo). */
 	bool Clicar(float X, float Y);
+	/** Há interface neste ponto. */
+	bool Cobre(float X, float Y) const;
 
 private:
 	struct FBotao { float X, Y, L, A; TFunction<void()> Faz; };

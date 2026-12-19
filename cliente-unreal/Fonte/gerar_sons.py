@@ -178,19 +178,18 @@ def pisada(semente):             # o calcanhar, a sola logo depois, e a relva qu
     return s + ruido(t, 1800, 6500) * np.sin(np.pi * np.clip(t / .16, 0, 1)) ** 2 * .10
 
 
-def placa(semente):              # as peças da armadura se acertando, baixinho
-    t = tempo(.2); s = np.zeros_like(t); r = np.random.default_rng(40 + semente)
-    for i in range(4):
-        f = r.uniform(1900, 3400)
-        em(s, sum(a * seno(f * k, t) * cai(t, d, .001) for k, a, d in ((1, 1, 55), (1.52, .6, 70), (2.21, .35, 90))) + ruido(t, 2500, 9000) * cai(t, 120) * .5, i * .022 + r.uniform(0, .008), r.uniform(.4, 1))
+def malha(semente):              # couro que range e malha que assenta. Nada de notas agudas soltas: soavam como vidro quebrando
+    t = tempo(.24); s = ruido(t, 260, 1500) * np.sin(np.pi * np.clip(t / .2, 0, 1)) ** 2 * .8; r = np.random.default_rng(60 + semente)
+    for i in range(2):
+        em(s, seno(r.uniform(330, 520), t) * cai(t, 60, .004) * .5 + ruido(t, 300, 1400) * cai(t, 55, .004) * .5, .02 + i * .06 + r.uniform(0, .012), r.uniform(.4, .7))
     return s
 
 
-def queda():                     # os dois pés de volta ao chão
+def pouso():                     # os dois pés de volta ao chão
     t = tempo(.4); s = np.zeros_like(t)
     for quando, forca in ((0, 1), (.038, .7)):
         em(s, seno(96 * np.exp(-t * 11) + 40, t) * cai(t, 18, .003) + ruido(t, 120, 1500) * cai(t, 26, .003) * .6, quando, forca)
-    em(s, placa(7), .02, .16)
+    em(s, malha(7), .02, .3)
     return s
 
 
@@ -220,8 +219,8 @@ if __name__ == "__main__":
     sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, bigorna, chiado, fole, lixa, batida, gongo, grito, desaba, pagina, erro, alvo, dardo, explosao, corda, canto, sininho)}
     sons.update({f"passo_{i + 1}": passo(i) for i in range(3)})
     sons.update({f"pisada_{i + 1}": pisada(i) for i in range(4)})          # no fim: som novo no meio mudaria o sorteio do ruído dos que vêm depois
-    sons.update({f"placa_{i + 1}": placa(i) for i in range(3)})
-    sons.update({f.__name__: f() for f in (queda, zunido, zunido_grave, firmar, toque)})
+    sons.update({f"malha_{i + 1}": malha(i) for i in range(3)})
+    sons.update({f.__name__: f() for f in (pouso, zunido, zunido_grave, firmar, toque)})
     for nome, s in sons.items():
         s = s - s.mean()
         s = s / np.abs(s).max() * .89

@@ -25,10 +25,11 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | Tecla | O que faz |
 |---|---|
 | W A S D | anda |
-| Botão direito + mouse, ou ← → | gira a câmera |
+| Botão direito (segurar) + mouse, ou ← → | gira a câmera |
+| Botão direito (um toque) numa criatura, ou F | começa o ataque automático, sem gastar habilidade |
 | Rolagem | aproxima e afasta |
 | Tab ou clique esquerdo | escolhe o alvo (o clique também usa os botões e as habilidades) |
-| 1, 2, 3... | habilidades (o golpe comum é automático, de perto) |
+| 1, 2, 3... | habilidades (usar uma também começa o ataque automático) |
 | E | levanta um aliado caído; fala com a Mestra; usa a bigorna; acende uma fornalha ou viaja por ela; abre o casebre da encruzilhada; fala com Ória, no Pouso; olha o bloco da Pedreira Calada, e puxa as correntes lá embaixo; entra e sai da masmorra; toca placas e gongo; examina; fecha o painel aberto |
 | M | mapa: o que você já viu, as regiões de caça e as suas missões. Botões Perto, Longe e Tudo. Clique para pôr uma bandeira |
 | C | personagem e obras |

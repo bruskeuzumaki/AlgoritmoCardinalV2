@@ -105,6 +105,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **Atacar sem gastar habilidade** | Um toque do botão direito numa criatura, ou a tecla F, começa o ataque automático. Segurar o botão continua girando a câmera. | Na bancada |
 | **O som acompanha o corpo** | A pisada sai do pé que toca o chão, com o peso da armadura; a lâmina zune antes de acertar; flecha, brasa e sino soam quando saem da arma. | Na bancada |
 | **Cada habilidade tem o seu golpe** | Golpe Firme desce com as duas mãos, a Investida afunda atrás da ponta, a Lâmina Ressoante corta e volta, a Brasa na Lâmina acende com a palma, o Martelo bate como em bigorna. Guarda, Couraça, Fôlego e Reparo também ganharam corpo. | Na bancada |
 | **Todos acordam como Aprendiz** | Ninguém nasce Mago. Acorda-se com uma espada e um golpe, e o nível sobe caçando, forjando e cumprindo a jornada. | Na bancada |

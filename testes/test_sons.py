@@ -25,7 +25,7 @@ class Sons(unittest.TestCase):
                     pedidos |= set(re.findall(r'TEXT\("(\w+)"\)', primeiro))
         self.assertGreater(len(pedidos), 15)
         self.assertEqual(set(), pedidos - receitas)
-        for familia, n in (("pisada", 4), ("placa", 3), ("passo", 3)):
+        for familia, n in (("pisada", 4), ("malha", 3), ("passo", 3)):
             self.assertLessEqual({f"{familia}_{i + 1}" for i in range(n)}, receitas)
 
     def test_o_zunido_e_mais_forte_na_hora_certa(self):

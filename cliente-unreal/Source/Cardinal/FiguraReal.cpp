@@ -140,7 +140,7 @@ void UFigura::Pisar(float DeltaTime)
 	const float Agora = GetWorld()->GetTimeSeconds();
 	const bool bAnda = Passo > 60.f && !bNoAr && !bCaido;
 	const FVector Chao = GetComponentLocation();
-	const bool bFerro = !DeLonge();                             // túnica e couro não tilintam
+	const bool bFerro = !DeLonge();                             // túnica não leva malha por baixo
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const FName Osso(i == 0 ? "foot_l" : "foot_r");
@@ -163,12 +163,12 @@ void UFigura::Pisar(float DeltaTime)
 		UltimaPisada = (UltimaPisada + FMath::RandRange(1, 3)) % 4;     // nunca a mesma duas vezes seguidas
 		const FVector Pe = GetSocketLocation(Osso);
 		Ruidos.Add({FName(*FString::Printf(TEXT("pisada_%d"), UltimaPisada + 1)), Pe, i == 0 ? 0.97f : 1.03f, true});
-		if (bFerro) Ruidos.Add({FName(*FString::Printf(TEXT("placa_%d"), FMath::RandRange(1, 3))), Pe + FVector(0.0, 0.0, 60.0), 1.f, true});
+		if (bFerro) Ruidos.Add({FName(*FString::Printf(TEXT("malha_%d"), FMath::RandRange(1, 3))), Pe + FVector(0.0, 0.0, 60.0), 1.f, true});
 	}
 	if (bNoAr) TempoNoAr += DeltaTime;
 	else
 	{
-		if (TempoNoAr > 0.25f && !bCaido) Ruidos.Add({FName("queda"), Chao, 1.f, true});
+		if (TempoNoAr > 0.25f && !bCaido) Ruidos.Add({FName("pouso"), Chao, 1.f, true});
 		TempoNoAr = 0.f;
 	}
 	if (const UBonecoAnim* A = Anim(); A && A->Batidas != BatidasOuvidas)

@@ -152,6 +152,14 @@ bool ACardinalHud::Clicar(float X, float Y)
 	return false;
 }
 
+bool ACardinalHud::Cobre(float X, float Y) const
+{
+	const auto Dentro = [X, Y](const FBotao& B) { return X >= B.X && X <= B.X + B.L && Y >= B.Y && Y <= B.Y + B.A; };
+	for (const FBotao& B : Botoes) if (Dentro(B)) return true;
+	for (const FBotao& B : Areas) if (Dentro(B)) return true;
+	return false;
+}
+
 // --- no mundo ------------------------------------------------------------------------------------------
 
 void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo, bool bProcurada)
@@ -195,6 +203,17 @@ void ACardinalHud::Barra(ACardinalZona* Z, float W, float H)
 	const float Agora = Z->Agora(), Lado = 78.f * S, Vao = 10.f * S, Y = H - Lado - 46.f * S;
 	float X = W / 2.f - (Z->Barra.Num() * (Lado + Vao) - Vao) / 2.f;
 	int32 Apontada = INDEX_NONE;
+	if (Z->Barra.Num() > 0)
+	{
+		// o golpe comum: começa sem gastar habilidade nenhuma
+		const bool bBatendo = !Z->AtacandoId.IsEmpty();
+		const float AX = FMath::Max(8.f * S, X - Lado - Vao * 2.5f);
+		DrawRect(bBatendo ? FLinearColor(0.30f, 0.07f, 0.03f, 0.92f) : FLinearColor(0.06f, 0.06f, 0.08f, 0.85f), AX, Y, Lado, Lado);
+		Escrever(TEXT("F"), AX + 9.f * S, Y + 5.f * S, 16.f, Claro);
+		Escrever(!bBatendo ? TEXT("Atacar") : Z->bAoAlcance ? TEXT("Atacando") : TEXT("Chegue"), AX + Lado / 2.f, Y + (bBatendo && !Z->bAoAlcance ? 27.f : 34.f) * S, 15.f, bBatendo ? FLinearColor::White : Claro, true);
+		if (bBatendo && !Z->bAoAlcance) Escrever(TEXT("mais perto"), AX + Lado / 2.f, Y + 45.f * S, 14.f, FLinearColor::White, true);
+		Botoes.Add({AX, Y, Lado, Lado, [Z]() { Z->Atacar(); }});
+	}
 	for (int32 i = 0; i < Z->Barra.Num(); ++i, X += Lado + Vao)
 	{
 		const FHabilidade& B = Z->Barra[i];

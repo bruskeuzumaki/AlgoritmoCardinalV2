@@ -96,7 +96,7 @@ public:
 	TArray<FFlutuante> Flutuantes;
 	TArray<FLinhaDeRegistro> Registros;
 	FString Aviso, Erro, MeuApelido, NomeDaZona, Alvo, ConjurandoId;
-	float ErroEm = -10.f, FeridoEm = -10.f, GravidadeDaFerida = 0.f, RecargaGlobalAte = 0.f, ConjuraDe = 0.f, ConjuraAte = 0.f, Vida = 100.f, VidaMaxima = 100.f, RenasceEm = 0.f, DuracaoDoPesado = 1.5f;
+	float ErroEm = -10.f, FeridoEm = -10.f, MeuTiroChega = -10.f, GravidadeDaFerida = 0.f, RecargaGlobalAte = 0.f, ConjuraDe = 0.f, ConjuraAte = 0.f, Vida = 100.f, VidaMaxima = 100.f, RenasceEm = 0.f, DuracaoDoPesado = 1.5f;
 	bool bAtivo = false, bCaido = false;
 	EPainel Painel = EPainel::Nenhum;
 	TSharedPtr<FJsonObject> Perfil, Quadro;
@@ -291,6 +291,10 @@ private:
 	AActor* CorpoDe(const FString& Id) const;
 	/** O golpe de quem fere de longe viaja; `Ao` espera ele chegar. Falso se esse golpe não viaja. */
 	bool DeLonge(const FString& Quem, const FString& Fonte, ACriatura* Atingida, TFunction<void()> Ao);
+	/** Faz daqui a tantos segundos; já, se não há o que esperar. */
+	void Depois(float Espera, TFunction<void()> Ao);
+	/** O som da lâmina no ar, que vem antes da pancada e não com ela. */
+	void Zunir(const FString& Fonte, float Contato);
 	bool EventoDasArtes(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	bool EventoDaJanela(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	void ReceberJanela(const TSharedPtr<FJsonObject>& R);

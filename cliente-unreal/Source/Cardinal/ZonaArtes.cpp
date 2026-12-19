@@ -54,11 +54,17 @@ bool ACardinalZona::DeLonge(const FString& Quem, const FString& Fonte, ACriatura
 		Ao();
 		return true;
 	}
-	if (bAuto) F->Golpe(FString());
+	if (bAuto) F->Golpe(FString());                            // se outro gesto manda no corpo, o tiro sai assim mesmo: ele se vê no ar
 	const bool bArco = F->OQueLeva() == ENaMao::Arco, bCajado = F->OQueLeva() == ENaMao::Cajado;
 	const float Espera = F->AteOContato();
-	if (Efeitos) Efeitos->Som(bArco ? TEXT("corda") : bCajado ? TEXT("dardo") : TEXT("sininho"), F->PontaDaArma(), bAuto ? 1.15f : 0.95f);
-	Artes->Disparar(F, Atingida, bArco ? EDisparo::Flecha : bCajado ? EDisparo::Brasa : EDisparo::Nota, Espera, bAuto ? 0.8f : 1.7f, MoveTemp(Ao));
+	// o som sai quando a arma solta, não quando o braço começa a se mexer; o sopro da brasa cresce um pouco antes
+	Depois(Espera - (bCajado ? 0.07f : 0.f), [this, bArco, bCajado, bAuto, Dele = TWeakObjectPtr<UFigura>(F)]()
+	{
+		if (Efeitos && Dele.IsValid()) Efeitos->Som(bArco ? TEXT("corda") : bCajado ? TEXT("dardo") : TEXT("sininho"), Dele->PontaDaArma(), bAuto ? 1.15f : 0.95f);
+	});
+	const EDisparo Qual = bArco ? EDisparo::Flecha : bCajado ? EDisparo::Brasa : EDisparo::Nota;
+	if (Quem == MeuId) MeuTiroChega = GetWorld()->GetTimeSeconds() + Espera + AArtes::Voo(Qual, FVector::Dist(F->PontaDaArma(), Atingida->GetActorLocation()));
+	Artes->Disparar(F, Atingida, Qual, Espera, bAuto ? 0.8f : 1.7f, MoveTemp(Ao));
 	return true;
 }
 
@@ -109,20 +115,25 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 	if (Arte == TEXT("couraca_de_ferro"))
 	{
 		F->Golpe(Arte);
-		Efeitos->Som(TEXT("bigorna"), De, 0.7f);
+		Depois(0.12f, [this, De]() { if (Efeitos) Efeitos->Som(TEXT("firmar"), De, 0.8f); });
 		return true;
 	}
 	if (Arte == TEXT("guarda") || Arte == TEXT("folego") || Arte == TEXT("passo_para_o_lado"))        // ninguém golpeia para se defender
 	{
 		if (Arte != TEXT("passo_para_o_lado")) F->Golpe(Arte);
-		Efeitos->Som(Arte == TEXT("guarda") ? TEXT("bigorna") : Arte == TEXT("folego") ? TEXT("fole") : TEXT("passo_2"), De, Arte == TEXT("folego") ? 1.5f : 0.9f);
+		if (Arte == TEXT("guarda")) Depois(0.12f, [this, De]() { if (Efeitos) Efeitos->Som(TEXT("firmar"), De); });      // quando a lâmina chega ao lugar
+		else Efeitos->Som(Arte == TEXT("folego") ? TEXT("fole") : TEXT("queda"), De, Arte == TEXT("folego") ? 1.1f : 1.25f);
 		return true;
 	}
 	if (Arte == TEXT("reparo_de_campo"))
 	{
 		F->Golpe(Arte);
-		Efeitos->Som(TEXT("bigorna"), De, 1.3f);
-		Efeitos->Faiscas(De + FVector(0.0, 0.0, 90.0), ETipoDeFaisca::Fogo, 24, 0.8f);
+		Depois(0.18f, [this, De]()                               // a última batida
+		{
+			if (!Efeitos) return;
+			Efeitos->Som(TEXT("bigorna"), De, 1.3f);
+			Efeitos->Faiscas(De + FVector(0.0, 0.0, 90.0), ETipoDeFaisca::Fogo, 24, 0.8f);
+		});
 		return true;
 	}
 	F->Golpe(Arte);
@@ -144,14 +155,13 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 		const FVector Saiu = Mundo::NoPiso(GetWorld(), De, De.Z) + FVector(0.0, 0.0, 70.0);
 		const bool bCinza = Arte == TEXT("passo_de_cinza");
 		Efeitos->Faiscas(Saiu, bCinza ? ETipoDeFaisca::Fogo : ETipoDeFaisca::Ouro, bCinza ? 60 : 14, bCinza ? 1.1f : 0.6f);
-		Efeitos->Som(bCinza ? TEXT("fole") : TEXT("passo_2"), Saiu, bCinza ? 1.4f : 0.8f);
+		Efeitos->Som(bCinza ? TEXT("fole") : TEXT("queda"), Saiu, bCinza ? 1.4f : 1.2f);
 	}
 	else if (Arte == TEXT("marcar_a_presa"))
 	{
 		Efeitos->Som(TEXT("alvo"), Onde, 0.7f);
 		if (ACriatura* C = Criatura(Sobre)) Efeitos->Clarao(C->CorpoVisivel(), FLinearColor(1.f, 0.8f, 0.2f), 1.f);
 	}
-	else if (Arte == TEXT("laco")) Efeitos->Som(TEXT("corda"), Onde, 0.7f);
 	else if (Arte == TEXT("coro"))
 	{
 		if (const AActor* Corpo = CorpoDe(Quem)) Artes->Circulo(Corpo->GetActorLocation() - FVector(0.0, 0.0, 95.0), Raio, 0.9f);

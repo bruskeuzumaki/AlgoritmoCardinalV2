@@ -77,6 +77,11 @@ AArtes::FDisparo& AArtes::Novo(EDisparo Tipo, float Espera, float Tamanho, TFunc
 	return D;
 }
 
+float AArtes::Voo(EDisparo Tipo, double Longe)
+{
+	return static_cast<float>(Longe) / Pressa(Tipo);
+}
+
 void AArtes::Disparar(UFigura* De, AActor* Para, EDisparo Tipo, float Espera, float Tamanho, TFunction<void()> Ao)
 {
 	if (!De || !Para)

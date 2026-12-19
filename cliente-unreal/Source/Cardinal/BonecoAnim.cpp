@@ -442,16 +442,17 @@ void UBonecoAnim::Golpear(EGolpe Qual)
 	bProprio = true;
 }
 
-void UBonecoAnim::GolpeComum()
+bool UBonecoAnim::GolpeComum()
 {
 	if (bProprio && QualGolpe != EGolpe::Nenhum)
 	{
 		const FGolpe& Meu = Golpes[static_cast<int32>(QualGolpe) - 1];
-		if (Meu.Depois != EGolpe::Nenhum || TempoDoGolpe < (Meu.Manda > 0.f ? Meu.Manda : Meu.T[2])) return;
+		if (Meu.Depois != EGolpe::Nenhum || TempoDoGolpe < (Meu.Manda > 0.f ? Meu.Manda : Meu.T[2])) return false;
 	}
 	const FGuarda& G = Guardas[static_cast<int32>(Guarda)];
 	Golpear(++Alterna % 2 ? G.Um : G.Outro);
 	bProprio = false;
+	return true;
 }
 
 void UBonecoAnim::EmGuarda(EGuarda Qual, bool bArmado, float Velocidade)
@@ -502,7 +503,10 @@ void UBonecoAnim::NativeUpdateAnimation(float DeltaSeconds)
 		Base.Peso = PesoDaGuarda;
 		// ninguém fica em guarda como estátua: o peito respira, o peso passa de um pé para o outro e a ponta da espada passeia
 		if (Folego < 0.f) Folego = FMath::FRandRange(0.f, 40.f);
+		const int32 Volta_ = FMath::FloorToInt32(Folego * 4.7f / UE_PI);
 		Folego += DeltaSeconds;
+		// a mão encosta na lâmina cada vez que a onda passa pelo zero
+		if (bConjura && Preparo == EPreparo::Consertar && PesoDaConjura > 0.6f && FMath::FloorToInt32(Folego * 4.7f / UE_PI) != Volta_) ++Batidas;
 		const double Ar = FMath::Sin(Folego * 1.75f), Peso_ = FMath::Sin(Folego * 0.83f), Outro = FMath::Sin(Folego * 0.47f + 1.3f);
 		Base.Quadril = Base.Quadril + FVector(2.6 * Peso_, 1.3 * Outro, -1.2 * FMath::Abs(Peso_) + 0.5 * Ar);
 		Base.Giro += static_cast<float>(2.8 * Peso_ + 1.2 * Outro);

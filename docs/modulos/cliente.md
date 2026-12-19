@@ -18,6 +18,7 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 12. Quem corre olha para onde vai. Encarar o adversário é só para quem está parado, ou quase. A posição dos outros chega aos saltos: o corpo a segue com velocidade contínua, nunca direto.
 13. Espada corta com o fio, e o corpo inteiro entra no golpe: quadril, pés plantados e a outra mão. Som, faíscas e número esperam a lâmina encostar; o dano já valeu no servidor.
     Dentro de um caminho, toda habilidade da espada tem gesto ou preparo próprio, diferente dos golpes comuns dele, e o golpe comum não o interrompe: pelo corpo se sabe o que a pessoa fez. Som, faíscas e tremor acompanham o peso de cada uma. Quem prepara uma habilidade segura a pose dela até soltar.
+    Som acompanha o corpo, não a notícia do servidor: pisada toca quando o pé chega ao chão, a lâmina zune antes da pancada, a arma de longe soa quando solta. Golpe de espada que o corpo não deu não faz barulho. Som com arranque lento é adiantado para o ponto mais forte cair na hora.
 14. Nada do cenário esconde a pessoa dela mesma: tronco e parede empurram a câmera, copa se abre entre as duas. Só as copas perto da câmera usam a folha que se abre (`M_copa_aberta`), para o bosque inteiro não pagar por isso.
 
 ## Como acrescentar

@@ -135,6 +135,49 @@ void UFigura::Armadura()
 		}
 }
 
+void UFigura::Pisar(float DeltaTime)
+{
+	const float Agora = GetWorld()->GetTimeSeconds();
+	const bool bAnda = Passo > 60.f && !bNoAr && !bCaido;
+	const FVector Chao = GetComponentLocation();
+	const bool bFerro = !DeLonge();                             // túnica e couro não tilintam
+	for (int32 i = 0; i < 2; ++i)
+	{
+		const FName Osso(i == 0 ? "foot_l" : "foot_r");
+		if (!DoesSocketExist(Osso)) return;
+		const float Altura = static_cast<float>(GetSocketTransform(Osso, RTS_Component).GetLocation().Z - NoCorpo(Osso).GetLocation().Z);
+		FPe& P = Pes[i];
+		P.Topo = FMath::Max(P.Topo, Altura);
+		const bool bParou = Altura - P.Antes > -20.f * DeltaTime;
+		P.Antes = Altura;
+		if (bNoAr || TempoNoAr > 0.f)                            // no ar ninguém pisa, e a chegada tem o som dela
+		{
+			P.Topo = Altura;
+			P.Quando = Agora;
+			continue;
+		}
+		if (P.Topo - Altura < 7.f || !(Altura < 5.f || (bParou && Altura < P.Topo * 0.35f))) continue;
+		P.Topo = Altura;
+		if (!bAnda || Agora - P.Quando < 0.2f) continue;
+		P.Quando = Agora;
+		UltimaPisada = (UltimaPisada + FMath::RandRange(1, 3)) % 4;     // nunca a mesma duas vezes seguidas
+		const FVector Pe = GetSocketLocation(Osso);
+		Ruidos.Add({FName(*FString::Printf(TEXT("pisada_%d"), UltimaPisada + 1)), Pe, i == 0 ? 0.97f : 1.03f, true});
+		if (bFerro) Ruidos.Add({FName(*FString::Printf(TEXT("placa_%d"), FMath::RandRange(1, 3))), Pe + FVector(0.0, 0.0, 60.0), 1.f, true});
+	}
+	if (bNoAr) TempoNoAr += DeltaTime;
+	else
+	{
+		if (TempoNoAr > 0.25f && !bCaido) Ruidos.Add({FName("queda"), Chao, 1.f, true});
+		TempoNoAr = 0.f;
+	}
+	if (const UBonecoAnim* A = Anim(); A && A->Batidas != BatidasOuvidas)
+	{
+		BatidasOuvidas = A->Batidas;
+		Ruidos.Add({FName("toque"), GetSocketLocation(FName("hand_l")), 1.f, false});
+	}
+}
+
 void UFigura::Cobrir(UMaterialInterface* Tinta)
 {
 	SetOverlayMaterial(Tinta);

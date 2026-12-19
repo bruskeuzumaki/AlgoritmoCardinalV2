@@ -57,8 +57,8 @@ public:
 		LaminaNaMao = Lamina;
 		FioNaMao = Fio;
 	}
-	/** O golpe comum do caminho, que alterna entre os dois que ele mais usa. */
-	void GolpeComum();
+	/** O golpe comum do caminho, que alterna entre os dois que ele mais usa. Falso: o gesto de uma habilidade ainda manda, e ele não saiu. */
+	bool GolpeComum();
 	void EmGuarda(EGuarda Qual, bool bArmado, float Velocidade);
 	/** Quanto falta, em segundos, para a lâmina encostar; zero se não há golpe a caminho. */
 	float AteOContato() const;
@@ -83,6 +83,8 @@ public:
 	int32 Alterna = 0;
 	bool bConjura = false, bProprio = false;
 	EPreparo Preparo = EPreparo::Nenhum;
+	/** Quantas vezes a mão já bateu na lâmina: quem faz o som olha se mudou. */
+	int32 Batidas = 0;
 	float PesoDaConjura = 0.f;
 	float Folego = -1.f;                            // o relógio da respiração; cada pessoa começa num ponto
 	float PesoDaGuarda = 0.f, Firme = 0.f, GuardaPedida = 0.f, FirmePedido = 0.f;

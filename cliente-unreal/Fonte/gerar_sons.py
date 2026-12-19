@@ -166,10 +166,62 @@ def passo(semente):              # bota na grama
     return ruido(t, 300 + 60 * semente, 3200) * cai(t, 30, .012) * .5 + seno(78 + 8 * semente, t) * cai(t, 34) * .5
 
 
+# --- o corpo de verdade: pesa mais que o boneco, e o ferro vem junto ---
+def em(s, parte, quando, forca=1.0):
+    k = int(quando * TAXA); n = min(len(parte), len(s) - k); s[k:k + n] += parte[:n] * forca
+
+
+def pisada(semente):             # o calcanhar, a sola logo depois, e a relva que cede
+    t = tempo(.28); s = np.zeros_like(t)
+    em(s, seno(88 * np.exp(-t * 14) + 46 + 4 * semente, t) * cai(t, 30, .003) + ruido(t, 160, 1300 + 120 * semente) * cai(t, 46, .003) * .55, 0)
+    em(s, seno(64, t) * cai(t, 38, .004) * .5 + ruido(t, 220, 1900) * cai(t, 36, .006) * .5, .045 + .006 * (semente % 3))
+    return s + ruido(t, 1800, 6500) * np.sin(np.pi * np.clip(t / .16, 0, 1)) ** 2 * .10
+
+
+def placa(semente):              # as peças da armadura se acertando, baixinho
+    t = tempo(.2); s = np.zeros_like(t); r = np.random.default_rng(40 + semente)
+    for i in range(4):
+        f = r.uniform(1900, 3400)
+        em(s, sum(a * seno(f * k, t) * cai(t, d, .001) for k, a, d in ((1, 1, 55), (1.52, .6, 70), (2.21, .35, 90))) + ruido(t, 2500, 9000) * cai(t, 120) * .5, i * .022 + r.uniform(0, .008), r.uniform(.4, 1))
+    return s
+
+
+def queda():                     # os dois pés de volta ao chão
+    t = tempo(.4); s = np.zeros_like(t)
+    for quando, forca in ((0, 1), (.038, .7)):
+        em(s, seno(96 * np.exp(-t * 11) + 40, t) * cai(t, 18, .003) + ruido(t, 120, 1500) * cai(t, 26, .003) * .6, quando, forca)
+    em(s, placa(7), .02, .16)
+    return s
+
+
+def zunido(dura=.26, pico=.09, grave=1.0):       # a lâmina no ar: mais aguda quando passa mais rápido
+    t = tempo(dura); s = np.zeros_like(t)
+    for quando, largo, baixo, alto, forca in ((.5, .30, 350, 1100, .5), (1, .26, 900, 3200, 1), (1.05, .18, 2600, 7000, .4), (1.6, .34, 500, 1600, .45)):
+        s += ruido(t, baixo * grave, alto * grave) * np.exp(-((t - pico * quando) / (pico * largo)) ** 2) * forca
+    return s * np.minimum(1, t / .004) * np.minimum(1, (dura - t) / .02)
+
+
+def zunido_grave():
+    return zunido(.40, .14, .55)
+
+
+def firmar():                    # a lâmina se atravessa e o corpo se fecha atrás dela: couro, ferro, e para
+    t = tempo(.36)
+    return sum(a * seno(f, t) * cai(t, v) for f, a, v in ((612, 1, 24), (1043, .7, 28), (1731, .5, 34), (2960, .25, 46))) * .4 + ruido(t, 300, 2600) * cai(t, 40, .003) * .6 + seno(120, t) * cai(t, 30) * .4
+
+
+def toque():                     # batida curta no fio, ajoelhado
+    t = tempo(.42)
+    return sum(a * seno(f, t) * cai(t, v) for f, a, v in ((1480, 1, 13), (2391, .6, 17), (3870, .35, 24))) * .4 + ruido(t, 1500, 9000) * cai(t, 95) * .6
+
+
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
     sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, bigorna, chiado, fole, lixa, batida, gongo, grito, desaba, pagina, erro, alvo, dardo, explosao, corda, canto, sininho)}
     sons.update({f"passo_{i + 1}": passo(i) for i in range(3)})
+    sons.update({f"pisada_{i + 1}": pisada(i) for i in range(4)})          # no fim: som novo no meio mudaria o sorteio do ruído dos que vêm depois
+    sons.update({f"placa_{i + 1}": placa(i) for i in range(3)})
+    sons.update({f.__name__: f() for f in (queda, zunido, zunido_grave, firmar, toque)})
     for nome, s in sons.items():
         s = s - s.mean()
         s = s / np.abs(s).max() * .89

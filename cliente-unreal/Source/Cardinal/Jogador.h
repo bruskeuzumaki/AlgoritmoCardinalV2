@@ -47,6 +47,8 @@ public:
 
 private:
 	FVector EmPe(const FVector& Onde) const;
+	/** Toca o que o corpo fez barulho neste quadro. */
+	void Ouvir();
 	FRotator Vista = FRotator(-18.f, -90.f, 0.f);       // começa olhando para o norte, para a Porta
 	float Distancia = 620.f, DeslizeHa = 1.f, DuracaoDoDeslize = 0.25f, Tremor = 0.f, Andado = 0.f;
 	int32 Passada = 0;

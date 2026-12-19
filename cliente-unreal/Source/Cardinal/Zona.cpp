@@ -545,6 +545,30 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		}
 }
 
+void ACardinalZona::Depois(float Espera, TFunction<void()> Ao)
+{
+	if (Espera <= 0.02f)
+	{
+		Ao();
+		return;
+	}
+	FTimerHandle Relogio;
+	GetWorldTimerManager().SetTimer(Relogio, FTimerDelegate::CreateWeakLambda(this, [Ao = MoveTemp(Ao)]() { Ao(); }), Espera, false);
+}
+
+void ACardinalZona::Zunir(const FString& Fonte, float Contato)
+{
+	const bool bPesado = Fonte == TEXT("golpe_firme") || Fonte == TEXT("martelo_de_batalha"), bDuplo = Fonte == TEXT("lamina_ressoante");
+	const float Pico = bPesado ? 0.14f : 0.09f;                  // quando o som é mais forte, medido no arquivo
+	const FName Qual(bPesado ? TEXT("zunido_grave") : TEXT("zunido"));
+	const float Tom = Fonte == TEXT("investida") ? 1.2f : 1.f;
+	const auto Toca = [this, Qual, Tom]() { if (Efeitos && Eu) Efeitos->Som(Qual, Eu->Figura->PontaDaArma(), Tom); };
+	if (Fonte == TEXT("brasa_na_lamina") && Efeitos && Eu) Efeitos->Som(TEXT("chiado"), Eu->Figura->PontaDaArma(), 1.2f);      // a palma corre a lâmina e ela acende
+	if (Contato <= 0.02f) return;                                // o boneco de antes não diz quando acerta: zunido sem hora é pior que nenhum
+	Depois(Contato - Pico, Toca);
+	if (bDuplo) Depois(Contato + 0.38f - Pico, Toca);      // a volta da Ressoante acerta 0,38 s depois da ida
+}
+
 void ACardinalZona::Evento(const FObj& E)
 {
 	const int32 N = FMath::RoundToInt32(Num(E, TEXT("n")));
@@ -570,34 +594,29 @@ void ACardinalZona::Evento(const FObj& E)
 		if (!bMeu && !C) return;                           // uma luta longe daqui: sem o bicho na cena, o número cairia em cima de você
 		if (bMeu)
 		{
+			bool bSaiu = true;
 			if (Eu)
 			{
 				if (C && Eu->GetVelocity().Size2D() < 50.0) Eu->Olhar(C->GetActorLocation());
-				if (!Eu->Figura->DeLonge()) Eu->Figura->Golpe(bAuto ? FString() : Fonte);
+				if (!Eu->Figura->DeLonge()) bSaiu = Eu->Figura->Golpe(bAuto ? FString() : Fonte);
 			}
 			// o impacto espera a lâmina encostar; o dano já valeu no servidor
 			const FVector Alto = OndeEsta(Quem);
-			const auto Impacto = [this, Valor, Alto, bAuto, Meio, Fonte, Atingida = TWeakObjectPtr<ACriatura>(C)]()
+			const auto Impacto = [this, Valor, Alto, bAuto, bSaiu, Meio, Fonte, Atingida = TWeakObjectPtr<ACriatura>(C)]()
 			{
 				Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), Alto, bAuto ? Branco : Ouro, bAuto ? 22.f : 32.f);
 				// cada habilidade pesa, brilha e soa do seu jeito
 				const bool bMartelo = Fonte == TEXT("martelo_de_batalha"), bFirme = Fonte == TEXT("golpe_firme"), bAzul = Fonte == TEXT("lamina_ressoante") || Fonte == TEXT("investida");
 				if (Eu && !bAuto) Eu->Tremer(bMartelo ? 11.f : bFirme ? 7.f : 5.f);
-				if (!Efeitos) return;
-				Efeitos->Som(TEXT("corte"), Meio);
+				if (!Efeitos || !bSaiu) return;                  // o corpo estava em outro gesto: fica o número, sem pancada de golpe que ninguém viu
 				Efeitos->Som(bAuto ? TEXT("golpe") : TEXT("forte"), Meio, bMartelo ? 0.72f : bFirme ? 0.88f : bAzul ? 1.3f : 1.f);
-				if (Fonte == TEXT("brasa_na_lamina")) Efeitos->Som(TEXT("chiado"), Meio, 1.2f);
 				Efeitos->Faiscas(Meio, bAuto || bFirme ? ETipoDeFaisca::Ouro : bAzul ? ETipoDeFaisca::Azul : ETipoDeFaisca::Fogo, bAuto ? 10 : bMartelo ? 46 : 30, bAuto ? 0.8f : 1.2f);
 				if (Atingida.IsValid()) Efeitos->Clarao(Atingida->CorpoVisivel(), FLinearColor(1.f, 0.93f, 0.8f), bAuto ? 0.6f : 1.f);
 			};
 			const float Espera = Eu ? Eu->Figura->AteOContato() : 0.f;
 			if (DeLonge(MeuId, Fonte, C, Impacto)) return;
-			if (Espera > 0.02f)
-			{
-				FTimerHandle Relogio;
-				GetWorldTimerManager().SetTimer(Relogio, FTimerDelegate::CreateWeakLambda(this, [Impacto]() { Impacto(); }), Espera, false);
-			}
-			else Impacto();
+			if (bSaiu && Eu && !Eu->Figura->DeLonge()) Zunir(Fonte, Espera);
+			Depois(Espera, Impacto);
 		}
 		else
 		{
@@ -650,7 +669,8 @@ void ACardinalZona::Evento(const FObj& E)
 		Flutuar(FString::Printf(TEXT("+%.1f XP"), Num(E, TEXT("xp"))), OndeEsta(Txt(E, TEXT("criatura"))), Verde, 20.f);
 		NaGuilda(FString(), FString());                     // o contrato pode ter andado
 		if (Painel == EPainel::Personagem || Painel == EPainel::Armas || Painel == EPainel::Bolsa) BuscarPerfil();
-		if (Efeitos) Efeitos->SomDaTela(TEXT("abate"));
+		const float Falta = FMath::Max(Eu ? Eu->Figura->AteOContato() : 0.f, MeuTiroChega - static_cast<float>(GetWorld()->GetTimeSeconds()));
+		Depois(Falta + 0.06f, [this]() { SomDaTela(TEXT("abate")); });      // depois da pancada que o derrubou
 	}
 	else if (!C && (Tipo == TEXT("monstro_conjurando") || Tipo == TEXT("interrompeu"))) return;
 	else if (Tipo == TEXT("monstro_conjurando"))

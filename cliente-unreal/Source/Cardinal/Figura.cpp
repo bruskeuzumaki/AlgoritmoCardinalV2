@@ -97,6 +97,12 @@ void UFigura::Despir()
 	bEmbainhada = false;
 	bReal = false;
 	AcaoAte = 0.f;
+	// o corpo novo começa a contar do zero
+	Ruidos.Reset();
+	Pes[0] = FPe();
+	Pes[1] = FPe();
+	TempoNoAr = 0.f;
+	BatidasOuvidas = 0;
 	SetAnimInstanceClass(nullptr);                              // o clipe antigo é de outro esqueleto: não pode sobrar nenhum
 	EmptyOverrideMaterials();
 	SetRelativeLocation(Assento);
@@ -402,25 +408,26 @@ namespace
 	}
 }
 
-void UFigura::Golpe(const FString& Habilidade)
+bool UFigura::Golpe(const FString& Habilidade)
 {
 	const FName Nome(*Habilidade);
 	if (bReal)
 	{
 		UBonecoAnim* A = Anim();
-		if (!A || bCaido) return;
-		if (Nome == FName("passo_de_cinza") || Nome == FName("salto_para_tras") || Nome == FName("marcar_a_presa")) return;
+		if (!A || bCaido) return false;
+		if (Nome == FName("passo_de_cinza") || Nome == FName("salto_para_tras") || Nome == FName("marcar_a_presa")) return false;
 		if (const EGolpe Gesto = GestoDe(Habilidade); Gesto != EGolpe::Nenhum) A->Golpear(Gesto);
-		else A->GolpeComum();                                   // dois iguais seguidos parecem máquina: cada caminho alterna os seus
-		return;
+		else return A->GolpeComum();                            // dois iguais seguidos parecem máquina: cada caminho alterna os seus
+		return true;
 	}
-	if (Nome == FName("folego") || Nome == FName("reparo_de_campo")) return;      // o boneco de antes não tem esses gestos
+	if (Nome == FName("folego") || Nome == FName("reparo_de_campo")) return false;      // o boneco de antes não tem esses gestos
 	if (Nome == FName("guarda"))
 	{
 		Acao(FName("couraca_de_ferro"), 0.8f);
-		return;
+		return true;
 	}
 	Acao(Clipes.Contains(Nome) ? Nome : FName("golpe"), Habilidade == TEXT("conversa") ? 1.4f : 0.8f);
+	return true;
 }
 
 void UFigura::Ferido()
@@ -464,6 +471,7 @@ void UFigura::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 		}
 		Balancar(DeltaTime);
 		Rastrear();
+		if (bFazBarulho) Pisar(DeltaTime);
 	}
 	if (DeLonge()) Arder(DeltaTime);
 	if (Pulso > 0.f)

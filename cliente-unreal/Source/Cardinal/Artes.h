@@ -24,6 +24,8 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** Parte da arma de `De` quando o gesto chega lá, persegue `Para` e chama `Ao` ao encostar. */
+	/** Quantos segundos um disparo leva para vencer esta distância, em centímetros. */
+	static float Voo(EDisparo Tipo, double Longe);
 	void Disparar(UFigura* De, AActor* Para, EDisparo Tipo, float Espera, float Tamanho, TFunction<void()> Ao);
 	/** De um ponto a outro, sem dono. */
 	void Lancar(const FVector& De, const FVector& Ate, EDisparo Tipo, float Espera, float Tamanho, TFunction<void()> Ao);

@@ -155,6 +155,7 @@ void AJogador::Tick(float DeltaSeconds)
 		Rumo.Z = 0.0;
 		if (Rumo.Size() > 100.0) SetActorRotation(Rumo.Rotation());
 		Figura->Andando(1200.f);
+		Ouvir();
 		return;
 	}
 
@@ -176,7 +177,9 @@ void AJogador::Tick(float DeltaSeconds)
 	Figura->Andando(static_cast<float>(GetVelocity().Size2D()));
 	Figura->NoAr(GetCharacterMovement()->IsFalling());
 	if (!GetCharacterMovement()->IsFalling()) Andado += static_cast<float>(GetVelocity().Size2D()) * DeltaSeconds;
-	if (Andado > 230.f)                                    // uma passada a cada 2,3 m
+	Ouvir();
+	if (Andado > 230.f && Figura->Realista()) Andado = 0.f;      // o corpo realista pisa com os próprios pés
+	if (Andado > 230.f)                                    // o boneco: uma passada a cada 2,3 m
 	{
 		Andado = 0.f;
 		Passada = (Passada + 1) % 3;
@@ -193,4 +196,12 @@ void AJogador::Tick(float DeltaSeconds)
 
 	// caiu para fora do mundo: volta para cima do terreno
 	if (GetActorLocation().Z < -3000.0) Corrigir(GetActorLocation());
+}
+
+void AJogador::Ouvir()
+{
+	Figura->bFazBarulho = true;
+	for (const UFigura::FRuido& R : Figura->Ruidos)
+		if (Efeitos.IsValid() && !(R.bPasso && bDeLeve)) Efeitos->Som(R.Nome, R.Onde, R.Altura);
+	Figura->Ruidos.Reset();
 }

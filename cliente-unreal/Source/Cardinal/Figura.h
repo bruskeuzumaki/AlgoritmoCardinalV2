@@ -37,7 +37,8 @@ public:
 
 	/** Quanto o corpo andou, em cm/s: decide entre parado e correndo. */
 	void Andando(float Velocidade) { Passo = Velocidade; }
-	void Golpe(const FString& Habilidade);
+	/** Falso: um gesto de habilidade ainda manda no corpo, e o golpe comum não saiu. */
+	bool Golpe(const FString& Habilidade);
 	void Ferido();
 	/** O caminho da pessoa, que o servidor informa: cada um tem a sua guarda. */
 	void Postura(const FString& Caminho);
@@ -58,6 +59,12 @@ public:
 		Conjura_ = Qual;
 	}
 	void NoAr(bool bSim) { bNoAr = bSim; }
+
+	/** O que o corpo fez barulho desde a última olhada: pé no chão, peça da armadura, mão na lâmina. Só se alguém pediu. */
+	struct FRuido { FName Nome; FVector Onde = FVector::ZeroVector; float Altura = 1.f; bool bPasso = false; };
+	TArray<FRuido> Ruidos;
+	bool bFazBarulho = false;
+	bool Realista() const { return bReal; }
 
 	/** A lâmina na mão, pela vista que o servidor manda. Vazio: a espada comum. */
 	void Empunhar(const FString& Vista);
@@ -84,6 +91,12 @@ private:
 	void Armadura();
 	void Empunhadura();
 	void Balancar(float DeltaTime);
+	/** Escuta os pés de verdade: o som sai quando um deles para de descer. */
+	void Pisar(float DeltaTime);
+	struct FPe { float Topo = 0.f, Antes = 0.f, Quando = -1.f; };
+	FPe Pes[2];
+	float TempoNoAr = 0.f;
+	int32 UltimaPisada = 0, BatidasOuvidas = 0;
 	void PorNaCintura(USceneComponent* Espada_);
 	FTransform NoCorpo(FName Osso) const;
 	void Despir();

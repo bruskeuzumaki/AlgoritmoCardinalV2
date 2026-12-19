@@ -76,6 +76,12 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 	else if (Z->PertoDaForja()) Botao(FString::Printf(TEXT("Consertar: %d moedas"), Conserto), X + L - M - 220.f * S, C + 4.f * S, 220.f * S, 40.f * S, true, [Z, Id]() { Z->Consertar(Id); });
 	else Escrever(FString::Printf(TEXT("%s  Na vila, por %d moedas."), Fio < 0.25f ? TEXT("Cega.") : Fio < 0.6f ? TEXT("O fio cansou.") : TEXT("Dentes no fio."), Conserto), FioX, C + 20.f * S, 14.f, Fraco);
 	C += 62.f * S;
+	// peça de lote a Guilda compra na hora; peça de assinatura ou com história vai a leilão (o preço é o da Guilda)
+	if (!bNaMao && Sim(Vista, TEXT("em_serie")) && !Sim(Vista, TEXT("com_historia")))
+		Botao(TEXT("Vender à Guilda"), X + M, C - 8.f * S, 200.f * S, 36.f * S, false, [Z, Id]() { Z->VenderLote(Id); });
+	else if (!bNaMao && !Sim(Vista, TEXT("em_serie")) && (Sim(Vista, TEXT("minha")) || Sim(Vista, TEXT("com_historia"))))
+		Botao(TEXT("Pôr no leilão"), X + M, C - 8.f * S, 200.f * S, 36.f * S, false, [Z, Id]() { Z->PorNoLeilao(Id); });
+	if (!bNaMao && ((Sim(Vista, TEXT("em_serie")) && !Sim(Vista, TEXT("com_historia"))) || (!Sim(Vista, TEXT("em_serie")) && (Sim(Vista, TEXT("minha")) || Sim(Vista, TEXT("com_historia")))))) C += 36.f * S;
 
 	// núcleos: a mochila só mostra os que servem
 	TArray<FNucleo> Nucleos;

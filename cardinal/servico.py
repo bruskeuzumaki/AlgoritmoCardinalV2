@@ -201,6 +201,7 @@ class Visitante:
     observa: str = ""                         # aceitou entrar nas contagens: "gente", "teste" ou nada (observatorio.py)
     palavra: str = ""                         # pid de quem tem a sua palavra
     sem_palavra_ate: int = 0                  # dia até o qual ninguém aceita a sua
+    chegou: list[str] = field(default_factory=list)      # o que a caixa do leilão e das encomendas trouxe, até a tela ler (não se guarda)
     casa: dict[str, Any] = field(default_factory=casebre.nova)      # o casebre e o baú (casebre.py)
     jornada: dict[str, Any] = field(default_factory=jornada.nova)        # em que passo da jornada está (jornada.py)
     ouvido: dict[str, Any] = field(default_factory=informante.novo)     # o que contou à informante e o que comprou dela
@@ -734,6 +735,15 @@ class Servico:
         with self.trava:
             return self._perfil(self._visitante(token))
 
+    def perfil_da_tela(self, token: str) -> dict[str, Any]:
+        """O perfil que a tela pede por conta própria: leva também o aviso do que chegou na caixa, uma vez só."""
+        with self.trava:
+            v = self._visitante(token)
+            p = self._perfil(v)
+            p["chegou"] = " ".join(v.chegou)
+            v.chegou.clear()
+            return p
+
     def _perfil(self, v: Visitante) -> dict[str, Any]:
         # a resposta vira texto depois que a trava é solta: só cópias saem daqui
         p = PRESETS[v.preset]
@@ -861,7 +871,7 @@ class Servico:
         boas = [o for o in v.obras if obras.pode_empunhar(o)]
         mostra = [o for o in boas if o["id"] == v.empunhada or o in boas[-9:]]
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
-                | {"na_mao": o["id"] == v.empunhada, "ganho": round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o), **self._desgaste(v, o),
+                | {"na_mao": o["id"] == v.empunhada, "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
 
     @staticmethod
@@ -1164,6 +1174,12 @@ class Servico:
             raise ErroDoServico(f"Faltam {n - minerio.quantos(v.inventario, material)} de {material.replace('_', ' ')} na mochila.{veio}")
         return n
 
+    def fundicao_ver(self, token: Any) -> dict[str, Any]:
+        """O que a fundição faz, para a tela mostrar sem repetir a regra."""
+        with self.trava:
+            self._visitante(token)
+            return {"fundicao": [{"produto": k, "de": de, "por": por, "carvao": c} for k, (de, por, c) in minerio.FUNDICAO.items()], "mais": minerio.VEZES_POR_FUNDIDA}
+
     def fundir(self, token: Any, produto: Any, vezes: Any = 1) -> dict[str, Any]:
         """Ferro bruto vira refinado, e o refinado vira aço. Perde-se metade a cada passo e paga-se o carvão em moedas."""
         with self.trava:
@@ -1424,6 +1440,7 @@ class Servico:
             v.moedas += caixa["moedas"]
             for o in caixa["obras"]:
                 self._receber_obra(v, o)
+            self._avisar_da_caixa(v, caixa["moedas"], sum(1 for o in caixa["obras"] if "_vendida" not in o))
 
     def _entregar_a(self, pid: str, moedas: int = 0, obra: Optional[dict[str, Any]] = None) -> None:
         """Entrega agora a quem está no mundo; quem está fora recebe na caixa, ao voltar."""
@@ -1560,6 +1577,21 @@ class Servico:
                 self._reagente_para(v, m, r)
             for o in caixa.get("obras", []):
                 self._receber_obra(v, o)
+            self._avisar_da_caixa(v, caixa["moedas"], len(caixa.get("obras", [])), len(caixa["itens"]))
+
+    @staticmethod
+    def _avisar_da_caixa(v: Visitante, moedas: int, pecas: int, reagentes: int = 0) -> None:
+        partes = []
+        if pecas:
+            partes.append(f"{pecas} peça" + ("s" if pecas > 1 else ""))
+        if reagentes:
+            partes.append(f"{reagentes} de ferro")
+        if moedas:
+            partes.append(f"{moedas} moeda" + ("s" if moedas > 1 else ""))
+        if not partes:
+            return
+        dito = partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " e " + partes[-1]
+        v.chegou.append(dito + (" esperavam por você." if len(partes) > 1 or pecas > 1 or moedas > 1 else " esperava por você."))
 
     def _reagente_para(self, v: Visitante, material: str, raridade: str) -> None:
         """Reagente que chega: cabe na bolsa, ou vira o preço dele em moedas (a bolsa cheia nunca perde nada, nem o mundo cria ferro de graça)."""
@@ -3184,7 +3216,7 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 if r == "/api/jogador":
                     return self._json(servico.novo_visitante(d.get("preset", "aprendiz")))
                 if r == "/api/perfil":
-                    return self._json(servico.perfil(d.get("token")))
+                    return self._json(servico.perfil_da_tela(d.get("token")))
                 if r == "/api/treino/iniciar":
                     return self._json(servico.iniciar_treino(d.get("token"), d.get("licao")))
                 if r == "/api/luta/iniciar":
@@ -3304,6 +3336,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.encomenda_cancelar(d.get("token"), d.get("id")))
                 if r == "/api/encomenda/entregar":
                     return self._json(servico.encomenda_entregar(d.get("token"), d.get("id"), d.get("obra")))
+                if r == "/api/fundicao/ver":
+                    return self._json(servico.fundicao_ver(d.get("token")))
                 if r == "/api/fundicao":
                     return self._json(servico.fundir(d.get("token"), d.get("produto"), d.get("vezes", 1)))
                 if r == "/api/leilao":

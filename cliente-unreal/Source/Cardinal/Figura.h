@@ -71,6 +71,8 @@ public:
 	/** Guardada (na cintura; no boneco, nas costas) ou na mão. */
 	void Embainhar(bool bSim);
 	bool Embainhada() const { return bEmbainhada; }
+	/** Confere se a lâmina está onde o servidor diz (mão ou cintura) e a leva para lá se não estiver. */
+	void ConferirAArma();
 	/** A Batida: por um instante, a lâmina responde. */
 	void Pulsar() { Pulso = 1.f; }
 	/** Um ponto qualquer da lâmina que brilha; falso se ela não solta centelhas. */
@@ -140,6 +142,7 @@ private:
 	FQuat GiroDaLamina = FQuat::Identity;
 	void PorNasCostas(USceneComponent* Espada_, double ParaCima);
 	bool bEmbainhada = false;
+	bool bDesistiuDeConferir = false;
 	bool bPackParaCima = true;
 	float TamanhoDaLamina = 1.f, CaboAbaixo = -28.f, Pulso = 0.f;
 	FString Conjura_;

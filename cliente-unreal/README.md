@@ -122,6 +122,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Efeitos` | sons, faíscas e clarões |
 | `Forja`, `HudForja` | a oficina e a bancada |
 | `Alquimia`, `HudAlquimia` | a bancada do alquimista e a fila de lotes |
+| `ZonaComercio`, `HudComercio` | leilão, encomendas e fundição (botão "Leilão e encomendas" no painel da Guilda) |
 | `Lamina`, `HudArmas`, `HudBolsa` | a aparência de cada lâmina (na mão e no ícone), o painel delas e a bolsa |
 | `Masmorra` | a boca no campo e o Depósito do Rei Golem por dentro |
 | `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |

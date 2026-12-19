@@ -267,3 +267,35 @@ class TestRecusaDevolve(unittest.TestCase):
         va.inventario = [(minerio.MATERIAL, "rara")] * 2
         with self.assertRaises(ErroDoServico):
             s.encomenda_publicar(ta, "faca", 10, "normal", 2, lo)               # ferro raro não vai em depósito
+
+
+class TestAvisoDaCaixa(unittest.TestCase):
+    def test_o_que_a_caixa_trouxe_chega_a_tela_uma_vez_so(self):
+        s = Servico(semente=3, dias=3, relogio=_Relogio(), n_jogadores=12)
+        t = s.novo_visitante("ferreiro")["token"]
+        v = s.visitantes[t]
+        s._avisar_da_caixa(v, 340, 2)
+        s._avisar_da_caixa(v, 0, 1)
+        self.assertEqual(v.chegou, ["2 peças e 340 moedas esperavam por você.", "1 peça esperava por você."])
+        self.assertEqual(s.perfil(t).get("chegou"), None)                        # as outras respostas não levam nem gastam o aviso
+        self.assertEqual(s.perfil_da_tela(t)["chegou"], "2 peças e 340 moedas esperavam por você. 1 peça esperava por você.")
+        self.assertEqual(s.perfil_da_tela(t)["chegou"], "")
+        s._avisar_da_caixa(v, 5, 0, 2)
+        self.assertEqual(v.chegou, ["2 de ferro e 5 moedas esperavam por você."])
+        s._avisar_da_caixa(v, 0, 0, 0)
+        self.assertEqual(len(v.chegou), 1)
+
+    def test_a_lamina_diz_se_e_de_lote_e_se_e_minha(self):
+        s = Servico(semente=3, dias=3, relogio=_Relogio(), n_jogadores=12)
+        t = s.novo_visitante("ferreiro")["token"]
+        for a in s.perfil(t)["armas"]:
+            self.assertEqual({"em_serie", "minha", "com_historia"} - set(a), set())
+
+
+class TestFundicaoVer(unittest.TestCase):
+    def test_a_tela_recebe_as_receitas_da_fornalha(self):
+        s = Servico(semente=3, dias=3, relogio=_Relogio(), n_jogadores=12)
+        t = s.novo_visitante("ferreiro")["token"]
+        r = s.fundicao_ver(t)
+        self.assertEqual({x["produto"] for x in r["fundicao"]}, {"ferro_refinado", "aco"})
+        self.assertGreaterEqual(r["mais"], 1)

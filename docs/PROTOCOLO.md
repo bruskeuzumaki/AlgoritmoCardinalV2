@@ -81,6 +81,7 @@ decisões, menos repetição. Batidas a menos de 0,35 s uma da outra são descar
 | rota | corpo | resposta |
 |---|---|---|
 | `POST /api/forja/iniciar` | `{token, receita, material, dispositivo}` | regras públicas e o primeiro retrato. `dispositivo` é só telemetria: não muda regra. Recusa (400) se faltar o metal escolhido na mochila; o metal só é gasto ao concluir. |
+| `POST /api/fundicao/ver` | `{token}` | a tabela da fundição: `fundicao` (`produto`, `de`, `por`, `carvao`) e `mais` (máximo de vezes). |
 | `POST /api/fundicao` | `{token, produto, vezes}` | `produto` é `ferro_refinado` (2 brutos + 4 moedas) ou `aco` (2 refinados + 8 moedas); `vezes` de 1 a 10. Devolve `carvao` gasto e o `jogador`. Recusa se faltar metal ou moedas. |
 | `POST /api/forja/entradas` | `{token, forja, entradas}` | retrato reproduzido: fase, onde está a peça, fole, cor aparente, incandescência, perfil, golpes e a resposta de cada gesto (`o metal cedeu bem`, `frio: não cede, só tensiona`...). `entradas: []` é o batimento. |
 | `POST /api/forja/concluir` | `{token, forja}` | `item` (nota, qualidade, forma, dureza em HRC, tenacidade, acabamento), `defeitos` por etapa, `eco` (o que se ouve ao terminar) e `respondeu` (o cliente toca uma batida distante). |
@@ -299,7 +300,7 @@ Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um nú
 | `POST /api/arma/engastar` | `{token, obra, material, raridade}` | o perfil. Gasta o item da mochila; o núcleo anterior se perde. |
 | `POST /api/arma/consertar` | `{token, obra}` | o perfil e `texto`. Custa `armas[].conserto` moedas e devolve o fio até `volta_ate`. |
 
-O perfil traz `armas` (as que dá para empunhar, com `vista` e `na_mao`; as que vieram da história trazem também `icone`, `unica` e `historia`), `empunhada` e, em cada item da mochila, `engasta` e `valor` (o que a Guilda paga).
+O perfil traz `armas` (as que dá para empunhar, com `vista`, `na_mao`, `em_serie` (peça de lote: vai à Guilda, não ao leilão), `minha` (feita por você) e `com_historia` (núcleo ou palavras); as que vieram da história trazem também `icone`, `unica` e `historia`), `empunhada` e, em cada item da mochila, `engasta` e `valor` (o que a Guilda paga).
 O retrato só traz as criaturas a até 130 m e as pessoas a até 170 m (o grupo, sempre): quem não vem na lista saiu de vista, e o cliente o tira da cena.
 `POST /api/observatorio {token, aceita, teste?}`: a pessoa aceita, ou deixa de aceitar, entrar nas contagens sem nome (`cardinal/observatorio.py`). O perfil traz `observa`. Companheiro de teste manda `teste: true`, e fica separado de gente.
 `caravana` no retrato (nulo se ela está a mais de 170 m): `pos`, `rumo`, `estado` (`parada`, `andando`, `atacada`), `carga` de 0 a 1, `destino`, `junto`, `parte_em` e `andou` (1 = já fez a parte que dá direito ao pagamento). O evento `caravana` traz `momento` (`parte`, `conversa`, `ataque`, `salva`, `perdeu`, `chegou`, `pagamento`) e `texto`.
@@ -319,7 +320,7 @@ O evento `lamina` (`nome`, `palavra`, `texto`) avisa que uma palavra apareceu. `
 `cardinal/persistencia.py`, SQLite. Personagens em JSON a cada 5 s (só o que mudou); o mundo a cada minuto e ao fechar,
 num formato próprio que sobrevive às mudanças do código (`cardinal/foto.py`). Mundo de teste em `dados/cardinal.db`;
 mundo oficial (`--oficial`) em `dados/veldrava.db`, que nunca é simulado de novo. Detalhes na decisão 3 de
-[ARQUITETURA](ARQUITETURA.md). `POST /api/perfil {token}` com uma chave de sessão anterior carrega o personagem do banco;
+[ARQUITETURA](ARQUITETURA.md). `POST /api/perfil {token}` (o pedido que a própria tela faz, e só ele) devolve também `chegou`: o texto do que a caixa do leilão e das encomendas trouxe enquanto você estava fora ("2 peças e 340 moedas esperavam por você."), uma vez só. Com uma chave de sessão anterior carrega o personagem do banco;
 `401 jogador desconhecido` quer dizer que a chave não existe (o cliente cria outro).
 
 ## A estrada

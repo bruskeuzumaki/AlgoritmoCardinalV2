@@ -269,7 +269,7 @@ void ACardinalZona::Comecar(const FObj& I)
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("informante"), Posto) && Posto && Posto->Num() >= 2) Terras->PorOuvinte(Posicao(Regras, TEXT("informante")));
 	}
 	AcharSoleira(Sub(I, TEXT("regras")));
-	bViajando = bNaCasa = bPerguntando = bNaPedreira = false;
+	bViajando = bNaCasa = bPerguntando = bNaPedreira = bNoComercio = false;
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
 	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo
@@ -382,6 +382,7 @@ void ACardinalZona::Receber(const FObj& R)
 		Eu->Figura->Empunhar(Txt(J, TEXT("arma")));
 		bEmbainhada = Sim(J, TEXT("embainhada"));
 		Eu->Figura->Embainhar(bEmbainhada);
+		Eu->Figura->ConferirAArma();
 		Eu->Figura->Postura(Txt(J, TEXT("postura")));
 		Eu->Figura->Conjurar(ConjurandoId);
 		Eu->Figura->Aquecer(static_cast<float>(Num(Reserva, TEXT("valor"))) / 100.f);
@@ -538,6 +539,7 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		O->Figura->Caido(O->bCaido);
 		O->Figura->Empunhar(Txt(D, TEXT("arma")));
 		O->Figura->Embainhar(Sim(D, TEXT("embainhada")));
+		O->Figura->ConferirAArma();
 		O->Figura->Postura(Txt(D, TEXT("postura")));
 		O->Figura->Conjurar(Txt(D, TEXT("conjurando")));
 		O->Figura->Aquecer(static_cast<float>(Num(D, TEXT("chama"))));
@@ -1024,6 +1026,7 @@ bool ACardinalZona::PertoDaMestra(float Folga) const
 void ACardinalZona::Fechar()
 {
 	Painel = EPainel::Nenhum;
+	ObraParaVender = 0;
 	if (Efeitos) Efeitos->SomDaTela(TEXT("alvo"), 0.8f);
 }
 
@@ -1360,7 +1363,16 @@ void ACardinalZona::Engastar(int32 Obra, const FString& Material, const FString&
 void ACardinalZona::BuscarPerfil()
 {
 	Pedir(TEXT("/api/perfil"), TEXT("{\"token\":") + Aspas(Chave) + TEXT("}"),
-		[this](const FObj& P) { Perfil = P; },
+		[this](const FObj& P)
+		{
+			Perfil = P;
+			if (const FString Chegou = Txt(P, TEXT("chegou")); !Chegou.IsEmpty())      // o que a caixa do leilão e das encomendas guardou
+			{
+				Registrar(Chegou, FLinearColor(1.f, 0.8f, 0.4f));
+				Falar(Chegou);
+				SomDaTela(TEXT("pagina"), 0.9f);
+			}
+		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); });
 }
 

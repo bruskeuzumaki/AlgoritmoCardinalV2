@@ -64,7 +64,7 @@ struct FLinhaDoChat
 	}
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -219,6 +219,30 @@ public:
 	void NaCasa(const FString& Acao, const FString& Material = FString(), const FString& Raridade = FString(), int32 Quantos = 1);
 	void Consertar(int32 Obra);
 	bool LaminaPedeConserto() const;
+	// --- a casa de leilões, as encomendas e a fundição (ZonaComercio.cpp, HudComercio.cpp) ---
+	/** As últimas respostas de /api/leilao, /api/encomenda e /api/fundicao/ver. */
+	TSharedPtr<FJsonObject> Leilao, Encomendas, Fundicao;
+	/** 0 leilão, 1 encomendas, 2 fundição. */
+	int32 AbaDoComercio = 0;
+	/** A lâmina que a tela das armas mandou pôr à venda (0 = nenhuma). O vendedor só escolhe a duração e se aceita compre já: o preço é do servidor. */
+	int32 ObraParaVender = 0, DiasDoLeilao = 6, PaginaDoLeilao = 0;
+	bool bCompreJa = true;
+	/** O pedido que se escreve. O piso e o teto do ouro vêm do servidor. */
+	FString EncReceita = TEXT("faca"), EncRaridade = TEXT("normal"), EncPara;
+	int32 EncNota = 40, EncReagentes = 0, EncOuro = 0, EncPiso = 0, EncTeto = 0;
+	void AbrirComercio(int32 Aba = 0);
+	void MudarAbaDoComercio(int32 Aba);
+	/** ver, lance, comprar, cancelar ou anunciar. */
+	void NoLeilao(const FString& Acao, int32 Lote = 0, int32 Valor = 0);
+	/** ver, publicar, aceitar, recusar, cancelar ou entregar. */
+	void NasEncomendas(const FString& Acao, int32 Id = 0, int32 Obra = 0);
+	/** Pergunta ao servidor o ouro mínimo e o máximo do pedido que está sendo escrito. */
+	void PrecoDaEncomenda();
+	void Fundir(const FString& Produto, int32 Vezes);
+	/** A Guilda compra a peça de lote. */
+	void VenderLote(int32 Obra);
+	/** Da tela das armas: abre o leilão com esta lâmina esperando a duração. */
+	void PorNoLeilao(int32 Obra);
 	// --- a informante do Pouso (ZonaInformante.cpp) ---
 	/** Resposta de /api/informante. */
 	TSharedPtr<FJsonObject> Conversa;
@@ -408,10 +432,14 @@ private:
 	bool EventoDaCasa(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	FVector Soleira = FVector::ZeroVector;
 	bool bTemSoleira = false;
-	bool bNaCasa = false, bPerguntando = false, bNaPedreira = false;
+	bool bNaCasa = false, bPerguntando = false, bNaPedreira = false, bNoComercio = false;
 	void AbrirFundo(const TSharedPtr<FJsonObject>& I, bool bNoSalao);
 	bool EventoDoGuardiao(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	float BolsaCheiaEm = -100.f;
+	/** Um pedido ao comércio por vez: dois cliques seguidos não publicam duas vezes. Quem chama já escreveu o caminho todo. */
+	void NoComercio(const FString& Rota, const FString& Campos, TFunction<void(const TSharedPtr<FJsonObject>&)> Ao);
+	/** O pedido que chegou com outro no ar: roda quando o atual acaba, para a aba e a página não ficarem velhas. */
+	TFunction<void()> RefazerDoComercio;
 	/** Conta ao servidor se a pessoa aceita entrar nas contagens. */
 	void Consentir();
 	int32 ConsentiuComo = -1;                  // o que o servidor já sabe: -1 nada, 0 não, 1 sim

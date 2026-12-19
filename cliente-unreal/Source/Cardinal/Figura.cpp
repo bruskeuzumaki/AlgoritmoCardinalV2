@@ -95,6 +95,7 @@ void UFigura::Despir()
 	Encaixe = NAME_None;
 	LugarNaMao = FVector::ZeroVector;
 	bEmbainhada = false;
+	bDesistiuDeConferir = false;
 	bReal = false;
 	AcaoAte = 0.f;
 	// o corpo novo começa a contar do zero
@@ -350,6 +351,29 @@ void UFigura::Embainhar(bool bSim)
 	NaMaoDeNovo(NaMao, FRotator(0.f, 0.f, -90.f).Quaternion());
 	NaMaoDeNovo(Eixo, GiroDaLamina);
 	if (Eixo) Eixo->SetRelativeLocation(LugarNaMao);
+}
+
+void UFigura::ConferirAArma()
+{
+	if (Encaixe.IsNone()) return;
+	if (DeLonge())
+	{
+		// cajado e arco: na mão com a arma sacada, e guardados com ela guardada
+		if (Apetrecho && (Apetrecho->GetAttachSocketName() == Encaixe) == bEmbainhada) PorOApetrecho();
+		return;
+	}
+	if (bDesistiuDeConferir) return;
+	for (USceneComponent* C : {static_cast<USceneComponent*>(NaMao.Get()), Eixo.Get()})
+	{
+		if (!C) continue;
+		const bool bNaMao = C->GetAttachSocketName() == Encaixe;
+		if (bNaMao == !bEmbainhada) continue;
+		// a lâmina ficou onde não devia (a cintura com a espada sacada, ou a mão com ela guardada): refaz o gesto
+		bEmbainhada = !bEmbainhada;
+		Embainhar(!bEmbainhada);
+		bDesistiuDeConferir = (C->GetAttachSocketName() == Encaixe) != !bEmbainhada;   // o corpo não tem onde pôr a lâmina: não insiste a cada quadro
+		return;
+	}
 }
 
 bool UFigura::Centelha(FVector& Onde, FString& Encanto) const

@@ -78,6 +78,8 @@ private:
 	// --- HudMapa.cpp ---
 	void Mapa(ACardinalZona* Z, float W, float H);
 	void Fornalha(ACardinalZona* Z, float W, float H);
+	// --- HudComercio.cpp ---
+	void Comercio(ACardinalZona* Z, float W, float H);
 	// --- HudCasa.cpp ---
 	void Casa(ACardinalZona* Z, float W, float H);
 	// --- HudInformante.cpp ---

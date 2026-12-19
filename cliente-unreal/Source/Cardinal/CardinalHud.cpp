@@ -430,6 +430,7 @@ void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Guilda de Aventureiros"), X + M, Y + 18.f * S, 30.f, Dourado);
 	Botao(TEXT("Fechar (E)"), X + L - 140.f * S, Y + 20.f * S, 112.f * S, 34.f * S, false, [Z]() { Z->Fechar(); });
+	Botao(TEXT("Leilão e encomendas"), X + L - 400.f * S, Y + 20.f * S, 240.f * S, 34.f * S, true, [Z]() { Z->AbrirComercio(0); });
 	const FObj Q = Z->Quadro;
 	if (!Q.IsValid())
 	{
@@ -784,6 +785,7 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Mapa) Mapa(Z, W, H);
 	else if (Z->Painel == EPainel::Fornalha) Fornalha(Z, W, H);
 	else if (Z->Painel == EPainel::Casa) Casa(Z, W, H);
+	else if (Z->Painel == EPainel::Comercio) Comercio(Z, W, H);
 	else if (Z->Painel == EPainel::Informante) Informante(Z, W, H);
 	else if (Z->Painel == EPainel::Pedreira) PainelDaPedreira(Z, W, H);
 	else if (Z->Painel == EPainel::Arvores) Arvores(Z, W, H);

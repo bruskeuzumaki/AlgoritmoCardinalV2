@@ -80,7 +80,7 @@ DITAS = {x for xs in RESPOSTAS.values() for x in xs} | set(CONVERSA_FIADA)
 
 def responder(e, eu, rng):
     """O que dizer a quem falou, se algo. Companheiro não responde a companheiro: nunca acabaria."""
-    if e["de"] == eu or e["texto"] in DITAS or e["canal"] == "perto" and rng.random() > 0.35:
+    if e["de"] == eu or e["texto"] in DITAS or e["canal"] in ("perto", "grito") and rng.random() > 0.35:
         return None
     dito = e["texto"].casefold()
     return rng.choice(next((xs for k, xs in RESPOSTAS.items() if k in dito), CONVERSA_FIADA))
@@ -476,7 +476,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                     print(f"{nome} abateu {e['nome']} (+{e.get('xp', 0)} XP)")
                     descanso = t + rng.uniform(1.0, 4.0)
                 elif e["tipo"] == "fala" and falar is None and (resposta := responder(e, j["id"], rng)):
-                    falar = (time.monotonic() + rng.uniform(1.2, 3.5), e["canal"], resposta)
+                    falar = (time.monotonic() + rng.uniform(1.2, 3.5), "perto" if e["canal"] == "grito" else e["canal"], resposta, e["de"])
                 elif e["tipo"] == "derrota":
                     print(f"{nome} caiu.")
                     trajeto = []
@@ -487,7 +487,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                     print(f"{nome} levantou alguém do grupo.")
             if falar is not None and time.monotonic() >= falar[0]:
                 try:
-                    post(servidor, "/api/conversa", {"token": token, "canal": falar[1], "texto": falar[2]})
+                    post(servidor, "/api/conversa", {"token": token, "canal": falar[1], "texto": falar[2], **({"para": falar[3]} if falar[1] == "sussurro" else {})})
                 except urllib.error.HTTPError:
                     pass                                  # falou demais, ou saiu do grupo
                 falar = None

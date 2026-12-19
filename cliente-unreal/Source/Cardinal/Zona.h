@@ -41,19 +41,25 @@ struct FFlutuante
 	float Nasceu = 0.f, Tamanho = 20.f;
 };
 
-struct FLinhaDeRegistro
+/** As abas da caixa de conversa, na ordem em que aparecem. */
+enum class EAba : uint8 { Tudo, Conversa, Grupo, Combate, Mundo, Quantas };
+
+/** Uma linha da caixa: um aviso do jogo, ou uma fala já filtrada pelo servidor. */
+struct FLinhaDoChat
 {
 	FString Texto;
-	FLinearColor Cor;
+	FLinearColor Cor = FLinearColor::White;
 	float Nasceu = 0.f;
-};
+	EAba Aba = EAba::Mundo;
+	/** Miudeza: só aparece na aba dela, nunca em Tudo. */
+	bool bDetalhe = false;
+	/** Só nas falas: de quem, o nome, por onde veio, e o começo da linha ("[Grupo] Fulano:"). */
+	FString De, Apelido, Canal, Cabeca;
 
-/** Uma fala ouvida, já filtrada pelo servidor. */
-struct FFala
-{
-	FString De, Apelido, Texto;
-	bool bGrupo = false;
-	float Nasceu = 0.f;
+	bool Aparece(EAba Onde) const
+	{
+		return Onde == EAba::Tudo ? !bDetalhe : Onde == EAba::Conversa ? Aba == Onde || !Canal.IsEmpty() : Aba == Onde;
+	}
 };
 
 enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores };
@@ -94,7 +100,6 @@ public:
 	TArray<FHabilidade> Barra;
 	TMap<FString, float> ProntoEm;
 	TArray<FFlutuante> Flutuantes;
-	TArray<FLinhaDeRegistro> Registros;
 	FString Aviso, Erro, MeuApelido, NomeDaZona, Alvo, ConjurandoId;
 	float ErroEm = -10.f, FeridoEm = -10.f, MeuTiroChega = -10.f, GravidadeDaFerida = 0.f, RecargaGlobalAte = 0.f, ConjuraDe = 0.f, ConjuraAte = 0.f, Vida = 100.f, VidaMaxima = 100.f, RenasceEm = 0.f, DuracaoDoPesado = 1.5f;
 	bool bAtivo = false, bCaido = false;
@@ -105,7 +110,30 @@ public:
 	bool TemMarcaDaJornada(FVector& Onde, float& Raio) const;
 	void SeguirJornada(bool bSeguir);
 	// --- a conversa (ZonaConversa.cpp) ---
-	TArray<FFala> Falas;
+	TArray<FLinhaDoChat> Linhas;
+	/** Quantas linhas chegaram a cada aba desde a última vez que ela foi vista. */
+	int32 NovasPorAba[static_cast<int32>(EAba::Quantas)] = {};
+	/** Há sussurro que ainda não foi visto. */
+	bool bSussurroNovo = false;
+	/** Quantas das linhas mais novas a pessoa deixou para baixo ao rolar. */
+	int32 Rolagem = 0;
+	/** Distância da borda de baixo da tela até a caixa, sem a escala: a linha de escrever é de outro sistema e precisa saber. */
+	float FundoDoChat = 24.f;
+	EAba AbaAtual() const;
+	void EscolherAba(EAba Qual);
+	void Rolar(int32 Quanto);
+	void RecolherChat();
+	/** Por onde sai o que se escreve: perto, grito, grupo ou sussurro. */
+	FString Canal = TEXT("perto");
+	FString NomeDoSussurro;
+	/** O próximo canal que faz sentido agora. */
+	void TrocarCanal();
+	void SussurrarPara(const FString& Id, const FString& Nome);
+	/** De quem esta pessoa aceita sussurro: todos, grupo ou ninguem. */
+	FString Sussurros = TEXT("todos");
+	void AceitarSussurros(const FString& De);
+	/** Abre a linha de escrever assim que o botão do mouse subir. */
+	void QuererEscrever() { bQuerEscrever = true; }
 	TArray<TSharedPtr<FJsonObject>> Silenciados;
 	/** De quem é o nome clicado na conversa; vazio se nenhum. */
 	FString FalaAberta, NomeDaFala;
@@ -290,7 +318,13 @@ private:
 	void Dizer(const FString& Dito);
 	void Ouvir(const TSharedPtr<FJsonObject>& E);
 	TSharedPtr<class SWidget> Escrita;
-	bool bFalaNoGrupo = false;
+	void Juntar(const FLinhaDoChat& Nova);
+	/** Verdadeiro se o texto era um comando que já se cumpriu. */
+	bool Comando(FString& Dito);
+	FString SussurroPara, QuemSussurrou, NomeDeQuemSussurrou;
+	/** A quem /r responde: decidido quando a linha se abre, e não quando a mensagem sai. */
+	FString ResponderA, NomeDeResponder;
+	bool bQuerEscrever = false, bVozEscolhida = false;
 	float EscreveuEm = -10.f;
 	UFigura* FiguraDe(const FString& Id) const;
 	AActor* CorpoDe(const FString& Id) const;
@@ -338,7 +372,8 @@ private:
 	float ProximoMapa = 0.f;
 
 	void Flutuar(const FString& Texto, const FVector& Onde, const FLinearColor& Cor, float Tamanho);
-	void Registrar(const FString& Texto, const FLinearColor& Cor);
+	void Registrar(const FString& Texto, const FLinearColor& Cor, EAba Aba = EAba::Mundo, bool bDetalhe = false);
+	FString NomeDaHabilidade(const FString& Id) const;
 	void MostrarErro(const FString& Texto);
 	FVector OndeEsta(const FString& Id) const;
 	FString ArquivoDaChave() const;

@@ -9,6 +9,7 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 3. E interage com o que está perto e fecha painéis. Quem caiu vem primeiro.
 4. Toda ação por tecla tem botão na tela, e vice-versa.
 5. O mouse mira e o teclado age. Uma exceção, pedida pelo autor: um toque do botão direito numa criatura começa o ataque automático (a tecla F faz o mesmo).
+5a. A caixa de conversa tem abas (Tudo, Conversa, Grupo, Combate, Mundo; pedido do autor, 18/12/2026). Todo `Registrar` tem uma aba; quem não diz vai para Mundo. Miudeza de luta é detalhe: fica só na aba dela. O que é de combate, do grupo ou um sussurro aparece por uns segundos acima da caixa se a pessoa está em outra aba, porque pode ser urgente. Aba nova só quando existe o que pôr nela.
 6. Nenhuma informação só por cor ou só por som.
 7. Tremor, volume, câmera e tamanho da tela são escolhas da pessoa.
 8. O brilho de uma peça diz a raridade dela. Peça comum não brilha.

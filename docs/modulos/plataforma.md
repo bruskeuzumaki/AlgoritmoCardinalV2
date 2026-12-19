@@ -15,6 +15,7 @@ O servidor, as rotas, os grupos, o salvamento e o ciclo que chama todos os módu
 9. Atraso nosso nunca vira castigo para quem joga: ninguém é puxado de volta para onde acabou de passar.
 10. Nenhuma fala chega a outra pessoa sem passar pelo filtro (`conversa.py`). O texto recusado não é guardado, e só a conversa denunciada vai para o banco, por no máximo 90 dias depois de julgada.
 11. Quem é silenciado nunca fica sabendo.
+12. Sussurro ninguém em volta vê: passa pelo mesmo filtro, cada um escolhe de quem aceita, e quem tem menos de três vitórias não sussurra a desconhecido. Canal novo segue as regras 10 e 11, e só nasce quando existe quem fale nele.
 
 ## Como acrescentar
 

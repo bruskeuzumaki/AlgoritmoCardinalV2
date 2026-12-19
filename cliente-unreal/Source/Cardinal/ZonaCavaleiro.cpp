@@ -64,8 +64,8 @@ bool ACardinalZona::EventoDoCavaleiro(const FString& Tipo, const FObj& E)
 	if (Tipo == TEXT("palavra"))
 	{
 		const FString Com = Txt(E, TEXT("com"));
-		if (Momento == TEXT("recebida")) Registrar(Com + TEXT(" ofereceu a palavra a você. Abra o grupo (G) para responder."), Brasa);
-		else Registrar(Com + TEXT(": ") + Txt(E, TEXT("texto")), Momento == TEXT("quebrada") ? Frio : Brasa);
+		if (Momento == TEXT("recebida")) Registrar(Com + TEXT(" ofereceu a palavra a você. Abra o grupo (G) para responder."), Brasa, EAba::Grupo);
+		else Registrar(Com + TEXT(": ") + Txt(E, TEXT("texto")), Momento == TEXT("quebrada") ? Frio : Brasa, EAba::Grupo);
 		SomDaTela(Momento == TEXT("quebrada") ? TEXT("erro") : TEXT("bigorna"), Momento == TEXT("quebrada") ? 0.5f : 1.2f);
 		NoGrupo(FString(), FString());
 		return true;

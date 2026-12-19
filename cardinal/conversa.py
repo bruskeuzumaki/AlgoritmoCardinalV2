@@ -1,10 +1,11 @@
-"""A conversa entre quem joga: por perto e no grupo, com filtro antes de qualquer pessoa ler.
+"""A conversa entre quem joga: por perto, no grupo, aos gritos e ao pé do ouvido, com filtro antes de qualquer pessoa ler.
 
   - O que nunca passa (ofensa a quem a pessoa é, assédio, telefone, documento, endereço, link) é recusado, e quem escreveu sabe por quê.
     O texto recusado não é guardado em lugar nenhum.
   - Palavrão comum é coberto. Quem quiser ler como foi dito desliga isso nas próprias opções: o jogo é para 16 anos.
   - Disfarce conta: acento, número no lugar de letra, letra repetida, letras separadas por espaço ou ponto, telefone partido em várias mensagens.
   - Cada um pode silenciar qualquer pessoa, para sempre, e denunciar. A denúncia leva junto o que quem denuncia ouviu.
+  - Sussurro ninguém em volta vê, então tem guarda própria: cada um diz de quem aceita, e quem mal chegou não sussurra a desconhecido.
   - Só a conversa denunciada vai para o banco. O resto mora na memória, por pouco tempo.
 As palavras ficam em mundos/<mundo>/conversa.json. Um filtro de palavras erra para os dois lados; por isso existem o silêncio e a denúncia.
 """
@@ -18,9 +19,12 @@ from typing import Any, Iterable, Optional
 
 from . import acervo
 
-CANAIS = ("perto", "grupo")
+CANAIS = ("perto", "grupo", "grito", "sussurro")
 TAMANHO = 180                        # letras
 PERTO = 32.0                         # m: até onde a voz chega
+GRITO, GRITO_CADA = 96.0, 12.0        # m, s: o grito vai três vezes mais longe, e cansa a garganta
+QUEM_SUSSURRA = ("todos", "grupo", "ninguem")
+DESCONHECIDOS, EM_QUANTO = 4, 600.0  # a quantas pessoas sem laço dá para sussurrar, em quantos segundos: anúncio se faz assim
 NOVATO = 3                           # abates: antes disso, a conversa é mais devagar (é quem se cria para encher a praça de anúncio)
 RITMO, RITMO_DE_NOVATO = (5, 10.0), (2, 10.0)       # mensagens em segundos
 REPETIDA = 20.0                      # s
@@ -58,7 +62,7 @@ def conferir(d: Any) -> tuple[frozenset[str], frozenset[str], frozenset[str], di
     for k in ("nunca", "pessoal", "cobrir"):
         if not isinstance(d[k], list) or not all(isinstance(x, str) and _chapa(x).strip() for x in d[k]):
             raise acervo.ErroNoAcervo(f"conversa: {k} é uma lista de palavras")
-    precisa = {"nunca", "dado", "endereco", "depressa", "repetida", "calado", "vazia"}
+    precisa = {"nunca", "dado", "endereco", "depressa", "repetida", "calado", "vazia", "grito", "novato", "muitos"}
     if not isinstance(d["recusas"], dict) or set(d["recusas"]) != precisa or not all(isinstance(x, str) and x for x in d["recusas"].values()):
         raise acervo.ErroNoAcervo(f"conversa: recusas precisa de {', '.join(sorted(precisa))}")
     return frozenset(map(_chapa, d["nunca"])), frozenset(map(_chapa, d["pessoal"])), frozenset(map(_chapa, d["cobrir"])), d["recusas"]
@@ -145,6 +149,38 @@ class Conversa:
         self._ouviu: dict[str, deque[dict[str, Any]]] = {}
         self._denuncias: dict[str, dict[str, tuple[float, str]]] = {}   # pid -> quem denunciou -> (quando, o grupo dele)
         self._descansa: dict[str, float] = {}                         # pid -> até quando
+        self._gritou: dict[str, float] = {}
+        self._encerrou: dict[str, float] = {}                         # quando a pessoa mudou de ideia sobre ouvir sussurros
+        self._sussurrou: dict[str, dict[str, float]] = {}             # quem -> a quem -> quando
+
+    def pode_gritar(self, pid: str, agora: float) -> None:
+        if agora - self._gritou.get(pid, -1e9) < GRITO_CADA:
+            raise Recusada("grito")
+
+    def gritou(self, pid: str, agora: float) -> None:
+        self._gritou[pid] = agora
+
+    def respondendo(self, pid: str, para: str, agora: float) -> bool:
+        """A outra pessoa sussurrou a esta há pouco: responder sempre pode."""
+        quando = self._sussurrou.get(para, {}).get(pid, -1e9)
+        return agora - quando <= EM_QUANTO and quando > self._encerrou.get(para, -1e9)
+
+    def encerrar_sussurros(self, pid: str, agora: float) -> None:
+        """Quem muda de ideia sobre ouvir sussurros não deve resposta a ninguém. O limite de desconhecidos continua contando."""
+        self._encerrou[pid] = agora
+
+    def pode_sussurrar(self, pid: str, para: str, conhecido: bool, novato: bool, agora: float) -> None:
+        if conhecido or self.respondendo(pid, para, agora):
+            return
+        if novato:
+            raise Recusada("novato")
+        recentes = {p for p, t in self._sussurrou.get(pid, {}).items() if agora - t <= EM_QUANTO}
+        if para not in recentes and len(recentes) >= DESCONHECIDOS:
+            raise Recusada("muitos")
+
+    def sussurrou(self, pid: str, para: str, agora: float) -> None:
+        dele = {p: t for p, t in self._sussurrou.get(pid, {}).items() if agora - t <= EM_QUANTO}
+        self._sussurrou[pid] = {**dele, para: agora}
 
     def dizer(self, pid: str, texto: Any, agora: float, novato: bool) -> tuple[str, str]:
         """(coberto, como foi dito). Recusada se não pode sair."""
@@ -177,7 +213,8 @@ class Conversa:
 
     def lembra(self, quem: str, de: str) -> list[dict[str, Any]]:
         """O que esta pessoa ouviu há pouco, se nisso há alguma fala de `de`."""
-        tudo = list(self._ouviu.get(quem, ()))
+        # sussurro de uma terceira pessoa é dela: não vai junto numa denúncia que não é sobre ela
+        tudo = [f for f in self._ouviu.get(quem, ()) if f["canal"] != "sussurro" or {f["de"], f.get("com")} == {quem, de}]
         return tudo if any(f["de"] == de for f in tudo) else []
 
     def denunciado(self, pid: str, por: str, grupo: Optional[str], agora: float) -> bool:
@@ -192,5 +229,5 @@ class Conversa:
         return True
 
     def esquecer(self, pid: str) -> None:
-        for d in (self._ritmo, self._ultima, self._algarismos, self._ouviu):
+        for d in (self._ritmo, self._ultima, self._algarismos, self._ouviu):         # grito e sussurro ficam: sair e voltar não zera o limite
             d.pop(pid, None)

@@ -87,6 +87,7 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 		if (!Corpo) return true;
 		const bool bMinha = Txt(E, TEXT("por")) == MeuId || Quem == MeuId;
 		if (bMinha && Valor >= 1.f) Flutuar(TEXT("+") + FString::FromInt(FMath::RoundToInt32(Valor)), Corpo->GetActorLocation() + FVector(0.0, 0.0, 115.0), Cura, Txt(E, TEXT("fonte")) == TEXT("repique") ? 18.f : 27.f);
+		if (bMinha && Valor >= 1.f) Registrar((Quem == MeuId ? FString(TEXT("Você recupera ")) : TEXT("Você cura alguém em ")) + FString::FromInt(FMath::RoundToInt32(Valor)) + TEXT("."), Cura, EAba::Combate, true);
 		if (Efeitos)
 		{
 			if (F) Efeitos->Clarao(F, FLinearColor(0.5f, 1.f, 0.45f), 0.5f);
@@ -98,7 +99,7 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 	{
 		if (Quem == MeuId)
 		{
-			Registrar(TEXT("O calor passou do que cabia em você."), DeBrasa);
+			Registrar(TEXT("O calor passou do que cabia em você."), DeBrasa, EAba::Combate);
 			if (Eu) Eu->Tremer(9.f);
 			SomDaTela(TEXT("chiado"), 0.9f);
 		}

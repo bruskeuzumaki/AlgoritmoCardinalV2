@@ -604,9 +604,10 @@ void ACardinalZona::Evento(const FObj& E)
 			}
 			// o impacto espera a lâmina encostar; o dano já valeu no servidor
 			const FVector Alto = OndeEsta(Quem);
-			const auto Impacto = [this, Valor, Alto, bAuto, bSaiu, Meio, Fonte, Atingida = TWeakObjectPtr<ACriatura>(C)]()
+			const auto Impacto = [this, Valor, Alto, bAuto, bSaiu, Meio, Fonte, Ferida = NomeDela, Atingida = TWeakObjectPtr<ACriatura>(C)]()
 			{
 				Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), Alto, bAuto ? Branco : Ouro, bAuto ? 22.f : 32.f);
+				Registrar(NomeDaHabilidade(Fonte) + TEXT(" acerta ") + Ferida + FString::Printf(TEXT(": %d."), FMath::RoundToInt32(Valor)), bAuto ? Areia : Ouro, EAba::Combate, true);
 				// cada habilidade pesa, brilha e soa do seu jeito
 				const bool bMartelo = Fonte == TEXT("martelo_de_batalha"), bFirme = Fonte == TEXT("golpe_firme"), bAzul = Fonte == TEXT("lamina_ressoante") || Fonte == TEXT("investida");
 				if (Eu && !bAuto) Eu->Tremer(bMartelo ? 11.f : bFirme ? 7.f : 5.f);
@@ -650,7 +651,8 @@ void ACardinalZona::Evento(const FObj& E)
 			}
 			Flutuar(TEXT("-") + FString::FromInt(FMath::RoundToInt32(Valor)), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), Rubro, bPesado ? 32.f : 24.f);
 		}
-		if (bPesado) Registrar(NomeDela + TEXT(" acertou um golpe pesado: ") + FString::FromInt(FMath::RoundToInt32(Valor)) + TEXT("."), Rubro);
+		if (bPesado) Registrar(NomeDela + TEXT(" acertou um golpe pesado: ") + FString::FromInt(FMath::RoundToInt32(Valor)) + TEXT("."), Rubro, EAba::Combate);
+		else Registrar(NomeDela + FString::Printf(TEXT(" acerta você: %d."), FMath::RoundToInt32(Valor)), Rubro, EAba::Combate, true);
 	}
 	else if (Tipo == TEXT("acertou"))
 	{
@@ -667,7 +669,8 @@ void ACardinalZona::Evento(const FObj& E)
 	{
 		// o registro conta como o mundo contaria; o número sobe de quem caiu, e some
 		const FString Dito = Txt(E, TEXT("dito"));
-		Registrar(Dito.IsEmpty() ? Txt(E, TEXT("nome")) + TEXT(" caiu.") : Dito, Verde);
+		Registrar(Dito.IsEmpty() ? Txt(E, TEXT("nome")) + TEXT(" caiu.") : Dito, Verde, EAba::Combate);
+		Registrar(FString::Printf(TEXT("Experiência: +%.1f."), Num(E, TEXT("xp"))), Verde, EAba::Combate, true);
 		Flutuar(FString::Printf(TEXT("+%.1f XP"), Num(E, TEXT("xp"))), OndeEsta(Txt(E, TEXT("criatura"))), Verde, 20.f);
 		NaGuilda(FString(), FString());                     // o contrato pode ter andado
 		if (Painel == EPainel::Personagem || Painel == EPainel::Armas || Painel == EPainel::Bolsa) BuscarPerfil();
@@ -692,10 +695,10 @@ void ACardinalZona::Evento(const FObj& E)
 	else if (Tipo == TEXT("aggro")) 
 	{
 		const FString Dito = Txt(E, TEXT("dito"));
-		Registrar(Dito.IsEmpty() ? NomeDela + TEXT(" avança contra você.") : Dito, Ouro);
+		Registrar(Dito.IsEmpty() ? NomeDela + TEXT(" avança contra você.") : Dito, Ouro, EAba::Combate);
 	}
 	else if (Tipo == TEXT("desistiu") && !C) return;
-	else if (Tipo == TEXT("desistiu")) Registrar(NomeDela + TEXT(" desistiu e voltou para o seu canto."), Areia);
+	else if (Tipo == TEXT("desistiu")) Registrar(NomeDela + TEXT(" desistiu e voltou para o seu canto."), Areia, EAba::Combate);
 	else if (Tipo == TEXT("falhou"))
 	{
 		MostrarErro(Txt(E, TEXT("motivo")));
@@ -707,9 +710,9 @@ void ACardinalZona::Evento(const FObj& E)
 	else if (Tipo == TEXT("fugiu"))
 	{
 		Flutuar(TEXT("Foge!"), OndeEsta(Quem), Azul, 22.f);
-		Registrar(NomeDela + TEXT(" não quer mais lutar e foge, mancando."), Areia);
+		Registrar(NomeDela + TEXT(" não quer mais lutar e foge, mancando."), Areia, EAba::Combate);
 	}
-	else if (Tipo == TEXT("escapou")) Registrar(NomeDela + TEXT(" olhou para trás uma vez, e sumiu no mato."), Areia);
+	else if (Tipo == TEXT("escapou")) Registrar(NomeDela + TEXT(" olhou para trás uma vez, e sumiu no mato."), Areia, EAba::Combate);
 	else if (Tipo == TEXT("hesitou")) Flutuar(TEXT("Hesitou"), OndeEsta(Quem), Azul, 20.f);
 	else if (Tipo == TEXT("lamina"))
 	{
@@ -718,7 +721,7 @@ void ACardinalZona::Evento(const FObj& E)
 		BuscarPerfil();
 	}
 	else if (Tipo == TEXT("jogador_caiu") || Tipo == TEXT("reanimando") || Tipo == TEXT("reanimado")) EventoDoGrupo(Tipo, E);
-	else if (Tipo == TEXT("chegou") && Txt(E, TEXT("jogador")) != MeuId) Registrar(Txt(E, TEXT("apelido")) + TEXT(" chegou ao campo."), Azul);
+	else if (Tipo == TEXT("chegou") && Txt(E, TEXT("jogador")) != MeuId) Registrar(Txt(E, TEXT("apelido")) + TEXT(" chegou ao campo."), Azul, EAba::Mundo, true);
 }
 
 // --- teclas e alvo -----------------------------------------------------------------------------------
@@ -815,7 +818,18 @@ void ACardinalZona::Teclas()
 		if (C->WasInputKeyJustPressed(EKeys::LeftMouseButton) && DaForja && C->GetMousePosition(FX, FY)) DaForja->Clicar(FX, FY);
 		return;
 	}
+	ACardinalHud* DoChat = Cast<ACardinalHud>(C->GetHUD());
+	const bool bNoChat = DoChat && DoChat->bMouseNoChat;
+	if (Eu) Eu->bRodaOcupada = bNoChat;                         // com o mouse na caixa, a roda é dela, e não da câmera
+	if (bNoChat && C->WasInputKeyJustPressed(EKeys::MouseScrollUp)) Rolar(3);
+	if (bNoChat && C->WasInputKeyJustPressed(EKeys::MouseScrollDown)) Rolar(-3);
 	if (Escrevendo()) return;                                   // as teclas são letras
+	if (bQuerEscrever && !C->IsInputKeyDown(EKeys::LeftMouseButton))
+	{
+		bQuerEscrever = false;
+		EscreverNaConversa();
+		return;
+	}
 	if (C->WasInputKeyJustPressed(EKeys::Enter) && GetWorld()->GetTimeSeconds() - EscreveuEm > 0.2)
 	{
 		EscreverNaConversa();
@@ -1224,7 +1238,7 @@ bool ACardinalZona::EventoDaMasmorra(const FString& Tipo, const FObj& E)
 	{
 		const bool bCerta = Sim(E, TEXT("certa"));
 		SomDaTela(bCerta ? TEXT("bigorna") : TEXT("erro"), bCerta ? 1.3f : 0.6f);
-		if (!bCerta) Registrar(TEXT("As placas se apagam. Alguma coisa quente acordou."), Rubro);
+		if (!bCerta) Registrar(TEXT("As placas se apagam. Alguma coisa quente acordou."), Rubro, EAba::Combate);
 	}
 	else if (Tipo == TEXT("gongo"))
 	{
@@ -1247,12 +1261,12 @@ bool ACardinalZona::EventoDaMasmorra(const FString& Tipo, const FObj& E)
 	}
 	else if (Tipo == TEXT("coluna"))
 	{
-		Registrar(TEXT("A coluna desabou sobre o capataz. A couraça rachou!"), Aviso_);
+		Registrar(TEXT("A coluna desabou sobre o capataz. A couraça rachou!"), Aviso_, EAba::Combate);
 		SomDaTela(TEXT("desaba"));
 		if (Eu) Eu->Tremer(18.f);
 	}
-	else if (Tipo == TEXT("chamado")) Registrar(TEXT("O capataz bate no peito, e um trabalhador larga a carga e vem."), Rubro);
-	else if (Tipo == TEXT("refez")) Registrar(TEXT("O capataz ergue as colunas de volta, uma por uma, e retoma o trabalho."), Areia);
+	else if (Tipo == TEXT("chamado")) Registrar(TEXT("O capataz bate no peito, e um trabalhador larga a carga e vem."), Rubro, EAba::Combate);
+	else if (Tipo == TEXT("refez")) Registrar(TEXT("O capataz ergue as colunas de volta, uma por uma, e retoma o trabalho."), Areia, EAba::Combate);
 	else if (Tipo == TEXT("masmorra_vencida"))
 	{
 		if (Sim(E, TEXT("em_paz")))
@@ -1407,10 +1421,20 @@ void ACardinalZona::Flutuar(const FString& Texto, const FVector& Onde, const FLi
 	Flutuantes.Add({Texto, Onde + FVector(FMath::FRandRange(-25.0, 25.0), FMath::FRandRange(-25.0, 25.0), 0.0), Cor, static_cast<float>(GetWorld()->GetTimeSeconds()), Tamanho});
 }
 
-void ACardinalZona::Registrar(const FString& Texto, const FLinearColor& Cor)
+FString ACardinalZona::NomeDaHabilidade(const FString& Id) const
 {
-	Registros.Add({Texto, Cor, static_cast<float>(GetWorld()->GetTimeSeconds())});
-	if (Registros.Num() > 8) Registros.RemoveAt(0);
+	for (const FHabilidade& H : Barra) if (H.Id == Id) return H.Nome;
+	return TEXT("Você");
+}
+
+void ACardinalZona::Registrar(const FString& Texto, const FLinearColor& Cor, EAba Aba, bool bDetalhe)
+{
+	FLinhaDoChat Nova;
+	Nova.Texto = Texto;
+	Nova.Cor = Cor;
+	Nova.Aba = Aba;
+	Nova.bDetalhe = bDetalhe;
+	Juntar(Nova);
 }
 
 void ACardinalZona::MostrarErro(const FString& Texto)

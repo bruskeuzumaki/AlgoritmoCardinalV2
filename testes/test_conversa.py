@@ -138,6 +138,155 @@ class TestQuemOuve(unittest.TestCase):
                 p.s.silenciar(p.v[0]["token"], pid)
 
 
+class TestSussurroEGrito(unittest.TestCase):
+    def veterano(self, p, *quem):
+        for k in quem:
+            p.s.visitantes[p.v[k]["token"]].vitorias = 10
+
+    def sussurra(self, p, de, para, texto):
+        p.r.t += 6.0
+        return p.s.dizer(p.v[de]["token"], "sussurro", texto, para)
+
+    def test_so_os_dois_ouvem_de_qualquer_distancia(self):
+        p = Praca()
+        self.veterano(p, 0)
+        p.por(1, (0.0, -80.0))
+        r = self.sussurra(p, 0, p.id[1], "Vem cá")
+        self.assertEqual(r["para"]["id"], p.id[1])
+        self.assertEqual([p.ouve(k) for k in range(3)], [["Vem cá"], ["Vem cá"], []])
+        self.sussurra(p, 0, p.s.visitantes[p.v[1]["token"]].apelido.upper(), "Pelo nome também")
+        self.assertEqual(p.ouve(1)[-1], "Pelo nome também")
+
+    def test_filtro_silencio_e_denuncia_valem_no_sussurro(self):
+        p = Praca(2)
+        self.veterano(p, 0)
+        with self.assertRaisesRegex(ErroDoServico, "Telefone"):
+            self.sussurra(p, 0, p.id[1], "me liga 11 98765-4321")
+        self.sussurra(p, 0, p.id[1], "coisa feia")
+        p.s.denunciar(p.v[1]["token"], p.id[0], "assedio")
+        self.assertEqual(self.sussurra(p, 0, p.id[1], "está aí?")["perto"], 1)        # parece que chegou
+        self.assertNotIn("está aí?", p.ouve(1))
+        with self.assertRaisesRegex(ErroDoServico, "não ouvir"):
+            self.sussurra(p, 1, p.id[0], "oi")
+
+    def test_quem_mal_chegou_so_responde(self):
+        p = Praca(2)
+        self.veterano(p, 0)
+        with self.assertRaisesRegex(ErroDoServico, "viva um pouco mais"):
+            self.sussurra(p, 1, p.id[0], "oi")
+        self.sussurra(p, 0, p.id[1], "precisa de ajuda?")
+        self.sussurra(p, 1, p.id[0], "preciso!")
+        self.assertEqual(p.ouve(0)[-1], "preciso!")
+
+    def test_cada_um_escolhe_de_quem_aceita(self):
+        p = Praca(3)
+        self.veterano(p, 0, 1, 2)
+        self.assertEqual("todos", p.s.silenciar(p.v[0]["token"])["sussurros"])
+        with self.assertRaises(ErroDoServico):
+            p.s.aceitar_sussurros(p.v[0]["token"], "quase todos")
+        p.s.aceitar_sussurros(p.v[0]["token"], "grupo")
+        with self.assertRaisesRegex(ErroDoServico, "só ouve sussurro"):
+            self.sussurra(p, 1, p.id[0], "oi")
+        p.s.convidar(p.v[0]["token"], p.s.visitantes[p.v[1]["token"]].apelido)
+        p.s.aceitar_convite(p.v[1]["token"], next(iter(p.s.grupos)))
+        self.sussurra(p, 1, p.id[0], "agora vai")
+        p.s.aceitar_sussurros(p.v[0]["token"], "ninguem")
+        with self.assertRaisesRegex(ErroDoServico, "não está ouvindo"):
+            self.sussurra(p, 2, p.id[0], "oi")
+        self.sussurra(p, 0, p.id[2], "sou eu")
+        self.sussurra(p, 2, p.id[0], "respondo")                                      # quem puxou assunto ouve a resposta
+        r = p.s._registro(p.s.visitantes[p.v[0]["token"]], p.s.mundo_id)
+        self.assertEqual("ninguem", p.s._do_registro("x", r).sussurros)
+        self.assertEqual("todos", p.s._do_registro("x", {k: v for k, v in r.items() if k != "sussurros"}).sussurros)
+
+    def test_anuncio_de_porta_em_porta_para(self):
+        c = cv.Conversa()
+        for k in range(cv.DESCONHECIDOS):
+            c.pode_sussurrar("a", f"p{k}", False, False, 0.0)
+            c.sussurrou("a", f"p{k}", 0.0)
+        c.pode_sussurrar("a", "p0", False, False, 1.0)
+        c.pode_sussurrar("a", "amigo", True, False, 1.0)
+        with self.assertRaises(cv.Recusada):
+            c.pode_sussurrar("a", "outro", False, False, 1.0)
+        c.encerrar_sussurros("a", 1.0)                                                # mexer na opção não zera a conta
+        with self.assertRaises(cv.Recusada):
+            c.pode_sussurrar("a", "outro", False, False, 2.0)
+        c.pode_sussurrar("a", "outro", False, False, cv.EM_QUANTO + 1.0)
+
+    def test_pedidos_tortos(self):
+        p = Praca(2)
+        self.veterano(p, 0)
+        for para in (None, 3, [], "ninguém com esse nome", p.id[0]):
+            with self.assertRaises(ErroDoServico):
+                self.sussurra(p, 0, para, "oi")
+
+    def test_grito_vai_mais_longe_cansa_e_chama_bicho(self):
+        p = Praca()
+        p.por(0, (0.0, 0.0)); p.por(1, (0.0, -80.0)); p.por(2, (0.0, -140.0))
+        viva = p.s.zonas_compartilhadas["campo_aberto"]["viva"]
+        c = next(c for c in viva.criaturas if c.monstro.id == "lobo_cinzento")
+        c.ponto = c.pos = c.destino = (0.0, 15.0); c.estado = "ociosa"
+        p.diz(0, "Aqui!", "grito")
+        self.assertEqual([p.ouve(k) for k in range(3)], [["Aqui!"], ["Aqui!"], []])
+        self.assertEqual(p.id[0], c.alvo)
+        with self.assertRaisesRegex(ErroDoServico, "garganta"):
+            p.diz(0, "De novo!", "grito")
+        p.r.t += cv.GRITO_CADA
+        with self.assertRaises(ErroDoServico):
+            p.diz(0, "seu viado", "grito")
+        p.diz(0, "Pronto", "grito")                                                   # a recusada não gastou a voz
+
+    def test_porta_fechada_abafa_o_grito(self):
+        from cardinal import masmorra
+        p = Praca(1)
+        p.por(0, masmorra.BOCA)
+        p.s.entrar_na_zona(p.v[0]["token"], "dungeon")
+        viva = next(x["viva"] for x in p.s.zonas_compartilhadas.values() if isinstance(x["viva"], masmorra.Masmorra))
+        j = viva.jogadores[p.id[0]]
+        c = next(c for c in viva.criaturas if viva._raio(c) > 0)
+        porta = sorted(masmorra.PORTAS.values())[0]
+        viva.portas = {k: False for k in viva.portas}
+        j.pos = j.desejado = (0.0, porta - 2.0)
+        c.pos = c.ponto = c.destino = (0.0, porta + 2.0); c.estado = "ociosa"
+        viva.gritar(j.pid)
+        self.assertEqual("ociosa", c.estado)
+        viva.portas = {k: True for k in viva.portas}
+        viva.gritar(j.pid)
+        self.assertEqual("combate", c.estado)
+
+    def test_denuncia_nao_leva_sussurro_de_terceiros(self):
+        with tempfile.TemporaryDirectory() as d:
+            b = Banco(os.path.join(d, "m.db"))
+            p = Praca(3, b)
+            self.veterano(p, 0, 1, 2)
+            self.sussurra(p, 2, p.id[1], "conto so para voce")
+            self.sussurra(p, 1, p.id[2], "guardo comigo")
+            self.sussurra(p, 0, p.id[1], "coisa feia")
+            p.s.denunciar(p.v[1]["token"], p.id[0], "ofensa")
+            x, = b.denuncias()
+            self.assertEqual(["coisa feia"], [f["texto"] for f in x["conversa"]])
+            b.fechar()
+
+    def test_fechar_os_sussurros_vale_na_hora(self):
+        p = Praca(2)
+        self.veterano(p, 0, 1)
+        self.sussurra(p, 0, p.id[1], "oi")
+        self.sussurra(p, 1, p.id[0], "pare")
+        p.s.aceitar_sussurros(p.v[1]["token"], "ninguem")
+        with self.assertRaisesRegex(ErroDoServico, "não está ouvindo"):
+            self.sussurra(p, 0, p.id[1], "oi de novo")
+
+    def test_o_cardinal_nao_le_a_conversa(self):
+        p = Praca(2)
+        for k in (0, 1):
+            p.s.visitantes[p.v[k]["token"]].observa = "gente"
+        self.veterano(p, 0)
+        p.diz(0, "segredodaminhavida")
+        self.sussurra(p, 0, p.id[1], "outrosegredo")
+        visto = str(vars(p.s.observatorio))
+        self.assertNotIn("segredo", visto)
+
+
 class TestDenuncia(unittest.TestCase):
     def test_leva_a_conversa_silencia_e_o_autor_julga(self):
         with tempfile.TemporaryDirectory() as d:

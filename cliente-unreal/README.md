@@ -44,7 +44,8 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | R | caído, desistir de esperar e voltar à vila |
 | O | opções: volume, câmera, tamanho da interface, tremor, dicas |
 | Espaço | pula |
-| Enter | tenta conectar de novo |
+| Enter | escreve na conversa (sem conexão, tenta conectar de novo). `/p` perto, `/g` grupo, `/b` gritar, `/s Nome` sussurrar, `/r` responder ao último sussurro |
+| Roda do mouse sobre a caixa de conversa | volta no histórico. As abas separam Conversa, Grupo, Combate e Mundo; o botão `-` recolhe a caixa |
 | Esc | sai do Play (é do Unreal) |
 
 ### Na bancada da forja

@@ -110,6 +110,9 @@ void ACardinalHud::Caixa(float X, float Y, float L, float A)
 	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.35f), X + 6.f * S, Y + 8.f * S, L, A);
 	DrawRect(Borda, X - 2.f * S, Y - 2.f * S, L + 4.f * S, A + 4.f * S);
 	DrawRect(FundoCheio, X, Y, L, A);
+	if (MouseEm(X, Y, L, A)) bMouseNoChat = false;
+	// o que ficou embaixo de um painel não se clica
+	Botoes.RemoveAll([X, Y, L, A](const FBotao& B) { return B.X + B.L / 2.f > X && B.X + B.L / 2.f < X + L && B.Y + B.A / 2.f > Y && B.Y + B.A / 2.f < Y + A; });
 	Areas.Add({X, Y, L, A, nullptr});
 }
 
@@ -624,6 +627,7 @@ void ACardinalHud::DrawHUD()
 	Super::DrawHUD();
 	Botoes.Reset();
 	Areas.Reset();
+	bMouseNoChat = false;
 	ACardinalZona* Z = Zona();
 	if (!Canvas || !Z) return;
 	const float W = Canvas->ClipX, H = Canvas->ClipY;
@@ -739,17 +743,7 @@ void ACardinalHud::DrawHUD()
 	Janelas(Z, W, H);
 	Barra(Z, W, H);
 
-	// registro e avisos
-	float L = H - 40.f * S;
-	for (int32 i = Z->Registros.Num() - 1; i >= 0 && L > H - 200.f * S; --i)
-	{
-		FLinearColor Cor = Z->Registros[i].Cor;
-		Cor.A = FMath::Clamp((22.f - (T - Z->Registros[i].Nasceu)) / 3.f, 0.f, 1.f);
-		if (Cor.A < 0.02f) break;            // as mais antigas já sumiram
-		L -= 24.f * S;
-		Escrever(Z->Registros[i].Texto, 28.f * S, L, 16.f, Cor);
-	}
-	Conversa(Z, H);
+	Conversa(Z, W, H);
 	if (T - Z->ErroEm < 2.f) Escrever(Z->Erro, W / 2.f, H * 0.24f, 24.f, FLinearColor(1.f, 0.25f, 0.15f), true);
 	if (Z->bCaido) TelaDeQueda(Z, W, H);
 	else if (!Z->Dica.IsEmpty())

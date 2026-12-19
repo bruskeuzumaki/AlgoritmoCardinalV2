@@ -202,11 +202,12 @@ Implementação: `cardinal/conversa.py`; palavras em `mundos/<mundo>/conversa.js
 
 | rota | corpo | resposta |
 |---|---|---|
-| `POST /api/conversa` | `{token, canal: "perto"\|"grupo", texto}` | `{dito, perto}`: o texto já coberto e quantos estavam ao alcance (conta quem silenciou quem fala, para ninguém descobrir). Recusa: 422 com o motivo. |
-| `POST /api/conversa/silenciar` | `{token, id?, silenciar?}` | `{silenciados: [{id, apelido}]}`. Sem `id`, só mostra. Quem foi silenciado não ouve aviso, e também não consegue mais convidar. |
+| `POST /api/conversa` | `{token, canal: "perto"\|"grupo"\|"grito"\|"sussurro", texto, para?}` | `{dito, perto}`: o texto já coberto e quantos estavam ao alcance (conta quem silenciou quem fala, para ninguém descobrir). Recusa: 422 com o motivo. No sussurro, `para` é o id ou o apelido, e a resposta traz `para {id, apelido}`. |
+| `POST /api/conversa/sussurros` | `{token, de: "todos"\|"grupo"\|"ninguem"}` | a mesma resposta de `silenciar`. Quem recebeu um sussurro sempre pode responder, por dez minutos. |
+| `POST /api/conversa/silenciar` | `{token, id?, silenciar?}` | `{silenciados: [{id, apelido}], sussurros}`. Sem `id`, só mostra. Quem foi silenciado não ouve aviso, e também não consegue mais convidar. |
 | `POST /api/conversa/denunciar` | `{token, id, motivo}` | motivos: `ofensa`, `assedio`, `anuncio`, `dado_pessoal`, `outro`. Leva as últimas falas que quem denuncia ouviu, e silencia. |
 
-A fala chega no retrato como evento `fala {canal, de, apelido, texto, cru}`: `texto` com palavrões cobertos, `cru` como foi dito. "Perto" são 32 m.
+A fala chega no retrato como evento `fala {canal, de, apelido, texto, cru}`: `texto` com palavrões cobertos, `cru` como foi dito. "Perto" são 32 m; o grito, 96 m, uma vez a cada 12 s, e chama até três bichos bravos que estejam a 22 m (no salão do Guardião, é o som mais alto que se pode fazer). O sussurro chega aos dois, com `com` e `com_nome` de quem o recebe, em qualquer lugar do mundo.
 Três denúncias de pessoas sem grupo em comum, em uma hora, descansam a voz por meia hora; o resto quem decide é o autor, com `moderacao.py`.
 
 ## A jornada

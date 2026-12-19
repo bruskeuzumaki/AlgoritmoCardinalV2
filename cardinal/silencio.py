@@ -50,6 +50,7 @@ OUVE = 25.0                     # acima disto, ele escuta
 ANDAR_DE_LEVE = 3.6             # m/s: até aqui o passo não soa
 CORRENDO = 60.0                 # a 7 m/s
 DA_HABILIDADE, DO_GOLPE, DE_APANHAR = 45.0, 30.0, 10.0
+DO_GRITO = 100.0
 SOSSEGA = 40.0                  # por segundo
 ESQUECE = 2.5                   # s que ele ainda segue o último som
 
@@ -219,6 +220,11 @@ class Silencio(ZonaViva):
     # --- o barulho ---------------------------------------------------------------------------------------------
     def soar(self, j: Jogador, quanto: float) -> None:
         self.barulho[j.pid] = min(100.0, self.barulho.get(j.pid, 0.0) + quanto)
+
+    def gritar(self, pid: str) -> None:
+        """Aqui embaixo, gritar é oferecer-se: ele vai atrás do som mais alto."""
+        if pid in self.jogadores and not self.jogadores[pid].caido(self.t):
+            self.soar(self.jogadores[pid], DO_GRITO)
 
     def _medir_passos(self) -> None:
         for pid, j in self.jogadores.items():

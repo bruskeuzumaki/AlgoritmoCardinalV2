@@ -22,9 +22,10 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 15. Contagem omitida por ter pouca gente é silêncio, nunca zero. Lida como zero, 200 quedas de 4 pessoas viravam "quase ninguém cai".
 16. Mudou o conselho, roda-se a prova: `python3 estudos/prova_do_cardinal.py 300`, com semente nova. Menos de 80% certas, não entra.
 17. O placar (`python3 conselho.py`) conta só mudança aprovada e medida no mundo. Dez medidas com oito acertos abrem a conversa sobre ele aplicar sem o sim do autor; a prova de mentira não abre. Até lá vale a regra 1.
+18. O Cardinal não lê a conversa das pessoas, nem conta quem fala com quem. Nada do que se diz entra no observatório.
 
-18. Por caminho, a conta é por bicho e nunca por campo: cruzar as três coisas apontaria pessoas. Grupo com menos de 5 se cala, e se o que se calou dá para achar por subtração, o menor dos outros se cala junto.
-19. O que ele sabe dos caminhos vira **aviso**, nunca proposta. E onde um caminho sofre, ele não propõe endurecer, mesmo que a média diga que está fácil.
+19. Por caminho, a conta é por bicho e nunca por campo: cruzar as três coisas apontaria pessoas. Grupo com menos de 5 se cala, e se o que se calou dá para achar por subtração, o menor dos outros se cala junto.
+20. O que ele sabe dos caminhos vira **aviso**, nunca proposta. E onde um caminho sofre, ele não propõe endurecer, mesmo que a média diga que está fácil.
 
 ## A prova, em 18/12/2026
 

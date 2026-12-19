@@ -237,6 +237,9 @@ class Masmorra(ZonaViva):
     def _longe_ve(self, a: tuple[float, float], b: tuple[float, float]) -> bool:
         return not self._porta_no_meio(a, b) and super()._longe_ve(a, b)
 
+    def _voz_passa(self, c: Criatura, j: Jogador) -> bool:
+        return not self._porta_no_meio(c.pos, j.pos)              # porta fechada abafa até grito
+
     def _golpe_especial(self, c: Criatura, j: Jogador) -> bool:
         if c.id != REI:
             return False

@@ -41,6 +41,8 @@ public:
 	float Arrastado = 0.f;
 	/** Na bancada da forja, as teclas são da forja. */
 	bool bMaosOcupadas = false;
+	/** A roda do mouse está servindo a outra coisa. */
+	bool bRodaOcupada = false;
 
 	/** Passo leve: segurando Ctrl, ou ligado com V. */
 	bool bDeLeve = false;

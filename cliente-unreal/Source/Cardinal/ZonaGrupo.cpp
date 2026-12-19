@@ -37,9 +37,9 @@ void ACardinalZona::NoGrupo(const FString& Acao, const FString& Quem)
 			const bool bTinha = Sub(MeuGrupo, TEXT("grupo")).IsValid();
 			MeuGrupo = G;
 			const bool bTem = Sub(G, TEXT("grupo")).IsValid();
-			if (Acao == TEXT("convidar")) Registrar(TEXT("Convite enviado a ") + Quem + TEXT("."), DoGrupo);
-			else if (bTem && !bTinha) Registrar(TEXT("Você está num grupo."), DoGrupo);
-			else if (!bTem && bTinha) Registrar(TEXT("O grupo se desfez."), DoGrupo);
+			if (Acao == TEXT("convidar")) Registrar(TEXT("Convite enviado a ") + Quem + TEXT("."), DoGrupo, EAba::Grupo);
+			else if (bTem && !bTinha) Registrar(TEXT("Você está num grupo."), DoGrupo, EAba::Grupo);
+			else if (!bTem && bTinha) Registrar(TEXT("O grupo se desfez."), DoGrupo, EAba::Grupo);
 			const TArray<FObj> Convites = Lista(G, TEXT("convites"));
 			const FString Novo = Convites.Num() > 0 ? Txt(Convites[0], TEXT("grupo")) : FString();
 			if (!Novo.IsEmpty() && Novo != ConviteVisto) SomDaTela(TEXT("abate"), 1.2f);       // chamar a atenção uma vez só
@@ -99,14 +99,14 @@ void ACardinalZona::EventoDoGrupo(const FString& Tipo, const FObj& E)
 	const ACriatura* O = Achado_ ? Achado_->Get() : nullptr;
 	if (Tipo == TEXT("jogador_caiu") && O && O->bDoGrupo)
 	{
-		Registrar(O->Nome + TEXT(" caiu! Chegue perto e aperte E."), Perigo);
+		Registrar(O->Nome + TEXT(" caiu! Chegue perto e aperte E."), Perigo, EAba::Grupo);
 		SomDaTela(TEXT("aviso"), 0.8f);
 	}
-	else if (Tipo == TEXT("reanimando") && Txt(E, TEXT("alvo")) == MeuId) Registrar(NomeDe(Quem) + TEXT(" segurou a sua mão."), Chama);
+	else if (Tipo == TEXT("reanimando") && Txt(E, TEXT("alvo")) == MeuId) Registrar(NomeDe(Quem) + TEXT(" segurou a sua mão."), Chama, EAba::Grupo);
 	else if (Tipo == TEXT("reanimado"))
 	{
 		if (Quem != MeuId && Por != MeuId && !(O && O->bDoGrupo)) return;
-		Registrar(Quem == MeuId ? FString(TEXT("Uma martelada, muito longe. A chama pegou de novo.")) : NomeDe(Quem) + TEXT(" está de pé."), Chama);
+		Registrar(Quem == MeuId ? FString(TEXT("Uma martelada, muito longe. A chama pegou de novo.")) : NomeDe(Quem) + TEXT(" está de pé."), Chama, EAba::Grupo);
 		const FVector Onde = O ? O->Peito() : Eu ? Eu->GetActorLocation() : FVector::ZeroVector;
 		if (Efeitos)
 		{

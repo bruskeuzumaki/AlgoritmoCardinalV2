@@ -187,6 +187,45 @@ def cabecalho_que_falta() -> list[dict]:
     return out
 
 
+def _corpo_da_classe(h: str) -> tuple[str, set[str], set[str]] | None:
+    """(nome, campos, métodos) da classe do cabeçalho, sem o que é das estruturas de dentro."""
+    m = re.search(r"^class CARDINAL_API (\w+)[^\n;]*\n\{\n(.*?)^\};", h, re.S | re.M)
+    if not m:
+        return None
+    corpo = re.sub(r"//[^\n]*|/\*.*?\*/", "", m[2], flags=re.S)
+    corpo = re.sub(r"\bstruct \w+\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\};", "", corpo)
+    campos, metodos = set(), set()
+    for l in re.findall(r"^\t(?:UPROPERTY\([^\n]*?\) )?([A-Za-z][^\n]*);", corpo, re.M):
+        if re.match(r"(?:virtual |static |explicit )?[\w:<>,*& ]*?\b\w+\(", l) and not re.match(r"[\w:<>, ]+ \w+ = ", l):
+            metodos |= set(re.findall(r"(\w+)\(", l)[:1])
+            continue
+        sem = re.sub(r"<[^<>]*(?:<[^<>]*(?:<[^<>]*>)?[^<>]*>)?[^<>]*>|\([^()]*\)|\{[^{}]*\}", "", l)
+        tipo = re.match(r"(?:mutable |class |const )*[\w:]+[*&]? ", sem)
+        if tipo:
+            campos |= {n for x in sem[tipo.end():].split(",") for n in re.findall(r"^\s*\*?(\w+)", x)}
+    metodos |= set(re.findall(r"\b(\w+)\([^()\n]*\)(?: const)?(?: override)?\s*\{", corpo))
+    return m[1], campos, metodos
+
+
+def nome_que_esconde() -> list[dict]:
+    """Nome local igual a um campo da classe é erro no Unreal (C4458); nome solto igual a um método dela nem é achado."""
+    out = []
+    classes = {c[0]: c[1:] for h in sorted(CPP.glob("*.h")) if (c := _corpo_da_classe(h.read_text(encoding="utf-8")))}
+    tipo = r"(?:const |static |constexpr )*(?:auto|bool|float|double|u?int\d+|[FTUAE][A-Z]\w*(?:<[^;=\n]*?>)?)[*&]* "
+    for p in sorted(CPP.glob("*.cpp")):
+        t = re.sub(r"//[^\n]*", "", p.read_text(encoding="utf-8"))
+        soltos = {n for bloco in re.findall(r"^namespace\n\{\n(.*?)^\}", t, re.S | re.M) for n in re.findall(r"^\t" + tipo + r"(\w+)(?:\[\])?(?:\(| =|\{)", bloco, re.M)}
+        for m in re.finditer(r"^[\w<>*&:, ]*?\b(\w+)::~?\w+\(([^\n]*)\)[^\n;{]*\n\{\n(.*?)^\}", t, re.S | re.M):
+            if m[1] not in classes:
+                continue
+            campos, metodos = classes[m[1]]
+            locais = set(re.findall(r"\b(\w+)(?=,|$)", re.sub(r"<[^<>]*>| = [^,]*", "", m[2]))) | set(re.findall(r"(?:^|[(;\t ])" + tipo + r"(\w+)(?= = |;|\(|\{| : )", m[3], re.M))
+            linha = t[:m.start()].count("\n") + 1
+            out += [achado("nome_que_esconde", f"{_rel(p)}:{linha}", "grave", f"{n} já é campo de {m[1]}: não compila") for n in sorted(locais & campos)]
+            out += [achado("nome_que_esconde", f"{_rel(p)}:{linha}", "grave", f"{n} já é método de {m[1]}: o nome solto não é achado") for n in sorted(soltos & metodos) if re.search(rf"\b{n}\b", m[3])]
+    return out
+
+
 def objeto_sem_dono() -> list[dict]:
     """Ponteiro para objeto do Unreal guardado sem UPROPERTY pode ser apagado pelo coletor de lixo com o jogo rodando."""
     out = []
@@ -254,7 +293,7 @@ def chave_no_repositorio() -> list[dict]:
 
 
 CONFERENCIAS = {f.__name__: f for f in (sorteio_de_fora, trava_no_servico, erro_engolido, campo_guardado_e_lido, rota_documentada, arquivo_grande, pedido_torto,
-                                        constantes_na_mesma_linha, cabecalho_que_falta, objeto_sem_dono, carga_a_cada_quadro, espera_no_nada, tecla_documentada, segredo_em_voz_alta, chave_no_repositorio)}
+                                        constantes_na_mesma_linha, cabecalho_que_falta, nome_que_esconde, objeto_sem_dono, carga_a_cada_quadro, espera_no_nada, tecla_documentada, segredo_em_voz_alta, chave_no_repositorio)}
 
 
 def revisar(so: str | None = None) -> list[dict]:

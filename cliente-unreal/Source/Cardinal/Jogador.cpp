@@ -124,8 +124,8 @@ void AJogador::Tick(float DeltaSeconds)
 	}
 	if (C->IsInputKeyDown(EKeys::Left)) Vista.Yaw -= 110.f * DeltaSeconds;
 	if (C->IsInputKeyDown(EKeys::Right)) Vista.Yaw += 110.f * DeltaSeconds;
-	if (C->WasInputKeyJustPressed(EKeys::MouseScrollUp)) Distancia -= 90.f;
-	if (C->WasInputKeyJustPressed(EKeys::MouseScrollDown)) Distancia += 90.f;
+	if (!bRodaOcupada && C->WasInputKeyJustPressed(EKeys::MouseScrollUp)) Distancia -= 90.f;
+	if (!bRodaOcupada && C->WasInputKeyJustPressed(EKeys::MouseScrollDown)) Distancia += 90.f;
 	Distancia = FMath::Clamp(Distancia, 250.f, 1600.f);
 	Braco->SetWorldRotation(Vista);
 	Braco->TargetArmLength = FMath::FInterpTo(Braco->TargetArmLength, Distancia, DeltaSeconds, 10.f);

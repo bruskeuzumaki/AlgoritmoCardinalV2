@@ -22,6 +22,8 @@ public:
 	bool Clicar(float X, float Y);
 	/** Há interface neste ponto. */
 	bool Cobre(float X, float Y) const;
+	/** O mouse está sobre a caixa de conversa: a roda serve a ela. */
+	bool bMouseNoChat = false;
 
 private:
 	struct FBotao { float X, Y, L, A; TFunction<void()> Faz; };
@@ -54,7 +56,7 @@ private:
 	/** Nível e experiência, na sua moldura. */
 	void MeuNivel(ACardinalZona* Z);
 	// --- HudConversa.cpp ---
-	void Conversa(ACardinalZona* Z, float H);
+	void Conversa(ACardinalZona* Z, float W, float H);
 	void Balao(const ACriatura* C);
 	// --- HudJanela.cpp ---
 	void Janelas(ACardinalZona* Z, float W, float H);

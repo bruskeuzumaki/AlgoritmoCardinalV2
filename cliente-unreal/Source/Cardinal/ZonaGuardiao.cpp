@@ -110,7 +110,7 @@ bool ACardinalZona::EventoDoGuardiao(const FString& Tipo, const FObj& E)
 	{
 		SomDaTela(TEXT("batida"), 0.8f);
 		if (Eu) Eu->Tremer(13.f);
-		Registrar(TEXT("Ele tapa os ouvidos. Bata agora, e saia antes que ele se levante."), DeOuro);
+		Registrar(TEXT("Ele tapa os ouvidos. Bata agora, e saia antes que ele se levante."), DeOuro, EAba::Combate);
 	}
 	else if (Tipo == TEXT("pedido_fim"))
 	{
@@ -119,7 +119,7 @@ bool ACardinalZona::EventoDoGuardiao(const FString& Tipo, const FObj& E)
 			for (const TSharedPtr<FJsonValue>& Q : *Quem)
 				if (Q->AsString() == MeuId)
 				{
-					Registrar(TEXT("Você calou, e respirou."), DePoeira);
+					Registrar(TEXT("Você calou, e respirou."), DePoeira, EAba::Combate);
 					SomDaTela(TEXT("alvo"), 0.6f);
 				}
 	}
@@ -132,7 +132,7 @@ bool ACardinalZona::EventoDoGuardiao(const FString& Tipo, const FObj& E)
 	{
 		const bool bSeguraram = Sim(E, TEXT("seguraram"));
 		if (!bSeguraram && Eu) Eu->Tremer(30.f);
-		Registrar(bSeguraram ? TEXT("O teto parou nas mãos de vocês.") : TEXT("O teto veio abaixo onde faltou gente."), bSeguraram ? FLinearColor(0.45f, 0.9f, 0.5f) : FLinearColor(1.f, 0.3f, 0.14f));
+		Registrar(bSeguraram ? TEXT("O teto parou nas mãos de vocês.") : TEXT("O teto veio abaixo onde faltou gente."), bSeguraram ? FLinearColor(0.45f, 0.9f, 0.5f) : FLinearColor(1.f, 0.3f, 0.14f), EAba::Combate);
 	}
 	else if (Tipo == TEXT("gritou"))
 	{
@@ -143,7 +143,7 @@ bool ACardinalZona::EventoDoGuardiao(const FString& Tipo, const FObj& E)
 			Efeitos->Faiscas(Onde + FVector(0.0, 0.0, 420.0), ETipoDeFaisca::Azul, 90, 2.2f);
 		}
 		if (Eu) Eu->Tremer(24.f);
-		Registrar(Int(E, TEXT("abrigo")) >= 0 ? TEXT("O grito partiu uma pedra. Ele ficou sem ar: bata agora!") : TEXT("Não sobrou pedra nenhuma entre vocês e ele."), DeSangue);
+		Registrar(Int(E, TEXT("abrigo")) >= 0 ? TEXT("O grito partiu uma pedra. Ele ficou sem ar: bata agora!") : TEXT("Não sobrou pedra nenhuma entre vocês e ele."), DeSangue, EAba::Combate);
 	}
 	else if (Tipo == TEXT("guardiao_vencido"))
 	{

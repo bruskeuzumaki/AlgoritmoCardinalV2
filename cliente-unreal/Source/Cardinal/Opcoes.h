@@ -16,6 +16,8 @@ struct FOpcoes
 	bool bCobrir = true;          // cobre palavrões na conversa; o que é ofensa nunca chega, ligado ou não
 	bool bQuadros = false;        // mostra quantos quadros por segundo
 	int32 Janelas = 0;            // janelas de missão: 0 no canto da tela, 1 no ar ao lado de você, 2 nenhuma
+	int32 Aba = 0;                // a aba da caixa de conversa, na ordem de EAba
+	bool bChatRecolhido = false;  // só as abas, sem a caixa
 	FString Caminho;              // com quem se andou por último; vazio: pergunta
 	int32 DicasVistas = 0;        // um bit por dica que já cumpriu o seu papel
 

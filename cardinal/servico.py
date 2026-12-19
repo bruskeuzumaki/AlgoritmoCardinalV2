@@ -140,6 +140,7 @@ class Visitante:
     divida: dict[str, Any] = field(default_factory=divida_.nova)   # a conta com o Cavaleiro (divida.py)
     mapas: dict[str, str] = field(default_factory=dict)            # zona -> o que já viu dela (mapa.py)
     fornalhas: list[str] = field(default_factory=list)             # as que acendeu pelas estradas (andar.py)
+    sussurros: str = "todos"                                      # de quem aceita sussurro (conversa.QUEM_SUSSURRA)
     silenciados: dict[str, str] = field(default_factory=dict)      # id público -> apelido de quem esta pessoa não quer ouvir (conversa.py)
     observa: str = ""                         # aceitou entrar nas contagens: "gente", "teste" ou nada (observatorio.py)
     palavra: str = ""                         # pid de quem tem a sua palavra
@@ -423,7 +424,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -440,7 +441,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), sussurros=next((x for x in conversa.QUEM_SUSSURRA if x == r.get("sussurros")), "todos"), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -2092,7 +2093,34 @@ class Servico:
             return self.grupo(token)
 
     # --- a conversa ------------------------------------------------------------------------------
-    def dizer(self, token: Any, canal: Any, texto: Any) -> dict[str, Any]:
+    def _a_quem(self, v: Visitante, para: Any) -> Visitante:
+        """A pessoa do sussurro, pelo id ou pelo apelido, se ela aceita ouvir esta."""
+        o = self.visitantes.get(self.pids.get(para, "")) if isinstance(para, str) else None
+        o = o or self._por_apelido(para)
+        if o is v:
+            raise ErroDoServico("falar sozinho não precisa de sussurro")
+        if o.pid in v.silenciados:
+            raise ErroDoServico(f"você escolheu não ouvir {o.apelido}")
+        if not any(z["token"] == o.token for z in self.zonas_vivas.values()):
+            raise ErroDoServico(f"{o.apelido} não está no mundo agora", HTTPStatus.NOT_FOUND)
+        if o.sussurros != "todos" and not self.conversa.respondendo(v.pid, o.pid, self.relogio()) and not (o.sussurros == "grupo" and self._mesmo_grupo(v, o)):
+            raise ErroDoServico(f"{o.apelido} " + ("só ouve sussurro de quem está no grupo" if o.sussurros == "grupo" else "não está ouvindo sussurros"))
+        return o
+
+    def _mesmo_grupo(self, v: Visitante, o: Visitante) -> bool:
+        g = self.grupo_de_token.get(v.token)
+        return g is not None and g == self.grupo_de_token.get(o.token)
+
+    def aceitar_sussurros(self, token: Any, de: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            if not _e_um(de, conversa.QUEM_SUSSURRA):
+                raise ErroDoServico("todos, grupo ou ninguem")
+            v.sussurros = de
+            self.conversa.encerrar_sussurros(v.pid, self.relogio())
+            return self.silenciar(token)
+
+    def dizer(self, token: Any, canal: Any, texto: Any, para: Any = None) -> dict[str, Any]:
         with self.trava:
             v = self._visitante(token)
             if not _e_um(canal, conversa.CANAIS):
@@ -2105,18 +2133,28 @@ class Servico:
                 raise ErroDoServico("só se conversa dentro do mundo", HTTPStatus.CONFLICT)
             if self.banco is not None and self.banco.calado_ate(v.pid) > time.time():
                 raise ErroDoServico(conversa.RECUSAS["calado"], HTTPStatus.UNPROCESSABLE_ENTITY)
+            o = self._a_quem(v, para) if canal == "sussurro" else None
             try:
+                if o is not None:
+                    self.conversa.pode_sussurrar(v.pid, o.pid, self._mesmo_grupo(v, o), v.vitorias < conversa.NOVATO, self.relogio())
+                if canal == "grito":
+                    self.conversa.pode_gritar(v.pid, self.relogio())
                 coberto, cru = self.conversa.dizer(v.pid, texto, self.relogio(), v.vitorias < conversa.NOVATO)
             except conversa.Recusada as e:
                 raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
+            if o is not None:
+                return self._sussurrar(v, o, coberto, cru)
+            if canal == "grito":
+                self.conversa.gritou(v.pid, self.relogio())
             do_grupo = {self.visitantes[t].pid for t in g["membros"]} if canal == "grupo" else set()
+            voz = conversa.GRITO if canal == "grito" else conversa.PERTO
             perto = 0
             for nome, zc in self.zonas_compartilhadas.items():
                 viva: zv.ZonaViva = zc["viva"]
-                if canal == "perto" and nome != aqui["zona"]:
+                if canal != "grupo" and nome != aqui["zona"]:
                     continue
                 daqui = viva.jogadores.get(v.pid)
-                alcanca = {pid for pid, j in viva.jogadores.items() if (pid in do_grupo if canal == "grupo" else daqui is not None and math.dist(j.pos, daqui.pos) <= conversa.PERTO)}
+                alcanca = {pid for pid, j in viva.jogadores.items() if (pid in do_grupo if canal == "grupo" else daqui is not None and math.dist(j.pos, daqui.pos) <= voz)}
                 ouve = {pid for pid in alcanca if v.pid not in self.visitantes[self.pids[pid]].silenciados}
                 if not ouve:
                     continue
@@ -2125,7 +2163,21 @@ class Servico:
                 for pid in ouve:
                     self.conversa.ouviu(pid, {"de": v.pid, "apelido": v.apelido, "canal": canal, "texto": cru, "quando": round(time.time())})
                 perto += len(alcanca - {v.pid})
+                if canal == "grito" and daqui is not None:
+                    viva.gritar(v.pid)                             # o mundo também escuta
             return {"dito": coberto, "perto": perto}             # conta quem o silenciou também: ninguém descobre que foi silenciado
+
+    def _sussurrar(self, v: Visitante, o: Visitante, coberto: str, cru: str) -> dict[str, Any]:
+        """Um acontecimento só para cada um dos dois, onde quer que estejam."""
+        self.conversa.sussurrou(v.pid, o.pid, self.relogio())
+        for quem in (v, o):
+            if quem is o and v.pid in o.silenciados:
+                continue                                            # quem foi silenciado nunca fica sabendo
+            for zc in self.zonas_compartilhadas.values():
+                if quem.pid in zc["viva"].jogadores:
+                    zc["viva"]._ev("fala", para=quem.pid, canal="sussurro", de=v.pid, apelido=v.apelido, com=o.pid, com_nome=o.apelido, texto=coberto, cru=cru)
+                    self.conversa.ouviu(quem.pid, {"de": v.pid, "apelido": v.apelido, "canal": "sussurro", "com": o.pid, "texto": cru, "quando": round(time.time())})
+        return {"dito": coberto, "perto": 1, "para": {"id": o.pid, "apelido": o.apelido}}
 
     def _quem_e(self, v: Visitante, pid: Any) -> str:
         """O apelido de alguém que esta pessoa viu ou ouviu."""
@@ -2149,7 +2201,7 @@ class Servico:
                     v.silenciados[pid] = nome
                 else:
                     v.silenciados.pop(pid, None)
-            return {"silenciados": [{"id": p, "apelido": a} for p, a in v.silenciados.items()]}
+            return {"silenciados": [{"id": p, "apelido": a} for p, a in v.silenciados.items()], "sussurros": v.sussurros}
 
     def denunciar(self, token: Any, pid: Any, motivo: Any) -> dict[str, Any]:
         """Leva junto o que quem denuncia ouviu, e já silencia. Sem nada ouvido, não há o que denunciar."""
@@ -2392,7 +2444,9 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 if r == "/api/grupo/sair":
                     return self._json(servico.sair_do_grupo(d.get("token")))
                 if r == "/api/conversa":
-                    return self._json(servico.dizer(d.get("token"), d.get("canal", "perto"), d.get("texto")))
+                    return self._json(servico.dizer(d.get("token"), d.get("canal", "perto"), d.get("texto"), d.get("para")))
+                if r == "/api/conversa/sussurros":
+                    return self._json(servico.aceitar_sussurros(d.get("token"), d.get("de")))
                 if r == "/api/conversa/silenciar":
                     return self._json(servico.silenciar(d.get("token"), d.get("id"), d.get("silenciar", True)))
                 if r == "/api/conversa/denunciar":

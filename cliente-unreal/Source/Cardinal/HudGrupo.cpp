@@ -100,13 +100,20 @@ void ACardinalHud::Grupo(ACardinalZona* Z, float W, float H)
 		const ACriatura* O = Par.Value;
 		if (!O || Dentro.Contains(Par.Key)) continue;
 		++Livres;
-		if (C > Y + A - 160.f * S) break;
+		if (C > Y + A - 210.f * S) break;
 		const FString Nome = O->Nome;
 		Escrever(Nome, X + M, C + 7.f * S, 18.f, Texto);
 		if (Quantos < Maximo) Botao(TEXT("Convidar"), X + L - M - 130.f * S, C, 130.f * S, 36.f * S, true, [Z, Nome]() { Z->NoGrupo(TEXT("convidar"), Nome); });
 		C += 46.f * S;
 	}
 	if (Livres == 0) Escrever(TEXT("Ninguém mais no campo agora."), X + M, C, 16.f, Fraco);
+	Escrever(TEXT("Quem pode sussurrar para você"), X + M, Y + A - 142.f * S, 15.f, Texto);
+	static const TCHAR* DeQuem[][2] = {{TEXT("Todos"), TEXT("todos")}, {TEXT("Grupo"), TEXT("grupo")}, {TEXT("Ninguém"), TEXT("ninguem")}};
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FString Valor = DeQuem[i][1];
+		Botao(DeQuem[i][0], X + L - M - (3 - i) * 96.f * S + 6.f * S, Y + A - 148.f * S, 90.f * S, 32.f * S, Z->Sussurros == Valor, [Z, Valor]() { Z->AceitarSussurros(Valor); });
+	}
 	if (Z->Silenciados.Num() > 0)
 	{
 		const FObj Ultimo = Z->Silenciados.Last();

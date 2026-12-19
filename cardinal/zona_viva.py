@@ -60,6 +60,7 @@ CAIDO_MAX = 30.0                # s caído esperando reanimação (com aliado)
 TEMPO_DE_REANIMAR = 3.0
 ALCANCE_DE_REANIMAR = 4.0
 VIDA_AO_REANIMAR = 0.4
+OUVE_O_GRITO, VEM_AO_GRITO = 22.0, 3      # m, e quantos bichos bravos vêm ver quem gritou
 AMEACA_DE_PROXIMIDADE = 1.0     # quem provoca chegando perto começa com um pouco de ameaça
 PONTO_DE_RENASCER = (0.0, -6.0)
 INICIO_DO_JOGADOR = (0.0, 0.0)
@@ -520,6 +521,20 @@ class ZonaViva(Artes):
             c.proximo_ataque = self.t + 1.0
             self._ev("aggro", para=pid, criatura=c.id, jogador=pid, dito=dito_do_avanco(c.monstro.id, c.monstro.nome, int(self.t)) if c.monstro is not None else "")
         self._escolher_alvo(c)
+
+    def gritar(self, pid: str) -> None:
+        """Um grito chama quem já era bravo e estava por perto. Vêm atrás de quem gritou, e de mais ninguém."""
+        j = self._de_pe(pid)
+        if j is None:
+            return                                                # quem está no chão pode pedir socorro em paz
+        ouvem = sorted((_dist(c.pos, j.pos), c.id, c) for c in self.criaturas
+                       if c.estado == "ociosa" and c.monstro is not None and self._raio(c) > 0 and c.dono in (None, pid)
+                       and _dist(c.pos, j.pos) <= OUVE_O_GRITO and _dist(c.ponto, j.pos) <= COLEIRA and self._voz_passa(c, j))
+        for _, _, c in ouvem[:VEM_AO_GRITO]:
+            self._provocar(c, pid, AMEACA_DE_PROXIMIDADE)
+
+    def _voz_passa(self, c: Criatura, j: Jogador) -> bool:
+        return True
 
     def _escolher_alvo(self, c: Criatura) -> None:
         candidatos = [(a, pid) for pid, a in c.ameaca.items() if self._de_pe(pid) is not None]

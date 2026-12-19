@@ -57,6 +57,8 @@ from .ferraria import ao_vivo as forja_ao_vivo
 from .ferraria.ao_vivo import ErroDeProtocoloDaForja
 from . import alquimia
 from . import raridade as raridade_
+from .oficio import qualidade_da_nota as oficio_qualidade
+from . import serie
 from .alquimia import ao_vivo as alq_ao_vivo
 from .alquimia.ao_vivo import ErroDeProtocoloDaAlquimia
 from .progressao import xp_de_abate
@@ -136,7 +138,7 @@ def _frascos_do_registro(brutos: Any) -> list[dict[str, Any]]:
         if (isinstance(f, dict) and isinstance(f.get("id"), int) and not isinstance(f["id"], bool)
                 and isinstance(f.get("produto"), str) and isinstance(f.get("nota"), (int, float)) and not isinstance(f["nota"], bool)
                 and isinstance(f.get("queimou"), bool) and all(f["id"] != b["id"] for b in bons)):
-            bons.append(dict(f))
+            bons.append({"raridade": "normal", **f} if f.get("raridade") in raridade_.RARIDADES or "raridade" not in f else {**f, "raridade": "normal"})
     return bons
 
 
@@ -152,6 +154,7 @@ class Visitante:
     licoes: set[str] = field(default_factory=set)
     obras: list[dict[str, Any]] = field(default_factory=list)
     frascos: list[dict[str, Any]] = field(default_factory=list)      # o que preparou na alquimia e ainda não usou
+    serie: dict[str, Any] = field(default_factory=serie.nova)          # maestria, provas e a fila de produção em série (serie.py)
     frasco_seq: int = 0                       # o id do último frasco feito: nunca volta atrás, nem quando o frasco é usado
     conquistas: dict[str, int] = field(default_factory=dict)      # masmorra -> quantas vezes
     divida: dict[str, Any] = field(default_factory=divida_.nova)   # a conta com o Cavaleiro (divida.py)
@@ -453,7 +456,7 @@ class Servico:
     @staticmethod
     def _registro(v: Visitante, mundo_id: str) -> dict[str, Any]:
         return {"versao": 1, "preset": v.preset, "xp": v.xp, "inventario": [list(d) for d in v.inventario],
-                "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras, "frascos": v.frascos, "frasco_seq": v.frasco_seq,
+                "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras, "frascos": v.frascos, "frasco_seq": v.frasco_seq, "serie": v.serie,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
                 "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
@@ -471,6 +474,7 @@ class Servico:
                       inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
                       derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=[obras.completar(_com_nascenca(o, pid, token), p["classe"]) for o in r.get("obras", [])],
                       frascos=_frascos_do_registro(r.get("frascos")),
+                      serie=(serie_conferida := serie.conferir(r.get("serie"), alquimia.RECEITAS))[0],
                       frasco_seq=max([int(r.get("frasco_seq", 0)) if isinstance(r.get("frasco_seq", 0), int) else 0, *[f["id"] for f in _frascos_do_registro(r.get("frascos"))]]),
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
@@ -486,6 +490,8 @@ class Servico:
             for o in v.obras:
                 if o["autor"] == pid:
                     estrada.forjou(v.estrada, o["nota"], o["trincou"])
+        v.inventario.extend(serie_conferida[1])                  # o material de um lote que não passou na conferência volta
+        serie.reancorar(v.serie, self.ciclo.dia)
         self._pesar_a_arma(v)
         self.pids[pid] = token
         return v
@@ -1227,16 +1233,18 @@ class Servico:
                 bolsa.remove(d)
                 gastos.append(d)
             v.frasco_seq += 1
+            rar = raridade_.RARIDADES[min(min(raridade_.indice(d[1]) for d in gastos), raridade_.indice(self._teto(v)))]   # o que gastou e o teto da classe
             frasco = {"id": v.frasco_seq, "receita": f.receita_id, "produto": f.produto,
-                      "titulo": r["titulo"], "nota": f.nota, "qualidade": f.qualidade, "queimou": f.queimou,
+                      "titulo": r["titulo"], "nota": f.nota, "qualidade": f.qualidade, "queimou": f.queimou, "raridade": rar,
                       "autor": v.pid, "nascenca": secrets.randbits(32)}
+            serie.registrar_ao_vivo(v.serie, f.receita_id, f.nota, rar, f.queimou)
             for d in gastos:
                 v.inventario.remove(d)
             b.concluida = True
             v.frascos.append(frasco)
             del self.bancadas[b.id]
             return {"frasco": frasco["id"], "titulo": r["titulo"], "qualidade": f.qualidade, "nota": f.nota, "queimou": f.queimou,
-                    "valor": f.valor, "repara": alquimia.quanto_repara(f.nota, f.queimou),
+                    "valor": f.valor, "raridade": rar, "repara": alquimia.quanto_repara(f.nota, f.queimou, raridade_.indice(rar)),
                     "defeitos": [{"etapa": d["etapa"], "gravidade": d["gravidade"], "mensagem": d["mensagem"]} for d in f.defeitos],
                     "dispositivo": b.dispositivo, "jogador": self.perfil(token)}
 
@@ -1248,7 +1256,7 @@ class Servico:
             if f is None:
                 raise ErroDoServico("esse frasco não está na sua mochila")
             r = alquimia.RECEITAS.get(f.get("receita"))
-            custo = self.ciclo.armazem.preco_de_compra("normal") * (len(r["itens"]) if r else 1)
+            custo = self.ciclo.armazem.preco_de_compra(f.get("raridade", "normal")) * (len(r["itens"]) if r else 1)
             moedas = alquimia.preco_do_frasco(custo, float(f["nota"]), bool(f["queimou"]))
             v.frascos.remove(f)
             v.moedas += moedas
@@ -1266,11 +1274,100 @@ class Servico:
             obra = next((o for o in v.obras if isinstance(obra_id, int) and not isinstance(obra_id, bool) and o["id"] == obra_id), None)
             if obra is None:
                 raise ErroDoServico("obra desconhecida")
-            if not obras.reparar(obra, v.pid, alquimia.quanto_repara(float(f["nota"]), bool(f["queimou"]))):
+            if not obras.reparar(obra, v.pid, alquimia.quanto_repara(float(f["nota"]), bool(f["queimou"]), raridade_.indice(f.get("raridade", "normal")))):
                 raise ErroDoServico("essa lâmina já está inteira: o frasco fica para depois")
             v.frascos.remove(f)
             self._mostrar_arma(v)
             return self.perfil(token)
+
+    # --- a fila de produção em série (serie.py): lote com o relógio do mundo, com ou sem a pessoa no jogo -----------------
+    @staticmethod
+    def _categoria_da_serie(receita: str) -> str:
+        if receita in alquimia.RECEITAS:
+            return "consumivel"
+        raise ErroDoServico("esta receita ainda não tem produção em série")      # a forja só entra quando o material de ferro for item de mochila
+
+    @staticmethod
+    def _irmas(receita: str) -> tuple[str, ...]:
+        produto = alquimia.RECEITAS[receita]["produto"]
+        return tuple(k for k, r in alquimia.RECEITAS.items() if r["produto"] == produto and k != receita)
+
+    def _fila_para_ver(self, v: Visitante) -> dict[str, Any]:
+        dia = self.ciclo.dia
+        serie.reancorar(v.serie, dia)
+        return {"vagas": v.serie["vagas"], "dia": dia,
+                "receitas": [{"id": k, "titulo": r["titulo"], "aberta": serie.prova(v.serie, k) >= 0,
+                              "provada": raridade_.RARIDADES[serie.prova(v.serie, k)] if serie.prova(v.serie, k) >= 0 else None,
+                              "ingredientes": [i["ingrediente"] for i in r["itens"]]} for k, r in alquimia.RECEITAS.items()],
+                "fila": [{"posicao": n, "receita": j["receita"], "pecas": j["pecas"], "prontas": serie.feitas(j, dia) - j["entregues"],
+                          "retiradas": j["entregues"], "falta_dias": max(0, j["inicio"] + j["pecas"] * serie.DIAS_POR_PECA - dia)}
+                         for n, j in enumerate(v.serie["fila"])]}
+
+    def fila_de_producao(self, token: Any) -> dict[str, Any]:
+        with self.trava:
+            return self._fila_para_ver(self._visitante(token))
+
+    def iniciar_lote(self, token: Any, receita: Any, pecas: Any) -> dict[str, Any]:
+        """O material de cada peça sai da mochila agora (o mais simples primeiro) e volta inteiro se a pessoa cancelar."""
+        with self.trava:
+            v = self._visitante(token)
+            if not _e_um(receita, alquimia.RECEITAS):
+                raise ErroDoServico("receita desconhecida")
+            if not isinstance(pecas, int) or isinstance(pecas, bool) or not 1 <= pecas <= serie.LOTE_MAXIMO:
+                raise ErroDoServico(f"um lote tem de 1 a {serie.LOTE_MAXIMO} peças")
+            r = alquimia.RECEITAS[receita]
+            bolsa, gastos = list(v.inventario), []
+            for _ in range(pecas):
+                grupo = []
+                for i in r["itens"]:
+                    tem = [x for x in bolsa if x[0] == i["ingrediente"]]
+                    if not tem:
+                        raise ErroDoServico(f"faltam ingredientes para {pecas} peças: {descrever(i['ingrediente'])['nome']}")
+                    d = min(tem, key=lambda x: raridade_.indice(x[1]) if x[1] in raridade_.RARIDADES else len(raridade_.RARIDADES))
+                    bolsa.remove(d)
+                    grupo.append(d)
+                gastos.append(grupo)
+            try:
+                serie.iniciar(v.serie, receita, self._categoria_da_serie(receita), gastos, self.ciclo.dia,
+                              secrets.randbits(32), raridade_.indice(self._teto(v)), self._irmas(receita))
+            except serie.ErroDeSerie as e:
+                raise ErroDoServico(str(e)) from None
+            v.inventario[:] = bolsa                                     # só depois de o lote abrir
+            return {**self._fila_para_ver(v), "jogador": self.perfil(token)}
+
+    def _lote(self, v: Visitante, posicao: Any) -> dict[str, Any]:
+        serie.reancorar(v.serie, self.ciclo.dia)
+        if not isinstance(posicao, int) or isinstance(posicao, bool) or not 0 <= posicao < len(v.serie["fila"]):
+            raise ErroDoServico("não há esse lote na fila")
+        return v.serie["fila"][posicao]
+
+    def retirar_lote(self, token: Any, posicao: Any) -> dict[str, Any]:
+        """Passa para a mochila de frascos o que já ficou pronto. O que não couber espera na saída, sem prazo."""
+        with self.trava:
+            v = self._visitante(token)
+            j = self._lote(v, posicao)
+            espaco = FRASCOS_MAX - len(v.frascos)
+            if serie.feitas(j, self.ciclo.dia) <= j["entregues"]:
+                raise ErroDoServico("ainda não há peça pronta neste lote")
+            if espaco <= 0:
+                raise ErroDoServico("a mochila de frascos está cheia: use ou venda algum à Guilda; o que está pronto espera aqui")
+            r = alquimia.RECEITAS[j["receita"]]
+            saiu = serie.retirar(v.serie, j, self.ciclo.dia, espaco)
+            for p in saiu:
+                v.frasco_seq += 1
+                v.frascos.append({"id": v.frasco_seq, "receita": p["receita"], "produto": r["produto"], "titulo": r["titulo"],
+                                  "nota": p["nota"], "qualidade": oficio_qualidade(p["nota"]), "queimou": False, "raridade": p["raridade"],
+                                  "autor": v.pid, "nascenca": secrets.randbits(32), "em_serie": True})
+            return {"retirados": len(saiu), "raridades": [p["raridade"] for p in saiu], **self._fila_para_ver(v), "jogador": self.perfil(token)}
+
+    def cancelar_lote(self, token: Any, posicao: Any) -> dict[str, Any]:
+        """O que já ficou pronto continua esperando a retirada; o material do resto volta inteiro para a mochila."""
+        with self.trava:
+            v = self._visitante(token)
+            j = self._lote(v, posicao)
+            volta = serie.cancelar(v.serie, j, self.ciclo.dia)
+            v.inventario.extend(volta)
+            return {"devolvidos": len(volta), **self._fila_para_ver(v), "jogador": self.perfil(token)}
 
     def _luta(self, luta_id: Any, token: Any) -> Luta:
         l = self.lutas.get(luta_id) if isinstance(luta_id, str) else None
@@ -2669,6 +2766,14 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.entradas_da_alquimia(d.get("bancada"), d.get("token"), d.get("entradas", [])))
                 if r == "/api/alquimia/concluir":
                     return self._json(servico.concluir_alquimia(d.get("bancada"), d.get("token")))
+                if r == "/api/producao":
+                    return self._json(servico.fila_de_producao(d.get("token")))
+                if r == "/api/producao/iniciar":
+                    return self._json(servico.iniciar_lote(d.get("token"), d.get("receita"), d.get("pecas")))
+                if r == "/api/producao/retirar":
+                    return self._json(servico.retirar_lote(d.get("token"), d.get("lote")))
+                if r == "/api/producao/cancelar":
+                    return self._json(servico.cancelar_lote(d.get("token"), d.get("lote")))
                 if r == "/api/alquimia/vender":
                     return self._json(servico.vender_frasco(d.get("token"), d.get("frasco")))
                 if r == "/api/alquimia/usar":

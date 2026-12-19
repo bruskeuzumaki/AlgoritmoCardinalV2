@@ -282,7 +282,7 @@ class TestRevisao(unittest.TestCase):
         custo = s.ciclo.armazem.preco_de_compra("normal") * len(R["itens"])
         antes = v.moedas
         pago = s.vender_frasco(t, 1)["moedas"]
-        self.assertLessEqual(pago, round(custo * 1.5))
+        self.assertLessEqual(pago, custo)                                   # nunca mais do que vender os ingredientes soltos
         self.assertGreater(pago, s.vender_frasco(t, 2)["moedas"])
         self.assertEqual(v.moedas, antes + pago + 1 if False else v.moedas)
         self.assertEqual(v.frascos, [])

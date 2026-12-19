@@ -24,8 +24,17 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 15. Todo defeito aponta a etapa onde nasceu (moer, dosar, aquecer, mexer, descansar). Fogo alto demais queima o lote (refugo, nota até 25); esquecer um ingrediente limita a 40. O frasco queimado ainda serve, fraco. Nada sai sem saída.
 16. O mestre roteirizado passa de 85 nos dois dispositivos, o novato fica abaixo de 55, e a diferença entre mouse e teclado das mãos médias fica abaixo de 4 pontos.
 17. Ingredientes vêm do que se caça (gordura do coelho, fel do lobo, cerda do javali) e entram na mochila com a raridade que caiu. Abrir a bancada exige um de cada; só ao fechar o frasco eles saem (o mais simples primeiro, o raro fica). Sair no meio não gasta nada; se o ingrediente sumiu no meio, a bancada fica aberta até voltar.
-18. O Óleo de Lâmina devolve 20% do fio de uma obra no campo, e a nota dá até 10 pontos percentuais a mais (como a regra 9: o ofício dá um pouco, nunca o essencial). Não passa do que o campo alcança (regra 11) e não gasta o frasco se a lâmina já está inteira. Cabem 12 frascos; cheia a mochila, a bancada nem abre, para que nada se perca no fim. A saída de quem não tem lâmina para untar é vender à Guilda (custo dos ingredientes, de 0,5 a 1,5 vez pela nota), então o frasco nunca fica sem destino.
+18. O Óleo de Lâmina devolve 20% do fio de uma obra no campo, e a nota dá até 10 pontos percentuais a mais, e cada degrau de raridade do frasco, mais 3 (como a regra 9: o ofício dá um pouco, nunca o essencial). Não passa do que o campo alcança (regra 11) e não gasta o frasco se a lâmina já está inteira. Cabem 12 frascos; cheia a mochila, a bancada nem abre, para que nada se perca no fim. A saída de quem não tem lâmina para untar é vender à Guilda (de 0,5 a 1 vez o que os ingredientes pagariam soltos, pela nota e pela raridade do frasco; nunca mais que isso, para o lote não virar máquina de moedas), então o frasco nunca fica sem destino.
 19. Só conta trabalho contínuo: entre dois toques, mais de 1,5 s é parar, e o tempo parado não rende nem moagem nem mexida (vale na forja também, pela lixa). Gesto datado do passado só é aceito dentro de 0,4 s, para ninguém corrigir o frasco depois de vê-lo desandar. Motivo: a revisão mostrou que dois toques distantes davam nota de Mestre, e que um `chama` datado 30 s atrás salvava o frasco queimado.
+
+### Produção em série (`serie.py`)
+
+20. O gesto ao vivo abre cada raridade (a prova) e faz a peça de assinatura. O lote só entrega a raridade que a pessoa já provou saber fazer, naquela receita, e só se ela fez a receita ao vivo ao menos uma vez. Lote queimado não prova nem ensina nada. Motivo: o momento de ver alguém fazer a peça de maestria não pode sumir, e a regra 2 continua valendo.
+21. A maestria é por receita e conta um quarto da das receitas irmãs da mesma família. Cresce com a peça ao vivo (mais com nota alta) e bem mais devagar com a de lote. A prova não se herda: cada receita abre as suas.
+22. Três degraus por raridade: aberta (provou), crescendo (a chance sobe com a maestria, com retorno decrescente e teto por raridade, para a lendária nunca ficar em 1% para sempre) e dominada (sai garantida). Só consumível domina. Arma e armadura em lote vão até a rara; épica e lendária só do gesto. Motivo: pedir mil flechas lendárias tem de dar certo para quem domina a receita, sem esvaziar o valor da peça de assinatura.
+23. O material manda no teto de cada peça: nunca passa do que foi gasto nela nem do teto da classe, e material mais rico que a raridade sorteada aumenta a chance. O lote não vale menos que o ao vivo; o freio é o custo (material, e tempo de fila). A nota do lote é a média das últimas cinco peças ao vivo.
+24. A fila anda com o relógio do mundo, com a pessoa dentro ou fora do jogo. O material sai da mochila ao começar e volta inteiro se ela cancelar (só o que ainda não começou). O que ficou pronto espera na saída, sem prazo, e a mochila cheia só adia a retirada. Começa com 1 vaga. Motivo: "nada sem saída" e conforto de quem sai no meio.
+25. Cada peça do lote nasce de uma semente guardada no lote: abrir e fechar o jogo, ou olhar duas vezes, dá a mesma peça. Motivo: ninguém refaz a sorte de um lote reentrando.
 
 ## Como acrescentar
 
@@ -34,5 +43,6 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 
 ## O que falta
 
+- A produção em série só liga a alquimia (consumível). Para a forja, falta o material de ferro virar item de mochila: hoje a forja não gasta material, e sem custo o lote de arma não tem freio.
 - Ferraria e alquimia existem. Falta a tela da bancada no Unreal (moer, despejar, chama, mexer) e novas receitas de alquimia (poções de fôlego, antídotos), que devem seguir as regras 12 a 18.
 - O registro e a reprodução ainda são escritos duas vezes (forja e alquimia): o núcleo comum cobre só o que é validação. Uma terceira profissão é a hora de subir o resto para `oficio.py`.

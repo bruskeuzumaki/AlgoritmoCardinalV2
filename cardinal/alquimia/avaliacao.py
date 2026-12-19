@@ -13,19 +13,20 @@ PESOS = {"moagem": 0.15, "dose": 0.25, "ordem": 0.10, "calor": 0.20, "mistura": 
 QUEIMOU = 0.6            # daqui para cima o fundo queimou: o lote vira refugo
 NOTA_DO_QUEIMADO = 25.0
 NOTA_SEM_INGREDIENTE = 40.0
-OLEO_BASE, OLEO_EXTRA, OLEO_QUEIMADO = 0.20, 0.10, 0.10   # quanto do fio o óleo devolve: o ofício dá um pouco a mais, nunca o essencial
+OLEO_BASE, OLEO_EXTRA, OLEO_QUEIMADO, OLEO_POR_RARIDADE = 0.20, 0.10, 0.10, 0.03   # quanto do fio o óleo devolve: o ofício dá um pouco a mais, nunca o essencial
 
 
-def quanto_repara(nota: float, queimou: bool) -> float:
-    """Óleo de Lâmina: devolve OLEO_BASE do fio (e até OLEO_EXTRA a mais, pela nota). O lote queimado ainda serve, fraco."""
+def quanto_repara(nota: float, queimou: bool, raridade: int = 0) -> float:
+    """Óleo de Lâmina: devolve OLEO_BASE do fio, até OLEO_EXTRA a mais pela nota e OLEO_POR_RARIDADE por degrau de raridade (índice). O lote queimado ainda serve, fraco."""
     if queimou:
         return OLEO_QUEIMADO
-    return round(OLEO_BASE + OLEO_EXTRA * limitar((nota - 40.0) / 60.0, 0.0, 1.0), 3)
+    return round(OLEO_BASE + OLEO_EXTRA * limitar((nota - 40.0) / 60.0, 0.0, 1.0) + OLEO_POR_RARIDADE * max(0, raridade), 3)
 
 
 def preco_do_frasco(custo: int, nota: float, queimou: bool) -> int:
-    """O que a Guilda paga: o custo dos ingredientes, de metade (nota 0) a uma vez e meia (nota 100). O lote queimado vale um quarto."""
-    return max(1, round(custo * (0.25 if queimou else 0.5 + limitar(nota / 100.0, 0.0, 1.0))))
+    """O que a Guilda paga: de metade a uma vez o que custariam os ingredientes vendidos soltos (nota 0 a 100). O lote queimado vale um quarto.
+    Nunca mais que o custo: o frasco serve para usar, e vender os ingredientes pagaria o mesmo sem trabalho."""
+    return max(1, round(custo * (0.25 if queimou else 0.5 + 0.5 * limitar(nota / 100.0, 0.0, 1.0))))
 
 
 @dataclass

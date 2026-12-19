@@ -87,7 +87,11 @@ decisões, menos repetição. Batidas a menos de 0,35 s uma da outra são descar
 | `POST /api/alquimia/entradas` | `{token, bancada, entradas}` | retrato: `aspecto`, `chama`, `textura` por ingrediente, `volume`, `cheiro_de_queimado`, `pronta` e a resposta de cada gesto. Gestos: `moer{ing,toques}`, `despejar{ing,t0,t}`, `chama{t,nivel}`, `mexer{toques}`, `engarrafar{t}`. Nunca traz temperatura nem nota. |
 | `POST /api/alquimia/concluir` | `{token, bancada}` | `frasco`, `qualidade`, `nota`, `queimou`, `valor`, `repara` (quanto do fio o óleo devolve), `defeitos` por etapa. Só aqui os ingredientes saem da mochila. O perfil traz `frascos`. |
 | `POST /api/alquimia/usar` | `{token, frasco, obra}` | perfil. Óleo de Lâmina devolve fio à obra; com a lâmina inteira recusa e o frasco fica. |
-| `POST /api/alquimia/vender` | `{token, frasco}` | `moedas` pagas pela Guilda (custo dos ingredientes, de 0,5 a 1,5 vez pela nota; queimado, um quarto) e o perfil. Abrir outra bancada fecha a anterior sem gastar nada. |
+| `POST /api/alquimia/vender` | `{token, frasco}` | `moedas` pagas pela Guilda (de 0,5 a 1 vez o custo dos ingredientes soltos, pela nota e pela raridade do frasco; queimado, um quarto) e o perfil. Abrir outra bancada fecha a anterior sem gastar nada. |
+| `POST /api/producao` | `{token}` | a fila: `vagas`, `receitas` (`aberta` e `provada`, a maior raridade já feita ao vivo) e `fila` com `pecas`, `prontas`, `retiradas` e `falta_dias`. |
+| `POST /api/producao/iniciar` | `{token, receita, pecas}` | abre um lote (1 a 30 peças). Exige uma peça ao vivo da receita e um conjunto de ingredientes por peça; o material sai da mochila agora. |
+| `POST /api/producao/retirar` | `{token, lote}` | passa para a mochila de frascos o que ficou pronto (`retirados`, `raridades`). Mochila cheia: o que está pronto espera. |
+| `POST /api/producao/cancelar` | `{token, lote}` | devolve o material do que não começou (`devolvidos`); o que já ficou pronto continua para retirar. |
 
 ## Combate clássico: alvo selecionado (versão 1)
 Implementação: `cardinal/combate_classico.py`. Mesmas regras de poder do combate por gestos (poder, vida do

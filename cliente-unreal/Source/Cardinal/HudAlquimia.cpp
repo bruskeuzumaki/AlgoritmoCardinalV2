@@ -97,7 +97,26 @@ void ACardinalHud::AlquimiaEscolha(AAlquimia* A, ACardinalZona* Z, float W, floa
 			if (Falta > 0) Botao(TEXT("Cancelar"), X + L - M - 120.f * S, C, 120.f * S, 32.f * S, false, [A, Pos]() { A->CancelarLote(Pos); });
 			C += 40.f * S;
 		}
-	Escrever(A->Problema, X + M, Y + Alt - 34.f * S, 15.f, CorAviso);
+	// o que a bancada tem a dizer: recusa em caixa avermelhada e grande, perto do fim; "..." é só espera e fica discreto
+	if (!A->Problema.IsEmpty())
+	{
+		const bool bEspera = A->Problema.EndsWith(TEXT("..."));
+		const FString Fala = A->Problema.Left(1).ToUpper() + A->Problema.Mid(1);
+		const float PL = L - 2.f * M, Texto = Paragrafo(Fala, 0.f, 0.f, PL - 40.f * S, bEspera ? 16.f : 19.f, CorTexto, true);
+		const float PA = Texto + 26.f * S, PY = Y + Alt - M - PA;
+		DrawRect(bEspera ? FLinearColor(0.35f, 0.5f, 0.7f, 0.9f) : FLinearColor(0.9f, 0.4f, 0.2f, 0.95f), X + M - 2.f * S, PY - 2.f * S, PL + 4.f * S, PA + 4.f * S);
+		DrawRect(bEspera ? FLinearColor(0.05f, 0.09f, 0.14f, 0.97f) : FLinearColor(0.14f, 0.06f, 0.04f, 0.97f), X + M, PY, PL, PA);
+		Paragrafo(Fala, X + M + 20.f * S, PY + 13.f * S, PL - 40.f * S, bEspera ? 16.f : 19.f, bEspera ? CorAviso : CorTexto);
+	}
+	if (A->Pedindo())
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), X, Y + 70.f * S, L, Alt - 70.f * S);
+		const float BL = 420.f * S, BA = 92.f * S, BX = X + L / 2.f - BL / 2.f, BY = Y + Alt / 2.f - BA / 2.f;
+		DrawRect(FLinearColor(0.55f, 0.92f, 0.60f, 0.9f), BX - 2.f * S, BY - 2.f * S, BL + 4.f * S, BA + 4.f * S);
+		DrawRect(FLinearColor(0.03f, 0.06f, 0.04f, 0.98f), BX, BY, BL, BA);
+		Escrever(FString(TEXT("Aguarde")) + FString::ChrN(static_cast<int32>(GetWorld()->GetTimeSeconds() * 3.f) % 4, TEXT('.')), X + L / 2.f, BY + 14.f * S, 26.f, CorTitulo, true);
+		Escrever(TEXT("A bancada está respondendo. Não aperte de novo."), X + L / 2.f, BY + 54.f * S, 16.f, CorTexto, true);
+	}
 }
 
 void ACardinalHud::AlquimiaBancada(AAlquimia* A, float W, float H)

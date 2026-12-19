@@ -33,6 +33,8 @@ class CARDINAL_API AAlquimia : public AActor
 	GENERATED_BODY()
 
 public:
+	/** Há um pedido à bancada no ar: a tela mostra "aguarde" e a pessoa não precisa apertar de novo. */
+	bool Pedindo() const { return bPedindo; }
 	AAlquimia();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;

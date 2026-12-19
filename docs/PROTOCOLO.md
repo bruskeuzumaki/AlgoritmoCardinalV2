@@ -120,7 +120,7 @@ quando o jogador chega a 10 m ou o fere, e persegue até o alcance.
 | tipo | campos | significado |
 |---|---|---|
 | `posicao` | `t, x, z` | onde o jogador quer estar. O servidor limita a 7 m/s (+30% de folga): teletransporte vira corrida e o retrato corrige o cliente. |
-| `habilidade` | `t, id` | usar uma habilidade da barra. Falhas (`fora de alcance`, `em recarga`, `ainda não está pronto`, `calor da forja insuficiente`...) voltam como evento `falhou`, sem recusar o lote. |
+| `habilidade` | `t, id` | usar uma habilidade da barra. Falhas (`fora de alcance`, `em recarga`, `ainda não está pronto`, `<Habilidade> pede uma arma rara ou melhor na mão (a sua é incomum)`, `<Habilidade> pede mais calor da forja (5 de 40)`...) voltam como evento `falhou`, sem recusar o lote. |
 | `cancelar` | `t` | interrompe a conjuração. |
 
 Conjuração é interrompida se o jogador se mexer mais de 0,3 m. Investida: 8 a 25 m, leva ao alvo e atordoa 1,5 s.

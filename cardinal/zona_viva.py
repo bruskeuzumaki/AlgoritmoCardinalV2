@@ -34,7 +34,7 @@ from typing import Any, Callable, Optional
 
 from .artes import CALOR_DA_LUTA, CALOR_DO_GOLPE, DE_GENTE, LENTO, MAIS_AVISO, PARADO_PARA_TOCAR, SEM_ALVO, Artes
 from .bestiario import Monstro
-from .combate import _aplicavel, bonus_da_habilidade, poder_do_monstro
+from .combate import ARMA_PADRAO, _aplicavel, bonus_da_habilidade, poder_do_monstro
 from .combate_classico import (ALCANCE_CORPO, ALCANCE_DO_MONSTRO, FATOR_AUTOMATICO, FATOR_DE_DANO_DO_MONSTRO,
                                FOLGA_DE_MOVIMENTO, PRECISAO_CLASSICA, RECARGA_GLOBAL, REDUCAO_DA_COURACA,
                                TOLERANCIA_NA_CONJURACAO, VELOCIDADE_DA_ARMA, VELOCIDADE_DE_CORRIDA, VELOCIDADE_DO_MONSTRO,
@@ -43,6 +43,7 @@ from .combate_gestos import DANO_DO_JOGADOR, DANO_DO_MONSTRO, HP_DO_JOGADOR, NOR
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES, Habilidade
 from .historia import dito_do_avanco
+from .raridade import indice
 from .terreno import Terreno, comprimento, cortar_no_fim
 
 PASSO = 0.05
@@ -110,6 +111,22 @@ def pontos_de_origem(semente: int, n: int = PONTOS, terreno: Optional[Terreno] =
         if all(math.dist(p, q) >= 9.0 for q in (*pts, *longe_de)):
             pts.append(p)
     return pts
+
+
+_NOME_DA_RARIDADE = {"normal": "normal", "incomum": "incomum", "rara": "rara", "epica": "épica", "lendaria": "lendária"}
+
+
+def _porque_nao_serve(h: Habilidade, arma: Any, calor: float) -> str:
+    """O motivo dito de forma que a pessoa saiba o que fazer: qual arma falta, ou quanto calor."""
+    arma = arma or ARMA_PADRAO                                # o mesmo que _aplicavel assume sem arma
+    if h.exige_obra_propria and not arma.forjada_por_si:
+        return f"{h.nome} só funciona com uma arma forjada por você"
+    if h.arma_minima is not None and indice(arma.raridade) < indice(h.arma_minima):
+        pede = _NOME_DA_RARIDADE.get(h.arma_minima, h.arma_minima)
+        tem = _NOME_DA_RARIDADE.get(arma.raridade, arma.raridade)
+        return f"{h.nome} pede uma arma {pede} ou melhor na mão (a sua é {tem})"
+    return f"{h.nome} pede mais calor da forja ({calor:.0f} de {h.custo_calor:.0f})"
+
 
 
 @dataclass
@@ -453,7 +470,7 @@ class ZonaViva(Artes):
         elif self.t + 1e-9 < j.recargas.get(h.id, 0.0):
             motivo = "em recarga"
         elif not _aplicavel(h, j.cb.arma, j.calor):
-            motivo = "calor da forja insuficiente" if j.calor + 1e-9 < h.custo_calor else "a arma não serve para isto"
+            motivo = _porque_nao_serve(h, j.cb.arma, j.calor)
         elif precisa_alvo and _dist(j.pos, c.pos) > tc.alcance_max:
             motivo = "fora de alcance"
         elif precisa_alvo and _dist(j.pos, c.pos) < tc.alcance_min:

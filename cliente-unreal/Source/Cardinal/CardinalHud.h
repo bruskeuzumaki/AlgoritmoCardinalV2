@@ -80,6 +80,8 @@ private:
 	void Fornalha(ACardinalZona* Z, float W, float H);
 	// --- HudComercio.cpp ---
 	void Comercio(ACardinalZona* Z, float W, float H);
+	/** Por cima da janela: o "aguarde" enquanto a Guilda responde, o aviso de sucesso e a caixa de recusa. */
+	void SobreOComercio(ACardinalZona* Z, float W, float H);
 	// --- HudCasa.cpp ---
 	void Casa(ACardinalZona* Z, float W, float H);
 	// --- HudInformante.cpp ---

@@ -269,7 +269,7 @@ void ACardinalZona::Comecar(const FObj& I)
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("informante"), Posto) && Posto && Posto->Num() >= 2) Terras->PorOuvinte(Posicao(Regras, TEXT("informante")));
 	}
 	AcharSoleira(Sub(I, TEXT("regras")));
-	bViajando = bNaCasa = bPerguntando = bNaPedreira = bNoComercio = false;
+	bViajando = bNaCasa = bPerguntando = bNaPedreira = bNoComercio = bEsperandoComercio = false;
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
 	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo

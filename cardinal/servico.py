@@ -134,6 +134,9 @@ def _grava_o_leilao(f):
     return embrulho
 
 
+PEDIDO_LENTO = 1.5                                  # segundos: acima disso o servidor avisa no terminal
+
+
 class ErroDoServico(Exception):
     def __init__(self, mensagem: str, status: int = 400) -> None:
         super().__init__(mensagem)
@@ -3218,6 +3221,15 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 return self._json({"erro": str(e)}, e.status)
 
         def do_POST(self) -> None:
+            inicio = time.monotonic()
+            try:
+                self._post()
+            finally:
+                gasto = time.monotonic() - inicio
+                if gasto > PEDIDO_LENTO:                        # o cliente desiste em 10 s: pedido lento aqui vira "sem resposta" lá
+                    print(f"[lento] {urlparse(self.path).path} levou {gasto:.1f} s", file=sys.stderr)
+
+        def _post(self) -> None:
             r = urlparse(self.path).path
             try:
                 try:
@@ -3381,12 +3393,18 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.usar_frasco(d.get("token"), d.get("frasco"), d.get("obra")))
                 return self._json({"erro": "não encontrado"}, 404)
             except ErroDoServico as e:
-                return self._json({"erro": str(e)}, int(e.status))
-            except (BrokenPipeError, ConnectionResetError):
-                self.close_connection = True                    # quem pediu foi embora
+                try:
+                    return self._json({"erro": str(e)}, int(e.status))
+                except ConnectionError:
+                    self.close_connection = True
+            except ConnectionError:                             # quem pediu foi embora (fechou, cancelou ou estourou o tempo dele)
+                self.close_connection = True
             except Exception:                                   # erro nosso: quem joga recebe uma resposta, e nós, o rastro
                 print(f"[erro] {r}\n{traceback.format_exc()}", file=sys.stderr)
-                return self._json({"erro": "algo deu errado por aqui"}, 500)
+                try:
+                    return self._json({"erro": "algo deu errado por aqui"}, 500)
+                except ConnectionError:
+                    self.close_connection = True
 
     return H
 

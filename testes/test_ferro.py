@@ -3,7 +3,7 @@ import math
 import random
 import unittest
 
-from cardinal import andar, bestiario, minerio, serie, vestigios
+from cardinal import andar, bestiario, minerio, raridade, serie, vestigios
 from cardinal.servico import ErroDoServico, Servico
 from testes.test_divida import Jogo
 from testes.test_forja_ao_vivo import _ferreiro, _Relogio
@@ -262,6 +262,73 @@ class TestLoteDeArmas(unittest.TestCase):
         self.assertEqual(rec["espada_curta"]["ingredientes"], ["ferro_bruto"] * 4)
         self.assertEqual((rec["faca"]["oficio"], rec["oleo_de_lamina"]["oficio"]), ("forja", "alquimia"))
         self.assertTrue(rec["faca"]["aberta"] and not rec["ferradura"]["aberta"])
+
+    def _lote_pronto(self, receita="faca", pecas=2):
+        t, v = self.ferreiro_com_prova(receita)
+        v.inventario += [("ferro_bruto", "normal")] * (minerio.custo(receita) * pecas)
+        antes = len(v.obras)
+        self.s.iniciar_lote(t, receita, pecas)
+        self.s.ciclo.dia += 40
+        self.s.retirar_lote(t, 0)
+        return t, v, v.obras[antes:]
+
+    def test_a_guilda_compra_a_peca_de_lote_por_no_maximo_o_custo_do_ferro(self):
+        t, v, novas = self._lote_pronto()
+        o = novas[0]
+        teto = self.s.ciclo.armazem.preco_de_compra(min(o["raridade"], "incomum", key=raridade.indice)) * minerio.custo("faca")
+        antes = v.moedas
+        r = self.s.vender_obra_de_lote(t, o["id"])
+        self.assertEqual(v.moedas - antes, r["moedas"])
+        self.assertTrue(1 <= r["moedas"] <= teto)                       # nunca mais que o ferro solto custaria
+        self.assertTrue(o["entregue"])
+        with self.assertRaises(ErroDoServico):                         # a mesma peça não se vende duas vezes
+            self.s.vender_obra_de_lote(t, o["id"])
+
+    def test_venda_libera_lugar_na_lista_e_so_vale_para_lote(self):
+        t, v, novas = self._lote_pronto()
+        feita = next(o for o in v.obras if not o.get("em_serie"))
+        with self.assertRaises(ErroDoServico):
+            self.s.vender_obra_de_lote(t, feita["id"])               # peça de assinatura não vai à Guilda por aqui
+        for bobo in (None, True, 99999, "1", -1, 1.0):
+            with self.assertRaises(ErroDoServico) as e:
+                self.s.vender_obra_de_lote(t, bobo)
+            self.assertIn("lista", str(e.exception))
+        livres = sum(not o.get("entregue") for o in v.obras)
+        self.s.vender_obra_de_lote(t, novas[0]["id"])
+        self.assertEqual(sum(not o.get("entregue") for o in v.obras), livres - 1)
+
+    def test_nao_vende_lamina_com_nucleo_ou_palavras_nem_engasta_peca_vendida(self):
+        t, v, novas = self._lote_pronto()
+        novas[0]["palavras"] = ["KAR"]
+        with self.assertRaises(ErroDoServico):
+            self.s.vender_obra_de_lote(t, novas[0]["id"])
+        self.assertFalse(novas[0].get("entregue"))
+        self.s.vender_obra_de_lote(t, novas[1]["id"])
+        v.inventario.append(("nucleo_de_ferro_selvagem", "incomum"))
+        with self.assertRaises(ErroDoServico):
+            self.s.engastar(t, novas[1]["id"], "nucleo_de_ferro_selvagem", "incomum")
+        self.assertIn(("nucleo_de_ferro_selvagem", "incomum"), v.inventario)
+
+    def test_o_retrato_mostra_as_oito_mais_novas_que_ainda_se_tem(self):
+        t, v, novas = self._lote_pronto("faca", 2)
+        for o in novas:
+            self.s.vender_obra_de_lote(t, o["id"])
+        vistas = self.s.perfil(t)["obras"]
+        self.assertTrue(all(not o.get("entregue") for o in vistas))
+
+    def test_nao_vende_a_lamina_que_esta_na_mao(self):
+        t, v, novas = self._lote_pronto()
+        v.empunhada = novas[0]["id"]
+        with self.assertRaises(ErroDoServico):
+            self.s.vender_obra_de_lote(t, novas[0]["id"])
+        self.assertFalse(novas[0].get("entregue"))
+
+    def test_preco_puro_cresce_com_a_nota_e_cai_com_o_desgaste_sem_passar_do_custo(self):
+        self.assertEqual(minerio.preco_da_peca(20, 100.0), 20)
+        self.assertLess(minerio.preco_da_peca(20, 0.0), minerio.preco_da_peca(20, 100.0))
+        self.assertLess(minerio.preco_da_peca(20, 100.0, 0.0), minerio.preco_da_peca(20, 100.0, 1.0))
+        for nota, dur in ((float("nan"), 1.0), (500.0, 9.0), (-3.0, -1.0), (50.0, float("inf"))):
+            self.assertTrue(1 <= minerio.preco_da_peca(20, nota, dur) <= 20)
 
 
 if __name__ == "__main__":

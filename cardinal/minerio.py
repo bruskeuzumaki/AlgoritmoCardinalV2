@@ -81,6 +81,15 @@ def tirar(estado: dict[str, dict[str, Any]], vid: str, dia: int, rng: random.Ran
     return ["incomum" if rng.random() < v.rico else "normal" for _ in range(quanto)]
 
 
+def preco_da_peca(custo_em_moedas: int, nota: float, durabilidade: float = 1.0) -> int:
+    """O que a Guilda paga por uma peça de lote: de um quarto (nota 0 e fio gasto) a uma vez o que o ferro custaria vendido solto (nota 100 e peça inteira).
+    Nunca mais que o custo do ferro: o lote existe para dar peça a quem encomenda, e vender o ferro pagaria o mesmo sem trabalho.
+    Vale também para armaduras, quando existirem: o custo é o do material de cada peça."""
+    n = min(1.0, max(0.0, nota / 100.0)) if math.isfinite(nota) else 0.0
+    d = min(1.0, max(0.0, durabilidade)) if math.isfinite(durabilidade) else 0.0
+    return max(1, round(custo_em_moedas * (0.5 + 0.5 * n) * (0.5 + 0.5 * d)))
+
+
 def custo(receita: str) -> int:
     return CUSTO_DA_PECA[receita]
 

@@ -697,7 +697,7 @@ class Servico:
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
-                "obras": [dict(o) for o in v.obras[-8:]], "frascos": [dict(f) for f in v.frascos], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
+                "obras": [dict(o) for o in [x for x in v.obras if not x.get("entregue")][-8:]], "frascos": [dict(f) for f in v.frascos], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
                 "moedas": v.moedas, "cabe_na_bolsa": CONSTITUICAO.bolsa_max, "casa": bool(v.casa["nivel"]), "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
                 "inventario": self._mostrar_itens(v.inventario),
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
@@ -938,7 +938,7 @@ class Servico:
         with self.trava:
             v = self._visitante(token)
             obra = next((o for o in v.obras if o["id"] == obra_id), None)
-            if obra is None:
+            if obra is None or obra.get("entregue"):
                 raise ErroDoServico("obra desconhecida")
             if not isinstance(material, str) or not isinstance(raridade, str) or (material, raridade) not in v.inventario:
                 raise ErroDoServico("isso não está na sua mochila")
@@ -1277,6 +1277,28 @@ class Servico:
             v.frascos.remove(f)
             v.moedas += moedas
             return {"moedas": moedas, "jogador": self.perfil(token)}
+
+    def vender_obra_de_lote(self, token: Any, obra_id: Any) -> dict[str, Any]:
+        """A Guilda compra a peça de lote (nunca a de assinatura nem a que está na mão) pelo custo do ferro, no máximo. É a saída das armas em série."""
+        with self.trava:
+            v = self._visitante(token)
+            o = next((x for x in v.obras if isinstance(obra_id, int) and not isinstance(obra_id, bool) and x["id"] == obra_id), None)
+            if o is None:
+                raise ErroDoServico("essa obra não está na sua lista")
+            if o.get("entregue"):
+                raise ErroDoServico("essa obra já saiu das suas mãos")
+            if not o.get("em_serie"):
+                raise ErroDoServico("a Guilda só compra peças de lote: obra de assinatura é para encomenda ou para você")
+            if v.empunhada == o["id"]:
+                raise ErroDoServico("guarde essa lâmina antes de vendê-la")
+            if o.get("encanto") or o.get("palavras"):
+                raise ErroDoServico("essa lâmina tem núcleo ou palavras: a Guilda não leva o que já tem história")
+            base = self.ciclo.armazem.preco_de_compra(raridade_.minima(o["raridade"], "incomum")) * minerio.CUSTO_DA_PECA.get(o["receita"], 1)
+            moedas = minerio.preco_da_peca(base, float(o["nota"]), float(o["durabilidade"]))
+            o["entregue"] = True
+            v.moedas += moedas
+            self._mostrar_arma(v)
+            return {"moedas": moedas, "obra": o["id"], "jogador": self.perfil(token)}
 
     def usar_frasco(self, token: Any, frasco_id: Any, obra_id: Any) -> dict[str, Any]:
         """Óleo de Lâmina: devolve um pouco do fio de uma obra, no campo e sem moeda. Sem o que consertar, o frasco fica."""
@@ -2846,6 +2868,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.retirar_lote(d.get("token"), d.get("lote")))
                 if r == "/api/producao/cancelar":
                     return self._json(servico.cancelar_lote(d.get("token"), d.get("lote")))
+                if r == "/api/obra/vender":
+                    return self._json(servico.vender_obra_de_lote(d.get("token"), d.get("obra")))
                 if r == "/api/alquimia/vender":
                     return self._json(servico.vender_frasco(d.get("token"), d.get("frasco")))
                 if r == "/api/alquimia/usar":

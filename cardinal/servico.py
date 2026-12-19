@@ -289,7 +289,7 @@ def _com_nascenca(obra: dict[str, Any], pid: str, token: str) -> dict[str, Any]:
 
 class Servico:
     def __init__(self, semente: int = 3, dias: int = 90, relogio: Callable[[], float] = time.monotonic,
-                 n_jogadores: int = 60, banco: Optional[Banco] = None, ano_da_divida: int = divida_.ANO) -> None:
+                 n_jogadores: int = 60, banco: Optional[Banco] = None, ano_da_divida: int = divida_.ANO, leiloeiros: int = 0) -> None:
         self.relogio = relogio
         self.ano_da_divida = ano_da_divida
         self.palavras_pedidas: dict[str, str] = {}                  # token -> token a quem ofereceu a palavra
@@ -326,7 +326,7 @@ class Servico:
         self._fio: Optional[threading.Thread] = None
         self._fio_do_banco: Optional[threading.Thread] = None
         def molde() -> Ciclo:
-            return Ciclo(seed=semente, n_jogadores=n_jogadores, ferraria=True)
+            return Ciclo(seed=semente, n_jogadores=n_jogadores, ferraria=True, leiloeiros=leiloeiros)
 
         foto, self.situacao_do_mundo = (banco.carregar_mundo(molde) if banco else (None, "sem banco: nada é salvo"))
         if foto is not None and foto["semente"] != semente and banco.oficial:
@@ -1469,6 +1469,11 @@ class Servico:
         return len(fechados)
 
     def _fechar_lote(self, r: dict[str, Any]) -> None:
+        if str(r["vendedor"]).startswith(leilao.SIMULADO):
+            self.ciclo.pagar_lote_simulado(r)                        # o simulado não tem caixa: a oficina dele recebe, ou a peça vira sucata
+            if not r.get("sem_venda"):
+                self._entregar_a(r["comprador"], 0, r["obra"])
+            return
         if r.get("sem_venda"):
             if r["vendedor"] != leilao.GUILDA:
                 self._entregar_a(r["vendedor"], 0, {**r["obra"], "_volta": r["lote"]})

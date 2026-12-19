@@ -23,6 +23,7 @@ from .ferraria.receitas import RECEITAS
 from .raridade import MULTIPLICADOR_DE_VALOR, RARIDADES, indice
 
 GUILDA = "guilda"
+SIMULADO = "sim:"                  # o vendedor de um aventureiro simulado: "sim:" mais o id dele
 DURACOES = (2, 6, 14)              # dias do mundo (provisório)
 ABERTOS_POR_PESSOA = 5
 ESTOQUE_DA_GUILDA_MAX = 80
@@ -173,7 +174,7 @@ def _fechar_venda(estado: dict[str, Any], l: dict[str, Any], comprador: str, pre
     imposto = 0 if l["vendedor"] == GUILDA else max(1, int(preco * CONSTITUICAO.mercado_imposto))
     estado["imposto"] += imposto
     return {"vendedor": l["vendedor"], "comprador": comprador, "obra": l["obra"], "lote": l["id"], "preco": preco, "liquido": preco - imposto,
-            "imposto": imposto}
+            "imposto": imposto, "sim": l.get("sim")}
 
 
 def liquidar(estado: dict[str, Any], dia: int) -> list[dict[str, Any]]:
@@ -184,7 +185,7 @@ def liquidar(estado: dict[str, Any], dia: int) -> list[dict[str, Any]]:
             continue
         estado["lotes"].remove(l)
         if l["lance_de"] is None:
-            saida.append({"vendedor": l["vendedor"], "obra": l["obra"], "lote": l["id"], "sem_venda": True})
+            saida.append({"vendedor": l["vendedor"], "obra": l["obra"], "lote": l["id"], "sem_venda": True, "sim": l.get("sim")})
         else:
             saida.append(_fechar_venda(estado, l, l["lance_de"], l["lance"]))
     return saida
@@ -207,7 +208,7 @@ def _salvar_do_torto(base: dict[str, Any], l: Any) -> None:
     if not isinstance(l, dict):
         return
     o, vendedor = l.get("obra"), l.get("vendedor")
-    if isinstance(vendedor, str) and vendedor != GUILDA and isinstance(o, dict) and o.get("receita") in RECEITAS:
+    if isinstance(vendedor, str) and vendedor != GUILDA and not vendedor.startswith(SIMULADO) and isinstance(o, dict) and o.get("receita") in RECEITAS:
         guardar(base, vendedor, 0, {**o, "_volta": l.get("id")})
     if isinstance(l.get("lance_de"), str) and _inteiro(l.get("lance")) and l["lance"] > 0:
         guardar(base, l["lance_de"], l["lance"])

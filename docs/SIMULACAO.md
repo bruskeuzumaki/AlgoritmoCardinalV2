@@ -234,3 +234,20 @@ Para rodar: `python3 servidor.py` e abrir http://127.0.0.1:8765 (Chrome ou Edge)
 - Semente 7: massa 61.838, mediana 636, Gini 0,45, 10% mais ricos com 36%, fontes 48.738, sumidouros 19.191 (razão 0,39).
 - A caça é a fonte quase única (47.772 e 46.656 de ~49.000); os sumidouros são imóvel (10.500 e 12.900), reparo em oficinas (5.703 e 4.711) e treino (3.440 e 3.777). O imposto do mercado quase não pesa.
 - Leitura: só um terço do que entra sai; a massa cresce ~63.000 por ano para ~60 aventureiros. O leilão e a encomenda acrescentam um sumidouro (5% de imposto) mas ainda não movem a simulação. **Antes de calibrar veio, ágio ou estoque da Guilda, a próxima medição deve pôr os simulados no leilão** (ver a pergunta ao autor sobre unificar `mercado.py`).
+
+
+### Simulados no leilão (19/12/2026): 0, 10 e 30 leiloeiros, um ano, sementes 3 e 7
+`python3 estudos/estudo_economia.py 1 3 7 --leiloeiros N`. Leiloeiros são aventureiros simulados que vendem e compram na casa de leilões (metade ferreiros); os demais seguem no mercado antigo.
+
+| leiloeiros | semente | massa | mediana | Gini | fontes/ano | sumidouros/ano | razão | vendas no leilão | imposto do leilão | vendas no mercado antigo |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 3 | 65.780 | 646 | 0,47 | 49.646 | 16.461 | 0,33 | 0 | 0 | 66 |
+| 0 | 7 | 61.838 | 636 | 0,45 | 48.738 | 19.191 | 0,39 | 0 | 0 | 62 |
+| 10 | 3 | 61.368 | 616 | 0,47 | 45.802 | 16.826 | 0,37 | 16 | 353 | 23 |
+| 10 | 7 | 65.617 | 704 | 0,43 | 48.856 | 17.614 | 0,36 | 14 | 309 | 19 |
+| 30 | 3 | 64.733 | 696 | 0,37 | 49.896 | 18.134 | 0,36 | 31 | 581 | 0 |
+| 30 | 7 | 61.313 | 633 | 0,45 | 45.256 | 16.149 | 0,36 | 37 | 612 | 0 |
+
+- Leitura: o comércio de armas entre simulados é pequeno (60 a 70 vendas por ano em 60 aventureiros, contra 45 a 50 mil moedas de caça). Passar o comércio para o leilão não mexe na massa, na mediana nem na concentração dentro do que a variação entre sementes explica; o imposto do leilão é de 310 a 610 moedas por ano, perto de 2% a 4% dos sumidouros.
+- O número de vendas cai um pouco quando os simulados vão ao leilão (66 para 39 com 10, e 31 a 37 com 30 leiloeiros): o preço fixo do leilão (valor mais ágio de 15% a 35%) é mais alto que o do mercado antigo (0,8 a 1,3 vezes o valor), e eles só compram se o ganho de poder por moeda compensa.
+- Conclusão: **não há razão para calibrar veio, ágio ou estoque da Guilda por causa do leilão**. A economia continua sendo a caça contra o imóvel; as moedas que sobram (razão de 0,33 a 0,39) são a pergunta de fundo, que o leilão sozinho não resolve.

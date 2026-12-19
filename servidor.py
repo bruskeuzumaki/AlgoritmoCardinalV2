@@ -32,6 +32,7 @@ ap.add_argument("--divida-em", type=int, default=None, metavar="DIAS", help="só
 ap.add_argument("--guardiao", type=int, default=None, choices=(1, 2, 3), metavar="FASE", help="só para testar a luta da pedreira: acorda o Guardião já nesta fase")
 ap.add_argument("--gente", type=int, default=0, metavar="N", help="com --guardiao: fixar a luta na medida de N pessoas (sem isto, ela segue quem descer, de 10 a 40)")
 ap.add_argument("--aprendiz", type=int, default=1, choices=range(1, 9), metavar="NIVEL", help="só para testar: em que nível acorda quem é criado agora (no 8 já se escolhe a classe)")
+ap.add_argument("--leiloeiros", type=int, default=10, metavar="N", help="quantos aventureiros simulados vendem e compram na casa de leilões (0: nenhum). Só vale para mundo novo: um mundo já salvo mantém os leiloeiros que tem")
 ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
 ap.add_argument("--banco", default=None, help="arquivo SQLite onde personagens e mundo são salvos")
 ap.add_argument("--sem-banco", action="store_true", help="não salvar nada (tudo some ao fechar)")
@@ -66,7 +67,7 @@ try:
         sys.exit(0)
     if banco:
         print(f"Banco: {caminho} ({'OFICIAL' if oficial else 'teste'}, {banco.quantos_personagens()} personagens salvos)")
-    s = Servico(semente=a.semente, dias=a.dias, banco=banco, **({"ano_da_divida": a.divida_em} if a.divida_em else {}))
+    s = Servico(semente=a.semente, dias=a.dias, banco=banco, leiloeiros=a.leiloeiros, **({"ano_da_divida": a.divida_em} if a.divida_em else {}))
 except ErroDoMundo as e:
     print(f"\nO mundo oficial não abriu, e nada foi alterado.\nMotivo: {e}\n"
           "Volte à versão anterior do código, ou veja as cópias com --copias.")

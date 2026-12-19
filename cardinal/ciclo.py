@@ -39,6 +39,7 @@ from .feitos import RegistroDeFeitos
 from .combate import Arma
 from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
+from . import leilao, obras
 from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar, forjar_em_equipe
 from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
@@ -67,8 +68,11 @@ class Ciclo:
                  intervalo_analise: int = 7,
                  choques_de_atividade: tuple[tuple[int, int, float], ...] = ((20, 40, 0.15),),
                  ferraria: bool = False, taxa_ferreiros: float = 0.25,
-                 combate_por_gestos: bool = True) -> None:
+                 combate_por_gestos: bool = True, leiloeiros: int = 0) -> None:
         self.combate_por_gestos = combate_por_gestos
+        self.n_leiloeiros = max(0, int(leiloeiros))             # quantos simulados vendem e compram na casa de leilões (0: só o mercado antigo)
+        self.leiloeiros: list[str] = []
+        self.vendas_no_leilao = self.compras_no_leilao = self.imposto_do_leilao_simulado = 0
         self.c = constituicao
         self.rng = random.Random(seed)
         self.catalogo = Catalogo()  # escrita: só o Admin
@@ -166,6 +170,10 @@ class Ciclo:
         self.capacidade_por_dia: dict[int, str] = {}
         self.equipamentos = []  # tudo que foi forjado (para estatística agregada)
         self.sem_ferro_dias = 0
+        if self.n_leiloeiros:
+            ferreiros = sorted(self.artesaos)
+            outros = sorted(j.id for j in self.jogadores if j.id not in self.artesaos)
+            self.leiloeiros = (ferreiros[: self.n_leiloeiros // 2] + outros)[: self.n_leiloeiros]
 
     def _log(self, tipo: str, texto: str, **extra: Any) -> None:
         self.cronica.append({"dia": self.dia, "tipo": tipo, "texto": texto, **extra})
@@ -565,6 +573,9 @@ class Ciclo:
         """Sem encomenda para atender, a oficina forja para vender: espadas e facas."""
         if len(self.mercado.abertas_da_oficina(oficina.id)) >= self.c.mercado_max_ofertas_por_oficina:
             return
+        dono = next((j.id for j in equipe_j if j.id in self.leiloeiros), None)
+        if dono is not None and leilao._abertos_de(self._estado_do_leilao(), leilao.SIMULADO + dono) >= leilao.ABERTOS_POR_PESSOA:
+            return                                              # a vitrine dele está cheia: não gasta ferro numa peça que não teria onde pôr
         if self.rf.random() >= 0.25:
             return
         receita = RECEITAS["espada_curta" if self.rf.random() < 0.6 else "faca"]
@@ -586,12 +597,98 @@ class Ciclo:
         self._progresso_de_classes(dia, equipe, creditos, equip, False, oficina.nome)
         if item.trincou:
             return
+        if dono is not None:
+            self._por_no_leilao(dia, oficina, equip, creditos, dono, teto)
+            return
         preco = int(round(equip.valor * self.rf.uniform(0.8, 1.3)))
         lo, hi = self.mercado.faixa_de_preco(equip)
         self.mercado.anunciar(oficina.id, equip, creditos, max(lo, min(hi, preco)), dia)
 
+    # --- a casa de leilões, para os simulados que a usam (leiloeiros) --------------------------------
+    def _estado_do_leilao(self) -> dict:
+        if "lotes" not in self.mundo.leilao:
+            self.mundo.leilao.update(leilao.novo())
+        return self.mundo.leilao
+
+    def _por_no_leilao(self, dia: int, oficina, equip, creditos: dict[str, float], dono: str, teto: str) -> None:
+        """A oficina põe a peça na casa de leilões, com as regras de todos: lance mínimo é o valor, o preço fixo é o teto."""
+        obra = obras.completar({"id": equip.id, "receita": equip.receita, "titulo": RECEITAS[equip.receita]["titulo"], "nota": float(equip.item.score),
+                                "trincou": False, "autor": dono, "nascenca": equip.id, "entregue": False, "qualidade": equip.qualidade,
+                                "material": equip.material, "raridade": equip.raridade}, teto)
+        try:
+            l = leilao.anunciar(self._estado_do_leilao(), leilao.SIMULADO + dono, obra, dia, 14, True)
+        except leilao.ErroDoLeilao:
+            return
+        l["sim"] = {"oficina": oficina.id, "creditos": dict(creditos), "autores": list(creditos)}
+
+    def pagar_lote_simulado(self, r: dict) -> None:
+        """Um lote de simulado fechou (vendido, ou vencido sem lance): a oficina recebe o líquido, ou a Guilda paga a sucata."""
+        sim = r.get("sim") or {}
+        oficina = self.registro.oficinas.get(sim.get("oficina")) or self.registro.oficinas[0]
+        creditos = {k: float(v) for k, v in (sim.get("creditos") or {}).items() if k in self.personagens}
+        if not creditos:
+            creditos = {m: 1.0 / len(oficina.membros) for m in oficina.membros} if oficina.membros else {}
+        if r.get("sem_venda"):
+            sucata = int(leilao.valor_de_referencia(r["obra"]) * self.c.mercado_sucata)
+            self.mercado.sucata_paga += sucata
+            self.registro.pagar_venda(oficina, sucata, creditos)
+            return
+        self.registro.pagar_venda(oficina, r["liquido"], creditos)
+        self.vendas_no_leilao += 1
+        self.imposto_do_leilao_simulado += r["imposto"]
+
+    def _entregar_do_leilao(self, pid: str, moedas: int, obra: Optional[dict] = None) -> None:
+        if pid in self.registro.carteiras:                               # simulado
+            self.registro.carteiras[pid] += moedas
+        else:
+            leilao.guardar(self._estado_do_leilao(), pid, moedas, obra)      # gente de verdade: o servidor entrega na próxima vez que a pessoa aparecer
+
+    def _vencer_lotes_simulados(self, dia: int) -> None:
+        estado = self._estado_do_leilao()
+        for l in [l for l in estado["lotes"] if str(l["vendedor"]).startswith(leilao.SIMULADO) and l["fim"] is not None and dia >= l["fim"] and l["lance_de"] is None]:
+            estado["lotes"].remove(l)
+            self.pagar_lote_simulado({"sem_venda": True, "obra": l["obra"], "sim": l.get("sim")})
+
+    def _comprar_no_leilao(self, j, p, dia: int) -> None:
+        """O leiloeiro olha os lotes: compra pelo preço fixo o de melhor ganho de poder por moeda, como no mercado antigo."""
+        estado = self._estado_do_leilao()
+        classe, nivel, fator = perfil_de_combate(self.classes, p)
+        atual = poder_base(classe, p.arma, nivel, fator)
+        teto_gasto = 0.7 * self.registro.saldo(j.id)
+        melhor, melhor_nota = None, 0.0
+        for l in estado["lotes"]:
+            preco = l["compre_ja"]
+            if preco is None or preco > teto_gasto or l["vendedor"] == leilao.SIMULADO + j.id or l["obra"].get("autor") == j.id or j.id in (l.get("sim") or {}).get("autores", ()) or l["obra"].get("trincou"):
+                continue
+            ganho = poder_base(classe, Arma(l["obra"]["raridade"], l["obra"]["nota"]), nivel, fator) - atual
+            if ganho < 0.3:
+                continue
+            if ganho / preco > melhor_nota:
+                melhor, melhor_nota = l, ganho / preco
+        if melhor is None:
+            return
+        try:
+            m = leilao.comprar_ja(estado, melhor["id"], j.id, self.registro.saldo(j.id), dia)
+        except leilao.ErroDoLeilao:
+            return
+        self.registro.carteiras[j.id] -= m["tirar"]
+        if m["devolver"]:
+            self._entregar_do_leilao(m["devolver"][0], m["devolver"][1])
+        v = m["venda"]
+        if str(v["vendedor"]).startswith(leilao.SIMULADO):
+            self.pagar_lote_simulado(v)
+        elif v["vendedor"] != leilao.GUILDA:
+            self._entregar_do_leilao(v["vendedor"], v["liquido"], {"_vendida": v["lote"]})
+        p.arma = Arma(v["obra"]["raridade"], v["obra"]["nota"], False)
+        self.compras += 1
+        self.compras_no_leilao += 1
+        for nova in self._avaliar_classes(p, dia):
+            self._log("classe", f"Um aventureiro alcança uma nova classe: {nova.nome} ({nova.raridade}).", relevante=indice(nova.raridade) >= 2)
+
     def _compras(self, dia: int) -> None:
         """Quem precisa de arma melhor olha a vitrine: compra o melhor ganho de poder por moeda."""
+        if self.leiloeiros:
+            self._vencer_lotes_simulados(dia)
         for venc, sucata in self.mercado.expirar(dia):
             self.registro.pagar_venda(self.registro.oficinas.get(venc.oficina_id) or self.registro.oficinas[0],
                                       sucata, venc.creditos)
@@ -600,6 +697,9 @@ class Ciclo:
             if not j.ativo_hoje(self.rf, mult) or self.rf.random() >= 0.3:
                 continue
             p = self.personagens[j.id]
+            if j.id in self.leiloeiros:
+                self._comprar_no_leilao(j, p, dia)
+                continue
             classe, nivel, fator = perfil_de_combate(self.classes, p)
             atual = poder_base(classe, p.arma, nivel, fator)
             teto_gasto = 0.7 * self.registro.saldo(j.id)

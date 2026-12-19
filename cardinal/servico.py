@@ -444,7 +444,7 @@ class Servico:
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
-        v.estrada = {**estrada.nova(), **r["estrada"]} if r.get("estrada") else {}
+        v.estrada = {**estrada.nova(), **r.get("estrada", {})} if r.get("estrada") else {}
         if v.preset == "aprendiz" and "estrada" not in r:              # o aprendiz de antes não tinha para onde ir: o que viveu conta
             v.estrada = estrada.nova()
             estrada.ganhar(v.estrada, v.preset, v.xp)

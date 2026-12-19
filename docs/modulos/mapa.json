@@ -31,7 +31,7 @@
   },
   "economia": {
     "doc": "economia.md",
-    "arquivos": ["guilda", "mercado", "leilao", "imoveis", "casebre"],
+    "arquivos": ["guilda", "mercado", "leilao", "encomenda", "imoveis", "casebre"],
     "usa": ["base", "historia", "profissao"]
   },
   "cardinal": {

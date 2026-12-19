@@ -24,6 +24,7 @@ class Mundo:
         self.juramentos_desfeitos: dict[str, int] = {}       # qual -> dia. Só acontece uma vez, e não tem volta
         self.saberes: dict[str, int] = {}                    # o que já contaram à informante -> quantas pessoas, nunca quem
         self.leilao: dict = {}                               # a casa de leilões (leilao.py): lotes abertos, caixa de quem está fora; vazio = nenhum
+        self.encomendas: dict = {}                           # as encomendas entre jogadores (encomenda.py): ouro e reagentes em depósito, caixa de quem está fora; vazio = nenhuma
         self.veios: dict = {}                                # o que resta em cada veio de ferro e desde que dia (minerio.py); vazio = todos cheios
         self.guardiao: dict = {}                             # o primeiro Guardião: a preparação, a vida que resta, quem ajudou (guardiao.py)
         self.limiar_escassez = 35.0

@@ -14,7 +14,9 @@ Princípios (os mesmos do resto do projeto):
 
 from __future__ import annotations
 
+import copy
 import datetime
+import functools
 import json
 import math
 import mimetypes
@@ -50,7 +52,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, estrada, guardiao, informante, jornada, mapa, masmorra, minerio, obras, observatorio, silencio, terreno, vestigios
+from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -119,6 +121,16 @@ def ritmo_do_aprendiz(lutas_feitas: int) -> Ritmo:
     """Ajuda das primeiras lutas: só mais tempo para reagir. Some por inteiro depois de LUTAS_DE_APRENDIZ."""
     f = max(0.0, (LUTAS_DE_APRENDIZ - lutas_feitas) / LUTAS_DE_APRENDIZ)
     return NORMAL if f <= 0 else Ritmo(aviso_extra=0.5 * f, atraso_inicial=1.0 * f)
+
+
+def _grava_o_leilao(f):
+    """Depois de mexer no leilão, grava personagens e mundo juntos: moedas e peças não podem ficar numa foto e faltar na outra."""
+    @functools.wraps(f)
+    def embrulho(self, *a, **k):
+        r = f(self, *a, **k)
+        self.salvar(com_mundo=True)
+        return r
+    return embrulho
 
 
 class ErroDoServico(Exception):
@@ -318,6 +330,7 @@ class Servico:
             self.mundo_id = secrets.token_hex(6)
             if banco:
                 self.salvar(com_mundo=True)             # o mundo existe desde o primeiro instante
+        self.ciclo.mundo.leilao = leilao.conferir(self.ciclo.mundo.leilao)
         self.ciclo.mundo.veios = minerio.conferir(self.ciclo.mundo.veios)      # mundo de antes dos veios: todos nascem cheios
         self.ouvir_conselho()
 
@@ -503,6 +516,7 @@ class Servico:
                     estrada.forjou(v.estrada, o["nota"], o["trincou"])
         v.inventario.extend(serie_conferida[1])                  # o material de um lote que não passou na conferência volta
         serie.reancorar(v.serie, self.ciclo.dia)
+        self._restaurar_do_leilao(v, r.get("mundo_id") != self.mundo_id)
         self._pesar_a_arma(v)
         self.pids[pid] = token
         return v
@@ -593,6 +607,7 @@ class Servico:
         with self.trava:
             self.ciclo.passo()
             self._cobrar_as_casas()
+            self._liquidar_leiloes()
             novos = []
             for e in self.ciclo.cronica[self._cronica_vista:]:
                 if e["tipo"] in TIPOS_PUBLICOS:
@@ -673,6 +688,7 @@ class Servico:
             raise ErroDoServico("jogador desconhecido", HTTPStatus.UNAUTHORIZED)
         self._apareceram.add(token)
         self._visto[token] = self.relogio()
+        self._receber_do_leilao(v)
         return v
 
     def _notar(self, v: Optional[Visitante], tema: str, oque: str, valor: float = 1.0) -> None:
@@ -1278,6 +1294,7 @@ class Servico:
             v.moedas += moedas
             return {"moedas": moedas, "jogador": self.perfil(token)}
 
+    @_grava_o_leilao
     def vender_obra_de_lote(self, token: Any, obra_id: Any) -> dict[str, Any]:
         """A Guilda compra a peça de lote (nunca a de assinatura nem a que está na mão) pelo custo do ferro, no máximo. É a saída das armas em série."""
         with self.trava:
@@ -1295,10 +1312,180 @@ class Servico:
                 raise ErroDoServico("essa lâmina tem núcleo ou palavras: a Guilda não leva o que já tem história")
             base = self.ciclo.armazem.preco_de_compra(raridade_.minima(o["raridade"], "incomum")) * minerio.CUSTO_DA_PECA.get(o["receita"], 1)
             moedas = minerio.preco_da_peca(base, float(o["nota"]), float(o["durabilidade"]))
+            L = self._leilao()
+            revenda = math.ceil(base * (1.0 + CONSTITUICAO.margem_da_guilda))
+            try:
+                leilao.guilda_poe(L, self._peca_para_leilao(o), revenda, self.ciclo.dia)       # a Guilda revende: quem precisa de uma faca compra por aqui
+            except leilao.ErroDoLeilao as e:
+                raise ErroDoServico(str(e)) from None
             o["entregue"] = True
             v.moedas += moedas
             self._mostrar_arma(v)
             return {"moedas": moedas, "obra": o["id"], "jogador": self.perfil(token)}
+
+    # --- a casa de leilões (leilao.py) -------------------------------------------------------------------------------------
+    def _leilao(self) -> dict[str, Any]:
+        return self.ciclo.mundo.leilao
+
+    @staticmethod
+    def _peca_para_leilao(o: dict[str, Any]) -> dict[str, Any]:
+        """A obra como vai para o lote: uma cópia limpa dos marcadores da bolsa de quem vendeu."""
+        c = copy.deepcopy(o)
+        for k in ("no_leilao", "_volta", "_vendida", "vendida"):
+            c.pop(k, None)
+        c["entregue"] = False
+        return c
+
+    def _receber_obra(self, v: Visitante, obra: dict[str, Any]) -> None:
+        """Uma peça chega a quem a comprou, ou volta a quem a pôs (a mesma obra, com o mesmo número)."""
+        vendida = obra.get("_vendida")
+        if vendida is not None:
+            orig = next((x for x in v.obras if x.get("no_leilao") == vendida), None)
+            if orig is not None:
+                orig.pop("no_leilao", None)
+                orig["vendida"] = True
+            return
+        volta = obra.get("_volta")
+        if volta is not None:
+            orig = next((x for x in v.obras if x.get("no_leilao") == volta), None)
+            if orig is not None:
+                orig["entregue"] = False
+                orig.pop("no_leilao", None)
+                return
+        nova = self._peca_para_leilao(obra)
+        nova["id"] = _id_da_obra(v)
+        v.obras.append(nova)
+
+    def _restaurar_do_leilao(self, v: Visitante, mundo_refeito: bool) -> None:
+        """Peça que ficou em leilão que o mundo não conhece mais (mundo refeito, ou foto mais velha que o personagem) volta a quem a pôs."""
+        vivos = {l["id"] for l in self._leilao().get("lotes", []) if l["vendedor"] == v.pid}
+        for o in v.obras:
+            if o.get("no_leilao") is not None and (mundo_refeito or o["no_leilao"] not in vivos):
+                o["entregue"] = False
+                o.pop("no_leilao", None)
+
+    def _receber_do_leilao(self, v: Visitante) -> None:
+        """O que ficou esperando por quem estava fora: moedas e peças chegam na primeira vez que a pessoa aparece."""
+        caixa = leilao.retirar_da_caixa(self.ciclo.mundo.leilao, v.pid) if self.ciclo.mundo.leilao else None
+        if caixa:
+            v.moedas += caixa["moedas"]
+            for o in caixa["obras"]:
+                self._receber_obra(v, o)
+
+    def _entregar_a(self, pid: str, moedas: int = 0, obra: Optional[dict[str, Any]] = None) -> None:
+        """Entrega agora a quem está no mundo; quem está fora recebe na caixa, ao voltar."""
+        v = self.visitantes.get(self.pids.get(pid, ""))
+        if v is None:
+            leilao.guardar(self._leilao(), pid, moedas, obra)
+            return
+        v.moedas += moedas
+        if obra is not None:
+            self._receber_obra(v, obra)
+
+    def _liquidar_leiloes(self) -> int:
+        fechados = leilao.liquidar(self._leilao(), self.ciclo.dia)
+        for r in fechados:
+            self._fechar_lote(r)
+        return len(fechados)
+
+    def _fechar_lote(self, r: dict[str, Any]) -> None:
+        if r.get("sem_venda"):
+            if r["vendedor"] != leilao.GUILDA:
+                self._entregar_a(r["vendedor"], 0, {**r["obra"], "_volta": r["lote"]})
+            return
+        if r["vendedor"] != leilao.GUILDA:
+            self._entregar_a(r["vendedor"], r["liquido"], {"_vendida": r["lote"]})        # a obra original de quem vendeu fica marcada como vendida
+        self._entregar_a(r["comprador"], 0, r["obra"])
+
+    def _lote_para_ver(self, l: dict[str, Any], v: Visitante) -> dict[str, Any]:
+        o = l["obra"]
+        dono = "Guilda" if l["vendedor"] == leilao.GUILDA else "você" if l["vendedor"] == v.pid else "um aventureiro"
+        return {"id": l["id"], "obra": {"receita": o["receita"], "titulo": o["titulo"], "nome": o.get("nome", ""), "raridade": o["raridade"], "nota": o["nota"],
+                                        "qualidade": o["qualidade"], "durabilidade": o["durabilidade"], "vista": obras.vista({**o, "nascenca": l["id"]}),
+                                        "historia": bool(o.get("encanto") or o.get("palavras"))},
+                "vendedor": dono, "meu": l["vendedor"] == v.pid, "valor": leilao.valor_de_referencia(o),
+                "lance": l["lance"], "lidero": l["lance_de"] == v.pid, "proximo_lance": None if l["minimo"] is None else leilao.proximo_lance_minimo(l),
+                "compre_ja": l["compre_ja"], "maximo": l["teto"], "dias_restantes": None if l["fim"] is None else max(0, l["fim"] - self.ciclo.dia)}
+
+    def leilao_ver(self, token: Any) -> dict[str, Any]:
+        """Todos os lotes abertos, do mais perto de acabar ao sem prazo."""
+        with self.trava:
+            v = self._visitante(token)
+            mudou = self._liquidar_leiloes()
+            v = self._visitante(token)
+            lotes = sorted(self._leilao()["lotes"], key=lambda l: (l["vendedor"] != v.pid, l["fim"] is None, l["fim"] or 0, l["id"]))      # os seus primeiro
+            r = {"lotes": [self._lote_para_ver(l, v) for l in lotes[:200]], "duracoes": list(leilao.DURACOES), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
+        if mudou:
+            self.salvar(com_mundo=True)
+        return r
+
+    @_grava_o_leilao
+    def leilao_anunciar(self, token: Any, obra_id: Any, dias: Any, compre_ja: Any = False) -> dict[str, Any]:
+        """Põe uma peça sua. O preço não é seu: o lance mínimo é o valor dela, e o "compre já" é a fórmula. Só a duração é escolha."""
+        with self.trava:
+            v = self._visitante(token)
+            self._liquidar_leiloes()
+            o = next((x for x in v.obras if isinstance(obra_id, int) and not isinstance(obra_id, bool) and x["id"] == obra_id), None)
+            if o is None or o.get("entregue"):
+                raise ErroDoServico("essa obra não está na sua lista")
+            tem_historia = bool(o.get("encanto") or o.get("palavras"))
+            if o.get("em_serie"):
+                raise ErroDoServico("peça de lote não se leiloa: venda-a à Guilda, que a revende")
+            if o["autor"] == "cavaleiro":
+                raise ErroDoServico("essa lembrança não se leiloa")
+            if not tem_historia and o["autor"] != v.pid:
+                raise ErroDoServico("só quem fez a peça a leiloa")
+            if v.empunhada == o["id"]:
+                raise ErroDoServico("guarde essa lâmina antes de leiloá-la")
+            try:
+                l = leilao.anunciar(self._leilao(), v.pid, self._peca_para_leilao(o), self.ciclo.dia, dias, compre_ja is True)
+            except leilao.ErroDoLeilao as e:
+                raise ErroDoServico(str(e)) from None
+            o["entregue"], o["no_leilao"] = True, l["id"]
+            self._mostrar_arma(v)
+            return {"lote": l["id"], "jogador": self.perfil(token)}
+
+    @_grava_o_leilao
+    def leilao_lance(self, token: Any, lote: Any, valor: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            self._liquidar_leiloes()
+            try:
+                m = leilao.dar_lance(self._leilao(), lote, v.pid, valor, v.moedas, self.ciclo.dia)
+            except leilao.ErroDoLeilao as e:
+                raise ErroDoServico(str(e)) from None
+            v.moedas -= m["tirar"]
+            if m["devolver"]:
+                self._entregar_a(m["devolver"][0], m["devolver"][1])
+            return {"jogador": self.perfil(token)}
+
+    @_grava_o_leilao
+    def leilao_comprar(self, token: Any, lote: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            self._liquidar_leiloes()
+            try:
+                m = leilao.comprar_ja(self._leilao(), lote, v.pid, v.moedas, self.ciclo.dia)
+            except leilao.ErroDoLeilao as e:
+                raise ErroDoServico(str(e)) from None
+            v.moedas -= m["tirar"]
+            if m["devolver"]:
+                self._entregar_a(m["devolver"][0], m["devolver"][1])
+            self._fechar_lote(m["venda"])
+            return {"pago": m["tirar"], "jogador": self.perfil(token)}
+
+    @_grava_o_leilao
+    def leilao_cancelar(self, token: Any, lote: Any) -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            self._liquidar_leiloes()
+            try:
+                l = leilao.cancelar(self._leilao(), lote, v.pid)
+            except leilao.ErroDoLeilao as e:
+                raise ErroDoServico(str(e)) from None
+            self._receber_obra(v, {**l["obra"], "_volta": l["id"]})
+            self._mostrar_arma(v)
+            return {"jogador": self.perfil(token)}
 
     def usar_frasco(self, token: Any, frasco_id: Any, obra_id: Any) -> dict[str, Any]:
         """Óleo de Lâmina: devolve um pouco do fio de uma obra, no campo e sem moeda. Sem o que consertar, o frasco fica."""
@@ -1312,6 +1499,8 @@ class Servico:
             obra = next((o for o in v.obras if isinstance(obra_id, int) and not isinstance(obra_id, bool) and o["id"] == obra_id), None)
             if obra is None:
                 raise ErroDoServico("obra desconhecida")
+            if obra.get("entregue"):
+                raise ErroDoServico("essa obra já saiu das suas mãos")
             if not obras.reparar(obra, v.pid, alquimia.quanto_repara(float(f["nota"]), bool(f["queimou"]), raridade_.indice(f.get("raridade", "normal")))):
                 raise ErroDoServico("essa lâmina já está inteira: o frasco fica para depois")
             v.frascos.remove(f)
@@ -2868,6 +3057,16 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.retirar_lote(d.get("token"), d.get("lote")))
                 if r == "/api/producao/cancelar":
                     return self._json(servico.cancelar_lote(d.get("token"), d.get("lote")))
+                if r == "/api/leilao":
+                    return self._json(servico.leilao_ver(d.get("token")))
+                if r == "/api/leilao/anunciar":
+                    return self._json(servico.leilao_anunciar(d.get("token"), d.get("obra"), d.get("dias"), d.get("compre_ja", False)))
+                if r == "/api/leilao/lance":
+                    return self._json(servico.leilao_lance(d.get("token"), d.get("lote"), d.get("valor")))
+                if r == "/api/leilao/comprar":
+                    return self._json(servico.leilao_comprar(d.get("token"), d.get("lote")))
+                if r == "/api/leilao/cancelar":
+                    return self._json(servico.leilao_cancelar(d.get("token"), d.get("lote")))
                 if r == "/api/obra/vender":
                     return self._json(servico.vender_obra_de_lote(d.get("token"), d.get("obra")))
                 if r == "/api/alquimia/vender":

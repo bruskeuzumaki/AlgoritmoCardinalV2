@@ -18,7 +18,7 @@ import statistics
 from dataclasses import asdict
 from typing import Any, Iterable, Optional
 
-from . import mapa, observatorio
+from . import mapa, observatorio, previsor
 from .admin import Admin
 from .auditoria import Auditoria
 from .catalogo import Catalogo
@@ -61,6 +61,7 @@ class Conselho:
     def __init__(self, guardado: Optional[dict[str, Any]] = None, c: Constituicao = CONSTITUICAO) -> None:
         g = guardado or {}
         self.c = c
+        self.previsor = previsor.carregar()           # quanto se cai depois do passo; sem ele, só a direção
         self.duros: set[tuple[str, str]] = set()      # (caminho, bicho) que a última leitura achou desigual
         self.catalogo, self.auditoria = Catalogo(), Auditoria()
         self.catalogo._v = {k: list(v) for k, v in g.get("catalogo", {}).items()}
@@ -139,11 +140,14 @@ class Conselho:
         dif = agora["dificuldade"]
         if n >= AMOSTRA and baixo > CAI_DEMAIS:
             nova = round(max(self.c.campo_dificuldade_min, dif - 0.1), 2)
-            return self._nova(rid, "dificuldade", dif, nova, f"Em {nome}, quem vai sozinho cai demais: {q} quedas em {n} lutas. Aliviar um pouco.", ev, dia)
+            return self._nova(rid, "dificuldade", dif, nova, f"Em {nome}, quem vai sozinho cai demais: {q} quedas em {n} lutas. Aliviar um pouco.", ev, dia, self._prever(rid, q, n, int(m["pessoas"]), dif, nova))
         sofre = any(b == CAMPOS[rid].nativo for _, b in self.duros)       # a média diz que está fácil, e há um caminho que cai muito ali
         if n >= AMOSTRA_PARA_APERTAR and alto < CAI_DE_MENOS and not sofre:
             nova = round(min(self.c.teto_do_campo(rid), dif + 0.1), 2)
-            return self._nova(rid, "dificuldade", dif, nova, f"Em {nome}, quem vai sozinho quase nunca cai: {q} quedas em {n} lutas. O bicho pode morder um pouco mais, e render mais.", ev, dia)
+            vai = self._prever(rid, q, n, int(m["pessoas"]), dif, nova)
+            if vai and vai["faixa"][1] > CAI_DEMAIS:        # endurecer não pode jogar o campo no outro erro: se pode passar a cair demais, não propõe
+                return None
+            return self._nova(rid, "dificuldade", dif, nova, f"Em {nome}, quem vai sozinho quase nunca cai: {q} quedas em {n} lutas. O bicho pode morder um pouco mais, e render mais.", ev, dia, vai)
         certeza = por_hora is not None and por_hora + 1.96 * math.sqrt(m["abates"] * max(1.0, m["abates"] / max(1.0, peso(m["abates"], m["cacadores"])))) / m["horas"]
         if por_hora is not None and meio > 0 and certeza < POUCA_CACA * meio and n >= AMOSTRA and q / n < QUEDA_PARA_POVOAR:
             ev.update(abates_por_hora=round(por_hora, 1), nos_outros_campos=round(meio, 1))
@@ -152,7 +156,15 @@ class Conselho:
                               f"Em {nome} anda-se muito e caça-se pouco: {por_hora:.0f} abates por hora, contra {meio:.0f} nos outros campos. Pôr mais uma criatura.", ev, dia)
         return None
 
-    def _nova(self, rid: str, oque: str, de: float, para: float, motivo: str, ev: dict[str, Any], dia: int) -> Optional[Proposta]:
+    def _prever(self, rid: str, quedas: int, lutas: int, pessoas: int, de: float, para: float) -> Optional[dict[str, Any]]:
+        if not self.previsor or para == de or not lutas:
+            return None
+        try:
+            return self.previsor.prever(CAMPOS[rid].nativo, quedas / lutas, de, para, pessoas)
+        except (ArithmeticError, LookupError, TypeError, ValueError):       # o previsor é conselheiro: se falhar, a proposta sai só com a direção
+            return None
+
+    def _nova(self, rid: str, oque: str, de: float, para: float, motivo: str, ev: dict[str, Any], dia: int, vai: Optional[dict[str, Any]] = None) -> Optional[Proposta]:
         chave = f"campo:{rid}"
         do_campo = [p for p in self.admin.propostas.values() if p.alvo_chave == chave]
         if para == de or any(p.estado == "pendente" or (p.diffs[0]["caminho"] == [oque] and dia - max(p.criada_em, p.decidida_em or 0) < CARENCIA) for p in do_campo):
@@ -160,6 +172,8 @@ class Conselho:
         diffs = [{"caminho": [oque], "de": de, "para": para}]
         # sem número: no motor de luta a queda é um degrau, que muda de lugar com a classe e com quantos bichos vêm (estudos/prova_do_cardinal.py)
         previsto = {"metodo": "só a direção: " + ("cair menos" if oque == "dificuldade" and para < de else "cair mais" if oque == "dificuldade" else "caçar mais por hora"), "confianca": "baixa"}
+        if vai:
+            previsto = {**vai, "metodo": "rede treinada em lutas simuladas (cardinal/previsor.py); vale como mentira até o placar do mundo real dizer", "confianca": "baixa"}
         return Proposta(0, dia, "campo", chave, self.catalogo.versao(chave), diffs, motivo, ev, previsto, "baixo", self.c.classificar_risco("campo", diffs))
 
     # --- propor e decidir ------------------------------------------------------------------------------
@@ -187,10 +201,15 @@ class Conselho:
         (ab, aa), (db, da) = self._margem(antes), self._margem(depois)
         taxa = lambda m: round(m["quedas"] / m["lutas"], 3) if m["lutas"] >= AMOSTRA else None
         quis_aliviar = p.diffs[0]["para"] < p.diffs[0]["de"]
+        previu = p.simulacao.get("queda_depois")
         mudou = "caiu" if da < ab else "subiu" if db > aa else ""
         novo = fim - sim < CARENCIA
         veredito = "cedo para dizer" if taxa(antes) is None or taxa(depois) is None or not mudou and novo else "sem mudança clara" if not mudou else "funcionou" if (mudou == "caiu") == quis_aliviar else "fez o contrário"
-        return {"medida": "quedas por luta", "antes": taxa(antes), "depois": taxa(depois), "veredito": veredito}
+        saida = {"medida": "quedas por luta", "antes": taxa(antes), "depois": taxa(depois), "veredito": veredito}
+        if previu is not None and taxa(depois) is not None:
+            faixa = p.simulacao.get("faixa", [previu, previu])
+            saida.update(previsto=previu, erro_da_previsao=round(taxa(depois) - previu, 3), dentro_da_faixa=faixa[0] <= taxa(depois) <= faixa[1])
+        return saida
 
     # --- prestar contas ------------------------------------------------------------------------------
     def julgar(self, linhas: Linhas, hoje: datetime.date) -> bool:

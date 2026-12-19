@@ -27,6 +27,10 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 19. Por caminho, a conta é por bicho e nunca por campo: cruzar as três coisas apontaria pessoas. Grupo com menos de 5 se cala, e se o que se calou dá para achar por subtração, o menor dos outros se cala junto.
 20. O que ele sabe dos caminhos vira **aviso**, nunca proposta. E onde um caminho sofre, ele não propõe endurecer, mesmo que a média diga que está fácil.
 
+21. O previsor (`previsor.py`) é uma rede pequena, treinada fora do jogo nas lutas do motor (`estudos/treinar_previsor.py`). Só a conta mora no servidor, em biblioteca padrão. Ele recebe agregados (o bicho do campo, a queda de hoje, quantas pessoas jogaram e o passo) e devolve a queda de depois com faixa. Nunca recebe gente, classe nem conversa. A faixa sai do quanto ele errou em campos de mentira que não treinaram, e mais difícil nunca faz cair menos, por construção. Na treino, `pessoas` é o total que jogou; no jogo é o maior número num dia, que é menor, e por isso cai numa faixa mais larga (mais cautelosa).
+22. A previsão vale como mentira até o mundo real dizer. Cada mudança aprovada guarda o que ele previu, e `medir_depois` diz se o real ficou dentro da faixa. Enquanto isso a confiança é "baixa". Treinar de novo é decisão do autor: o arquivo `mundos/<mundo>/previsor.json` é versionado como qualquer conteúdo, e o resultado entra no relatório do Cardinal, que mora no Project.
+23. Endurecer um campo só se propõe se a faixa da queda prevista ficar abaixo do que se acha demais (`CAI_DEMAIS`): ele não troca um erro pelo outro.
+
 ## A prova, em 18/12/2026
 
 300 mundos de mentira que não serviram para ajustar nada (semente 50000). O gabarito sai do motor de luta.
@@ -40,6 +44,8 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 | Campos duros demais que deixou passar | 460 de 678 | 442 de 678 |
 
 Com as contagens por caminho, em 40 mundos com os campos como são hoje, 77 de 81 avisos estavam certos (semente 70000).
+
+O previsor, em 300 mundos novos (semente 91000): o conselho seguiu com 97% de acertos em 482 propostas. Na queda de depois, errou 8,1 pontos em média, contra 10,2 de quem dissesse que nada muda, e o real ficou dentro da faixa em 94% das propostas. Em campos de mentira que nunca viu, a rede erra 3,5 pontos e a regra de um número só, 3,6: **hoje a rede só empata com uma regra de um número só** (e ambas erram menos que "nada muda", 5,3 pontos). A faixa de 90% vale para campos sorteados em geral; os 94% da prova são só dos que viraram proposta. O que a separa da conta é a faixa calibrada, e a vantagem virá quando houver mais coisas para aprender (gente de verdade, mais sinais).
 
 Ele cala muito, quase sempre por falta de gente, e assim deve ser. O que a prova não diz: se gente se comporta como a gente de mentira.
 
@@ -55,4 +61,5 @@ Ele cala muito, quase sempre por falta de gente, e assim deve ser. O que a prova
 - O Aprendiz, sozinho e com a mão dos companheiros de teste, cai em cerca de um terço das lutas com lobos e 60% das com javalis. O aviso existe; a solução é a estrada do Aprendiz até a primeira classe, que ainda não existe no jogo.
 - Amostra de gente de verdade: até lá o conselho fica calado, e está certo.
 - As margens (`CAI_DEMAIS`, `CAI_DE_MENOS`, `POUCA_CACA`) são palpites à espera de dados.
+- O previsor erra sobretudo porque quem jogou é só parte da gente: com poucos jogadores a queda de hoje já vem torta, e nenhuma rede conserta isso.
 - O Admin dos contratos simulados ainda é uma política roteirizada. Para o conselho, a tela é a linha de comando.

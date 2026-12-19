@@ -50,7 +50,11 @@ def mostrar(p):
         print(f"        hoje cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas; o palpite é {por_cento(p.simulacao['taxa_de_queda'])}, com pouca certeza")       # proposta de antes de 18/12/2026
     elif p.evidencia.get("taxa_de_queda") is not None:
         a, b = p.evidencia["ic95_queda"]
-        print(f"        sozinho, cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas (entre {por_cento(a)} e {por_cento(b)}). Espera-se {p.simulacao['metodo'].removeprefix('só a direção: ')}")
+        if "queda_depois" in p.simulacao:
+            x, y = p.simulacao["faixa"]
+            print(f"        sozinho, cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas (entre {por_cento(a)} e {por_cento(b)}). Previsão dele: passar a {por_cento(p.simulacao['queda_depois'])}, entre {por_cento(x)} e {por_cento(y)}. Aprendeu em lutas de mentira: confira.")
+        else:
+            print(f"        sozinho, cai-se em {por_cento(p.evidencia['taxa_de_queda'])} das lutas (entre {por_cento(a)} e {por_cento(b)}). Espera-se {p.simulacao['metodo'].removeprefix('só a direção: ')}")
 
 
 def avisar(c, origem=observatorio.GENTE):
@@ -104,7 +108,8 @@ try:
             print(f"  nº {p.id}   {cs.CAMPOS[p.alvo_chave.split(':')[1]].nome}, {NOMES[d['caminho'][0]]} {d['de']} -> {d['para']}: {p.estado}")
             if p.versao_aplicada:
                 m = c.medir_depois(p, linhas, hoje)
-                print(f"        {m['medida']}: antes {m['antes'] if m['antes'] is not None else '?'}, depois {m['depois'] if m['depois'] is not None else '?'}. {m['veredito'].capitalize()}.")
+                print(f"        {m['medida']}: antes {m['antes'] if m['antes'] is not None else '?'}, depois {m['depois'] if m['depois'] is not None else '?'}. {m['veredito'].capitalize()}."
+                      + (f" Ele previa {por_cento(m['previsto'])}: {'dentro' if m['dentro_da_faixa'] else 'fora'} da faixa." if "previsto" in m else ""))
         k = c.placar()
         print(f"\nO placar dele: {k['certas']} acerto(s) em {k['medidas']} mudança(s) medida(s) no mundo. O combinado é {cs.ACERTOS} em {cs.PROVA}."
               + (" Chegou lá: é hora de conversar sobre dar a ele mais confiança." if k["passou"] else ""))

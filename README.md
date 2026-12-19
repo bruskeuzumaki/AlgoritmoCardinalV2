@@ -105,6 +105,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **O Cardinal aprende a prever** | Antes de propor mexer na dificuldade de um campo, ele diz quanto a queda de quem luta sozinho deve ficar depois, com faixa de erro. Aprendeu em milhares de lutas simuladas e não propõe endurecer se a faixa passar do que o autor acha demais. Só enxerga números somados; continua propondo, e o sim é do autor. | Na bancada |
 | **Conversa em abas, sussurro e grito** | A caixa no canto separa Conversa, Grupo, Combate e Mundo, com histórico. O sussurro vai só para uma pessoa; o grito vai longe e pode acordar o que estava quieto. | Na bancada |
 | **Atacar sem gastar habilidade** | Um toque do botão direito numa criatura, ou a tecla F, começa o ataque automático. Segurar o botão continua girando a câmera. | Na bancada |
 | **O som acompanha o corpo** | A pisada sai do pé que toca o chão, com o peso da armadura; a lâmina zune antes de acertar; flecha, brasa e sino soam quando saem da arma. | Na bancada |

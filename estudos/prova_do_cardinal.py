@@ -54,6 +54,9 @@ def pessoa(rng):
     return {"quem": rng.choice(list(CAMINHOS)), "mao": rng.lognormvariate(0.0, MAO), "joga": rng.lognormvariate(0.0, 0.8), "grupo": rng.random() < 0.4}
 
 
+GENTE_TODA = (lambda r: [pessoa(r) for _ in range(300)])(random.Random(9))        # a mesma gente toda em todos os campos
+
+
 def mundo(semente, igual=False, gente=(6, 12, 25, 60)):
     """(linhas do observatório, gabarito por campo)."""
     rng = random.Random(semente)
@@ -62,9 +65,9 @@ def mundo(semente, igual=False, gente=(6, 12, 25, 60)):
     for r in conselho.CAMPOS.values():
         forca, poucos = rng.choice((0.4, 0.6, 1.0, 1.5, 2.2, 3.0)) * rng.uniform(0.9, 1.1), rng.random() < 0.2
         forca = 1.0 if igual else forca
-        fora = random.Random(9)                  # o gabarito é da gente toda que poderia ir, não de quem foi
-        real = sum(sozinho(r.nativo, p["quem"], p["mao"], forca) for p in (pessoa(fora) for _ in range(300))) / 300
-        gabarito[r.id] = {"queda": real, "poucos": poucos}
+        real = sum(sozinho(r.nativo, p["quem"], p["mao"], forca) for p in GENTE_TODA) / 300         # o gabarito é da gente toda que poderia ir, não de quem foi
+        gabarito[r.id] = {"queda": real, "poucos": poucos,
+                          "depois": {x: sum(sozinho(r.nativo, p["quem"], p["mao"], forca * x) for p in GENTE_TODA) / 300 for x in (0.9, 1.1)}}
         vao = [p for p in todos if rng.random() < 0.6]
         chance = [sozinho(r.nativo, p["quem"], p["mao"], forca) for p in vao]
         for d in range(1, 31):
@@ -96,6 +99,15 @@ def mundo(semente, igual=False, gente=(6, 12, 25, 60)):
     return linhas, gabarito
 
 
+def previsao_errou(p, gab):
+    """Quanto a previsão da proposta errou a queda de depois, contra o motor, e quanto errava quem dissesse que nada muda."""
+    g, x = gab[p.alvo_chave.split(":")[1]], p.diffs[0]["para"] / p.diffs[0]["de"]
+    if p.diffs[0]["caminho"] != ["dificuldade"] or "queda_depois" not in p.simulacao:
+        return None
+    real = g["depois"][round(x, 1)]
+    return abs(p.simulacao["queda_depois"] - real), abs(p.simulacao["queda_agora"] - real), p.simulacao["faixa"][0] <= real <= p.simulacao["faixa"][1]
+
+
 def certo(p, gab):
     d, g = p.diffs[0], gab[p.alvo_chave.split(":")[1]]
     if d["caminho"] == ["criaturas"]:
@@ -119,19 +131,20 @@ def provar_avisos(mundos, semente):
 
 
 def provar(cs, mundos, semente):
-    ditas, falta, havia = [], 0, 0
+    ditas, falta, havia, previsoes = [], 0, 0, []
     for k in range(mundos):
         linhas, gab = mundo(semente + k)
         ps = cs.Conselho().opinar(linhas, HOJE)
         ditas += [certo(p, gab) for p in ps]
+        previsoes += [v for p in ps if (v := previsao_errou(p, gab))]
         duros = {r for r, g in gab.items() if g["queda"] > 0.25}
         havia += len(duros)
         falta += len(duros - {p.alvo_chave.split(":")[1] for p in ps if p.diffs[0]["caminho"] == ["dificuldade"] and p.diffs[0]["para"] < p.diffs[0]["de"]})
-    return ditas, havia, falta
+    return ditas, havia, falta, previsoes
 
 
 def contar(cs, mundos, semente):
-    ditas, havia, falta = provar(cs, mundos, semente)
+    ditas, havia, falta, previsoes = provar(cs, mundos, semente)
     print(f"{mundos} mundos, {len(ditas)} propostas, {sum(b for _, b in ditas) / max(1, len(ditas)):.0%} certas")
     for tipo in ("aliviar", "endurecer", "povoar"):
         x = [b for t, b in ditas if t == tipo]
@@ -140,6 +153,10 @@ def contar(cs, mundos, semente):
     if provas:
         print(f"  em {len(provas)} provas de dez propostas, passou (8 ou mais) em {sum(x >= 8 for x in provas)}; a pior teve {min(provas)}")
     print(f"  de {havia} campos duros demais, ele deixou passar {falta}")
+    if previsoes:
+        n = len(previsoes)
+        print(f"  previsão da queda de depois, em {n} propostas: errou {sum(a for a, _, _ in previsoes) / n * 100:.1f} pontos em média; quem dissesse que nada muda, {sum(b for _, b, _ in previsoes) / n * 100:.1f}; "
+              f"o real ficou dentro da faixa em {sum(c for _, _, c in previsoes) / n:.0%}")
 
 
 if __name__ == "__main__":

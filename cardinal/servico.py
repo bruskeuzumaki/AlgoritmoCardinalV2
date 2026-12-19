@@ -50,7 +50,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco
-from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, estrada, guardiao, informante, jornada, mapa, masmorra, obras, observatorio, silencio, terreno, vestigios
+from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, estrada, guardiao, informante, jornada, mapa, masmorra, minerio, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -125,6 +125,14 @@ class ErroDoServico(Exception):
     def __init__(self, mensagem: str, status: int = 400) -> None:
         super().__init__(mensagem)
         self.status = status
+
+
+OBRAS_DE_LOTE_MAX = 60           # obras de lote que uma pessoa guarda sem entregar: o resto espera na saída, sem prazo
+
+
+def _id_da_obra(v: "Visitante") -> int:
+    """O número da próxima obra: nunca repete, nem se algum dia uma obra puder sair da lista."""
+    return max((o["id"] for o in v.obras), default=0) + 1
 
 
 def _e_um(x: Any, dos: Any) -> bool:
@@ -282,6 +290,7 @@ class Servico:
         self.conselho = conselho.Conselho()                         # o que o autor aprovou para os campos de caça
         self._conselho_lido, self._conselho_em = -1, ""             # a revisão que está valendo e o dia da última análise
         self._ferro_da_estrada = self._perda_da_estrada = -1         # o último dia do mundo em que a caravana mudou alguma coisa
+        self._golpe_de_veio: dict[str, float] = {}                  # pid -> quando a mão pode voltar a bater num veio
         self._apareceram: set[str] = set()                         # quem falou com o servidor desde o último salvamento
         self._visto: dict[str, float] = {}                         # token -> quando falou com o servidor pela última vez
         self._salvos: dict[str, str] = {}          # token -> último JSON gravado (só grava o que mudou)
@@ -309,6 +318,7 @@ class Servico:
             self.mundo_id = secrets.token_hex(6)
             if banco:
                 self.salvar(com_mundo=True)             # o mundo existe desde o primeiro instante
+        self.ciclo.mundo.veios = minerio.conferir(self.ciclo.mundo.veios)      # mundo de antes dos veios: todos nascem cheios
         self.ouvir_conselho()
 
     # --- a pedreira e o primeiro Guardião ----------------------------------------------------------
@@ -475,7 +485,7 @@ class Servico:
                       inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
                       derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=[obras.completar(_com_nascenca(o, pid, token), p["classe"]) for o in r.get("obras", [])],
                       frascos=_frascos_do_registro(r.get("frascos")),
-                      serie=(serie_conferida := serie.conferir(r.get("serie"), alquimia.RECEITAS))[0],
+                      serie=(serie_conferida := serie.conferir(r.get("serie"), {*alquimia.RECEITAS, *minerio.CUSTO_DA_PECA}))[0],
                       frasco_seq=max([int(r.get("frasco_seq", 0)) if isinstance(r.get("frasco_seq", 0), int) else 0, *[f["id"] for f in _frascos_do_registro(r.get("frascos"))]]),
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
@@ -1108,12 +1118,13 @@ class Servico:
             item = s.finalizar()
             f.concluida = True
             v = self.visitantes[token]
-            obra = {"id": len(v.obras) + 1, "entregue": False,
+            obra = {"id": _id_da_obra(v), "entregue": False,
                     "receita": f.receita, "titulo": RECEITAS[f.receita]["titulo"], "material": f.material,
                     "nota": item.score, "qualidade": item.tier, "trincou": item.trincou,
                     "autor": v.pid, "nascenca": secrets.randbits(32)}       # o que faz dela única; a aparência nasce daqui
             obra = obras.completar(obra, self._teto(v))
             v.obras.append(obra)
+            serie.registrar_ao_vivo(v.serie, f.receita, item.score, obra["raridade"], item.trincou)      # a prova e a maestria do lote de armas
             if obra["receita"] in jornada.LAMINAS and not obra["trincou"]:
                 jornada.viver(v.jornada, "lamina")
             self._notar(v, "forja", f"{f.receita}:{f.material}", item.score)
@@ -1290,10 +1301,14 @@ class Servico:
     def _categoria_da_serie(receita: str) -> str:
         if receita in alquimia.RECEITAS:
             return "consumivel"
-        raise ErroDoServico("esta receita ainda não tem produção em série")      # a forja só entra quando o material de ferro for item de mochila
+        if receita in minerio.CUSTO_DA_PECA:
+            return "equipamento"
+        raise ErroDoServico("esta receita ainda não tem produção em série")
 
     @staticmethod
     def _irmas(receita: str) -> tuple[str, ...]:
+        if receita in minerio.FAMILIA:
+            return minerio.FAMILIA[receita]
         produto = alquimia.RECEITAS[receita]["produto"]
         return tuple(k for k, r in alquimia.RECEITAS.items() if r["produto"] == produto and k != receita)
 
@@ -1303,7 +1318,10 @@ class Servico:
         return {"vagas": v.serie["vagas"], "dia": dia,
                 "receitas": [{"id": k, "titulo": r["titulo"], "aberta": serie.prova(v.serie, k) >= 0,
                               "provada": raridade_.RARIDADES[serie.prova(v.serie, k)] if serie.prova(v.serie, k) >= 0 else None,
-                              "ingredientes": [i["ingrediente"] for i in r["itens"]]} for k, r in alquimia.RECEITAS.items()],
+                              "ingredientes": [i["ingrediente"] for i in r["itens"]], "oficio": "alquimia"} for k, r in alquimia.RECEITAS.items()]
+                           + [{"id": k, "titulo": RECEITAS[k]["titulo"], "aberta": serie.prova(v.serie, k) >= 0,
+                               "provada": raridade_.RARIDADES[serie.prova(v.serie, k)] if serie.prova(v.serie, k) >= 0 else None,
+                               "ingredientes": [minerio.MATERIAL] * minerio.custo(k), "oficio": "forja"} for k in minerio.CUSTO_DA_PECA],
                 "fila": [{"posicao": n, "receita": j["receita"], "pecas": j["pecas"], "prontas": serie.feitas(j, dia) - j["entregues"],
                           "retiradas": j["entregues"], "falta_dias": max(0, j["inicio"] + j["pecas"] * serie.DIAS_POR_PECA - dia)}
                          for n, j in enumerate(v.serie["fila"])]}
@@ -1316,13 +1334,18 @@ class Servico:
         """O material de cada peça sai da mochila agora (o mais simples primeiro) e volta inteiro se a pessoa cancelar."""
         with self.trava:
             v = self._visitante(token)
-            if not _e_um(receita, alquimia.RECEITAS):
+            if not _e_um(receita, alquimia.RECEITAS) and not _e_um(receita, minerio.CUSTO_DA_PECA):
                 raise ErroDoServico("receita desconhecida")
             if not isinstance(pecas, int) or isinstance(pecas, bool) or not 1 <= pecas <= serie.LOTE_MAXIMO:
                 raise ErroDoServico(f"um lote tem de 1 a {serie.LOTE_MAXIMO} peças")
-            r = alquimia.RECEITAS[receita]
             bolsa, gastos = list(v.inventario), []
-            for _ in range(pecas):
+            if receita in minerio.CUSTO_DA_PECA:                         # forja: ferro bruto da mochila, o mais simples primeiro
+                try:
+                    gastos = minerio.juntar(bolsa, receita, pecas, lambda r: raridade_.indice(r) if r in raridade_.RARIDADES else len(raridade_.RARIDADES))
+                except minerio.ErroDoVeio as e:
+                    raise ErroDoServico(str(e)) from None
+            r = alquimia.RECEITAS.get(receita, {"itens": []})
+            for _ in range(pecas if receita not in minerio.CUSTO_DA_PECA else 0):
                 grupo = []
                 for i in r["itens"]:
                     tem = [x for x in bolsa if x[0] == i["ingrediente"]]
@@ -1351,11 +1374,23 @@ class Servico:
         with self.trava:
             v = self._visitante(token)
             j = self._lote(v, posicao)
-            espaco = FRASCOS_MAX - len(v.frascos)
+            da_forja = j["receita"] in minerio.CUSTO_DA_PECA
+            espaco = OBRAS_DE_LOTE_MAX - sum(not o.get("entregue") for o in v.obras) if da_forja else FRASCOS_MAX - len(v.frascos)
             if serie.feitas(j, self.ciclo.dia) <= j["entregues"]:
                 raise ErroDoServico("ainda não há peça pronta neste lote")
             if espaco <= 0:
-                raise ErroDoServico("a mochila de frascos está cheia: use ou venda algum à Guilda; o que está pronto espera aqui")
+                raise ErroDoServico("a lista de obras está cheia: entregue alguma em um pedido da Guilda; o que está pronto espera aqui" if da_forja
+                                    else "a mochila de frascos está cheia: use ou venda algum à Guilda; o que está pronto espera aqui")
+            if da_forja:
+                saiu = serie.retirar(v.serie, j, self.ciclo.dia, espaco)
+                for p in saiu:
+                    obra = obras.completar({"id": _id_da_obra(v), "entregue": False, "receita": p["receita"], "titulo": RECEITAS[p["receita"]]["titulo"],
+                                            "material": minerio.MATERIAL, "nota": p["nota"], "qualidade": oficio_qualidade(p["nota"]), "trincou": False,
+                                            "autor": v.pid, "nascenca": secrets.randbits(32), "em_serie": True}, self._teto(v))
+                    obra["raridade"] = p["raridade"]             # o lote já sorteou: a raridade é a do sorteio, nunca acima da classe
+                    v.obras.append(obra)
+                return {"retirados": len(saiu), "raridades": [p["raridade"] for p in saiu], "obras": [o["id"] for o in v.obras[len(v.obras) - len(saiu):]],
+                        **self._fila_para_ver(v), "jogador": self.perfil(token)}
             r = alquimia.RECEITAS[j["receita"]]
             saiu = serie.retirar(v.serie, j, self.ciclo.dia, espaco)
             for p in saiu:
@@ -1370,6 +1405,8 @@ class Servico:
         with self.trava:
             v = self._visitante(token)
             j = self._lote(v, posicao)
+            if len(v.inventario) + sum(len(g) for g in j["itens"][serie.feitas(j, self.ciclo.dia):]) > CONSTITUICAO.bolsa_max:
+                raise ErroDoServico("a mochila não comporta o material de volta: abra espaço primeiro (o lote continua na fila)")
             volta = serie.cancelar(v.serie, j, self.ciclo.dia)
             v.inventario.extend(volta)
             return {"devolvidos": len(volta), **self._fila_para_ver(v), "jogador": self.perfil(token)}
@@ -1739,6 +1776,7 @@ class Servico:
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),
                                "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX, "boca": list(masmorra.BOCA) if lugar == "campo_aberto" else [],
                                "regioes": mapa.publicas(lugar), "fornalhas": self._fornalhas(v) if lugar == "campo_aberto" else [],
+                               "veios": self._veios() if lugar == "campo_aberto" else [],
                                "informante": list(informante.POSTO) if lugar == "campo_aberto" else [],
                                "pedreira": {"pos": list(guardiao.PEDREIRA), "aberta": self._do_guardiao["estado"] in (guardiao.ACORDADO, guardiao.VENCIDO)} if lugar == "campo_aberto" else {},
                                "soleira": list(andar.SOLEIRA) if lugar == "campo_aberto" else [],
@@ -1761,7 +1799,7 @@ class Servico:
             desfeitos["divida"] = self.ciclo.dia
             self._registrar_evento("juramento", NOTICIA_DIVIDA)
         if primeiro or v.conquistas[feito] == 1:
-            obra = {"id": len(v.obras) + 1, "entregue": False, "receita": "espada_curta", "titulo": "Espada do Cavaleiro", "material": "aco",
+            obra = {"id": _id_da_obra(v), "entregue": False, "receita": "espada_curta", "titulo": "Espada do Cavaleiro", "material": "aco",
                     "nota": 88 if primeiro else 70, "qualidade": "Obra-prima" if primeiro else "Excelente", "trincou": False, "autor": "cavaleiro",
                     "nascenca": secrets.randbits(32), "nome": ESPADA_DO_CAVALEIRO if primeiro else LEMBRANCA_DO_CAVALEIRO,
                     "raridade": "epica" if primeiro else "incomum", "palavras": ["ANDRO"]}
@@ -1970,6 +2008,33 @@ class Servico:
                 v.fornalhas.append(f.id)
                 self._notar(v, "fornalha", f.id)
             return {"nova": nova, "id": f.id, "nome": f.nome, "texto": f.texto, "fornalhas": self._fornalhas(v)}
+
+    def _veios(self) -> list[dict[str, Any]]:
+        """O que a pessoa sabe de cada veio: onde está e como parece estar, numa palavra. O número nunca sai."""
+        return [{"id": x.id, "nome": x.nome, "pos": list(x.pos), "nivel": minerio.nivel(self.ciclo.mundo.veios, x.id, self.ciclo.dia)} for x in andar.VEIOS]
+
+    def extrair_veio(self, token: Any, zid: Any) -> dict[str, Any]:
+        """Um golpe de picareta no veio que está ao alcance. O ferro é do mundo: o que sai deixa de estar lá, e volta com os dias."""
+        with self.trava:
+            z = self._zona(zid, token)
+            viva = self.zonas_compartilhadas[z["zona"]]["viva"]
+            j = viva.jogadores[z["pid"]]
+            vo = andar.veio_ao_alcance(j.pos) if z["lugar"] == "campo_aberto" and not j.caido(viva.t) else None
+            if vo is None:
+                raise ErroDoServico("não há veio aqui perto")
+            v, agora = self._visitante(token), self.relogio()
+            if agora < self._golpe_de_veio.get(v.pid, 0.0):
+                raise ErroDoServico("a picareta ainda treme na sua mão: espere um instante")
+            try:
+                saiu = minerio.tirar(self.ciclo.mundo.veios, vo.id, self.ciclo.dia, random.Random(secrets.randbits(32)), CONSTITUICAO.bolsa_max - len(v.inventario))
+            except minerio.ErroDoVeio as e:
+                raise ErroDoServico(str(e)) from None
+            self._golpe_de_veio = {p: ate for p, ate in self._golpe_de_veio.items() if ate > agora}      # só o que ainda espera
+            self._golpe_de_veio[v.pid] = agora + minerio.ESPERA_ENTRE_GOLPES
+            v.inventario.extend((minerio.MATERIAL, r) for r in saiu)
+            self._notar(v, "veio", vo.id, len(saiu))
+            return {"id": vo.id, "nome": vo.nome, "texto": vo.texto, "pedacos": [{"material": minerio.MATERIAL, "raridade": r} for r in saiu],
+                    "nivel": minerio.nivel(self.ciclo.mundo.veios, vo.id, self.ciclo.dia), "veios": self._veios(), "jogador": self.perfil(token)}
 
     def viajar(self, token: Any, zid: Any, para: Any) -> dict[str, Any]:
         """De uma fornalha acesa a outra. O fogo não leva quem está lutando."""
@@ -2704,6 +2769,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.sair_da_zona(d.get("zona_viva"), d.get("token")))
                 if r == "/api/fornalha/acender":
                     return self._json(servico.acender_fornalha(d.get("token"), d.get("zona_viva")))
+                if r == "/api/veio/extrair":
+                    return self._json(servico.extrair_veio(d.get("token"), d.get("zona_viva")))
                 if r == "/api/fornalha/viajar":
                     return self._json(servico.viajar(d.get("token"), d.get("zona_viva"), d.get("para")))
                 if r == "/api/chamado":

@@ -27,6 +27,7 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 19. A jornada (`jornada.py`) diz o que fazer agora e o que vem depois, um passo de cada vez. Não tranca nada, aceita o que já foi feito, pode ser dispensada, e nunca fala de segredo.
 20. O chamado (`chamados.py`) é a missão que se abre onde a pessoa está, por causa do que há ali agora. Nunca no meio de uma luta, nunca duas janelas juntas, com espera entre uma e outra. Recusar não custa nada. Cumpre-se no lugar e paga-se na hora.
 21. O que se manda ao cliente é só conteúdo (título, texto, objetivo, moedas, tempo). Presa na tela, no ar ou dentro de um capacete, quem decide é o cliente.
+22. Os veios de ferro (`andar.VEIOS`, `minerio.py`) são do mundo: a reserva de cada um vive em `mundo.veios`, é refeita na leitura (`minerio.conferir`, mundo antigo nasce com tudo cheio) e volta com os dias. Veio novo entra em `VEIOS` com posição livre no chão, longe de fornalha e de vestígio.
 
 ## Como acrescentar
 

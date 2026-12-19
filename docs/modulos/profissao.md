@@ -36,6 +36,13 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 24. A fila anda com o relógio do mundo, com a pessoa dentro ou fora do jogo. O material sai da mochila ao começar e volta inteiro se ela cancelar (só o que ainda não começou). O que ficou pronto espera na saída, sem prazo, e a mochila cheia só adia a retirada. Começa com 1 vaga. Motivo: "nada sem saída" e conforto de quem sai no meio.
 25. Cada peça do lote nasce de uma semente guardada no lote: abrir e fechar o jogo, ou olhar duas vezes, dá a mesma peça. Motivo: ninguém refaz a sorte de um lote reentrando.
 
+### O ferro (`minerio.py`)
+
+26. O ferro bruto é item de mochila. Cai do Javali de Ferro e do Golem de Minério, e sai dos veios do primeiro Andar (Encruzilhada, Vigia e Pedreira, esta a mais rica). Motivo: a forja em lote não tinha custo, e sem custo o lote de arma não tem freio (regra 23).
+27. Os veios são do mundo, não de quem bate: cada um tem uma reserva que vive no mundo (`mundo.veios`) e volta com os dias dele. Uma mão só, a cada 3 s, tira de 1 a 2 pedaços, de perto (4,2 m). A pessoa vê só uma palavra (`seco`, `quase seco`, `pela metade`, `cheio`), nunca o número. Veio seco ou mochila cheia recusam sem gastar nada. Motivo: o que um tira o outro não acha, e o mundo precisa ter o que contar (história aplicada em tudo).
+28. Cada peça de um lote de forja gasta ferro bruto da mochila (2 por ferradura ou faca, 4 por espada curta, números provisórios): o mais simples primeiro, o melhor fica. Cancelar devolve o ferro do que não começou. A forja ao vivo continua sem gastar nada, para a mão nunca ficar bloqueada por falta de material.
+29. A forja ao vivo agora abre a prova e dá maestria (antes só a alquimia dava), então o lote de armas exige ao menos uma peça feita à mão da mesma receita. Peça de lote nasce como obra única (número de nascença próprio), com a raridade que o lote sorteou: nunca acima da classe, e de equipamento no máximo rara (regra 22). Faca e espada curta são irmãs na maestria; a ferradura é sozinha. O lote não conta para a estrada nem para a jornada, nem entra na observação (`forja`): só a peça feita à mão faz isso, para o lote não virar máquina de experiência. A pessoa guarda no máximo 60 obras de lote sem entregar (`OBRAS_DE_LOTE_MAX`); cheia a lista, o que está pronto espera na saída. Cancelar com a mochila sem lugar para o ferro de volta é recusado, e o lote continua na fila: nada se perde nem passa do limite da bolsa. Motivo: a revisão achou que o lote da forja sumia ao reler o personagem (a conferência só conhecia receitas da alquimia) e que a devolução passava de 40 itens.
+
 ## Como acrescentar
 
 - Receita nova: `ferraria/receitas.py`, com o ferreiro roteirizado tirando nota boa nos dois dispositivos.
@@ -43,6 +50,6 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 
 ## O que falta
 
-- A produção em série só liga a alquimia (consumível). Para a forja, falta o material de ferro virar item de mochila: hoje a forja não gasta material, e sem custo o lote de arma não tem freio.
+- A forja em série usa só ferro bruto. Ferro refinado e aço (que dão raridade ao metal e qualidade à peça ao vivo) ainda não são itens: falta a fundição. Os custos por peça (regra 28) e a reserva dos veios (regra 27) são números provisórios, para calibrar com gente jogando. O cliente ainda não tem tela para bater no veio nem para pôr lote de arma: só o servidor está pronto. Falta também um destino para as armas de lote além dos pedidos da Guilda (nenhuma obra sai da lista hoje, só é entregue): vender à Guilda é o caminho natural, a combinar com o autor.
 - Ferraria e alquimia existem. Falta a tela da bancada no Unreal (moer, despejar, chama, mexer) e novas receitas de alquimia (poções de fôlego, antídotos), que devem seguir as regras 12 a 18.
 - O registro e a reprodução ainda são escritos duas vezes (forja e alquimia): o núcleo comum cobre só o que é validação. Uma terceira profissão é a hora de subir o resto para `oficio.py`.

@@ -55,6 +55,31 @@ FORNALHAS = (
              "Três chaminés, um fogo só. Do povoado vem um silêncio, e depois uma porta que se abre."),
 )
 A_DA_VILA = "vila"
+
+@dataclass(frozen=True)
+class Veio:
+    id: str
+    nome: str
+    pos: Ponto
+    texto: str                          # o que se sente ao pôr a mão na rocha
+    reserva: float                      # quanto ferro há quando está cheio
+    volta: float                        # quanto volta por dia do mundo
+    rico: float                         # chance de uma pedra sair melhor que as outras
+
+
+# Os veios são do mundo, não de quem passa: o que um tira, o outro não encontra. Volta com os dias.
+VEIOS = (
+    Veio("encruzilhada", "Veio da Encruzilhada", (58.0, -176.0),
+         "Raso, quase à flor da terra. Alguém já tirou daqui, e há muito tempo: a marca da picareta está arredondada de musgo.",
+         18.0, 6.0, 0.04),
+    Veio("vigia", "Veio do Vigia", (-246.0, -214.0),
+         "A rocha tem fendas retas demais para serem do acaso. Dizem que o Vigia Cego batia aqui, para escutar o que respondia.",
+         24.0, 7.0, 0.06),
+    Veio("pedreira", "Veio da Pedreira", (326.0, -558.0),
+         "Fundo, e quente por dentro. A pedra solta lascas pretas que cheiram a forja, como se a rocha tivesse lembrado de ser ferro.",
+         36.0, 10.0, 0.12),
+)
+
 ALCANCE = 4.2                           # m: perto o bastante para acender ou partir
 VISTA = 60.0                            # m: de onde se enxerga uma fornalha no mapa
 
@@ -76,6 +101,11 @@ def acesas(dela: Iterable[str]) -> list[str]:
 
 def ao_alcance(pos: Ponto) -> Optional[Fornalha]:
     perto = min(FORNALHAS, key=lambda f: math.dist(f.pos, pos))
+    return perto if math.dist(perto.pos, pos) <= ALCANCE else None
+
+
+def veio_ao_alcance(pos: Ponto) -> Optional[Veio]:
+    perto = min(VEIOS, key=lambda v: math.dist(v.pos, pos))
     return perto if math.dist(perto.pos, pos) <= ALCANCE else None
 
 

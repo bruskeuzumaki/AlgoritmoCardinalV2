@@ -224,7 +224,7 @@ class TestSussurroEGrito(unittest.TestCase):
         p = Praca()
         p.por(0, (0.0, 0.0)); p.por(1, (0.0, -80.0)); p.por(2, (0.0, -140.0))
         viva = p.s.zonas_compartilhadas["campo_aberto"]["viva"]
-        c = next(c for c in viva.criaturas if c.monstro.id == "lobo_cinzento")
+        c = next(c for c in viva.criaturas if c.monstro is not None and c.monstro.id == "lobo_cinzento")        # ponto vazio existe: depende do sorteio do mundo
         c.ponto = c.pos = c.destino = (0.0, 15.0); c.estado = "ociosa"
         p.diz(0, "Aqui!", "grito")
         self.assertEqual([p.ouve(k) for k in range(3)], [["Aqui!"], ["Aqui!"], []])

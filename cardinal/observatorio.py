@@ -23,7 +23,7 @@ from typing import Any, Callable, Iterable
 from .constituicao import CONSTITUICAO
 
 GENTE, TESTE = "gente", "teste"
-TEMAS = ("tempo", "abate", "queda", "habilidade", "contrato", "forja", "fornalha", "viagem", "vestigio", "caravana", "gasto", "sozinho", "caminho")
+TEMAS = ("tempo", "abate", "queda", "habilidade", "contrato", "forja", "fornalha", "veio", "viagem", "vestigio", "caravana", "gasto", "sozinho", "caminho")
 LUTAS_POR_PESSOA = 20                   # por dia e por campo, na conta de quem luta sozinho
 AMOSTRA_MINIMA = 30                     # antes disso, uma proporção não quer dizer nada
 Chave = tuple[str, str, str, str]       # (dia de verdade, origem, tema, o quê)

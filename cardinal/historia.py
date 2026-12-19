@@ -27,6 +27,8 @@ MATERIAIS: dict[str, tuple[str, str]] = {
                     "Amargo de um jeito que fica na boca o dia todo. Um caçador jura que o lobo cuspia no lugar exato onde ele ia pisar."),
     "cerda_de_ferro": ("Cerda de Ferro",
                        "Fria e dura, e puxa a faca para perto. Moída, deixa nas mãos um pó que cheira a bigorna de manhã cedo."),
+    "ferro_bruto": ("Ferro Bruto",
+                    "Pesado, escuro, com o gosto de chuva velha. Quem o carrega sente que ele esfria mais devagar do que devia."),
     "nucleo_de_ferro_selvagem": ("Núcleo de Ferro Selvagem",
                                  "Ferro que cresceu dentro de um javali. Os velhos dizem que o campo já foi pátio de ferreiro, "
                                  "e que a terra ainda se lembra."),

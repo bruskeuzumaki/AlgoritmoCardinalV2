@@ -1656,7 +1656,7 @@ class Servico:
             lista = [e for e in self._encomendas()["lista"] if e["de"] == v.pid or e["aceita_por"] == v.pid or (e["estado"] == "aberta" and e["para"] in (None, v.pid))]
             lista.sort(key=lambda e: (e["de"] != v.pid, e["aceita_por"] != v.pid, e["para"] != v.pid, e["ate"], e["id"]))
             r = {"encomendas": [self._encomenda_para_ver(e, v) for e in lista[:100]], "receitas": {k: minerio.custo(k) for k in minerio.CUSTO_DA_PECA},
-                 "raridades": list(raridade_.RARIDADES), "ferreiros": self._ferreiros_no_mundo(v), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
+                 "pecas": sorted(minerio.CUSTO_DA_PECA), "raridades": list(raridade_.RARIDADES), "ferreiros": self._ferreiros_no_mundo(v), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
         if mudou:
             self.salvar(com_mundo=True)
         return r

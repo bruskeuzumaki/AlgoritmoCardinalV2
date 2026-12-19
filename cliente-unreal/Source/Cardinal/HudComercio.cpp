@@ -177,8 +177,7 @@ void ACardinalHud::Comercio(ACardinalZona* Z, float W, float H)
 	// à esquerda, o pedido que se escreve
 	Escrever(TEXT("Pedir uma peça"), X + M, C, 20.f, CmTitulo);
 	TArray<FString> Receitas, Raridades, Amigos;
-	if (const FObj Rs = Sub(E, TEXT("receitas")); Rs.IsValid()) for (const auto& Par : Rs->Values) Receitas.Add(Par.Key);
-	Receitas.Sort();
+	if (const TArray<TSharedPtr<FJsonValue>>* Pc = nullptr; E.IsValid() && E->TryGetArrayField(TEXT("pecas"), Pc) && Pc) for (const TSharedPtr<FJsonValue>& V : *Pc) Receitas.Add(V->AsString());
 	if (const TArray<TSharedPtr<FJsonValue>>* Rar = nullptr; E.IsValid() && E->TryGetArrayField(TEXT("raridades"), Rar) && Rar) for (const TSharedPtr<FJsonValue>& V : *Rar) Raridades.Add(V->AsString());
 	Amigos.Add(FString());
 	if (const TArray<TSharedPtr<FJsonValue>>* Fs = nullptr; E.IsValid() && E->TryGetArrayField(TEXT("ferreiros"), Fs) && Fs) for (const TSharedPtr<FJsonValue>& V : *Fs) Amigos.Add(V->AsString());

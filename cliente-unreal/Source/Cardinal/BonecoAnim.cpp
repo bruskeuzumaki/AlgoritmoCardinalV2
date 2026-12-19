@@ -87,11 +87,11 @@ namespace
 		 {Passo_(34.0f, 9.0f, FVector(0.0, 8.0, -8.0), FVector(-34.0, 4.0, 112.0), FVector(0.0, 0.05, 1.0), FVector(8.0, 64.0, 136.0)),
 		  Passo_(-8.0f, -4.0f, FVector(0.0, -4.0, -5.0), FVector(-32.0, 24.0, 112.0), FVector(0.0, 0.1, 1.0), FVector(14.0, 24.0, 124.0)),
 		  Passo_(-6.0f, -5.0f, FVector(0.0, -4.0, -5.0), FVector(-32.0, 24.0, 112.0), FVector(0.0, 0.1, 1.0), FVector(10.0, 22.0, 126.0))}, 0.86f, FVector(-1.0, 0.0, 0.0), 0.f},
-		// atirar: a mão direita firma o arco, a esquerda traz a corda ao rosto e solta
+		// atirar: a mão direita firma o arco, a esquerda traz a corda ao rosto e solta. Soltar é um recuo curto junto ao rosto: a mão não passa do ombro (antes ia 20 cm atrás dele e o braço se torcia)
 		{{0.18f, 0.25f, 0.42f},
 		 {Passo_(-58.0f, 0.0f, FVector(0.0, 0.0, -7.0), FVector(-10.0, 61.0, 142.0), FVector(0.0, 0.05, 1.0), FVector(5.0, 2.0, 150.0)),
-		  Passo_(-58.0f, -2.0f, FVector(0.0, -1.0, -7.0), FVector(-10.0, 62.0, 142.0), FVector(0.0, 0.08, 1.0), FVector(16.0, -17.0, 147.0)),
-		  Passo_(-54.0f, 0.0f, FVector(0.0, 0.0, -7.0), FVector(-11.0, 60.0, 138.0), FVector(0.05, 0.15, 0.98), FVector(20.0, -22.0, 139.0))}, 0.80f, FVector(-1.0, 0.0, 0.0), 0.f},
+		  Passo_(-58.0f, -2.0f, FVector(0.0, -1.0, -7.0), FVector(-10.0, 62.0, 142.0), FVector(0.0, 0.08, 1.0), FVector(7.0, -5.0, 151.0)),
+		  Passo_(-54.0f, 0.0f, FVector(0.0, 0.0, -7.0), FVector(-11.0, 60.0, 138.0), FVector(0.05, 0.15, 0.98), FVector(9.0, -8.0, 149.0))}, 0.80f, FVector(-1.0, 0.0, 0.0), 0.f},
 		// cantar: os braços se abrem e os sinos balançam uma vez
 		{{0.18f, 0.30f, 0.60f},
 		 {Passo_(4.0f, -9.0f, FVector(0.0, -2.0, 0.0), FVector(-29.0, 23.0, 152.0), FVector(0.06, 0.05, 1.0), FVector(29.0, 25.0, 143.0)),

@@ -18,7 +18,7 @@ from .bestiario import BESTIARIO, PLURAL
 
 ZONA = "campo_aberto"
 PREFIXO = "chamado:"
-PRIMEIRO_PASSO = 3                   # da jornada: antes de conhecer a Mestra, a caça e a venda, uma coisa de cada vez
+PRIMEIRO_PASSO = 4                   # da jornada: depois da Mestra, da caça, da venda e do veio (quem pede peça já sabe de onde sai o metal)
 FICA = 30.0                          # s que a janela espera uma resposta
 ENTRE, DEPOIS_DE_CUMPRIR = 90.0, 20.0
 DESCANSA = {"recusou": 1800.0, "passou": 600.0, "cumpriu": 2700.0}

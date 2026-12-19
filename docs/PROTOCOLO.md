@@ -81,7 +81,7 @@ decisões, menos repetição. Batidas a menos de 0,35 s uma da outra são descar
 | rota | corpo | resposta |
 |---|---|---|
 | `POST /api/forja/iniciar` | `{token, receita, material, dispositivo}` | regras públicas e o primeiro retrato. `dispositivo` é só telemetria: não muda regra. Recusa (400) se faltar o metal escolhido na mochila; o metal só é gasto ao concluir. |
-| `POST /api/fundicao/ver` | `{token}` | a tabela da fundição: `fundicao` (`produto`, `de`, `por`, `carvao`) e `mais` (máximo de vezes). |
+| `POST /api/fundicao/ver` | `{token}` | a tabela da fundição (cada receita traz `pede`, as peças suas forjadas que a fornalha exige, e vem `pecas`, quantas você tem): `fundicao` (`produto`, `de`, `por`, `carvao`) e `mais` (máximo de vezes). |
 | `POST /api/fundicao` | `{token, produto, vezes}` | `produto` é `ferro_refinado` (2 brutos + 4 moedas) ou `aco` (2 refinados + 8 moedas); `vezes` de 1 a 10. Devolve `carvao` gasto e o `jogador`. Recusa se faltar metal ou moedas. |
 | `POST /api/forja/entradas` | `{token, forja, entradas}` | retrato reproduzido: fase, onde está a peça, fole, cor aparente, incandescência, perfil, golpes e a resposta de cada gesto (`o metal cedeu bem`, `frio: não cede, só tensiona`...). `entradas: []` é o batimento. |
 | `POST /api/forja/concluir` | `{token, forja}` | `item` (nota, qualidade, forma, dureza em HRC, tenacidade, acabamento), `defeitos` por etapa, `eco` (o que se ouve ao terminar) e `respondeu` (o cliente toca uma batida distante). |

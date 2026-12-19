@@ -159,11 +159,12 @@ void ACardinalHud::Comercio(ACardinalZona* Z, float W, float H)
 			const FString Produto = Txt(R, TEXT("produto")), De = Txt(R, TEXT("de"));
 			const int32 Por = Int(R, TEXT("por")), Carvao = Int(R, TEXT("carvao"));
 			Escrever(FString::Printf(TEXT("%s  <-  %d de %s, e %d moedas de carvão"), *CmDito(Produto), Por, *CmDito(De), Carvao), X + M, C + 6.f * S, 17.f, CmTexto);
+			const int32 Pede = Int(R, TEXT("pede")), Tem = Int(F, TEXT("pecas"));
 			const int32 Cabe = FMath::Min(Mais, CmQuantos(P, De) / FMath::Max(1, Por));
-			const int32 Pode = Carvao > 0 ? FMath::Min(Cabe, Int(P, TEXT("moedas")) / Carvao) : Cabe;
+			const int32 Pode = Tem < Pede ? 0 : Carvao > 0 ? FMath::Min(Cabe, Int(P, TEXT("moedas")) / Carvao) : Cabe;
 			Botao(TEXT("Fundir 1"), X + L - M - 340.f * S, C, 160.f * S, 34.f * S, Pode >= 1, [Z, Produto, Pode]() { if (Pode >= 1) Z->Fundir(Produto, 1); });
 			Botao(FString::Printf(TEXT("Fundir %d"), FMath::Max(1, Pode)), X + L - M - 170.f * S, C, 170.f * S, 34.f * S, false, [Z, Produto, Pode]() { if (Pode >= 1) Z->Fundir(Produto, Pode); });
-			if (Pode < 1) Escrever(Carvao > 0 && CmQuantos(P, De) >= Por ? TEXT("falta carvão (moedas)") : TEXT("falta metal"), X + M, C + 26.f * S, 13.f, CmAlerta);
+			if (Pode < 1) Escrever(Tem < Pede ? FString::Printf(TEXT("a fornalha pede %d peças forjadas por você (tem %d)"), Pede, Tem) : Carvao > 0 && CmQuantos(P, De) >= Por ? FString(TEXT("falta carvão (moedas)")) : FString(TEXT("falta metal")), X + M, C + 26.f * S, 13.f, CmAlerta);
 			C += 56.f * S;
 		}
 		Paragrafo(TEXT("O ferro bruto sai do veio, ao sul da vila, e dos bichos de ferro do campo."), X + M, C + 10.f * S, Largo, 14.f, CmFraco);

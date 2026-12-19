@@ -1175,16 +1175,25 @@ class Servico:
             raise ErroDoServico(f"Faltam {n - minerio.quantos(v.inventario, material)} de {material.replace('_', ' ')} na mochila.{veio}")
         return n
 
+    @staticmethod
+    def _pecas_forjadas(v: Visitante) -> int:
+        """A reputação do ferreiro: peças que ele mesmo forjou ao vivo (as de lote não contam)."""
+        return sum(1 for o in v.obras if o["autor"] == v.pid and not o.get("em_serie"))
+
     def fundicao_ver(self, token: Any) -> dict[str, Any]:
         """O que a fundição faz, para a tela mostrar sem repetir a regra."""
         with self.trava:
-            self._visitante(token)
-            return {"fundicao": [{"produto": k, "de": de, "por": por, "carvao": c} for k, (de, por, c) in minerio.FUNDICAO.items()], "mais": minerio.VEZES_POR_FUNDIDA}
+            v = self._visitante(token)
+            return {"fundicao": [{"produto": k, "de": de, "por": por, "carvao": c, "pede": minerio.PECAS_PARA_FUNDIR.get(k, 0)} for k, (de, por, c) in minerio.FUNDICAO.items()],
+                    "mais": minerio.VEZES_POR_FUNDIDA, "pecas": self._pecas_forjadas(v)}
 
     def fundir(self, token: Any, produto: Any, vezes: Any = 1) -> dict[str, Any]:
         """Ferro bruto vira refinado, e o refinado vira aço. Perde-se metade a cada passo e paga-se o carvão em moedas."""
         with self.trava:
             v = self._visitante(token)
+            pede = minerio.PECAS_PARA_FUNDIR.get(produto, 0) if isinstance(produto, str) else 0
+            if self._pecas_forjadas(v) < pede:
+                raise ErroDoServico(f"A fornalha só lhe dá {produto.replace('_', ' ')} depois de {pede} peças forjadas por você (tem {self._pecas_forjadas(v)}).")
             try:
                 gasto = minerio.fundir(v.inventario, produto, vezes, v.moedas)
             except minerio.ErroDoVeio as e:

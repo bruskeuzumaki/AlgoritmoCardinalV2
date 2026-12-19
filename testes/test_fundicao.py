@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from cardinal import jornada, minerio
+from cardinal import jornada, minerio, obras
 from cardinal.servico import ErroDoServico, Servico
 from testes.test_forja_ao_vivo import _ferreiro, _Relogio
 
@@ -59,8 +59,17 @@ class TestForjaGastaMetal(unittest.TestCase):
 
     def test_fundir_pelo_servico_cobra_moedas_e_a_rota_recusa_o_torto(self):
         self.v.inventario, self.v.moedas = [(B, "normal")] * 4, 50
+        with self.assertRaises(ErroDoServico) as e:
+            self.s.fundir(self.t, R, 2)                                          # sem reputação: 3 peças suas antes do refinado
+        self.assertIn("3 peças", str(e.exception))
+        self.assertEqual(self.s.fundicao_ver(self.t)["pecas"], 0)
+        molde = {"receita": "faca", "titulo": "Faca", "nota": 50.0, "trincou": False, "nascenca": 1, "entregue": False, "qualidade": "Rara", "material": "aco"}
+        self.v.obras += [obras.completar({**molde, "id": 900 + i, "autor": self.v.pid}, "rara") for i in range(3)] + [obras.completar({**molde, "id": 950, "autor": self.v.pid, "em_serie": True}, "rara")]
+        self.assertEqual(self.s.fundicao_ver(self.t)["pecas"], 3)                # as de lote não contam
         r = self.s.fundir(self.t, R, 2)
         self.assertEqual((r["carvao"], self.v.moedas, minerio.quantos(self.v.inventario, R)), (8, 42, 2))
+        with self.assertRaises(ErroDoServico):
+            self.s.fundir(self.t, "aco", 1)                                      # o aço pede 8
         for torto in (("aco", 5), (None, 1), (R, "1"), (R, -1)):
             with self.assertRaises(ErroDoServico):
                 self.s.fundir(self.t, *torto)

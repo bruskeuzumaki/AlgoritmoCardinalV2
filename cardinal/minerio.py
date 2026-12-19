@@ -98,6 +98,7 @@ def custo(receita: str) -> int:
 METAIS = ("ferro_bruto", "ferro_refinado", "aco")
 FUNDICAO = {"ferro_refinado": ("ferro_bruto", 2, 4), "aco": ("ferro_refinado", 2, 8)}      # produto: (do que sai, quantos por um, moedas de carvão)
 VEZES_POR_FUNDIDA = 10
+PECAS_PARA_FUNDIR = {"ferro_refinado": 3, "aco": 8}       # peças suas, forjadas ao vivo, antes de a fornalha lhe dar o metal: a reputação do ferreiro, por etapas
 
 
 def custo_no_metal(receita: str, metal: str) -> int:

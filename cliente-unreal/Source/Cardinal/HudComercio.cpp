@@ -82,6 +82,19 @@ void ACardinalHud::Comercio(ACardinalZona* Z, float W, float H)
 			Escrever(TEXT("Consultando a casa..."), X + M, C, 18.f, CmFraco);
 			return;
 		}
+		// filtros: a lista inteira é filtrada no servidor, não só a página que se vê
+		TArray<FString> FPecas{FString()}, FRaridades{FString()};
+		const auto Juntar = [&Q](const TCHAR* Campo, TArray<FString>& Para)
+		{
+			if (const TArray<TSharedPtr<FJsonValue>>* Vs = nullptr; Q->TryGetArrayField(Campo, Vs) && Vs) for (const TSharedPtr<FJsonValue>& V : *Vs) Para.Add(V->AsString());
+		};
+		Juntar(TEXT("receitas"), FPecas);
+		Juntar(TEXT("raridades"), FRaridades);
+		Botao(TEXT("Peça: ") + (Z->FiltroDaPeca.IsEmpty() ? FString(TEXT("todas")) : CmDito(Z->FiltroDaPeca)), X + M, C, 200.f * S, 32.f * S, !Z->FiltroDaPeca.IsEmpty(),
+			[Z, FPecas]() { Z->FiltroDaPeca = CmProximo(FPecas, Z->FiltroDaPeca, 1); Z->PaginaDoLeilao = 0; Z->NoLeilao(TEXT("ver")); });
+		Botao(TEXT("Raridade: ") + (Z->FiltroDaRaridade.IsEmpty() ? FString(TEXT("todas")) : CmDito(Z->FiltroDaRaridade)), X + M + 210.f * S, C, 230.f * S, 32.f * S, !Z->FiltroDaRaridade.IsEmpty(),
+			[Z, FRaridades]() { Z->FiltroDaRaridade = CmProximo(FRaridades, Z->FiltroDaRaridade, 1); Z->PaginaDoLeilao = 0; Z->NoLeilao(TEXT("ver")); });
+		C += 42.f * S;
 		const TArray<FObj> Lotes = Lista(Q, TEXT("lotes"));
 		if (Lotes.Num() == 0) Escrever(TEXT("Nenhuma peça à venda agora. A Guilda repõe o estoque quando alguém lhe vende uma peça de lote."), X + M, C, 16.f, CmFraco);
 		for (const FObj& Lote : Lotes)
@@ -167,7 +180,7 @@ void ACardinalHud::Comercio(ACardinalZona* Z, float W, float H)
 	Receitas.Sort();
 	if (const TArray<TSharedPtr<FJsonValue>>* Rar = nullptr; E.IsValid() && E->TryGetArrayField(TEXT("raridades"), Rar) && Rar) for (const TSharedPtr<FJsonValue>& V : *Rar) Raridades.Add(V->AsString());
 	Amigos.Add(FString());
-	for (const FObj& Mb : Lista(Sub(Z->MeuGrupo, TEXT("grupo")), TEXT("membros"))) if (Txt(Mb, TEXT("id")) != Z->MeuIdPublico()) Amigos.Add(Txt(Mb, TEXT("apelido")));
+	if (const TArray<TSharedPtr<FJsonValue>>* Fs = nullptr; E.IsValid() && E->TryGetArrayField(TEXT("ferreiros"), Fs) && Fs) for (const TSharedPtr<FJsonValue>& V : *Fs) Amigos.Add(V->AsString());
 	C += 36.f * S;
 	const auto Linha = [&](const TCHAR* Rotulo, const FString& Valor, TFunction<void(int32)> Muda)
 	{
@@ -185,7 +198,7 @@ void ACardinalHud::Comercio(ACardinalZona* Z, float W, float H)
 	Linha(TEXT("Ouro"), FString::Printf(TEXT("%d (%d-%d)"), Z->EncOuro, Z->EncPiso, Z->EncTeto), [Z](int32 D) { Z->EncOuro = FMath::Clamp(Z->EncOuro + 10 * D, Z->EncPiso, Z->EncTeto); });
 	Linha(TEXT("Para"), Z->EncPara.IsEmpty() ? FString(TEXT("quem aceitar")) : Z->EncPara, [Z, Amigos](int32 D) { Z->EncPara = CmProximo(Amigos, Z->EncPara, D); });
 	C += 6.f * S;
-	C += Paragrafo(TEXT("O ouro e o ferro ficam guardados até a entrega, e voltam se o pedido vencer. Para um ferreiro do seu grupo: ele tem 2 dias; se recusar, o pedido vai ao quadro."), X + M, C, Meio - 20.f * S, 13.f, CmFraco) + 8.f * S;
+	C += Paragrafo(TEXT("O ouro e o ferro ficam guardados até a entrega, e voltam se o pedido vencer. Para um ferreiro do mundo (quem já forjou): ele tem 2 dias; se recusar, o pedido vai ao quadro."), X + M, C, Meio - 20.f * S, 13.f, CmFraco) + 8.f * S;
 	Botao(FString::Printf(TEXT("Publicar: %d moedas"), Z->EncOuro), X + M, C, 260.f * S, 38.f * S, Z->EncOuro > 0, [Z]() { Z->NasEncomendas(TEXT("publicar")); });
 
 	// à direita, o que está no quadro

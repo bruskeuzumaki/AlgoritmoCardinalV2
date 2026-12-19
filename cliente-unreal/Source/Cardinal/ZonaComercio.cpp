@@ -65,7 +65,7 @@ void ACardinalZona::NoLeilao(const FString& Acao, int32 Lote, int32 Valor)
 {
 	if (Acao == TEXT("ver"))
 	{
-		NoComercio(TEXT("/api/leilao"), FString::Printf(TEXT(",\"pagina\":%d"), PaginaDoLeilao),
+		NoComercio(TEXT("/api/leilao"), FString::Printf(TEXT(",\"pagina\":%d,\"receita\":%s,\"raridade\":%s"), PaginaDoLeilao, *Aspas(FiltroDaPeca), *Aspas(FiltroDaRaridade)),
 			[this](const FObj& R)
 			{
 				Leilao = R;

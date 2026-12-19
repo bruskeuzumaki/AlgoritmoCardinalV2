@@ -226,6 +226,7 @@ public:
 	int32 AbaDoComercio = 0;
 	/** A lâmina que a tela das armas mandou pôr à venda (0 = nenhuma). O vendedor só escolhe a duração e se aceita compre já: o preço é do servidor. */
 	int32 ObraParaVender = 0, DiasDoLeilao = 6, PaginaDoLeilao = 0;
+	FString FiltroDaPeca, FiltroDaRaridade;          // vazio = todas
 	bool bCompreJa = true;
 	/** O pedido que se escreve. O piso e o teto do ouro vêm do servidor. */
 	FString EncReceita = TEXT("faca"), EncRaridade = TEXT("normal"), EncPara;

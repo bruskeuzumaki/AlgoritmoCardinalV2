@@ -869,7 +869,8 @@ class Servico:
     def _armas(self, v: Visitante) -> list[dict[str, Any]]:
         """As lâminas que dá para empunhar: a da mão sempre, e as mais novas."""
         boas = [o for o in v.obras if obras.pode_empunhar(o)]
-        mostra = [o for o in boas if o["id"] == v.empunhada or o in boas[-9:]]
+        soltas, de_lote = [o for o in boas if not o.get("em_serie")], [o for o in boas if o.get("em_serie")]
+        mostra = [o for o in boas if o["id"] == v.empunhada or o in soltas[-9:] or o in de_lote[-9:]]      # as de lote têm cota própria: senão as antigas nunca chegam à venda
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
                 | {"na_mao": o["id"] == v.empunhada, "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
@@ -1477,17 +1478,21 @@ class Servico:
                 "lance": l["lance"], "lidero": l["lance_de"] == v.pid, "proximo_lance": None if l["minimo"] is None else leilao.proximo_lance_minimo(l),
                 "compre_ja": l["compre_ja"], "maximo": l["teto"], "dias_restantes": None if l["fim"] is None else max(0, l["fim"] - self.ciclo.dia)}
 
-    def leilao_ver(self, token: Any, pagina: Any = 0) -> dict[str, Any]:
-        """Todos os lotes abertos, do mais perto de acabar ao sem prazo."""
+    def leilao_ver(self, token: Any, pagina: Any = 0, receita: Any = "", raridade: Any = "") -> dict[str, Any]:
+        """Os lotes abertos, do mais perto de acabar ao sem prazo. `receita` e `raridade` (texto vazio = todas) filtram."""
         with self.trava:
             v = self._visitante(token)
             mudou = self._liquidar_leiloes()
             v = self._visitante(token)
             lotes = sorted(self._leilao()["lotes"], key=lambda l: (l["vendedor"] != v.pid, l["fim"] is None, l["fim"] or 0, l["id"]))      # os seus primeiro
+            if isinstance(receita, str) and receita:
+                lotes = [l for l in lotes if l["obra"]["receita"] == receita]
+            if isinstance(raridade, str) and raridade:
+                lotes = [l for l in lotes if l["obra"]["raridade"] == raridade]
             n = 40
             pg = pagina if type(pagina) is int and 0 <= pagina < max(1, -(-len(lotes) // n)) else 0
             r = {"lotes": [self._lote_para_ver(l, v) for l in lotes[pg * n:(pg + 1) * n]], "pagina": pg, "paginas": max(1, -(-len(lotes) // n)), "total": len(lotes),
-                 "duracoes": list(leilao.DURACOES), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
+                 "duracoes": list(leilao.DURACOES), "receitas": sorted(minerio.CUSTO_DA_PECA), "raridades": list(raridade_.RARIDADES), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
         if mudou:
             self.salvar(com_mundo=True)
         return r
@@ -1631,6 +1636,10 @@ class Servico:
                 "estado": e["estado"], "aceita_por": nome(e["aceita_por"]), "aceitei": e["aceita_por"] == v.pid,
                 "dias_restantes": max(0, e["ate"] - self.ciclo.dia), "piso": lo, "teto": hi}
 
+    def _ferreiros_no_mundo(self, v: Visitante) -> list[str]:
+        """Apelidos de quem já forjou e está no mundo: a quem se pode direcionar um pedido (só estes podem aceitar)."""
+        return sorted(o.apelido for o in self.visitantes.values() if o.pid != v.pid and any(x["autor"] == o.pid for x in o.obras))[:30]
+
     def encomenda_ver(self, token: Any) -> dict[str, Any]:
         with self.trava:
             v = self._visitante(token)
@@ -1638,7 +1647,7 @@ class Servico:
             lista = [e for e in self._encomendas()["lista"] if e["de"] == v.pid or e["aceita_por"] == v.pid or (e["estado"] == "aberta" and e["para"] in (None, v.pid))]
             lista.sort(key=lambda e: (e["de"] != v.pid, e["aceita_por"] != v.pid, e["para"] != v.pid, e["ate"], e["id"]))
             r = {"encomendas": [self._encomenda_para_ver(e, v) for e in lista[:100]], "receitas": {k: minerio.custo(k) for k in minerio.CUSTO_DA_PECA},
-                 "raridades": list(raridade_.RARIDADES), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
+                 "raridades": list(raridade_.RARIDADES), "ferreiros": self._ferreiros_no_mundo(v), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
         if mudou:
             self.salvar(com_mundo=True)
         return r
@@ -3341,7 +3350,7 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 if r == "/api/fundicao":
                     return self._json(servico.fundir(d.get("token"), d.get("produto"), d.get("vezes", 1)))
                 if r == "/api/leilao":
-                    return self._json(servico.leilao_ver(d.get("token"), d.get("pagina", 0)))
+                    return self._json(servico.leilao_ver(d.get("token"), d.get("pagina", 0), d.get("receita", ""), d.get("raridade", "")))
                 if r == "/api/leilao/anunciar":
                     return self._json(servico.leilao_anunciar(d.get("token"), d.get("obra"), d.get("dias"), d.get("compre_ja", False)))
                 if r == "/api/leilao/lance":

@@ -299,3 +299,15 @@ class TestFundicaoVer(unittest.TestCase):
         r = s.fundicao_ver(t)
         self.assertEqual({x["produto"] for x in r["fundicao"]}, {"ferro_refinado", "aco"})
         self.assertGreaterEqual(r["mais"], 1)
+
+
+class TestFiltroEFerreiros(unittest.TestCase):
+    def test_leilao_filtra_e_encomenda_lista_ferreiros(self):
+        s = Servico(semente=3, dias=3, relogio=_Relogio(), n_jogadores=12)
+        t = s.novo_visitante("ferreiro")["token"]
+        r = s.leilao_ver(t, 0, "espada_curta", "lendaria")
+        self.assertEqual(r["lotes"], [])
+        self.assertIn("faca", r["receitas"])
+        self.assertIn("normal", r["raridades"])
+        self.assertIsInstance(s.encomenda_ver(t)["ferreiros"], list)
+        self.assertEqual(s.leilao_ver(t, 0, 5, [])["pagina"], 0)                  # filtro torto é ignorado, não derruba

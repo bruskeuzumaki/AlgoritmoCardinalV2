@@ -80,8 +80,13 @@ private:
 	void Fornalha(ACardinalZona* Z, float W, float H);
 	// --- HudComercio.cpp ---
 	void Comercio(ACardinalZona* Z, float W, float H);
-	/** Por cima da janela: o "aguarde" enquanto a Guilda responde, o aviso de sucesso e a caixa de recusa. */
-	void SobreOComercio(ACardinalZona* Z, float W, float H);
+	// --- HudAviso.cpp: o padrão de toda janela e tela de ofício ---
+	/** Por cima de qualquer painel: "Aguarde" enquanto o servidor responde (e nada por baixo responde ao clique), a caixa de recusa com "Entendi" e o aviso de sucesso. */
+	void SobreAJanela(ACardinalZona* Z, float W, float H);
+	/** Tela de ofício (forja, bancada) que tem o próprio estado: recusa em caixa avermelhada perto do fim; texto que termina em "..." é só espera, em azul. */
+	void AvisoDaBancada(const FString& Problema, float X, float YFim, float L);
+	/** O mesmo "Aguarde" para a tela de ofício, sobre a área (X, Y, L, A). */
+	void EsperaDaBancada(const TCHAR* Quem, float X, float Y, float L, float A);
 	// --- HudCasa.cpp ---
 	void Casa(ACardinalZona* Z, float W, float H);
 	// --- HudInformante.cpp ---

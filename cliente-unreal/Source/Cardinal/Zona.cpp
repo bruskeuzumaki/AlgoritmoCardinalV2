@@ -269,7 +269,9 @@ void ACardinalZona::Comecar(const FObj& I)
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("informante"), Posto) && Posto && Posto->Num() >= 2) Terras->PorOuvinte(Posicao(Regras, TEXT("informante")));
 	}
 	AcharSoleira(Sub(I, TEXT("regras")));
-	bViajando = bNaCasa = bPerguntando = bNaPedreira = bNoComercio = bEsperandoComercio = false;
+	bViajando = bNaCasa = bPerguntando = bNaPedreira = bNoComercio = false;
+	PedidosDaJanela = 0;
+	AvisoDaJanela.Empty();
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
 	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo
@@ -1027,6 +1029,7 @@ void ACardinalZona::Fechar()
 {
 	Painel = EPainel::Nenhum;
 	ObraParaVender = 0;
+	AvisoDaJanela.Empty();
 	if (Efeitos) Efeitos->SomDaTela(TEXT("alvo"), 0.8f);
 }
 
@@ -1231,9 +1234,48 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (!(V & Forjou) && FVector::Dist2D(Eu->GetActorLocation(), Forja ? Forja->Bigorna() : FVector::ZeroVector) < 1800.0) Dica = TEXT("A oficina da vila está aberta. O fogo é de quem quiser usar");
 }
 
-void ACardinalZona::PedirComChave(const FString& Rota, const FString& Campos, FResposta Ok, FFalha Falhou)
+void ACardinalZona::PedirComChave(const FString& Rota, const FString& Campos, FResposta Ok, FFalha Falhou, bool bDaJanela)
 {
-	Pedir(Rota, TEXT("{\"token\":") + Aspas(Chave) + Campos + TEXT("}"), MoveTemp(Ok), MoveTemp(Falhou));
+	const FString Corpo = TEXT("{\"token\":") + Aspas(Chave) + Campos + TEXT("}");
+	if (Painel == EPainel::Nenhum || !bDaJanela)
+	{
+		Pedir(Rota, Corpo, MoveTemp(Ok), MoveTemp(Falhou));
+		return;
+	}
+	// pedido feito de dentro de uma janela: a tela mostra "aguarde" até a resposta e a recusa sai na caixa da janela
+	if (PedidosDaJanela == 0) EsperandoDesde = GetWorld()->GetTimeSeconds();
+	++PedidosDaJanela;
+	Pedir(Rota, Corpo,
+		[this, Ok = MoveTemp(Ok)](const FObj& R)
+		{
+			PedidosDaJanela = FMath::Max(0, PedidosDaJanela - 1);
+			if (Ok) Ok(R);
+		},
+		[this, Falhou = MoveTemp(Falhou)](const FString& Motivo)
+		{
+			PedidosDaJanela = FMath::Max(0, PedidosDaJanela - 1);
+			bErroDeJanela = true;
+			if (Falhou) Falhou(Motivo);
+			bErroDeJanela = false;
+		});
+}
+
+FString ACardinalZona::FraseDaJanela(const FString& Motivo)
+{
+	FString T = Motivo.TrimStartAndEnd();
+	if (T.IsEmpty() || T == TEXT("sem resposta"))
+		return TEXT("O servidor não respondeu a tempo. Veja se ele está ligado e tente de novo em instantes.");
+	T = T.Left(1).ToUpper() + T.Mid(1);
+	if (!T.EndsWith(TEXT(".")) && !T.EndsWith(TEXT("!")) && !T.EndsWith(TEXT("?"))) T += TEXT(".");
+	return T;
+}
+
+void ACardinalZona::AvisarNaJanela(const FString& Texto, bool bRuim)
+{
+	if (Painel == EPainel::Nenhum) return;            // a janela já fechou: o aviso ficaria preso até a próxima abrir
+	AvisoDaJanela = Texto;
+	bAvisoRuim = bRuim;
+	AvisoDaJanelaEm = GetWorld()->GetTimeSeconds();
 }
 
 void ACardinalZona::IrPara(const FString& Onde)
@@ -1479,6 +1521,11 @@ void ACardinalZona::Registrar(const FString& Texto, const FLinearColor& Cor, EAb
 
 void ACardinalZona::MostrarErro(const FString& Texto)
 {
+	if (bErroDeJanela && Painel != EPainel::Nenhum)
+	{
+		AvisarNaJanela(FraseDaJanela(Texto), true);
+		return;
+	}
 	Erro = Texto.Left(1).ToUpper() + Texto.Mid(1);
 	ErroEm = GetWorld()->GetTimeSeconds();
 }

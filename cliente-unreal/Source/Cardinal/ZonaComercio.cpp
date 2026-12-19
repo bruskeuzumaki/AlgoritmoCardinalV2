@@ -9,27 +9,6 @@ namespace
 	const FLinearColor CorDoComercio(1.f, 0.8f, 0.4f);
 }
 
-namespace
-{
-	/** Frase inteira e legível: o servidor às vezes manda "sem resposta" ou um texto sem ponto. */
-	FString CmLegivel(const FString& Motivo)
-	{
-		FString T = Motivo.TrimStartAndEnd();
-		if (T.IsEmpty() || T == TEXT("sem resposta"))
-			return TEXT("A Guilda não respondeu a tempo. Veja se o servidor está ligado e tente de novo em instantes.");
-		T = T.Left(1).ToUpper() + T.Mid(1);
-		if (!T.EndsWith(TEXT(".")) && !T.EndsWith(TEXT("!")) && !T.EndsWith(TEXT("?"))) T += TEXT(".");
-		return T;
-	}
-}
-
-void ACardinalZona::AvisarNoComercio(const FString& Texto, bool bRuim)
-{
-	AvisoDoComercio = Texto;
-	bAvisoRuim = bRuim;
-	AvisoDoComercioEm = GetWorld()->GetTimeSeconds();
-}
-
 void ACardinalZona::NoComercio(const FString& Rota, const FString& Campos, TFunction<void(const TSharedPtr<FJsonObject>&)> Ao)
 {
 	if (bNoComercio)
@@ -40,13 +19,10 @@ void ACardinalZona::NoComercio(const FString& Rota, const FString& Campos, TFunc
 		return;
 	}
 	bNoComercio = true;
-	bEsperandoComercio = true;
-	if (Rota != TEXT("/api/leilao") && Rota != TEXT("/api/encomenda") && Rota != TEXT("/api/fundicao/ver")) AvisoDoComercio.Empty();   // ação nova: o aviso da anterior sai
-	EsperandoComercioDesde = GetWorld()->GetTimeSeconds();
+	if (Rota != TEXT("/api/leilao") && Rota != TEXT("/api/encomenda") && Rota != TEXT("/api/fundicao/ver")) AvisoDaJanela.Empty();   // ação nova: o aviso da anterior sai
 	const auto Seguir = [this]()
 	{
 		bNoComercio = false;
-		bEsperandoComercio = false;
 		if (TFunction<void()> Outro = MoveTemp(RefazerDoComercio)) { RefazerDoComercio = nullptr; Outro(); }
 	};
 	PedirComChave(Rota, Campos,
@@ -58,7 +34,7 @@ void ACardinalZona::NoComercio(const FString& Rota, const FString& Campos, TFunc
 		},
 		[this, Seguir](const FString& Motivo)
 		{
-			AvisarNoComercio(CmLegivel(Motivo), true);
+			MostrarErro(Motivo);                         // dentro da janela vira a caixa de recusa
 			SomDaTela(TEXT("erro"));
 			Seguir();
 		});
@@ -129,7 +105,7 @@ void ACardinalZona::NoLeilao(const FString& Acao, int32 Lote, int32 Valor)
 		{
 			if (Acao == TEXT("anunciar")) ObraParaVender = 0;
 			Registrar(Dito, CorDoComercio);
-			AvisarNoComercio(Dito, false);
+			AvisarNaJanela(Dito, false);
 			SomDaTela(TEXT("abate"), 0.9f);
 			NoLeilao(TEXT("ver"));
 		});
@@ -146,7 +122,7 @@ void ACardinalZona::PrecoDaEncomenda()
 			EncTeto = Int(R, TEXT("teto"));
 			EncOuro = FMath::Clamp(EncOuro <= 0 ? EncPiso : EncOuro, EncPiso, EncTeto);
 		},
-		[this](const FString& Motivo) { AvisarNoComercio(CmLegivel(Motivo), true); });
+		[this](const FString& Motivo) { MostrarErro(Motivo); });
 }
 
 void ACardinalZona::NasEncomendas(const FString& Acao, int32 Id, int32 Obra)
@@ -199,7 +175,7 @@ void ACardinalZona::NasEncomendas(const FString& Acao, int32 Id, int32 Obra)
 		[this, Dito](const FObj&)
 		{
 			Registrar(Dito, CorDoComercio);
-			AvisarNoComercio(Dito, false);
+			AvisarNaJanela(Dito, false);
 			SomDaTela(TEXT("abate"), 0.9f);
 			NasEncomendas(TEXT("ver"));
 		});
@@ -212,7 +188,7 @@ void ACardinalZona::Fundir(const FString& Produto, int32 Vezes)
 		{
 			const FString Dito = FString::Printf(TEXT("Você fundiu %d. O carvão custou %d moedas."), Vezes, Int(R, TEXT("carvao")));
 			Registrar(Dito, CorDoComercio);
-			AvisarNoComercio(Dito, false);
+			AvisarNaJanela(Dito, false);
 			SomDaTela(TEXT("bigorna"), 0.9f);
 		});
 }
@@ -224,7 +200,7 @@ void ACardinalZona::VenderLote(int32 Obra)
 		{
 			const FString Dito = FString::Printf(TEXT("A Guilda pagou %d moedas pela peça de lote."), Int(R, TEXT("moedas")));
 			Registrar(Dito, CorDoComercio);
-			AvisarNoComercio(Dito, false);
+			AvisarNaJanela(Dito, false);
 			SomDaTela(TEXT("abate"), 0.9f);
 		});
 }

@@ -45,7 +45,7 @@ void ACardinalZona::NoGrupo(const FString& Acao, const FString& Quem)
 			if (!Novo.IsEmpty() && Novo != ConviteVisto) SomDaTela(TEXT("abate"), 1.2f);       // chamar a atenção uma vez só
 			ConviteVisto = Novo;
 		},
-		[this, Acao](const FString& Motivo) { if (!Acao.IsEmpty()) MostrarErro(Motivo); });
+		[this, Acao](const FString& Motivo) { if (!Acao.IsEmpty()) MostrarErro(Motivo); }, !Acao.IsEmpty());
 }
 
 const ACriatura* ACardinalZona::AliadoCaido(float Alcance) const

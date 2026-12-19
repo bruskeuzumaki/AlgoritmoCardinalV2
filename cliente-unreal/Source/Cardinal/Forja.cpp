@@ -132,13 +132,15 @@ void AForja::Escolher(const FString& Receita, const FString& Material)
 
 void AForja::Acender()
 {
-	if (!Zona.IsValid()) return;
+	if (!Zona.IsValid() || bPedindo) return;
+	bPedindo = true;
 	Problema = TEXT("Acendendo...");
 	const TWeakObjectPtr<AForja> Eu(this);
 	Zona->PedirComChave(TEXT("/api/forja/iniciar"), FString::Printf(TEXT(",\"receita\":\"%s\",\"material\":\"%s\",\"dispositivo\":\"mouse\""), *QualReceita, *QualMaterial),
 		[Eu](const FObj& I)
 		{
 			AForja* F = Eu.Get();
+			if (F) F->bPedindo = false;
 			if (!F || F->Estado != EForja::Escolha) return;
 			F->Inicio = I;
 			F->IdDaForja = Txt(I, TEXT("forja"));
@@ -160,7 +162,14 @@ void AForja::Acender()
 			F->Estado = EForja::Bancada;
 			F->Receber(Sub(I, TEXT("retrato")));
 		},
-		[Eu](const FString& Motivo) { if (AForja* F = Eu.Get()) F->Problema = TEXT("Não deu para acender: ") + Motivo + TEXT("."); });
+		[Eu](const FString& Motivo)
+		{
+			if (AForja* F = Eu.Get())
+			{
+				F->bPedindo = false;
+				F->Problema = TEXT("Não deu para acender: ") + ACardinalZona::FraseDaJanela(Motivo);
+			}
+		});
 }
 
 // --- o que se faz na bancada --------------------------------------------------------------------------------

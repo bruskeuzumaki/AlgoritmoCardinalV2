@@ -38,6 +38,8 @@ class CARDINAL_API AForja : public AActor
 
 public:
 	AForja();
+	/** Há um pedido à forja no ar: a tela mostra "aguarde" e a pessoa não precisa apertar de novo. */
+	bool Pedindo() const { return bPedindo; }
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -111,7 +113,7 @@ private:
 	FString IdDaForja, Pelicula;
 	double Zero = 0.0;
 	float ProximoEnvio = 0.f, CargaDesde = -1.f, RevenirDesde = -1.f, UltimoToque = 0.f, UltimaLixa = -1.f;
-	bool bEnviando = false, bConcluindo = false, bTrazendo = false, bLixando = false;
+	bool bEnviando = false, bConcluindo = false, bTrazendo = false, bLixando = false, bPedindo = false;
 	float MouseAntes = -1.f;                // a mira segue o mouse quando ele se mexe; parado, valem as setas
 	bool bNoMeio = false;                   // saiu com a peça no fogo: ao voltar, ela continua lá
 };

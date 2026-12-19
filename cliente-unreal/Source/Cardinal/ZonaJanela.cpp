@@ -37,7 +37,7 @@ void ACardinalZona::ResponderJanela(bool bAceitar)
 			Registrar(TEXT("Você atendeu: ") + Titulo + TEXT("."), FLinearColor(1.f, 0.82f, 0.45f));
 			SomDaTela(TEXT("alvo"), 0.8f);
 		},
-		[this](const FString& Motivo) { MostrarErro(Motivo); });
+		[this](const FString& Motivo) { MostrarErro(Motivo); }, false);
 }
 
 void ACardinalZona::AbrirCumprida(const FString& Cabeca, const FString& Titulo, const FString& Texto, int32 Moedas)

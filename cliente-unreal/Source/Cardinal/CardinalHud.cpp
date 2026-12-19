@@ -785,8 +785,9 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Mapa) Mapa(Z, W, H);
 	else if (Z->Painel == EPainel::Fornalha) Fornalha(Z, W, H);
 	else if (Z->Painel == EPainel::Casa) Casa(Z, W, H);
-	else if (Z->Painel == EPainel::Comercio) { Comercio(Z, W, H); SobreOComercio(Z, W, H); }
+	else if (Z->Painel == EPainel::Comercio) Comercio(Z, W, H);
 	else if (Z->Painel == EPainel::Informante) Informante(Z, W, H);
 	else if (Z->Painel == EPainel::Pedreira) PainelDaPedreira(Z, W, H);
 	else if (Z->Painel == EPainel::Arvores) Arvores(Z, W, H);
+	if (Z->Painel != EPainel::Nenhum) SobreAJanela(Z, W, H);
 }

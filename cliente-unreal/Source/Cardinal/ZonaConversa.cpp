@@ -124,7 +124,7 @@ void ACardinalZona::AceitarSussurros(const FString& De)
 {
 	PedirComChave(TEXT("/api/conversa/sussurros"), TEXT(",\"de\":") + Aspas(De),
 		[this](const FObj& R) { Sussurros = Txt(R, TEXT("sussurros")); },
-		[this](const FString& Motivo) { MostrarErro(Motivo); });
+		[this](const FString& Motivo) { MostrarErro(Motivo); }, false);
 }
 
 void ACardinalZona::EscreverNaConversa()
@@ -239,7 +239,7 @@ void ACardinalZona::Dizer(const FString& Dito)
 	const bool bSussurro = Canal == TEXT("sussurro");
 	PedirComChave(TEXT("/api/conversa"), TEXT(",\"canal\":") + Aspas(Canal) + (bSussurro ? TEXT(",\"para\":") + Aspas(SussurroPara) : FString()) + TEXT(",\"texto\":") + Aspas(Resto),
 		[this](const FObj& R) { if (Int(R, TEXT("perto")) == 0) Registrar(TEXT("Ninguém por perto para ouvir."), Calmo, EAba::Conversa); },
-		[this](const FString& Motivo) { MostrarErro(Motivo); });
+		[this](const FString& Motivo) { MostrarErro(Motivo); }, false);
 }
 
 void ACardinalZona::Ouvir(const FObj& E)

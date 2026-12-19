@@ -59,8 +59,9 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 		Botao(Metais[i].Nome, BX, C + 28.f * S, Cada, 44.f * S, F->QualMaterial == Id, [F, Id]() { F->Escolher(FString(), Id); });
 		Escrever(Metais[i].Nota, BX + Cada / 2.f, C + 78.f * S, 13.f, CorFraca, true);
 	}
-	Escrever(F->Problema, X + M, Y + A - 62.f * S, 15.f, FLinearColor(0.4f, 0.75f, 1.f));
 	Botao(TEXT("Acender a forja"), X + L - M - 240.f * S, Y + A - 74.f * S, 240.f * S, 48.f * S, true, [F]() { F->Acender(); });
+	AvisoDaBancada(F->Problema, X + M, Y + A - 86.f * S, L - 2.f * M);
+	if (F->Pedindo()) EsperaDaBancada(TEXT("A forja"), X, Y + 70.f * S, L, A - 70.f * S);
 }
 
 void ACardinalHud::ForjaBancada(AForja* F, float W, float H)

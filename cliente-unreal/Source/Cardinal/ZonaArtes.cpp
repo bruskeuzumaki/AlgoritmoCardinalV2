@@ -246,7 +246,7 @@ void ACardinalZona::Acordar(const FString& Caminho)
 void ACardinalZona::TrocarDePersonagem()
 {
 	if (bTrocando) return;
-	if (bAtivo) PedirComChave(TEXT("/api/zona/sair"), TEXT(",\"zona_viva\":") + Aspas(ZonaViva), [](const FObj&) {}, [](const FString&) {});
+	if (bAtivo) PedirComChave(TEXT("/api/zona/sair"), TEXT(",\"zona_viva\":") + Aspas(ZonaViva), [](const FObj&) {}, [](const FString&) {}, false);
 	bAtivo = false;
 	Painel = EPainel::Nenhum;
 	Lugar = TEXT("campo_aberto");

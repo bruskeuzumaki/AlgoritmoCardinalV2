@@ -208,6 +208,32 @@ class TestRevisao(unittest.TestCase):
                 s.entradas_da_alquimia(b, t, [velho])
         self.assertEqual(len(s.bancadas[b].entradas), 2)
 
+    def test_gesto_de_toques_chega_depois_da_pausa_que_o_fecha(self):
+        """O cliente só sabe que a mão parou depois da pausa: o gesto chega com o último toque velho, mas só até 1,4 s."""
+        s, r, t = novo()
+        com_ingredientes(s, t)
+        b = s.iniciar_alquimia(t, "oleo_de_lamina")["bancada"]
+        r.t = 1.0
+        s.entradas_da_alquimia(b, t, [{"tipo": "despejar", "ing": ING[0], "t0": 0.2, "t": 1.0}])
+        r.t = 5.1
+        s.entradas_da_alquimia(b, t, [{"tipo": "mexer", "toques": [[3.0, 1], [3.3, -1], [3.6, 1], [3.9, -1]]}])      # 1,2 s depois do último
+        r.t = 8.2
+        with self.assertRaises(ErroDoServico):                                                                      # 1,6 s: tarde demais
+            s.entradas_da_alquimia(b, t, [{"tipo": "mexer", "toques": [[6.0, 1], [6.2, -1], [6.4, 1], [6.6, -1]]}])
+        with self.assertRaises(ErroDoServico):                                                                      # chama de 1,2 s atrás: segue valendo só 0,4 s
+            s.entradas_da_alquimia(b, t, [{"tipo": "chama", "t": 6.8, "nivel": 0.5}])
+
+    def test_toques_longe_um_do_outro_nao_viram_um_gesto_so(self):
+        """Dois toques com um vão enorme entre eles não podem 'mexer' o tempo todo e apagar a queima."""
+        s, r, t = novo()
+        com_ingredientes(s, t)
+        b = s.iniciar_alquimia(t, "oleo_de_lamina")["bancada"]
+        r.t = 1.0
+        s.entradas_da_alquimia(b, t, [{"tipo": "despejar", "ing": ING[0], "t0": 0.2, "t": 1.0}])
+        r.t = 100.0
+        with self.assertRaises(ErroDoServico):
+            s.entradas_da_alquimia(b, t, [{"tipo": "mexer", "toques": [[1.5, 1], [60.0, -1], [99.5, 1], [99.8, -1]]}])
+
     def test_toques_esparsos_nao_rendem_trabalho(self):
         from cardinal import oficio
         self.assertEqual(oficio.ritmo_dos_toques([[0.0, 1], [90.0, -1]], 600.0), (0.0, 0.0))
@@ -216,21 +242,16 @@ class TestRevisao(unittest.TestCase):
         self.assertAlmostEqual(dur, 2.75)
         self.assertGreater(prec, 0.9)
 
-    def test_gesto_so_com_toques_esparsos_nao_faz_mestre(self):
-        s, r, t = novo()
-        com_ingredientes(s, t)
-        b = s.iniciar_alquimia(t, "oleo_de_lamina")["bancada"]
+    def test_gesto_so_com_toques_esparsos_e_recusado(self):
+        """Três toques espalhados por minutos não são um gesto: antes davam nota de mestre, depois valiam trabalho zero; agora nem entram."""
         tudo = preparar(R, alquimia.INGREDIENTES, MESTRE, random.Random(3))
-        ralo = [{**e, "toques": [e["toques"][0], e["toques"][-1]]} if e["tipo"] in ("moer", "mexer") and False else e for e in tudo]
         for e in tudo:
             if e["tipo"] in ("moer", "mexer"):
                 e["toques"] = [e["toques"][0], e["toques"][len(e["toques"]) // 2], e["toques"][-1]]
-        datados = sorted(((ao_vivo.traduzir([e], R)[0]["t"], e) for e in tudo), key=lambda x: x[0])
-        for t_fim, e in datados:
-            r.t = max(r.t, t_fim)
-            s.entradas_da_alquimia(b, t, [e])
-        fim = s.concluir_alquimia(b, t)
-        self.assertLess(fim["nota"], 85.0)
+                if e["toques"][-1][0] - e["toques"][0][0] <= 3.0:
+                    continue                                           # um gesto curto não tem vão que valha recusar
+                with self.assertRaises(ao_vivo.ErroDeProtocoloDaAlquimia):
+                    ao_vivo.traduzir([e], R)
 
     def test_inteiro_gigante_e_recusado_sem_500(self):
         from cardinal import oficio

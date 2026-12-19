@@ -8,6 +8,7 @@
 #include "Efeitos.h"
 #include "Figura.h"
 #include "Forja.h"
+#include "Alquimia.h"
 #include "Jogador.h"
 #include "Leitura.h"
 #include "Fundo.h"
@@ -67,6 +68,8 @@ void ACardinalZona::BeginPlay()
 	Mestra = GetWorld()->SpawnActor<AMestra>(AMestra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Forja = GetWorld()->SpawnActor<AForja>(AForja::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	if (Forja) Forja->Zona = this;
+	Alquimia = GetWorld()->SpawnActor<AAlquimia>(AAlquimia::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	if (Alquimia) Alquimia->Zona = this;
 	Mundo::Desvio = 0.0;
 	Masmorra = GetWorld()->SpawnActor<AMasmorra>(AMasmorra::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Salao = GetWorld()->SpawnActor<AFundo>(AFundo::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
@@ -373,7 +376,7 @@ void ACardinalZona::Receber(const FObj& R)
 	if (Eu)
 	{
 		Eu->bPodeAndar = !bCaido;
-		Eu->bMaosOcupadas = Forja && Forja->Aberta();
+		Eu->bMaosOcupadas = (Forja && Forja->Aberta()) || (Alquimia && Alquimia->Aberta());
 		Eu->Figura->Caido(bCaido);
 		Eu->Figura->Empunhar(Txt(J, TEXT("arma")));
 		bEmbainhada = Sim(J, TEXT("embainhada"));
@@ -810,9 +813,9 @@ void ACardinalZona::Teclas()
 		else if (!bEscolhendo && C->WasInputKeyJustPressed(EKeys::Enter)) Entrar();
 		return;
 	}
-	if (Forja && (Forja->Aberta() || GFrameCounter == Forja->MudouNoQuadro))
+	if ((Forja && (Forja->Aberta() || GFrameCounter == Forja->MudouNoQuadro)) || (Alquimia && (Alquimia->Aberta() || GFrameCounter == Alquimia->MudouNoQuadro)))
 	{
-		// na bancada, o teclado é da forja; daqui só os botões da tela
+		// na bancada, o teclado é da forja ou da alquimia; daqui só os botões da tela
 		float FX = 0.f, FY = 0.f;
 		ACardinalHud* DaForja = Cast<ACardinalHud>(C->GetHUD());
 		if (C->WasInputKeyJustPressed(EKeys::LeftMouseButton) && DaForja && C->GetMousePosition(FX, FY)) DaForja->Clicar(FX, FY);
@@ -874,6 +877,7 @@ void ACardinalZona::Teclas()
 		else if (Painel != EPainel::Nenhum) Fechar();
 		else if (PertoDaMestra()) AbrirGuilda();
 		else if (PertoDaForja()) Forja->Abrir();
+		else if (PertoDaAlquimia()) Alquimia->Abrir();
 		else if (Masmorra && Eu && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Masmorra->AoAlcance(Eu->GetActorLocation()));
 		else if (Salao && Eu && !Salao->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Salao->AoAlcance(Eu->GetActorLocation()));
 		else if (Salao && Eu && Salao->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
@@ -1085,6 +1089,11 @@ bool ACardinalZona::PertoDaForja() const
 	return Eu && Forja && FVector::Dist2D(Eu->GetActorLocation(), Forja->Bigorna()) < AForja::Alcance;
 }
 
+bool ACardinalZona::PertoDaAlquimia() const
+{
+	return Eu && Alquimia && FVector::Dist2D(Eu->GetActorLocation(), Alquimia->Bancada()) < AAlquimia::Alcance;
+}
+
 const FVestigio* ACardinalZona::VestigioAoAlcance() const
 {
 	const FVestigio* Melhor = nullptr;
@@ -1132,6 +1141,21 @@ void ACardinalZona::ObraPronta(const FString& Titulo, const FObj& Fim)
 	BuscarPerfil();
 }
 
+void ACardinalZona::FrascoPronto(const FString& Titulo, const FObj& Fim)
+{
+	const bool bQueimou = Sim(Fim, TEXT("queimou"));
+	Registrar(TEXT("Alquimia: ") + Titulo + (bQueimou ? FString(TEXT(", queimado.")) : FString::Printf(TEXT(", nota %d."), FMath::RoundToInt32(Num(Fim, TEXT("nota"))))), Ouro);
+	SomDaTela(bQueimou ? TEXT("erro") : TEXT("abate"), bQueimou ? 0.7f : 1.1f);
+	if (const FObj Novo = Sub(Fim, TEXT("jogador")); Novo.IsValid()) Perfil = Novo;
+}
+
+void ACardinalZona::AtualizarPerfil(const FObj& Novo, const FString& Texto)
+{
+	if (Novo.IsValid()) Perfil = Novo;
+	if (!Texto.IsEmpty()) Registrar(Texto, Ouro);
+	SomDaTela(TEXT("abate"), 1.2f);
+}
+
 // Uma dica por vez, só quando ela serve, e nunca mais depois que você fez aquilo uma vez.
 void ACardinalZona::Dicas(float DeltaSeconds)
 {
@@ -1173,6 +1197,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (DoCavaleiro == TEXT("desafiar")) Dica = TEXT("E   cruzar espadas com ele");
 	else if (PertoDaMestra()) Dica = TEXT("E   falar com a Mestra da Guilda");
 	else if (PertoDaForja()) Dica = LaminaPedeConserto() ? TEXT("E   usar a bigorna        K   consertar a sua lâmina") : TEXT("E   usar a bigorna");
+	else if (PertoDaAlquimia()) Dica = TEXT("E   usar a bancada do alquimista");
 	else if (Masmorra && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty())
 		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
 	else if (Salao && !Salao->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Dica = Salao->Fase < 3 ? TEXT("E   puxar a corrente: o barulho o leva para lá") : TEXT("E   puxar a corrente");

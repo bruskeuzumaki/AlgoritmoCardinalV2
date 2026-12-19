@@ -8,6 +8,7 @@
 class ACardinalZona;
 class ACriatura;
 class AForja;
+class AAlquimia;
 class UFont;
 class UTexture2D;
 
@@ -106,6 +107,11 @@ private:
 	void TelaDeQueda(ACardinalZona* Z, float W, float H);
 	void Abas(ACardinalZona* Z, float X, float Y, float L);
 	void LetreiroDaForja(ACardinalZona* Z);
+	void LetreiroDaAlquimia(ACardinalZona* Z);
+	void Alquimia(AAlquimia* A, ACardinalZona* Z, float W, float H);
+	void AlquimiaEscolha(AAlquimia* A, ACardinalZona* Z, float W, float H);
+	void AlquimiaBancada(AAlquimia* A, float W, float H);
+	void AlquimiaFim(AAlquimia* A, float W, float H);
 	void Forja(AForja* F, ACardinalZona* Z, float W, float H);
 	void ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H);
 	void ForjaBancada(AForja* F, float W, float H);

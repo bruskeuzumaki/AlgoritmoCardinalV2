@@ -3,6 +3,7 @@
 #include "Cavaleiro.h"
 #include "Criatura.h"
 #include "Forja.h"
+#include "Alquimia.h"
 #include "Jogador.h"
 #include "Leitura.h"
 #include "Fundo.h"
@@ -312,6 +313,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	for (const auto& Par : Z->Outros()) if (Par.Value) Marcar(Par.Value->GetActorLocation(), Par.Value->bCaido && Par.Value->bDoGrupo ? FLinearColor(1.f, 0.2f, 0.1f) : Par.Value->bDoGrupo ? Verdinho : Celeste, 16.f, Par.Value->bDoGrupo);
 	if (const AMestra* M = Z->QuemAtende()) Marcar(M->GetActorLocation(), FLinearColor(1.f, 0.75f, 0.08f), 18.f, true);
 	if (const AForja* F = Z->Oficina()) Marcar(F->Bigorna(), FLinearColor(1.f, 0.28f, 0.05f), 16.f, false);
+	if (const AAlquimia* Alq = Z->Alquimista()) Marcar(Alq->Bancada(), FLinearColor(0.35f, 0.9f, 0.5f), 16.f, false);
 	if (bNoSalao) Marcar(Salao->OndeSeSai(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	else if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	if (const ACavaleiro* D = Z->Cavaleiro(); D && D->bChamando) Marcar(D->Altar, FLinearColor(0.72f, 0.76f, 0.85f), 18.f, true);
@@ -620,6 +622,15 @@ void ACardinalHud::LetreiroDaForja(ACardinalZona* Z)
 	if (P.Z > 0.0) Escrever(TEXT("Oficina"), static_cast<float>(P.X), static_cast<float>(P.Y), 16.f, FLinearColor(1.f, 0.55f, 0.2f), true);
 }
 
+void ACardinalHud::LetreiroDaAlquimia(ACardinalZona* Z)
+{
+	const AAlquimia* A = Z->Alquimista();
+	const APawn* Meu = GetOwningPawn();
+	if (!A || !Meu || FVector::Dist(Meu->GetActorLocation(), A->Bancada()) > 3000.0) return;
+	const FVector P = Project(A->Bancada() + FVector(0.0, 0.0, 200.0), false);
+	if (P.Z > 0.0) Escrever(TEXT("Alquimista"), static_cast<float>(P.X), static_cast<float>(P.Y), 16.f, FLinearColor(0.45f, 0.9f, 0.55f), true);
+}
+
 // --- tudo junto -------------------------------------------------------------------------------------------------
 
 void ACardinalHud::DrawHUD()
@@ -672,6 +683,11 @@ void ACardinalHud::DrawHUD()
 		Forja(F, Z, W, H);
 		return;
 	}
+	if (AAlquimia* Alq = Z->Alquimista(); Alq && Alq->Aberta())
+	{
+		Alquimia(Alq, Z, W, H);
+		return;
+	}
 
 	for (const auto& Par : Z->Todas())
 		if (const ACriatura* C = Par.Value) Placa(C, CorDe(C), Par.Key == Z->Alvo, Z->Procurada(C->Monstro));
@@ -679,6 +695,7 @@ void ACardinalHud::DrawHUD()
 	for (const auto& Par : Z->Outros()) if (Par.Value) Balao(Par.Value);
 	PlacaDaMestra(Z);
 	LetreiroDaForja(Z);
+	LetreiroDaAlquimia(Z);
 	PlacaDaInformante(Z);
 
 	for (const FFlutuante& F : Z->Flutuantes)

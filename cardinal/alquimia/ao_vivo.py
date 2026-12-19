@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..oficio import ErroDeProtocoloDeOficio, numero, ritmo_dos_toques, tempo
+from ..oficio import PAUSA_MAXIMA, ErroDeProtocoloDeOficio, numero, ritmo_dos_toques, tempo
 from . import fisica as F
 from .sessao import ErroDeAlquimia, SessaoDeAlquimia
 
@@ -63,6 +63,8 @@ def traduzir(entradas: Any, receita: dict[str, Any]) -> list[dict[str, Any]]:
             if dur > GESTO_MAXIMO:
                 raise ErroDeProtocoloDaAlquimia("um gesto só não dura tanto")
             t0, t1 = _t(e["toques"][0][0]), _t(e["toques"][-1][0])
+            if t1 - t0 > dur + 1e-6 + PAUSA_MAXIMA:
+                raise ErroDeProtocoloDaAlquimia("toques longe demais uns dos outros: o tempo parado não é um gesto só")
             ev.append({"tipo": tipo, "t0": t0, "t": t1, "segundos": round(dur, 3), "precisao": round(precisao, 3), **({"ing": ing} if ing else {})})
         elif tipo == "despejar":
             ing, t0, t1 = _ing(e, receita), _t(e.get("t0"), "t0"), _t(e.get("t"))

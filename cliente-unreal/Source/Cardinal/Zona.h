@@ -13,6 +13,7 @@ class UFigura;
 class AEfeitos;
 class ACavaleiro;
 class AForja;
+class AAlquimia;
 class AFundo;
 class AMasmorra;
 class AJogador;
@@ -278,9 +279,14 @@ public:
 	void OpcoesMudaram();
 	const FVestigio* VestigioAoAlcance() const;
 	bool PertoDaForja() const;
+	bool PertoDaAlquimia() const;
+	AAlquimia* Alquimista() const { return Alquimia; }
 	AForja* Oficina() const { return Forja; }
 	void SomDaTela(FName Nome, float Altura = 1.f);
 	void ObraPronta(const FString& Titulo, const TSharedPtr<FJsonObject>& Fim);
+	void FrascoPronto(const FString& Titulo, const TSharedPtr<FJsonObject>& Fim);
+	/** Guarda o perfil que veio do servidor e anota o fato na conversa. */
+	void AtualizarPerfil(const TSharedPtr<FJsonObject>& Novo, const FString& Texto);
 	/** aceitar, abandonar, entregar, vender ou vazio para só reler o quadro. */
 	void NaGuilda(const FString& Acao, const FString& IdDoPedido);
 	bool PertoDaMestra(float Folga = 1.f) const;
@@ -386,6 +392,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AArtes> Artes;
 	UPROPERTY(Transient) TObjectPtr<AMestra> Mestra;
 	UPROPERTY(Transient) TObjectPtr<AForja> Forja;
+	UPROPERTY(Transient) TObjectPtr<AAlquimia> Alquimia;
 	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;
 	UPROPERTY(Transient) TObjectPtr<AFundo> Salao;
 	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;

@@ -67,6 +67,7 @@ from .protocolo import (ErroDeProtocolo, parametros_do_ponto_fraco, ponto_fraco,
 
 TOLERANCIA_FUTURO = 0.6      # s: o cliente não age no futuro do servidor (além do atraso da rede)
 TOLERANCIA_ATRASO = 0.4      # s: nem manda, depois de ver o resultado, uma ação datada do passado
+ESPERA_DO_GESTO = 1.0        # s: um gesto de toques só acaba quando a pessoa para; o cliente espera a pausa antes de mandar
 VALIDADE_DA_LUTA = 600.0
 MAX_ACEITOS = 5
 VIDA_DO_ECO = 5000.0                # a lembrança do Guardião: só daquele grupo, e se vence numa descida
@@ -1088,7 +1089,7 @@ class Servico:
                 for a in traduzidas:
                     if a["t"] > agora + TOLERANCIA_FUTURO:
                         raise ErroDeProtocoloDaForja("ação do futuro")
-                    if a["t"] < agora - TOLERANCIA_ATRASO:
+                    if a["t"] < agora - TOLERANCIA_ATRASO - (ESPERA_DO_GESTO if a["tipo"] == "lixa" else 0.0):
                         raise ErroDeProtocoloDaForja("ação antiga demais")
                 f.entradas += novas
                 retrato = self._retrato_da_forja(f, agora, traduzidas)
@@ -1199,7 +1200,7 @@ class Servico:
                 for a in alq_ao_vivo.traduzir(novas, r):
                     if a["t"] > agora + TOLERANCIA_FUTURO:
                         raise ErroDeProtocoloDaAlquimia("ação do futuro")
-                    if a["t"] < agora - TOLERANCIA_ATRASO:
+                    if a["t"] < agora - TOLERANCIA_ATRASO - (ESPERA_DO_GESTO if a["tipo"] in ("moer", "mexer") else 0.0):
                         raise ErroDeProtocoloDaAlquimia("ação antiga demais")
                 b.entradas += novas
                 retrato = self._retrato_da_bancada(b, agora, novas)
@@ -1244,9 +1245,15 @@ class Servico:
             v.frascos.append(frasco)
             del self.bancadas[b.id]
             return {"frasco": frasco["id"], "titulo": r["titulo"], "qualidade": f.qualidade, "nota": f.nota, "queimou": f.queimou,
-                    "valor": f.valor, "raridade": rar, "repara": alquimia.quanto_repara(f.nota, f.queimou, raridade_.indice(rar)),
+                    "valor": f.valor, "venda": self._venda_do_frasco(frasco), "raridade": rar, "repara": alquimia.quanto_repara(f.nota, f.queimou, raridade_.indice(rar)),
                     "defeitos": [{"etapa": d["etapa"], "gravidade": d["gravidade"], "mensagem": d["mensagem"]} for d in f.defeitos],
                     "dispositivo": b.dispositivo, "jogador": self.perfil(token)}
+
+    def _venda_do_frasco(self, f: dict[str, Any]) -> int:
+        """O que a Guilda paga por este frasco (a tela mostra este número, não o valor de tabela)."""
+        r = alquimia.RECEITAS.get(f.get("receita"))
+        custo = self.ciclo.armazem.preco_de_compra(f.get("raridade", "normal")) * (len(r["itens"]) if r else 1)
+        return alquimia.preco_do_frasco(custo, float(f["nota"]), bool(f["queimou"]))
 
     def vender_frasco(self, token: Any, frasco_id: Any) -> dict[str, Any]:
         """A Guilda compra o frasco pelo que custaram os ingredientes, mais um pouco pela nota. É a saída de quem não tem lâmina para untar."""
@@ -1255,9 +1262,7 @@ class Servico:
             f = next((x for x in v.frascos if isinstance(frasco_id, int) and not isinstance(frasco_id, bool) and x["id"] == frasco_id), None)
             if f is None:
                 raise ErroDoServico("esse frasco não está na sua mochila")
-            r = alquimia.RECEITAS.get(f.get("receita"))
-            custo = self.ciclo.armazem.preco_de_compra(f.get("raridade", "normal")) * (len(r["itens"]) if r else 1)
-            moedas = alquimia.preco_do_frasco(custo, float(f["nota"]), bool(f["queimou"]))
+            moedas = self._venda_do_frasco(f)
             v.frascos.remove(f)
             v.moedas += moedas
             return {"moedas": moedas, "jogador": self.perfil(token)}

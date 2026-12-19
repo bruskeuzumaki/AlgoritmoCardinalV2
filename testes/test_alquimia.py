@@ -129,9 +129,12 @@ class TestProtocolo(unittest.TestCase):
             with self.assertRaises(ao_vivo.ErroDeProtocoloDaAlquimia):
                 ao_vivo.traduzir(lote, R)
 
-    def test_toques_longe_um_do_outro_nao_rendem_trabalho(self):
-        e = ao_vivo.traduzir([{"tipo": "mexer", "toques": [[0.0, 1], [200.0, -1]]}], R)[0]
-        self.assertEqual((e["segundos"], e["precisao"]), (0.0, 0.0))
+    def test_toques_longe_um_do_outro_nao_entram(self):
+        """Antes davam trabalho zero; agora o vão nem passa: o tempo parado não é um gesto só."""
+        with self.assertRaises(ao_vivo.ErroDeProtocoloDaAlquimia):
+            ao_vivo.traduzir([{"tipo": "mexer", "toques": [[0.0, 1], [200.0, -1]]}], R)
+        e = ao_vivo.traduzir([{"tipo": "mexer", "toques": [[0.0, 1], [1.4, -1]]}], R)[0]
+        self.assertEqual((e["segundos"], e["precisao"]), (0.0, 0.0))                    # passa, mas dois toques ainda não são trabalho
 
     def test_uma_mao_so(self):
         moer = {"tipo": "moer", "ing": "fel_de_lobo", "toques": [[1.0, 1], [1.3, -1], [1.6, 1], [1.9, -1]]}

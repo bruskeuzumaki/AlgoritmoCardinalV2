@@ -64,6 +64,23 @@ A linha no alto da tela diz o próximo passo. Os botões embaixo fazem o mesmo q
 | R | segure e solte na cor certa para revenir |
 | Enter, E | termina a obra; sai (a peça espera você) |
 
+### Na bancada do alquimista
+
+A bancada fica na vila, ao lado da oficina (a leste da bigorna, uns 6 m adiante). **E** abre a tela da receita e dos lotes. Escolha a receita e aperte **Preparar ao vivo**. Os botões embaixo fazem o mesmo que as teclas.
+
+| Tecla | O que faz |
+|---|---|
+| 1 2 3 | escolhe o ingrediente e volta ao pilão |
+| ← → | alterne num ritmo parelho: mói no pilão (ou mexe com a colher, depois de M) |
+| M | passa para a colher |
+| D | começa a derramar o ingrediente escolhido; aperte de novo para parar |
+| Z X C V | chama apagada, fraca, média, forte |
+| Enter | fecha o frasco e pede o resultado |
+| E | sai: a chama é apagada e a bancada espera por você (o que já está no frasco continua lá) |
+| Desistir | volta à tela da receita sem gastar nada; é por ali que se chega aos lotes |
+
+O frasco só mostra o que se vê de fora: aspecto, textura, cheiro. A temperatura e a nota ficam com o servidor. No fim, venda à Guilda ou unte a lâmina que você empunha. Quem já fez um frasco ao vivo pode pôr um lote na fila (sem mexer na bancada): ele anda com os dias do mundo, e você retira o pronto na mesma tela.
+
 Para ter companhia: `py companheiro.py --quantos 2` em outro terminal. Convide-os com **G**: eles aceitam, seguem você, lutam ao lado e levantam quem cair.
 
 Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame.ini`. O que você muda nas opções fica em `Saved/opcoes.ini`. O personagem salvo fica em `Saved/personagem_guerreiro.txt`; apagar o arquivo começa outro.
@@ -98,6 +115,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Figura`, `BonecoAnim` | corpo, espada e animações |
 | `Efeitos` | sons, faíscas e clarões |
 | `Forja`, `HudForja` | a oficina e a bancada |
+| `Alquimia`, `HudAlquimia` | a bancada do alquimista e a fila de lotes |
 | `Lamina`, `HudArmas`, `HudBolsa` | a aparência de cada lâmina (na mão e no ícone), o painel delas e a bolsa |
 | `Masmorra` | a boca no campo e o Depósito do Rei Golem por dentro |
 | `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |

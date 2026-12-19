@@ -33,7 +33,7 @@ O servidor **ignora** qualquer campo extra (`mira`, `dano`, `venceu`...): o clie
 Enviar `entradas: []` serve de batimento cardíaco para receber o retrato.
 
 ## O que o servidor recusa (HTTP 422)
-Ação datada do futuro (> 0,6 s à frente do relógio do servidor) ou do passado (> 0,4 s atrás, para ninguém
+Ação datada do futuro (> 0,6 s à frente do relógio do servidor) ou do passado (> 0,4 s atrás, ou 1,4 s para gesto de toques, que só fecha depois da pausa; para ninguém
 reagir ao resultado), pontos fora do alcance do braço, tempo fora da luta, tipo desconhecido, habilidade que o
 personagem não tem, traço longo demais para um gesto. Ações com intervalo menor que 0,25 s são descartadas
 (um braço humano não age mais rápido). Um lote recusado não deixa rastro na luta.
@@ -85,7 +85,7 @@ decisões, menos repetição. Batidas a menos de 0,35 s uma da outra são descar
 | `POST /api/forja/concluir` | `{token, forja}` | `item` (nota, qualidade, forma, dureza em HRC, tenacidade, acabamento), `defeitos` por etapa, `eco` (o que se ouve ao terminar) e `respondeu` (o cliente toca uma batida distante). |
 | `POST /api/alquimia/iniciar` | `{token, receita, dispositivo}` | `bancada`, regras públicas e o primeiro retrato. Recusa (422/400) se faltar ingrediente (diz qual) ou se a mochila de frascos estiver cheia. |
 | `POST /api/alquimia/entradas` | `{token, bancada, entradas}` | retrato: `aspecto`, `chama`, `textura` por ingrediente, `volume`, `cheiro_de_queimado`, `pronta` e a resposta de cada gesto. Gestos: `moer{ing,toques}`, `despejar{ing,t0,t}`, `chama{t,nivel}`, `mexer{toques}`, `engarrafar{t}`. Nunca traz temperatura nem nota. |
-| `POST /api/alquimia/concluir` | `{token, bancada}` | `frasco`, `qualidade`, `nota`, `queimou`, `valor`, `repara` (quanto do fio o óleo devolve), `defeitos` por etapa. Só aqui os ingredientes saem da mochila. O perfil traz `frascos`. |
+| `POST /api/alquimia/concluir` | `{token, bancada}` | `frasco`, `qualidade`, `nota`, `queimou`, `valor`, `venda` (o que a Guilda de fato paga), `repara` (quanto do fio o óleo devolve), `defeitos` por etapa. Só aqui os ingredientes saem da mochila. O perfil traz `frascos`. |
 | `POST /api/alquimia/usar` | `{token, frasco, obra}` | perfil. Óleo de Lâmina devolve fio à obra; com a lâmina inteira recusa e o frasco fica. |
 | `POST /api/alquimia/vender` | `{token, frasco}` | `moedas` pagas pela Guilda (de 0,5 a 1 vez o custo dos ingredientes soltos, pela nota e pela raridade do frasco; queimado, um quarto) e o perfil. Abrir outra bancada fecha a anterior sem gastar nada. |
 | `POST /api/producao` | `{token}` | a fila: `vagas`, `receitas` (`aberta` e `provada`, a maior raridade já feita ao vivo) e `fila` com `pecas`, `prontas`, `retiradas` e `falta_dias`. |

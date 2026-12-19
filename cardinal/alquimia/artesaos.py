@@ -32,7 +32,7 @@ def _toques(t0: float, ritmo: float, tremor: float, rng: random.Random, ate: flo
     """Toques alternados a partir de t0, até chegar a `ate` (tempo) ou a `minimo` segundos de trabalho útil."""
     t, lado, saida = t0, 1, [[round(t0, 3), 1]]
     while True:
-        t += max(0.1, rng.gauss(ritmo, ritmo * tremor))
+        t += min(1.4, max(0.1, rng.gauss(ritmo, ritmo * tremor)))       # parou mais que isso: seria outro gesto, e o servidor recusa o vão
         lado = -lado
         saida.append([round(t, 3), lado])
         if ate and t >= ate:

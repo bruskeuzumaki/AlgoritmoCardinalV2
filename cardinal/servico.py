@@ -26,7 +26,7 @@ import threading
 import traceback
 import zlib
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -444,7 +444,7 @@ class Servico:
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
-        v.estrada = dict(r.get("estrada", {}))
+        v.estrada = {**estrada.nova(), **r["estrada"]} if r.get("estrada") else {}
         if v.preset == "aprendiz" and "estrada" not in r:              # o aprendiz de antes não tinha para onde ir: o que viveu conta
             v.estrada = estrada.nova()
             estrada.ganhar(v.estrada, v.preset, v.xp)
@@ -805,6 +805,9 @@ class Servico:
         p, cb = PRESETS[v.preset], v.combatente
         if v.estrada:
             cb.poder, cb.arma, cb.habilidades, cb.caminho = estrada.poder(v.estrada, v.preset), estrada.arma(v.estrada, v.preset), estrada.habilidades(v.estrada, v.preset), v.preset
+            cb.heranca = estrada.heranca(v.estrada)
+            if (lamina := self._na_mao(v)) is not None and lamina["autor"] == v.pid:
+                cb.arma = replace(cb.arma, forjada_por_si=True)
         else:
             cb.poder = poder_base(p["classe"], p["arma"], p["nivel"])
         cb.poder *= 1.0 + obras.ganho_da_nota(self._na_mao(v))
@@ -830,7 +833,7 @@ class Servico:
         """Provar um caminho, devolver o que foi emprestado, ou escolher de vez. Nunca no meio de uma luta."""
         with self.trava:
             v = self._visitante(token)
-            if not _e_um(acao, ("provar", "escolher")) or not _e_um(caminho, PRESETS):
+            if not _e_um(acao, ("provar", "escolher", "fundir")) or not _e_um(caminho, PRESETS):
                 raise ErroDoServico("ação desconhecida")
             for z in self.zonas_vivas.values():
                 viva = self.zonas_compartilhadas[z["zona"]]["viva"]
@@ -840,6 +843,8 @@ class Servico:
             try:
                 if acao == "escolher":
                     mudou = [estrada.escolher(v.estrada, caminho)]
+                elif acao == "fundir":
+                    mudou = [estrada.fundir(v.estrada, caminho)]
                 else:
                     estrada.provar(v.estrada, caminho)
                     mudou = [{"titulo": PRESETS[caminho]["nome"], "texto": CAMINHOS[caminho].dom if caminho != "aprendiz" else "Você devolve o que pegou emprestado.", "aprendeu": []}]
@@ -1259,6 +1264,8 @@ class Servico:
                             "contratos": self._progresso_de_caca(v, zona, c.monstro.id)}
                 self._a_lamina_viu(v, "abates", zc["viva"])
                 estrada.contar(v.estrada, "abates")
+                if (minha := self._na_mao(v)) is not None and minha["autor"] == v.pid:
+                    estrada.contar(v.estrada, "abates_com_a_sua")
                 subiram.append((v, xp))
                 if any(o != pid and grupo_de(pid) is not None and grupo_de(o) == grupo_de(pid) for o in pids):
                     self._a_lamina_viu(v, "juntos", zc["viva"])
@@ -1277,7 +1284,8 @@ class Servico:
                 v.derrotas += 1
                 lamina = self._na_mao(v)
                 if lamina is not None and lamina["durabilidade"] > 0:
-                    obras.desgastar(lamina)
+                    dele = v.combatente.heranca and lamina["autor"] == v.pid
+                    obras.desgastar(lamina, parte=0.5 if dele and "mao_de_ferreiro" in v.combatente.heranca else 1.0)
                     self._pesar_a_arma(v)
                     zc["viva"]._ev("desgaste", para=pid, texto=LAMINA_CAIU.replace("{nome}", lamina["nome"]))
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
@@ -1331,6 +1339,22 @@ class Servico:
                 estrada.contar(v.estrada, f"arte:{k['id']}" if tipo == "arte" else tipo)
 
         zc["viva"].ao_acontecer = ao_acontecer
+
+        def ao_reparar(pid: str, raio: float, quanto: float) -> int:
+            """As lâminas de quem pede e do grupo dele, ali perto. Com `quanto` 0, só conta as que precisam."""
+            js, feitas = zc["viva"].jogadores, 0
+            for o in js.values():
+                if o.pid != pid and (grupo_de(pid) is None or grupo_de(o.pid) != grupo_de(pid) or math.dist(o.pos, js[pid].pos) > raio):
+                    continue
+                dono = self.visitantes.get(self.pids.get(o.pid, ""))
+                lamina = self._na_mao(dono) if dono is not None else None
+                if lamina is not None and obras.reparar(lamina, o.pid, quanto):
+                    feitas += 1
+                    if quanto:
+                        self._pesar_a_arma(dono)
+            return feitas
+
+        zc["viva"].ao_reparar = ao_reparar
         if zona == "campo_aberto":
             def ao_poupar(pid: str) -> None:
                 v = self.visitantes.get(self.pids.get(pid, ""))

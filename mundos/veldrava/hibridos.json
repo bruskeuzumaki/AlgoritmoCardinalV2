@@ -1,0 +1,10 @@
+[
+  {"id": "ferreiro", "nome": "Ferreiro de Batalha", "combate": "guerreiro", "oficio": "ferreiro", "pede": {"abates_com_a_sua": 40},
+   "aprende": [[1, "brasa_na_lamina"], [2, "martelo_de_batalha"], [4, "reparo_de_campo"]],
+   "herancas": [
+     {"id": "mao_de_guerreiro", "de": "combate", "nome": "Mão de Guerreiro", "texto": "O seu Golpe Firme faz o bicho esquecer o golpe pesado."},
+     {"id": "mao_de_ferreiro", "de": "oficio", "nome": "Mão de Ferreiro", "texto": "A lâmina que você mesmo fez gasta só metade quando você cai."}],
+   "chama": "A lâmina esfriou na sua mão, e você soube a temperatura sem olhar. O guerreiro e o ferreiro estão falando ao mesmo tempo.",
+   "preco": "As duas árvores param de crescer, e uma só cresce no lugar delas. Ela nunca bate tão forte quanto a de quem seguiu só a espada. Não há volta.",
+   "virou": "Uma batida de martelo, uma batida de coração. Já não dá para dizer qual é qual."}
+]

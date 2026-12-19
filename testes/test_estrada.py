@@ -78,6 +78,85 @@ class TestRegras(unittest.TestCase):
         self.assertEqual([n["situacao"] for n in estrada.para_ver(e, "aprendiz")["oficio"]], ["feito", "agora", "veu"])
 
 
+class TestHibrido(unittest.TestCase):
+    def pronto(self, degrau="incomum", nivel=8):
+        return em(degrau, nivel, oficio={"id": "ferreiro", "degrau": "incomum", "nivel": 3, "xp": 0.0}, contas={"abates_com_a_sua": 40})
+
+    def test_ele_se_oferece_quando_as_duas_foram_longe(self):
+        for falta in ({"degrau": "normal"}, {"contas": {}}, {"oficio": {}}, {"oficio": {"id": "ferreiro", "degrau": "normal", "nivel": 8, "xp": 0.0}}):
+            e = {**self.pronto(), **falta}
+            self.assertFalse([m for m in estrada.ganhar(e, "guerreiro", 0.1) if "árvores" in m["titulo"]], falta)
+        self.assertEqual(estrada.ganhar(self.pronto(), "mago", 0.1), [])
+        e = self.pronto()
+        self.assertEqual(len(estrada.ganhar(e, "guerreiro", 0.1)), 1)
+        self.assertEqual(estrada.ganhar(e, "guerreiro", 0.1), [])              # oferece uma vez, e espera
+        visto = estrada.para_ver(e, "guerreiro")["convite"]
+        self.assertIn("Não há volta", visto["preco"])
+        self.assertNotIn("pede", visto)
+
+    def test_sem_volta_com_o_que_era_das_duas_e_menos_forte_que_o_puro(self):
+        for degrau, nivel in (("incomum", 1), ("incomum", 8), ("rara", 1), ("rara", 6)):
+            e = self.pronto(degrau, nivel)
+            with self.assertRaises(estrada.ErroDaEstrada):
+                estrada.fundir(e, "ferreiro")                                 # ninguém ofereceu
+            e["convite"] = "ferreiro"
+            sabia = {h.id for h in estrada.habilidades(e, "guerreiro")}
+            estrada.fundir(e, "ferreiro")
+            self.assertLess(sabia, {h.id for h in estrada.habilidades(e, "ferreiro")})
+            forcas = []
+            for n in range(1, 7):
+                e["hibrido"]["nivel"] = n
+                forcas.append(estrada.poder(e, "ferreiro"))
+                self.assertLessEqual(len(estrada.habilidades(e, "ferreiro")), 10)
+            self.assertEqual(forcas, sorted(forcas))
+            self.assertLess(forcas[-1], estrada.poder(em("rara", 6), "guerreiro"))
+            self.assertEqual(len(estrada.heranca(e)), 2)
+            with self.assertRaises(estrada.ErroDaEstrada):
+                estrada.fundir(e, "ferreiro")
+        p = estrada.para_ver(e, "ferreiro")
+        self.assertEqual([p["hibrido"][0]["nome"], {n["situacao"] for n in p["combate"] + p["oficio"]}], ["Ferreiro de Batalha", {"feito"}])
+
+    def test_a_forja_tambem_o_faz_crescer(self):
+        e = {**self.pronto(), "convite": "ferreiro"}
+        estrada.fundir(e, "ferreiro")
+        estrada.forjou(e, 80.0, False)
+        self.assertGreater(e["hibrido"]["xp"], 0)
+        self.assertEqual(e["oficio"]["nivel"], 3)                              # as duas de antes pararam
+
+    def test_no_mundo_as_herancas_e_o_reparo(self):
+        g = Jogo()
+        t, zid, v = g.novo("aprendiz")
+        v.preset, v.estrada = "guerreiro", {**self.pronto(), "convite": "ferreiro"}
+        obra = {"id": 1, "entregue": False, "receita": "espada_curta", "titulo": "Espada", "material": "ferro_bruto", "nota": 80, "qualidade": "Boa", "trincou": False, "autor": v.pid, "nascenca": 7}
+        from cardinal import obras
+        v.obras.append(obras.completar(obra, "incomum"))
+        g.s.empunhar(t, 1)
+        p = g.s.na_estrada(t, "fundir", "ferreiro")
+        self.assertEqual((p["preset"], p["estrada"]["degrau"], g.j(v).cb.arma.forjada_por_si), ("ferreiro", "híbrido", True))
+        viva = g.s.zonas_compartilhadas["campo_aberto"]["viva"]
+        c = next(c for c in viva.criaturas if c.viva)
+        c.vida = c.vida_total = 1e6
+        g.por(v, (c.pos[0] + 2.0, c.pos[1]))
+        c.pesado_ate = viva.t + 9
+        g.passo(t, zid, .1, {"tipo": "habilidade", "id": "golpe_firme", "alvo": c.id})
+        g.passo(t, zid, 2.5)
+        self.assertLess(c.pesado_ate, viva.t)                                  # a mão de guerreiro
+        self.assertGreater(g.j(v).calor, 0.0)                                  # a obra se lembra do fogo
+        viva.ao_cair(v.pid)
+        self.assertEqual(v.obras[0]["durabilidade"], 0.925)                    # a mão de ferreiro: metade de 0,15
+        v.estrada["hibrido"]["nivel"] = 4
+        g.s._mostrar_arma(v)
+        for x in viva.criaturas:
+            x.estado, x.vida, x.renasce_em = "morta", 0.0, viva.t + 999
+        g.j(v).calor, g.j(v).gcd = 80.0, 0.0
+        g.passo(t, zid, .1, {"tipo": "habilidade", "id": "reparo_de_campo"})
+        g.passo(t, zid, 2.5)
+        self.assertEqual(v.obras[0]["durabilidade"], 1.0)
+        self.assertLess(g.j(v).calor, 60.0)
+        r = g.passo(t, zid, 1.0, {"tipo": "habilidade", "id": "reparo_de_campo"})
+        self.assertTrue(any(e["tipo"] == "falhou" for e in r["eventos"]))
+
+
 class TestNoMundo(unittest.TestCase):
     def ate(self, g, v, nivel):
         while v.estrada["nivel"] < nivel:

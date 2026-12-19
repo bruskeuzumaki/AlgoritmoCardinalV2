@@ -19,7 +19,7 @@ Classes, árvore, níveis, habilidades, missões secretas e desavenças.
 12. Duas árvores, a de combate e a de ofício, e uma não empurra a outra. A pessoa vê por onde passou; no lugar do seguinte há um véu.
 13. As três ferramentas do Aprendiz (Guarda, Fôlego, Passo para o Lado) ficam com a pessoa para sempre. São elas que deixam jogar só.
 14. Toda condição de raridade se cumpre sozinho.
-15. **Híbrido** (decisão do autor, 18/12/2026; ainda não está no jogo): mantém bônus fixos das duas árvores. Desenho: cada árvore deixa uma herança fixa, que é um jeito de jogar e não mais força.
+15. **Híbrido** (decisão do autor, 18/12/2026): as duas árvores param, uma só cresce no lugar, e cada uma deixa uma **herança** fixa, que é um jeito de jogar e nunca mais força. Ele se oferece quando as duas já são incomuns e viveram juntas; a pessoa lê o preço e escolhe, sem volta. O topo dele fica abaixo do topo de quem seguiu uma classe só. As fichas moram em `mundos/veldrava/hibridos.json`.
 
 ## Números da estrada (18/12/2026)
 
@@ -44,7 +44,8 @@ A Sacerdotisa comum não cai nunca, e o Mago comum cai em 33% com javalis: é o 
 
 ## O que falta
 
-- Do épico para cima, e os híbridos, só na simulação. O segundo ofício também.
+- O Ferreiro de Batalha funciona no servidor, e falta a tela no Unreal que mostra o convite e as heranças.
+- Do épico para cima, só na simulação. O segundo ofício também.
 - O nível do Ferreiro só conta para a raridade que ele alcança; ainda não muda a forja em si.
 - O Guardião do aço não aprende nada novo ao virar incomum.
 - As raças ainda não estão no código.

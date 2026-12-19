@@ -64,8 +64,19 @@ def ganho_da_nota(obra: Optional[dict[str, Any]]) -> float:
 
 
 # --- desgaste e conserto: as mesmas regras das armas do mundo simulado (combate.py) -------------------------
-def desgastar(obra: dict[str, Any], c: Constituicao = CONSTITUICAO) -> None:
-    obra["durabilidade"] = round(max(0.0, obra.get("durabilidade", 1.0) - c.desgaste_por_derrota), 2)
+def desgastar(obra: dict[str, Any], c: Constituicao = CONSTITUICAO, parte: float = 1.0) -> None:
+    obra["durabilidade"] = round(max(0.0, obra.get("durabilidade", 1.0) - c.desgaste_por_derrota * parte), 3)
+
+
+def reparar(obra: dict[str, Any], dono: str, quanto: float, c: Constituicao = CONSTITUICAO) -> bool:
+    """No campo, sem bigorna nem moeda: um pouco do fio, até onde a bigorna iria. Verdadeiro se havia o que fazer."""
+    _, ate = conserto(obra, dono, c)
+    d = obra.get("durabilidade", 1.0)
+    if d >= ate:
+        return False
+    if quanto:
+        obra["durabilidade"] = round(min(ate, d + quanto), 3)
+    return True
 
 
 def estado(obra: dict[str, Any]) -> str:

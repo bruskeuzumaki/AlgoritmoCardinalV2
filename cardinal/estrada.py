@@ -5,6 +5,8 @@ Todos acordam como Aprendiz (decisão do autor, 18/12/2026). O nível sobe por v
   normal     a primeira classe, ainda COMUM: escolher um caminho não é subir de raridade.
   incomum, rara    vêm quando a pessoa já é aquilo, e o nível recomeça. Subir nunca tira força: cada degrau começa acima do fim do outro.
 Quem já existia com um caminho pronto continua como estava: a estrada dele é um dicionário vazio.
+  híbrido    quando as duas árvores foram longe e viveram juntas, ele se oferece. É escolha, e sem volta: as duas param, e uma só cresce no
+             lugar. Cada uma deixa uma HERANÇA fixa, que é um jeito de jogar e nunca mais força (decisão do autor, 18/12/2026).
 As condições e as frases moram em mundos/<mundo>/estrada.json. Nada daqui diz a ninguém o que falta para a raridade seguinte.
 """
 
@@ -17,7 +19,7 @@ from . import acervo
 from .caminhos import CAMINHOS
 from .combate import Arma, bonus_da_arma
 from .habilidades import HABILIDADES, Habilidade
-from .raridade import RARIDADES
+from .progressao import ESPALHAMENTO
 
 DEGRAUS = ("aprendiz", "normal", "incomum", "rara")
 NIVEIS = {"aprendiz": 8, "normal": 8, "incomum": 8, "rara": 6}
@@ -58,8 +60,26 @@ def conferir(xs: Any) -> dict[str, dict[str, Any]]:
 ESTRADAS = conferir(acervo.ler("estrada"))
 
 
+def conferir_hibridos(xs: Any) -> dict[str, dict[str, Any]]:
+    out = {}
+    for x in acervo.fichas(xs, "híbrido", {"nome": str, "combate": str, "oficio": str, "pede": dict, "aprende": list, "herancas": list, "chama": str, "preco": str, "virou": str}, ()):
+        quem = f"híbrido {x['id']!r}"
+        if x["id"] not in CAMINHOS or x["id"] in ESTRADAS or x["combate"] not in ESTRADAS or x["oficio"] != OFICIO:
+            raise acervo.ErroNoAcervo(f"{quem}: nasce de árvores que não existem")
+        if sorted(h["de"] for h in x["herancas"]) != ["combate", "oficio"]:
+            raise acervo.ErroNoAcervo(f"{quem}: guarda uma herança de cada árvore, nem mais nem menos")
+        if any(not 1 <= n <= NIVEIS["rara"] or h not in HABILIDADES for n, h in x["aprende"]):
+            raise acervo.ErroNoAcervo(f"{quem}: não dá para aprender isso ali")
+        out[x["id"]] = x
+    return out
+
+
+HIBRIDOS = conferir_hibridos(acervo.ler("hibridos"))
+TOPO_DO_HIBRIDO = ESPALHAMENTO * (FORCA["rara"][0] + FORCA["rara"][1] * (NIVEIS["rara"] - 1))      # a fatia de cada área, como na simulação
+
+
 def nova() -> dict[str, Any]:
-    return {"degrau": "aprendiz", "nivel": 1, "xp": 0.0, "prova": "", "contas": {}, "oficio": {}}
+    return {"degrau": "aprendiz", "nivel": 1, "xp": 0.0, "prova": "", "contas": {}, "oficio": {}, "convite": "", "hibrido": {}}
 
 
 def forca(degrau: str, nivel: int) -> float:
@@ -68,15 +88,34 @@ def forca(degrau: str, nivel: int) -> float:
 
 
 def arma(e: dict[str, Any], caminho: str) -> Arma:
+    if e.get("hibrido"):
+        return CAMINHOS[HIBRIDOS[e["hibrido"]["id"]]["combate"]].arma          # a mesma de quem seguiu só a espada
     return ARMA.get(e["degrau"]) or CAMINHOS[caminho].arma
 
 
+def forca_do_hibrido(h: dict[str, Any]) -> float:
+    """Da força com que entrou até o topo dele, por igual. O topo fica abaixo do de quem seguiu só a espada."""
+    return h["entrou"] + (max(h["entrou"], TOPO_DO_HIBRIDO) - h["entrou"]) * (h["nivel"] - 1) / (NIVEIS["rara"] - 1)
+
+
+def heranca(e: dict[str, Any]) -> tuple[str, ...]:
+    return tuple(x["id"] for x in HIBRIDOS[e["hibrido"]["id"]]["herancas"]) if e and e.get("hibrido") else ()
+
+
 def poder(e: dict[str, Any], caminho: str) -> float:
+    if e.get("hibrido"):
+        return math.sqrt(forca_do_hibrido(e["hibrido"]) / 10.0) * bonus_da_arma(arma(e, caminho))
     return math.sqrt(forca(e["degrau"], e["nivel"]) / 10.0) * bonus_da_arma(arma(e, caminho))
 
 
 def habilidades(e: dict[str, Any], caminho: str) -> tuple[Habilidade, ...]:
     """O que a pessoa sabe agora, na ordem da barra. Quem prova um caminho sabe o primeiro nível dele."""
+    if hib := e.get("hibrido"):                          # tudo o que o guerreiro sabia, o que as duas fizeram juntas, e as ferramentas
+        x = HIBRIDOS[hib["id"]]
+        antes = [h for h in habilidades({**e, "hibrido": {}}, x["combate"])]
+        novas = [HABILIDADES[h] for n, h in x["aprende"] if n <= hib["nivel"]]
+        ferramentas = {h for h, _ in FERRAMENTAS[1:]}
+        return tuple([h for h in antes if h.id not in ferramentas] + novas + [h for h in antes if h.id in ferramentas])
     onde = (DEGRAUS.index(e["degrau"]), e["nivel"])
     f = ESTRADAS.get(caminho)
     dele = [h for d, n, h in f["aprende"] if (DEGRAUS.index(d), n) <= (onde if onde[0] else (1, 1))] if f else []
@@ -85,12 +124,13 @@ def habilidades(e: dict[str, Any], caminho: str) -> tuple[Habilidade, ...]:
 
 
 def teto_do_oficio(e: dict[str, Any]) -> str:
-    return e["oficio"].get("degrau", "normal")
+    hib = e.get("hibrido")
+    return "rara" if hib and hib["nivel"] >= 4 else e["oficio"].get("degrau", "normal")
 
 
 def rotulo(e: dict[str, Any], caminho: str) -> str:
     """Como as contagens sem nome chamam esta pessoa: quem só prova um caminho ainda é aprendiz, e um mago comum não é um mago raro."""
-    return caminho if not e else "aprendiz" if e["degrau"] == "aprendiz" else f"{caminho}.{e['degrau']}"
+    return caminho if not e else f"{caminho}.hibrido" if e.get("hibrido") else "aprendiz" if e["degrau"] == "aprendiz" else f"{caminho}.{e['degrau']}"
 
 
 def contar(e: dict[str, Any], oque: str, n: int = 1) -> None:
@@ -125,6 +165,10 @@ def ganhar(e: dict[str, Any], caminho: str, quanto: float) -> list[dict[str, Any
     if e["prova"]:
         caminho = "aprendiz"
     sabia, mudou = {h.id for h in habilidades(e, caminho)}, []
+    if hib := e.get("hibrido"):
+        if quanto > 0 and _encher(hib, quanto):
+            mudou.append({"titulo": f"{HIBRIDOS[hib['id']]['nome']}, nível {hib['nivel']}", "texto": "As duas mãos aprenderam a mesma coisa.", "aprendeu": [h.nome for h in habilidades(e, caminho) if h.id not in sabia]})
+        return mudou
     if quanto > 0 and _encher(e, quanto):
         mudou.append({"titulo": f"Nível {e['nivel']}", "texto": _do_nivel(e)})
     d = DEGRAUS.index(e["degrau"])
@@ -133,7 +177,28 @@ def ganhar(e: dict[str, Any], caminho: str, quanto: float) -> list[dict[str, Any
         mudou.append({"titulo": f"{CAMINHOS[caminho].nome}, {NOME_DO_DEGRAU[e['degrau']]}", "texto": ESTRADAS[caminho]["sobe"][e["degrau"]]})
     for m in mudou[-1:]:
         m["aprendeu"] = [h.nome for h in habilidades(e, caminho) if h.id not in sabia]
-    return mudou
+    return mudou + _convidar(e, caminho)
+
+
+def _convidar(e: dict[str, Any], caminho: str) -> list[dict[str, Any]]:
+    """As duas árvores se encontram quando ambas já são incomuns e viveram juntas. Ele se oferece uma vez, e fica esperando."""
+    if e.get("convite") or e.get("hibrido") or min(DEGRAUS.index(e["degrau"]), DEGRAUS.index(e["oficio"].get("degrau", "aprendiz"))) < DEGRAUS.index("incomum"):
+        return []
+    x = next((x for x in HIBRIDOS.values() if (x["combate"], x["oficio"]) == (caminho, e["oficio"]["id"]) and _cumpre(e, x["pede"])), None)
+    if x is None:
+        return []
+    e["convite"] = x["id"]
+    return [{"titulo": "As duas árvores se tocaram", "texto": x["chama"], "aprendeu": []}]
+
+
+def fundir(e: dict[str, Any], qual: str) -> dict[str, Any]:
+    """Sem volta. Quem chama já mostrou o preço."""
+    if not e or e.get("hibrido") or not e.get("convite") or e["convite"] != qual:
+        raise ErroDaEstrada("as suas árvores não pediram isso")
+    x = HIBRIDOS[qual]
+    e["hibrido"] = {"id": qual, "degrau": "rara", "nivel": 1, "xp": 0.0, "entrou": min(TOPO_DO_HIBRIDO, forca(e["degrau"], e["nivel"]))}       # quem já era raro perde um pouco, e isso é dito antes
+    e["convite"] = ""
+    return {"titulo": x["nome"], "texto": x["virou"], "aprendeu": [HABILIDADES[h].nome for n, h in x["aprende"] if n == 1] + [h["nome"] for h in x["herancas"]]}
 
 
 def _do_nivel(e: dict[str, Any]) -> str:
@@ -150,6 +215,8 @@ def forjou(e: dict[str, Any], nota: float, trincou: bool) -> list[dict[str, Any]
     contar(e, "forjou_boa", int(nota >= BOA))
     contar(e, "forjou_excelente", int(nota >= EXCELENTE))
     o = e["oficio"]
+    if e.get("hibrido"):
+        return ganhar(e, e["hibrido"]["id"], nota / 12.0)          # a árvore é uma só: a forja também a faz crescer
     if not o:
         e["oficio"] = {"id": OFICIO, "degrau": "normal", "nivel": 1, "xp": 0.0}
         return [{"titulo": "Um ofício: Ferreiro", "texto": "O fogo da oficina aprendeu o seu nome. Agora há duas árvores crescendo em você.", "aprendeu": []}]
@@ -190,6 +257,9 @@ def resumo(e: dict[str, Any], caminho: str) -> dict[str, Any]:
     """Para a moldura da pessoa, a cada instante: pouco e barato."""
     if not e:
         return {}
+    if hib := e.get("hibrido"):
+        falta = CUSTO["rara"][hib["nivel"] - 1] if hib["nivel"] < NIVEIS["rara"] else 0.0
+        return {"degrau": HIBRIDOS[hib["id"]]["nome"], "nivel": hib["nivel"], "parte": round(hib["xp"] / falta, 3) if falta else 1.0}
     custo = CUSTO[e["degrau"]][e["nivel"] - 1] if e["nivel"] < NIVEIS[e["degrau"]] else 0.0
     return {"degrau": "Aprendiz" if e["degrau"] == "aprendiz" else f"{CAMINHOS[caminho].nome} {NOME_DO_DEGRAU[e['degrau']]}", "nivel": e["nivel"], "parte": round(e["xp"] / custo, 3) if custo else 1.0}
 
@@ -211,6 +281,13 @@ def para_ver(e: dict[str, Any], caminho: str) -> dict[str, Any]:
         c = CAMINHOS[caminho]
         return {"pronto": True, "nivel": c.nivel, "degrau": NOME_DO_DEGRAU.get(c.classe, "épica" if c.classe == "epica" else c.classe), "xp": 0.0, "falta": 0.0, "prova": "", "pode_provar": False, "pode_escolher": False,
                 "combate": [_no(c.nome, "", "agora", c.nivel, [HABILIDADES[h].id for h in c.habilidades])], "oficio": [], "caminhos": []}
+    hib = e.get("hibrido")
+    if hib:
+        antes = para_ver({**e, "hibrido": {}, "convite": ""}, HIBRIDOS[hib["id"]]["combate"])
+        x, custo = HIBRIDOS[hib["id"]], CUSTO["rara"]
+        paradas = {k: [{**n, "situacao": "feito"} for n in antes[k] if n["situacao"] != "veu"] for k in ("combate", "oficio")}
+        return {**antes, **paradas, "nivel": hib["nivel"], "degrau": "híbrido", "xp": round(hib["xp"], 1), "falta": custo[hib["nivel"] - 1] if hib["nivel"] < NIVEIS["rara"] else 0.0,
+                "hibrido": [_no(x["nome"], "rara", "agora", hib["nivel"], [h for n, h in x["aprende"] if n <= hib["nivel"]]), _no("", "", "veu")], "herancas": x["herancas"]}
     f = ESTRADAS.get(caminho)
     aprendiz = e["degrau"] == "aprendiz"
     ferramentas = [h for h, n in FERRAMENTAS if not aprendiz or e["nivel"] >= n]
@@ -220,5 +297,6 @@ def para_ver(e: dict[str, Any], caminho: str) -> dict[str, Any]:
     teto = NIVEIS[e["degrau"]]
     return {"pronto": False, "nivel": e["nivel"], "degrau": NOME_DO_DEGRAU[e["degrau"]], "xp": round(e["xp"], 1), "falta": CUSTO[e["degrau"]][e["nivel"] - 1] if e["nivel"] < teto else 0.0,
             "prova": e["prova"], "pode_provar": aprendiz and e["nivel"] >= PROVA, "pode_escolher": aprendiz and e["nivel"] >= ESCOLHE,
+            **({"convite": {k: HIBRIDOS[e["convite"]][k] for k in ("id", "nome", "chama", "preco", "herancas")}} if e.get("convite") else {}),
             "combate": combate, "oficio": _subida(NOME_DO_OFICIO, o, lambda d, n: []) if o else [],
             "caminhos": [{"id": c, "nome": CAMINHOS[c].nome, "dom": CAMINHOS[c].dom, "habilidades": [h for d, n, h in ESTRADAS[c]["aprende"] if (d, n) == ("normal", 1)]} for c in ESTRADAS] if aprendiz else []}

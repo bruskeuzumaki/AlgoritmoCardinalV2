@@ -24,11 +24,12 @@ from .habilidades import Habilidade, Tecnica
 if TYPE_CHECKING:                                       # só para ler: quem herda daqui é a zona
     from .zona_viva import Criatura, Jogador
 
-SEM_ALVO = ("defesa", "passo", "recuo", "coro", "guarda", "folego")         # não pedem bicho nenhum
+SEM_ALVO = ("defesa", "passo", "recuo", "coro", "guarda", "folego", "reparo")         # não pedem bicho nenhum
 DE_GENTE = ("cura", "repique", "chamar")                # o alvo é uma pessoa
 PARADO_PARA_TOCAR = 0.35                                # s: quem toca de longe precisa parar
 LUTANDO = 6.0                                           # s desde o último golpe dado ou levado
 PERTO_DO_FOGO = 9.0
+CALOR_DA_LUTA, CALOR_DO_FOGO, CALOR_DO_GOLPE = 80.0, 8.0, 2.5      # o calor da forja: até onde volta, por segundo junto do fogo, por golpe com a própria obra
 LENTO = 0.5
 NO_CHEFE = 0.25                                         # quanto dura num chefe o que prende ou atrasa
 MAIS_AVISO = 0.7                                        # s a mais de aviso no golpe pesado da presa marcada
@@ -41,6 +42,7 @@ NENHUM = next(c for c in CAMINHOS.values() if c.toque is None and c.folego is No
 class Artes:
     """Metade de uma ZonaViva. Só usa o que ela já tem: t, jogadores, criaturas, terreno."""
     fogos: tuple[tuple[float, float], ...] = ()         # onde há fogo aceso na zona
+    ao_reparar: Any = None                              # (pid, raio, quanto) -> quantas lâminas; com quanto 0, só olha
     paredes = False                                     # numa masmorra, o que fere de longe precisa enxergar
 
     # --- o que cada pessoa é ------------------------------------------------------------------------------
@@ -74,6 +76,8 @@ class Artes:
             return "ninguém caído por perto" if tc.efeito == "chamar" else "ninguém por perto está ferido"
         if tc.a_distancia and c is not None and not self._longe_ve(j.pos, c.pos):
             return "não dá para ver daqui"
+        if tc.efeito == "reparo" and (self.ao_reparar is None or not self.ao_reparar(j.pid, tc.raio, 0.0)):
+            return "nenhuma lâmina por perto precisa de você"
         if tc.efeito == "folego" and j.hp >= HP_DO_JOGADOR - 0.5:
             return "você não está ferido"
         if tc.efeito in ("passo", "recuo") and self._para_onde(j, tc.valor) is None:
@@ -144,7 +148,7 @@ class Artes:
         mult = self._multiplicador(j, h)
         tinha = j.reserva
         j.reserva -= tc.custa
-        if tc.efeito not in ("passo", "recuo", "guarda", "folego"):
+        if tc.efeito not in ("passo", "recuo", "guarda", "folego", "reparo"):
             j.ultimo_golpe = self.t
         onde = conj.get("pos") or (c.pos if c is not None else o.pos if o is not None else j.pos)
         k = {"id": h.id, "jogador": j.pid, "de": [round(x, 2) for x in j.pos], "pos": [round(x, 2) for x in onde], "raio": tc.raio}
@@ -207,6 +211,9 @@ class Artes:
         j.defesa_ate, j.defesa_vale = self.t + tc.duracao, tc.valor
         self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
 
+    def _arte_reparo(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
+        self.ao_reparar(j.pid, tc.raio, tc.valor)
+
     def _arte_folego(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         self._curar(j, j, tc.valor, h.id)
 
@@ -258,6 +265,8 @@ class Artes:
                         j.repique_mostra, j.repique_junta = t + 1.0, 0.0
             else:
                 j.repique_ate, j.repique_junta = -1.0, 0.0
+        if j.calor < CALOR_DA_LUTA and any(h.custo_calor for h in j.cb.habilidades) and any(math.dist(j.pos, p) <= PERTO_DO_FOGO for p in self.fogos):
+            j.calor = min(CALOR_DA_LUTA, j.calor + CALOR_DO_FOGO * passo)
         f = self.caminho(j).folego
         if f is None:
             return

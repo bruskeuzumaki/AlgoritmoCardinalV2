@@ -32,7 +32,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from .artes import DE_GENTE, LENTO, MAIS_AVISO, PARADO_PARA_TOCAR, SEM_ALVO, Artes
+from .artes import CALOR_DA_LUTA, CALOR_DO_GOLPE, DE_GENTE, LENTO, MAIS_AVISO, PARADO_PARA_TOCAR, SEM_ALVO, Artes
 from .bestiario import Monstro
 from .combate import _aplicavel, bonus_da_habilidade, poder_do_monstro
 from .combate_classico import (ALCANCE_CORPO, ALCANCE_DO_MONSTRO, FATOR_AUTOMATICO, FATOR_DE_DANO_DO_MONSTRO,
@@ -527,7 +527,7 @@ class ZonaViva(Artes):
             rota = cortar_no_fim(rota, max(0.0, 1.8 - _dist(rota[-1], c.pos)))
             self._levar(j, rota[-1], rota)
             c.atordoada_ate = self.t + tc.duracao
-        if c.pesado_ate > self.t and (tc.efeito == "investida" or h.id in INTERROMPEM):
+        if c.pesado_ate > self.t and (tc.efeito == "investida" or h.id in INTERROMPEM or h.id == "golpe_firme" and "mao_de_guerreiro" in j.cb.heranca):
             c.pesado_ate, c.recebido = -1.0, 0.0
             self._ev("interrompeu", criatura=c.id, id=h.id, jogador=j.pid)
         self._ferir(j, c, self._golpe(j, c) * mult, h.id)
@@ -651,6 +651,8 @@ class ZonaViva(Artes):
                 and _dist(j.pos, alvo.pos) <= (toque.alcance if toque else ALCANCE_CORPO)):
             if toque is None:
                 self._ferir(j, alvo, self._golpe(j, alvo) * FATOR_AUTOMATICO * (1.0 + j.passivo), "automatico")
+                if j.cb.heranca and j.cb.arma is not None and j.cb.arma.forjada_por_si:
+                    j.calor = max(j.calor, min(CALOR_DA_LUTA, j.calor + CALOR_DO_GOLPE))      # a obra se lembra do fogo
                 j.prox_auto = t + VELOCIDADE_DA_ARMA
             elif t - j.andou_em >= PARADO_PARA_TOCAR and self._longe_ve(j.pos, alvo.pos):
                 j.prox_auto = t + toque.cada

@@ -299,9 +299,9 @@ mundo oficial (`--oficial`) em `dados/veldrava.db`, que nunca é simulado de nov
 
 ## A estrada
 
-`POST /api/estrada {token, acao, caminho}`: `provar` (do nível 6 do Aprendiz em diante; `caminho: "aprendiz"` devolve o que foi emprestado) ou `escolher` (no nível 8, sem volta). Só no campo aberto e fora de luta. Responde o perfil e `texto`.
+`POST /api/estrada {token, acao, caminho}`: `provar` (do nível 6 do Aprendiz em diante; `caminho: "aprendiz"` devolve o que foi emprestado) `escolher` (no nível 8, sem volta) ou `fundir` (aceita o `convite`, sem volta). Só no campo aberto e fora de luta. Responde o perfil e `texto`.
 `POST /api/jogador` cria um Aprendiz. Outro `preset` só vale em mundo de teste.
 
-O perfil traz `estrada`: `nivel`, `degrau`, `xp`, `falta`, `prova`, `pode_provar`, `pode_escolher`, `caminhos` (só para o Aprendiz) e as árvores `combate` e `oficio`, listas de `{nome, degrau, situacao, nivel, ate, traz}` com `situacao` em `feito`, `agora` ou `veu`. Em personagem de antes da estrada, `pronto` é verdadeiro.
+O perfil traz `estrada`: `nivel`, `degrau`, `xp`, `falta`, `prova`, `pode_provar`, `pode_escolher`, `caminhos` (só para o Aprendiz) e as árvores `combate` e `oficio`, listas de `{nome, degrau, situacao, nivel, ate, traz}` com `situacao` em `feito`, `agora` ou `veu`. Quando as duas árvores se encontram, vem `convite {id, nome, chama, preco, herancas}`; depois de fundir, `hibrido` (lista igual às outras) e `herancas [{id, de, nome, texto}]`. Em personagem de antes da estrada, `pronto` é verdadeiro.
 O retrato traz `estrada` `{degrau, nivel, parte}`, que falta em quem já existia pronto.
 Eventos só para a pessoa: `estrada {titulo, texto, aprendeu, barra}`, em que `barra` substitui a atual, e `segurou {criatura, valor, golpe}`, o que a Guarda ou a Couraça tirou de um golpe.

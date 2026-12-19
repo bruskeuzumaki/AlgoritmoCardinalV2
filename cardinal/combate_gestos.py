@@ -178,6 +178,7 @@ class Combatente:
     arma: Optional[Arma] = None
     calor: float = 0.0
     caminho: str = ""                 # caminhos.CAMINHOS: só a luta no mundo olha
+    heranca: tuple[str, ...] = ()     # o que um híbrido guarda das duas árvores (estrada.HIBRIDOS)
 
 
 @dataclass

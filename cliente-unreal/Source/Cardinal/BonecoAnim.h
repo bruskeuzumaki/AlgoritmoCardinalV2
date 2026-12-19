@@ -8,7 +8,10 @@
 class UAnimSequence;
 
 /** Um golpe de espada é desenhado aqui, por cima do que as pernas fazem: dá para golpear correndo. */
-enum class EGolpe : uint8 { Nenhum, Descendente, Reves, DeCima, Estocada, Arco, Lancar, Erguer, Colher, Atirar, Cantar };
+enum class EGolpe : uint8 { Nenhum, Descendente, Reves, Estocada, Arco, Lancar, Erguer, Colher, Atirar, Cantar, Firme, Arremeter, Ressoar, Volta, Acender, Martelar, Aparar, Respirar, Consertar };
+
+/** O que o corpo segura enquanto uma habilidade da espada se prepara. */
+enum class EPreparo : uint8 { Nenhum, Ressoar, Martelar, Consertar, Socorrer };
 
 /** Onde o golpe está agora, no espaço do corpo (cm; frente +Y, lado direito -X). */
 struct FPasso
@@ -40,7 +43,14 @@ public:
 	void Somar(UAnimSequence* Reacao);
 	/** O esqueleto humano do Unreal: raiz presa no lugar e, com a espada na mão, dedos fechados como os deste clipe. */
 	void SerHumano(UAnimSequence* MaoFechada);
+	/** O golpe de uma habilidade. O comum que chegar logo depois espera a vez: era ele que apagava o gesto de todas. */
 	void Golpear(EGolpe Qual);
+	/** Quem cai larga o gesto no meio. */
+	void Desistir()
+	{
+		QualGolpe = EGolpe::Nenhum;
+		bProprio = false;
+	}
 	/** Para onde a lâmina aponta, visto da mão direita. */
 	void SegurarEspada(const FVector& Lamina, const FVector& Fio)
 	{
@@ -56,7 +66,11 @@ public:
 	bool Cortando() const;
 	void FecharAMao(bool bSim) { bMaoFechada = bSim; }
 	/** Está conjurando: o corpo segura o gesto até a hora de soltar. */
-	void Conjurando(bool bSim) { bConjura = bSim; }
+	void Conjurando(bool bSim, EPreparo Como)
+	{
+		bConjura = bSim;
+		if (bSim) Preparo = Como;                        // ao soltar, o corpo ainda sai da pose em que estava
+	}
 	void MudarRitmo(float Ritmo) { RitmoAtual = Ritmo; }
 
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Atual;
@@ -67,7 +81,8 @@ public:
 	FPasso Golpe, GolpeDeOnde;
 	EGuarda Guarda = EGuarda::Guerreiro;
 	int32 Alterna = 0;
-	bool bConjura = false;
+	bool bConjura = false, bProprio = false;
+	EPreparo Preparo = EPreparo::Nenhum;
 	float PesoDaConjura = 0.f;
 	float Folego = -1.f;                            // o relógio da respiração; cada pessoa começa num ponto
 	float PesoDaGuarda = 0.f, Firme = 0.f, GuardaPedida = 0.f, FirmePedido = 0.f;

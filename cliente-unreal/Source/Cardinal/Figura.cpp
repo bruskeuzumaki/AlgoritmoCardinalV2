@@ -376,6 +376,32 @@ void UFigura::Acao(FName Nome, float DuracaoMaxima)
 	AcaoAte = GetWorld()->GetTimeSeconds() + S->GetPlayLength() / Ritmo - 0.05f;
 }
 
+namespace
+{
+	/** O gesto que é só desta habilidade; Nenhum para as que não têm um. */
+	EGolpe GestoDe(const FString& Habilidade)
+	{
+		static const TMap<FString, EGolpe> Gestos = {
+			{TEXT("golpe_firme"), EGolpe::Firme}, {TEXT("investida"), EGolpe::Arremeter}, {TEXT("lamina_ressoante"), EGolpe::Ressoar}, {TEXT("brasa_na_lamina"), EGolpe::Acender},
+			{TEXT("martelo_de_batalha"), EGolpe::Martelar}, {TEXT("couraca_de_ferro"), EGolpe::Aparar}, {TEXT("guarda"), EGolpe::Aparar}, {TEXT("folego"), EGolpe::Respirar},
+			{TEXT("reparo_de_campo"), EGolpe::Consertar}, {TEXT("chuva_de_forja"), EGolpe::Erguer}, {TEXT("ultima_fornalha"), EGolpe::Erguer}, {TEXT("colher_o_calor"), EGolpe::Colher},
+			{TEXT("olho_de_ferreiro"), EGolpe::Estocada}, {TEXT("olhar_do_armeiro"), EGolpe::Arremeter}, {TEXT("forja_de_campo"), EGolpe::Martelar}, {TEXT("golpe_de_forja"), EGolpe::Martelar},
+			{TEXT("tempera_em_batalha"), EGolpe::Acender}, {TEXT("juramento_de_aco"), EGolpe::Firme}, {TEXT("heranca_da_forja_primordial"), EGolpe::Ressoar}, {TEXT("lamina_eterna"), EGolpe::Ressoar}};
+		const EGolpe* G = Gestos.Find(Habilidade);
+		return G ? *G : EGolpe::Nenhum;
+	}
+
+	EPreparo PreparoDe(const FString& Habilidade)
+	{
+		static const TMap<FString, EPreparo> Poses = {
+			{TEXT("lamina_ressoante"), EPreparo::Ressoar}, {TEXT("juramento_de_aco"), EPreparo::Ressoar}, {TEXT("lamina_eterna"), EPreparo::Ressoar}, {TEXT("tempera_em_batalha"), EPreparo::Ressoar},
+			{TEXT("martelo_de_batalha"), EPreparo::Martelar}, {TEXT("golpe_de_forja"), EPreparo::Martelar}, {TEXT("heranca_da_forja_primordial"), EPreparo::Martelar},
+			{TEXT("reparo_de_campo"), EPreparo::Consertar}, {TEXT("forja_de_campo"), EPreparo::Consertar}, {TEXT("reanimar"), EPreparo::Socorrer}};
+		const EPreparo* P = Poses.Find(Habilidade);
+		return P ? *P : EPreparo::Nenhum;
+	}
+}
+
 void UFigura::Golpe(const FString& Habilidade)
 {
 	const FName Nome(*Habilidade);
@@ -383,18 +409,15 @@ void UFigura::Golpe(const FString& Habilidade)
 	{
 		UBonecoAnim* A = Anim();
 		if (!A || bCaido) return;
-		if (DeLonge())
-		{
-			if (Nome == FName("chuva_de_forja") || Nome == FName("ultima_fornalha")) A->Golpear(EGolpe::Erguer);
-			else if (Nome == FName("colher_o_calor")) A->Golpear(EGolpe::Colher);
-			else if (Nome == FName("passo_de_cinza") || Nome == FName("salto_para_tras") || Nome == FName("marcar_a_presa")) return;
-			else A->GolpeComum();
-			return;
-		}
-		if (Nome == FName("investida")) A->Golpear(EGolpe::Estocada);
-		else if (Nome == FName("golpe_firme") || Nome == FName("martelo_de_batalha")) A->Golpear(EGolpe::DeCima);
-		else if (Nome == FName("lamina_ressoante")) A->Golpear(EGolpe::Arco);
+		if (Nome == FName("passo_de_cinza") || Nome == FName("salto_para_tras") || Nome == FName("marcar_a_presa")) return;
+		if (const EGolpe Gesto = GestoDe(Habilidade); Gesto != EGolpe::Nenhum) A->Golpear(Gesto);
 		else A->GolpeComum();                                   // dois iguais seguidos parecem máquina: cada caminho alterna os seus
+		return;
+	}
+	if (Nome == FName("folego") || Nome == FName("reparo_de_campo")) return;      // o boneco de antes não tem esses gestos
+	if (Nome == FName("guarda"))
+	{
+		Acao(FName("couraca_de_ferro"), 0.8f);
 		return;
 	}
 	Acao(Clipes.Contains(Nome) ? Nome : FName("golpe"), Habilidade == TEXT("conversa") ? 1.4f : 0.8f);
@@ -432,8 +455,12 @@ void UFigura::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponen
 	{
 		if (UBonecoAnim* A = Anim())
 		{
-			A->Conjurando(bConjurando);
-			A->EmGuarda(MinhaGuarda, !bEmbainhada && !bCaido && !bNoAr && (!bConjurando || DeLonge()), Passo);
+			const EPreparo Preparo = PreparoDe(Conjura_);
+			const bool bSocorre = Preparo == EPreparo::Socorrer;
+			A->Conjurando(bConjurando, Preparo);
+			if (bCaido) A->Desistir();
+			// quem se prepara segura a pose da habilidade; e para levantar alguém não é preciso ter a espada na mão
+			A->EmGuarda(MinhaGuarda, (!bEmbainhada || bSocorre) && !bCaido && !bNoAr && (!bConjurando || DeLonge() || Preparo != EPreparo::Nenhum), Passo);
 		}
 		Balancar(DeltaTime);
 		Rastrear();

@@ -106,13 +106,21 @@ bool ACardinalZona::EventoDasArtes(const FString& Tipo, const FObj& E)
 	const FVector Onde = OndeFoi(E, TEXT("pos")), De = OndeFoi(E, TEXT("de"));
 	const float Raio = static_cast<float>(Num(E, TEXT("raio"))) * 100.f;
 	if (!F || !Artes || !Efeitos) return true;                    // longe demais para ver
+	if (Arte == TEXT("couraca_de_ferro"))
+	{
+		F->Golpe(Arte);
+		Efeitos->Som(TEXT("bigorna"), De, 0.7f);
+		return true;
+	}
 	if (Arte == TEXT("guarda") || Arte == TEXT("folego") || Arte == TEXT("passo_para_o_lado"))        // ninguém golpeia para se defender
 	{
+		if (Arte != TEXT("passo_para_o_lado")) F->Golpe(Arte);
 		Efeitos->Som(Arte == TEXT("guarda") ? TEXT("bigorna") : Arte == TEXT("folego") ? TEXT("fole") : TEXT("passo_2"), De, Arte == TEXT("folego") ? 1.5f : 0.9f);
 		return true;
 	}
 	if (Arte == TEXT("reparo_de_campo"))
 	{
+		F->Golpe(Arte);
 		Efeitos->Som(TEXT("bigorna"), De, 1.3f);
 		Efeitos->Faiscas(De + FVector(0.0, 0.0, 90.0), ETipoDeFaisca::Fogo, 24, 0.8f);
 		return true;

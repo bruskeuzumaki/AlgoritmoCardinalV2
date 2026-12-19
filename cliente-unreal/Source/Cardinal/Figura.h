@@ -51,7 +51,12 @@ public:
 	/** Segundos até a lâmina encostar no alvo: é quando o som e as faíscas devem vir. */
 	float AteOContato() const;
 	void Caido(bool bSim) { bCaido = bSim; }
-	void Conjurar(bool bSim) { bConjurando = bSim; }
+	/** A habilidade que se prepara; vazia, nenhuma. */
+	void Conjurar(const FString& Qual)
+	{
+		bConjurando = !Qual.IsEmpty();
+		Conjura_ = Qual;
+	}
 	void NoAr(bool bSim) { bNoAr = bSim; }
 
 	/** A lâmina na mão, pela vista que o servidor manda. Vazio: a espada comum. */
@@ -124,6 +129,7 @@ private:
 	bool bEmbainhada = false;
 	bool bPackParaCima = true;
 	float TamanhoDaLamina = 1.f, CaboAbaixo = -28.f, Pulso = 0.f;
+	FString Conjura_;
 	float Passo = 0.f, AcaoAte = 0.f, Escala = 1.f, AlturaDoCorpo = 1.f, PassoDoClipe = 450.f;
 	bool bCaido = false, bConjurando = false, bNoAr = false;
 };

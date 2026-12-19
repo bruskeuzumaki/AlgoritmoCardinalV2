@@ -105,6 +105,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
+| **Cada habilidade tem o seu golpe** | Golpe Firme desce com as duas mãos, a Investida afunda atrás da ponta, a Lâmina Ressoante corta e volta, a Brasa na Lâmina acende com a palma, o Martelo bate como em bigorna. Guarda, Couraça, Fôlego e Reparo também ganharam corpo. | Na bancada |
 | **Todos acordam como Aprendiz** | Ninguém nasce Mago. Acorda-se com uma espada e um golpe, e o nível sobe caçando, forjando e cumprindo a jornada. | Na bancada |
 | **Três ferramentas** | Guarda, Fôlego e Passo para o Lado, uma de cada vez. São suas para sempre, e é com elas que se joga só. | Na bancada |
 | **Duas árvores** | Tecla **T**: a de combate e a de ofício, lado a lado. No nível 6 se prova o cajado, o arco e o sino; no 8, um deles fica. A primeira peça da forja planta a outra árvore. O que vem depois, ninguém conta. | Na bancada |

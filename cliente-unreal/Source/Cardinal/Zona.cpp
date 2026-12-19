@@ -377,7 +377,7 @@ void ACardinalZona::Receber(const FObj& R)
 		bEmbainhada = Sim(J, TEXT("embainhada"));
 		Eu->Figura->Embainhar(bEmbainhada);
 		Eu->Figura->Postura(Txt(J, TEXT("postura")));
-		Eu->Figura->Conjurar(!ConjurandoId.IsEmpty());
+		Eu->Figura->Conjurar(ConjurandoId);
 		Eu->Figura->Aquecer(static_cast<float>(Num(Reserva, TEXT("valor"))) / 100.f);
 		const FVector Onde = Posicao(J, TEXT("pos"));
 		// Investida ou renascimento: o servidor mudou você de lugar, vai direto para lá.
@@ -533,7 +533,7 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		O->Figura->Empunhar(Txt(D, TEXT("arma")));
 		O->Figura->Embainhar(Sim(D, TEXT("embainhada")));
 		O->Figura->Postura(Txt(D, TEXT("postura")));
-		O->Figura->Conjurar(!Txt(D, TEXT("conjurando")).IsEmpty());
+		O->Figura->Conjurar(Txt(D, TEXT("conjurando")));
 		O->Figura->Aquecer(static_cast<float>(Num(D, TEXT("chama"))));
 		O->IrPara(Onde);
 	}
@@ -577,14 +577,17 @@ void ACardinalZona::Evento(const FObj& E)
 			}
 			// o impacto espera a lâmina encostar; o dano já valeu no servidor
 			const FVector Alto = OndeEsta(Quem);
-			const auto Impacto = [this, Valor, Alto, bAuto, Meio, Atingida = TWeakObjectPtr<ACriatura>(C)]()
+			const auto Impacto = [this, Valor, Alto, bAuto, Meio, Fonte, Atingida = TWeakObjectPtr<ACriatura>(C)]()
 			{
 				Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), Alto, bAuto ? Branco : Ouro, bAuto ? 22.f : 32.f);
-				if (Eu && !bAuto) Eu->Tremer(5.f);
+				// cada habilidade pesa, brilha e soa do seu jeito
+				const bool bMartelo = Fonte == TEXT("martelo_de_batalha"), bFirme = Fonte == TEXT("golpe_firme"), bAzul = Fonte == TEXT("lamina_ressoante") || Fonte == TEXT("investida");
+				if (Eu && !bAuto) Eu->Tremer(bMartelo ? 11.f : bFirme ? 7.f : 5.f);
 				if (!Efeitos) return;
 				Efeitos->Som(TEXT("corte"), Meio);
-				Efeitos->Som(bAuto ? TEXT("golpe") : TEXT("forte"), Meio);
-				Efeitos->Faiscas(Meio, bAuto ? ETipoDeFaisca::Ouro : ETipoDeFaisca::Fogo, bAuto ? 10 : 30, bAuto ? 0.8f : 1.2f);
+				Efeitos->Som(bAuto ? TEXT("golpe") : TEXT("forte"), Meio, bMartelo ? 0.72f : bFirme ? 0.88f : bAzul ? 1.3f : 1.f);
+				if (Fonte == TEXT("brasa_na_lamina")) Efeitos->Som(TEXT("chiado"), Meio, 1.2f);
+				Efeitos->Faiscas(Meio, bAuto || bFirme ? ETipoDeFaisca::Ouro : bAzul ? ETipoDeFaisca::Azul : ETipoDeFaisca::Fogo, bAuto ? 10 : bMartelo ? 46 : 30, bAuto ? 0.8f : 1.2f);
 				if (Atingida.IsValid()) Efeitos->Clarao(Atingida->CorpoVisivel(), FLinearColor(1.f, 0.93f, 0.8f), bAuto ? 0.6f : 1.f);
 			};
 			const float Espera = Eu ? Eu->Figura->AteOContato() : 0.f;

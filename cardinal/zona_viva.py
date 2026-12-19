@@ -518,6 +518,8 @@ class ZonaViva(Artes):
         mult = min(teto, 1.0 + 3.0 * bonus_da_habilidade(h, j.cb.arma, PRECISAO_CLASSICA))
         if tc.efeito == "defesa":
             j.defesa_ate, j.defesa_vale = self.t + tc.duracao, REDUCAO_DA_COURACA
+            aqui = [round(x, 2) for x in j.pos]
+            self._ev("arte", id=h.id, jogador=j.pid, de=aqui, pos=aqui, raio=0.0)          # quem está perto vê a pessoa se fechar
             self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
             return
         if c is None or not c.viva:

@@ -39,6 +39,15 @@ def tipos(z, t):
     return [e for e in z.eventos if e["tipo"] == t]
 
 
+class TestCouraca(unittest.TestCase):
+    def test_quem_esta_perto_ve_a_pessoa_se_fechar(self):
+        z = zona("guerreiro", "guerreiro")
+        z._efeito(z.jogadores["p0"], habilidades.HABILIDADES["couraca_de_ferro"], None)
+        visto = [e for e in z.retrato("p1")["eventos"] if e["tipo"] == "arte"]
+        self.assertEqual([("couraca_de_ferro", "p0")], [(e["id"], e["jogador"]) for e in visto])
+        self.assertFalse([e for e in z.retrato("p1")["eventos"] if e["tipo"] == "efeito"])            # até quando dura, só ela sabe
+
+
 class TestFichas(unittest.TestCase):
     def test_textos(self):
         textos = [x for c in caminhos.CAMINHOS.values() for x in (c.nome, c.dom, c.texto)] + [x for h in habilidades.HABILIDADES.values() for x in (h.nome, h.texto)]

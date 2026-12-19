@@ -71,6 +71,8 @@ public:
 
 	EAlquimia Estado = EAlquimia::Fechada;
 	EGestoAlq Gesto = EGestoAlq::Moer;
+	/** A receita escolhida é de forja: o lote usa ferro bruto, e a prova ao vivo se faz na bigorna, não aqui. */
+	bool DaForja() const;
 	FString QualReceita = TEXT("oleo_de_lamina"), Titulo, Problema;
 	TSharedPtr<FJsonObject> Inicio, Retrato, Resultado, Fila;
 	TArray<FString> Ingredientes;

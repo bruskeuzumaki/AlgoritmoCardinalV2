@@ -258,6 +258,51 @@ void ATerras::Receber(const TArray<FObj>& Lista)
 	}
 }
 
+void ATerras::ReceberVeios(const TArray<FObj>& Lista)
+{
+	if (Lado <= 0) return;
+	for (const FObj& D : Lista)
+	{
+		const FString Id = Txt(D, TEXT("id"));
+		FVeio* V = DosVeios.FindByPredicate([&Id](const FVeio& Um) { return Um.Id == Id; });
+		if (!V)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* P = nullptr;
+			if (!D->TryGetArrayField(TEXT("pos"), P) || !P || P->Num() < 2) continue;
+			V = &DosVeios.AddDefaulted_GetRef();
+			V->Id = Id;
+			V->Nome = Txt(D, TEXT("nome"));
+			V->Onde = Mundo::DoServidor((*P)[0]->AsNumber(), (*P)[1]->AsNumber());
+			V->Onde.Z = Mundo::NoChao(GetWorld(), V->Onde).Z;
+			UStaticMesh* Pedra = Modelo(TEXT("veio_de_ferro"));
+			if (!Pedra) Pedra = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"), nullptr, LOAD_NoWarn | LOAD_Quiet);       // sem modelo próprio, uma rocha do motor
+			V->Rocha = NewObject<UStaticMeshComponent>(this);
+			V->Rocha->SetStaticMesh(Pedra);
+			V->Rocha->SetCollisionEnabled(ECollisionEnabled::NoCollision);           // o servidor deixa passar: a rocha é só para ver
+			V->Rocha->SetupAttachment(Raiz);
+			V->Rocha->RegisterComponent();
+			V->Rocha->SetWorldLocation(V->Onde + FVector(0.0, 0.0, 40.0));
+			V->Rocha->SetWorldScale3D(FVector(1.6, 1.2, 0.9));
+			V->Brilho = NewObject<UPointLightComponent>(this);
+			V->Brilho->SetupAttachment(Raiz);
+			V->Brilho->RegisterComponent();
+			V->Brilho->SetWorldLocation(V->Onde + FVector(0.0, 0.0, 130.0));
+			V->Brilho->SetLightColor(FLinearColor(0.55f, 0.68f, 0.9f));
+			V->Brilho->SetAttenuationRadius(520.f);
+			V->Brilho->SetCastShadows(false);
+		}
+		V->Nivel = Txt(D, TEXT("nivel"));
+		const bool bSeco = V->Nivel == TEXT("seco");
+		V->Brilho->SetVisibility(!bSeco);                                              // o veio seco apaga; o cheio reluz mais
+		V->Brilho->SetIntensity(V->Nivel == TEXT("cheio") ? 1800.f : V->Nivel == TEXT("pela metade") ? 1000.f : 450.f);
+	}
+}
+
+const FVeio* ATerras::VeioAoAlcance(const FVector& Aqui) const
+{
+	return DosVeios.FindByPredicate([&Aqui](const FVeio& V) { return FVector::Dist2D(V.Onde, Aqui) < Mao; });
+}
+
 void ATerras::PorOuvinte(const FVector& Onde)
 {
 	if (Oria || Lado <= 0) return;

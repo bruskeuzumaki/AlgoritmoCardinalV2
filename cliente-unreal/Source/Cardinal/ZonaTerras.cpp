@@ -70,6 +70,29 @@ void ACardinalZona::NaFornalha()
 		[this](const FString& Motivo) { MostrarErro(Motivo); });
 }
 
+const FVeio* ACardinalZona::Veio() const
+{
+	return Terras && Eu && Mundo::Desvio == 0.0 ? Terras->VeioAoAlcance(Eu->GetActorLocation()) : nullptr;
+}
+
+void ACardinalZona::NoVeio()
+{
+	if (!Veio()) return;
+	PedirComChave(TEXT("/api/veio/extrair"), TEXT(",\"zona_viva\":\"") + ZonaViva + TEXT("\""),
+		[this](const FObj& R)
+		{
+			if (Terras) Terras->ReceberVeios(Lista(R, TEXT("veios")));
+			int32 Saiu = 0;
+			for (const FObj& P : Lista(R, TEXT("pedacos"))) { (void)P; ++Saiu; }
+			AtualizarPerfil(Sub(R, TEXT("jogador")), FString());
+			static TSet<FString> JaFalou;                                                // o texto do veio vem uma vez por sessão; depois só o registro
+			if (Saiu > 0 && !JaFalou.Contains(Txt(R, TEXT("id")))) { JaFalou.Add(Txt(R, TEXT("id"))); Falar(Txt(R, TEXT("texto"))); }
+			SomDaTela(TEXT("batida"), 0.9f);
+			Registrar(FString::Printf(TEXT("%s: %d de ferro bruto. O veio está %s."), *Txt(R, TEXT("nome")), Saiu, *Txt(R, TEXT("nivel"))), Fogo);
+		},
+		[this](const FString& Motivo) { MostrarErro(Motivo); });
+}
+
 void ACardinalZona::Viajar(const FString& Para)
 {
 	if (bViajando) return;

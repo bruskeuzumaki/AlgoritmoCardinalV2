@@ -20,6 +20,7 @@ class AJogador;
 class ACaravana;
 class ATerras;
 struct FForno;
+struct FVeio;
 class AMestra;
 class APlayerController;
 class FJsonObject;
@@ -205,6 +206,10 @@ public:
 	const FForno* Fornalha() const;
 	/** E diante dela: acende, ou mostra para onde leva. */
 	void NaFornalha();
+	/** O veio de ferro ao alcance da picareta. */
+	const FVeio* Veio() const;
+	/** E diante dele: um golpe. O ferro é do mundo e volta com os dias. */
+	void NoVeio();
 	void Viajar(const FString& Para);
 	// --- o casebre e o conserto (ZonaCasa.cpp) ---
 	/** Resposta de /api/casebre. */

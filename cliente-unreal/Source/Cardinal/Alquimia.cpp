@@ -107,6 +107,14 @@ void AAlquimia::Fechar()
 	}
 }
 
+bool AAlquimia::DaForja() const
+{
+	if (Fila.IsValid())
+		for (const FObj& R : Lista(Fila, TEXT("receitas")))
+			if (Txt(R, TEXT("id")) == QualReceita) return Txt(R, TEXT("oficio")) == TEXT("forja");
+	return false;
+}
+
 void AAlquimia::Escolher(const FString& Receita)
 {
 	if (!Receita.IsEmpty()) QualReceita = Receita;
@@ -115,6 +123,7 @@ void AAlquimia::Escolher(const FString& Receita)
 
 void AAlquimia::Preparar()
 {
+	if (DaForja()) return;                                   // a peça de forja ao vivo é na bigorna
 	if (!Zona.IsValid() || bPedindo) return;
 	TArray<FString> Ids;
 	if (Fila.IsValid())
@@ -447,7 +456,8 @@ void AAlquimia::RetirarLote(int32 Posicao)
 			AAlquimia* A = Eu.Get();
 			if (!A) return;
 			A->AposFila(R);
-			A->Problema = FString::Printf(TEXT("%d frascos foram para a sua mochila."), Int(R, TEXT("retirados")));
+			const int32 Quantas = Int(R, TEXT("retirados"));
+			A->Problema = R->HasField(TEXT("obras")) ? FString::Printf(TEXT("%d peças foram para a sua lista de obras."), Quantas) : FString::Printf(TEXT("%d frascos foram para a sua mochila."), Quantas);
 			if (A->Zona.IsValid()) A->Zona->SomDaTela(TEXT("abate"), 0.9f);
 		},
 		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = Motivo + TEXT("."); } });

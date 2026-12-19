@@ -4,6 +4,7 @@
 #include "Criatura.h"
 #include "Forja.h"
 #include "Alquimia.h"
+#include "Terras.h"
 #include "Jogador.h"
 #include "Leitura.h"
 #include "Fundo.h"
@@ -313,6 +314,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	for (const auto& Par : Z->Outros()) if (Par.Value) Marcar(Par.Value->GetActorLocation(), Par.Value->bCaido && Par.Value->bDoGrupo ? FLinearColor(1.f, 0.2f, 0.1f) : Par.Value->bDoGrupo ? Verdinho : Celeste, 16.f, Par.Value->bDoGrupo);
 	if (const AMestra* M = Z->QuemAtende()) Marcar(M->GetActorLocation(), FLinearColor(1.f, 0.75f, 0.08f), 18.f, true);
 	if (const AForja* F = Z->Oficina()) Marcar(F->Bigorna(), FLinearColor(1.f, 0.28f, 0.05f), 16.f, false);
+	if (const ATerras* Tr = Z->AsTerras()) for (const FVeio& Vo : Tr->Veios()) Marcar(Vo.Onde, Vo.Nivel == TEXT("seco") ? FLinearColor(0.35f, 0.38f, 0.42f) : FLinearColor(0.6f, 0.75f, 1.f), 14.f, false);
 	if (const AAlquimia* Alq = Z->Alquimista()) Marcar(Alq->Bancada(), FLinearColor(0.35f, 0.9f, 0.5f), 16.f, false);
 	if (bNoSalao) Marcar(Salao->OndeSeSai(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	else if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);

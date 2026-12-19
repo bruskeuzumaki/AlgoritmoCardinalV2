@@ -264,6 +264,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	{
 		const FObj Regras = Sub(I, TEXT("regras"));
 		Terras->Receber(Lista(Regras, TEXT("fornalhas")));
+		Terras->ReceberVeios(Lista(Regras, TEXT("veios")));
 		const TArray<TSharedPtr<FJsonValue>>* Posto = nullptr;
 		if (Regras.IsValid() && Regras->TryGetArrayField(TEXT("informante"), Posto) && Posto && Posto->Num() >= 2) Terras->PorOuvinte(Posicao(Regras, TEXT("informante")));
 	}
@@ -883,6 +884,7 @@ void ACardinalZona::Teclas()
 		else if (Salao && Eu && Salao->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
 		else if (PertoDaPedreira()) NaPedreira(TEXT("ver"));
 		else if (Fornalha()) NaFornalha();
+		else if (Veio()) NoVeio();
 		else if (NaSoleira()) NaCasa(TEXT("ver"));
 		else if (PertoDaInformante()) NaInformante(TEXT("ouvir"));
 		else if (V) Examinar(V->Id);
@@ -1206,6 +1208,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (NoFundo() && Salao->bFechada && Mundo::ParaServidor(Eu->GetActorLocation()).Y < 14.0) Dica = TEXT("A passagem se fechou. Espere a tentativa acabar");
 	else if (NoFundo() && !Salao->bLuta && !Salao->bVencido) Dica = Salao->Fase < 3 ? TEXT("Ctrl anda sem barulho. Ele está escutando") : TEXT("Ele não ouve mais. Não fique parado");
 	else if (const FForno* F = Fornalha()) Dica = F->bAcesa ? FString(TEXT("E   olhar para dentro do fogo")) : TEXT("E   acender a ") + F->Nome;
+	else if (const FVeio* Vo = Veio()) Dica = Vo->Nivel == TEXT("seco") ? FString(TEXT("E   tentar o veio (está seco, volta com os dias)")) : TEXT("E   bater no veio (") + Vo->Nivel + TEXT(")");
 	else if (NaSoleira()) Dica = Sim(Perfil, TEXT("casa")) ? TEXT("E   entrar em casa") : TEXT("E   olhar o casebre à venda");
 	else if (PertoDaInformante()) Dica = TEXT("E   falar com Ória, a que escuta");
 	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;

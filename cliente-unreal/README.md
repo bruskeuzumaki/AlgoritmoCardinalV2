@@ -64,6 +64,12 @@ A linha no alto da tela diz o próximo passo. Os botões embaixo fazem o mesmo q
 | R | segure e solte na cor certa para revenir |
 | Enter, E | termina a obra; sai (a peça espera você) |
 
+### No veio de ferro
+
+Há três veios fora da vila: a encruzilhada, o posto da vigia e a pedreira. Cada um aparece como uma rocha com um brilho azulado (a luz diz o quanto resta: apagada é seca, mais forte é cheia) e uma marca azul no minimapa. Perto dele (uns 4 m), **E** dá um golpe de picareta: saem 1 ou 2 pedaços de ferro bruto para a mochila e a picareta treme por 3 s. O veio se esvazia e volta com os dias do mundo; a pedreira rende mais e mais rara. O ferro também cai de javalis de ferro e golens de minério.
+
+Com ferro na mochila, a tela de lotes da bancada do alquimista também lista ferradura, faca e espada curta (custo em ferro bruto por peça); a peça ao vivo continua sendo na bigorna.
+
 ### Na bancada do alquimista
 
 A bancada fica na vila, ao lado da oficina (a leste da bigorna, uns 6 m adiante). **E** abre a tela da receita e dos lotes. Escolha a receita e aperte **Preparar ao vivo**. Os botões embaixo fazem o mesmo que as teclas.

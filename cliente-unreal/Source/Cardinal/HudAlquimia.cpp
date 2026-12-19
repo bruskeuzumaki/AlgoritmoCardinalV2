@@ -38,12 +38,12 @@ void ACardinalHud::Alquimia(AAlquimia* A, ACardinalZona* Z, float W, float H)
 
 void ACardinalHud::AlquimiaEscolha(AAlquimia* A, ACardinalZona* Z, float W, float H)
 {
-	const float L = 1000.f * S, Alt = 700.f * S, X = (W - L) / 2.f, Y = (H - Alt) / 2.f, M = 32.f * S;
+	const float L = 1000.f * S, Alt = FMath::Min(820.f * S, H - 20.f * S), X = (W - L) / 2.f, Y = (H - Alt) / 2.f, M = 32.f * S;
 	Caixa(X, Y, L, Alt);
 	Escrever(TEXT("A bancada do alquimista"), X + M, Y + 20.f * S, 32.f, CorTitulo);
 	Botao(TEXT("Sair (E)"), X + L - 140.f * S, Y + 22.f * S, 110.f * S, 34.f * S, false, [A]() { A->Fechar(); });
 	float C = Y + 70.f * S;
-	C += Paragrafo(TEXT("Aqui o frasco sai da sua mão: você mói no pilão, derrama, ajusta a chama e mexe. Quem já fez um frasco ao vivo pode pôr um lote na fila, que anda com os dias do mundo, com você aqui ou longe. Raridade maior pede o gesto feito ao vivo antes."), X + M, C, L - 2.f * M, 16.f, CorTexto) + 8.f * S;
+	C += Paragrafo(TEXT("Aqui o frasco sai da sua mão: você mói no pilão, derrama, ajusta a chama e mexe. Quem já fez uma peça ao vivo pode pôr um lote na fila, que anda com os dias do mundo, com você aqui ou longe. Frascos pedem ingredientes da caça; ferradura, faca e espada curta pedem ferro bruto. Raridade maior pede o gesto feito ao vivo antes."), X + M, C, L - 2.f * M, 16.f, CorTexto) + 8.f * S;
 
 	// receitas
 	Escrever(TEXT("Receita"), X + M, C, 18.f, CorTitulo);
@@ -62,11 +62,15 @@ void ACardinalHud::AlquimiaEscolha(AAlquimia* A, ACardinalZona* Z, float W, floa
 			const TArray<TSharedPtr<FJsonValue>>* Ids = nullptr;
 			if (R->TryGetArrayField(TEXT("ingredientes"), Ids) && Ids)
 				for (const TSharedPtr<FJsonValue>& Item : *Ids) if (Item.IsValid()) Nomes.Add(A->NomeDe(Item->AsString()));
-			C += Paragrafo(TEXT("Leva: ") + FString::Join(Nomes, TEXT(", ")) + TEXT(". Os ingredientes saem da caça."), X + M + 12.f * S, C, L - 2.f * M - 12.f * S, 14.f, CorFraca) + 4.f * S;
+			const bool bForja = Txt(R, TEXT("oficio")) == TEXT("forja");
+			const FString Leva = bForja ? FString::Printf(TEXT("Leva %d de ferro bruto, do veio ou dos monstros. A peça ao vivo se faz na bigorna; aqui só o lote."), Nomes.Num())
+				: TEXT("Leva: ") + FString::Join(Nomes, TEXT(", ")) + TEXT(". Os ingredientes saem da caça.");
+			C += Paragrafo(Leva, X + M + 12.f * S, C, L - 2.f * M - 12.f * S, 14.f, CorFraca) + 4.f * S;
 		}
 	}
 	C += 6.f * S;
-	Botao(TEXT("Preparar ao vivo"), X + M, C, 260.f * S, 46.f * S, true, [A]() { A->Preparar(); });
+	if (A->DaForja()) Escrever(TEXT("Peça de forja: o gesto ao vivo é na bigorna."), X + M, C + 12.f * S, 16.f, CorFraca);
+	else Botao(TEXT("Preparar ao vivo"), X + M, C, 260.f * S, 46.f * S, true, [A]() { A->Preparar(); });
 
 	// lotes
 	C += 70.f * S;

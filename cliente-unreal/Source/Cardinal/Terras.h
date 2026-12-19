@@ -30,6 +30,18 @@ struct FForno
 	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Luz;
 };
 
+/** Um veio de ferro. O que resta é do mundo: a pessoa só vê uma palavra (seco, quase seco, pela metade, cheio). */
+USTRUCT()
+struct FVeio
+{
+	GENERATED_BODY()
+
+	FString Id, Nome, Nivel;
+	FVector Onde = FVector::ZeroVector;
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Rocha;
+	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Brilho;
+};
+
 UCLASS()
 class CARDINAL_API ATerras : public AActor
 {
@@ -44,6 +56,11 @@ public:
 	void Receber(const TArray<TSharedPtr<FJsonObject>>& Lista);
 	/** A que está ao alcance da mão; nulo se não há. */
 	const FForno* AoAlcance(const FVector& Aqui) const;
+	/** Os veios de ferro, como o servidor os conta; refaz o brilho de cada um a cada golpe. */
+	void ReceberVeios(const TArray<TSharedPtr<FJsonObject>>& Lista);
+	/** O que está ao alcance da picareta; nulo se não há. */
+	const FVeio* VeioAoAlcance(const FVector& Aqui) const;
+	const TArray<FVeio>& Veios() const { return DosVeios; }
 	/** A luz na entrada do casebre: só quem tem a chave vê que há alguém em casa. */
 	void Morar(const FVector& Soleira, bool bMinha);
 	/** Ória, ao lado do poço do Pouso. Só existe depois que o servidor diz onde. */
@@ -78,6 +95,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CopaAberta;
 	UPROPERTY(Transient) TArray<TObjectPtr<UFigura>> Vigias;
 	UPROPERTY(Transient) TArray<FForno> Fogos;
+	UPROPERTY(Transient) TArray<FVeio> DosVeios;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> Moita;
 	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Lareira;
 	UPROPERTY(Transient) TObjectPtr<UFigura> Oria;

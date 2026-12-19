@@ -33,6 +33,7 @@ import math
 from typing import Any, Optional
 
 from ..balanco import limite_pelo_curso
+from ..oficio import ErroDeProtocoloDeOficio, numero, ritmo_dos_toques, tempo
 from . import fisica as F
 from .sessao import ErroDeForja, SessaoDeForja
 
@@ -54,7 +55,7 @@ FOLE_INICIAL = 0.5
 MEIOS = tuple(F.SEVERIDADE_DO_MEIO)
 
 
-class ErroDeProtocoloDaForja(Exception):
+class ErroDeProtocoloDaForja(ErroDeProtocoloDeOficio):
     """Entrada malformada ou impossível."""
 
 
@@ -70,16 +71,11 @@ def regras_publicas() -> dict[str, Any]:
 
 # --- validação ---------------------------------------------------------------------------
 def _num(v: Any, nome: str) -> float:
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
-        raise ErroDeProtocoloDaForja(f"{nome} inválido")
-    return float(v)
+    return numero(v, nome, ErroDeProtocoloDaForja)
 
 
 def _tempo(v: Any, nome: str = "t") -> float:
-    t = _num(v, nome)
-    if not 0.0 <= t <= LIMITE_DA_FORJA:
-        raise ErroDeProtocoloDaForja("tempo fora da sessão")
-    return t
+    return tempo(v, LIMITE_DA_FORJA, ErroDeProtocoloDaForja, nome)
 
 
 def _pontos(e: dict[str, Any]) -> list[tuple[float, float, float]]:
@@ -148,26 +144,7 @@ def medir_lixa(pts: list[tuple[float, float, float]]) -> tuple[float, float]:
 
 def medir_lixa_tecla(toques: Any) -> tuple[float, float]:
     """Lixar no teclado: alternar esquerda/direita num ritmo regular."""
-    if not isinstance(toques, list) or not 2 <= len(toques) <= MAX_PONTOS:
-        raise ErroDeProtocoloDaForja("toques de lixa malformados")
-    ts, lados = [], []
-    for q in toques:
-        if not isinstance(q, (list, tuple)) or len(q) != 2 or q[1] not in (-1, 1) or isinstance(q[1], bool):
-            raise ErroDeProtocoloDaForja("toque de lixa malformado")
-        t = _tempo(q[0])
-        if ts and t < ts[-1]:
-            raise ErroDeProtocoloDaForja("toques fora de ordem")
-        ts.append(t), lados.append(q[1])
-    dur = ts[-1] - ts[0]
-    if dur <= 0:
-        return 0.0, 0.0
-    alternancia = sum(1 for a, b in zip(lados, lados[1:]) if a != b) / (len(lados) - 1)
-    inter = [b - a for a, b in zip(ts, ts[1:])]
-    media = sum(inter) / len(inter)
-    cv = math.sqrt(sum((i - media) ** 2 for i in inter) / len(inter)) / media if media > 0 else 1.0
-    freq = 1.0 / media if media > 0 else 99.0
-    ritmo = 1.0 if 2.0 <= freq <= 8.0 else max(0.0, 1.0 - abs(freq - (2.0 if freq < 2.0 else 8.0)) / 3.0)
-    return dur, F.limitar(0.4 * alternancia + 0.3 * ritmo + 0.3 * (1.0 - min(1.0, cv)))
+    return ritmo_dos_toques(toques, LIMITE_DA_FORJA, ErroDeProtocoloDaForja, "toques de lixa")
 
 
 def cor_do_revenimento(segundos: float) -> Optional[str]:

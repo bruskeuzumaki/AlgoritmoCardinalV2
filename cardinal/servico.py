@@ -55,6 +55,10 @@ from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
 from .ferraria.ao_vivo import ErroDeProtocoloDaForja
+from . import alquimia
+from . import raridade as raridade_
+from .alquimia import ao_vivo as alq_ao_vivo
+from .alquimia.ao_vivo import ErroDeProtocoloDaAlquimia
 from .progressao import xp_de_abate
 from .protocolo import (ErroDeProtocolo, parametros_do_ponto_fraco, ponto_fraco, regras_publicas, traduzir,
                         MAX_ENTRADAS)
@@ -125,6 +129,17 @@ def _e_um(x: Any, dos: Any) -> bool:
     return isinstance(x, str) and x in dos
 
 
+def _frascos_do_registro(brutos: Any) -> list[dict[str, Any]]:
+    """Um registro antigo ou torto não derruba o personagem: frasco sem o que precisa é descartado, o resto segue."""
+    bons: list[dict[str, Any]] = []
+    for f in brutos if isinstance(brutos, list) else []:
+        if (isinstance(f, dict) and isinstance(f.get("id"), int) and not isinstance(f["id"], bool)
+                and isinstance(f.get("produto"), str) and isinstance(f.get("nota"), (int, float)) and not isinstance(f["nota"], bool)
+                and isinstance(f.get("queimou"), bool) and all(f["id"] != b["id"] for b in bons)):
+            bons.append(dict(f))
+    return bons
+
+
 @dataclass
 class Visitante:
     token: str
@@ -136,6 +151,8 @@ class Visitante:
     derrotas: int = 0
     licoes: set[str] = field(default_factory=set)
     obras: list[dict[str, Any]] = field(default_factory=list)
+    frascos: list[dict[str, Any]] = field(default_factory=list)      # o que preparou na alquimia e ainda não usou
+    frasco_seq: int = 0                       # o id do último frasco feito: nunca volta atrás, nem quando o frasco é usado
     conquistas: dict[str, int] = field(default_factory=dict)      # masmorra -> quantas vezes
     divida: dict[str, Any] = field(default_factory=divida_.nova)   # a conta com o Cavaleiro (divida.py)
     mapas: dict[str, str] = field(default_factory=dict)            # zona -> o que já viu dela (mapa.py)
@@ -184,6 +201,20 @@ class Forja:
     concluida: bool = False
 
 
+@dataclass
+class Bancada:
+    """Uma sessão de alquimia aberta. Igual à forja: o servidor guarda os gestos e reproduz do zero."""
+    id: str
+    token: str
+    receita: str
+    dispositivo: str
+    inicio: float
+    entradas: list[dict[str, Any]] = field(default_factory=list)
+    concluida: bool = False
+
+
+FRASCOS_MAX = 12             # frascos na mochila; com ela cheia a bancada nem abre (nada se perde no fim)
+
 CHANCE_DO_NATIVO = 0.85      # numa região de caça, quantos são do bicho que mora nela
 FORA_DA_MEMORIA = 1800.0     # s sem falar com o servidor: o personagem fica só no banco, até voltar
 ZONA_OCIOSA = 60.0           # s sem contato: o visitante sai da zona (numa zona compartilhada, não fica parado lá)
@@ -231,6 +262,7 @@ class Servico:
         self.visitantes: dict[str, Visitante] = {}
         self.lutas: dict[str, Luta] = {}
         self.forjas: dict[str, Forja] = {}
+        self.bancadas: dict[str, Bancada] = {}
         self.zonas_vivas: dict[str, dict[str, Any]] = {}            # sessões: zid -> visitante numa zona
         self.zonas_compartilhadas: dict[str, dict[str, Any]] = {}   # zona -> {"viva": ZonaViva, "inicio": relógio}
         self.pids: dict[str, str] = {}                              # pid -> token
@@ -421,7 +453,7 @@ class Servico:
     @staticmethod
     def _registro(v: Visitante, mundo_id: str) -> dict[str, Any]:
         return {"versao": 1, "preset": v.preset, "xp": v.xp, "inventario": [list(d) for d in v.inventario],
-                "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras,
+                "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras, "frascos": v.frascos, "frasco_seq": v.frasco_seq,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
                 "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
@@ -438,6 +470,8 @@ class Servico:
         v = Visitante(token, r["preset"], cb, xp=float(r.get("xp", 0.0)),
                       inventario=[tuple(d) for d in r.get("inventario", [])], vitorias=int(r.get("vitorias", 0)),
                       derrotas=int(r.get("derrotas", 0)), licoes=set(r.get("licoes", [])), obras=[obras.completar(_com_nascenca(o, pid, token), p["classe"]) for o in r.get("obras", [])],
+                      frascos=_frascos_do_registro(r.get("frascos")),
+                      frasco_seq=max([int(r.get("frasco_seq", 0)) if isinstance(r.get("frasco_seq", 0), int) else 0, *[f["id"] for f in _frascos_do_registro(r.get("frascos"))]]),
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
@@ -500,7 +534,7 @@ class Servico:
             return 0
         with self.trava:
             agora = self.relogio()
-            presos = {z["token"] for z in self.zonas_vivas.values()} | {l.token for l in self.lutas.values()} | {f.token for f in self.forjas.values()}
+            presos = {z["token"] for z in self.zonas_vivas.values()} | {l.token for l in self.lutas.values()} | {f.token for f in self.forjas.values()} | {b.token for b in self.bancadas.values()}
             presos |= set(self.grupo_de_token) | set(self.palavras_pedidas) | set(self.palavras_pedidas.values())
             for para, convites in self.convites.items():
                 vivos = [c["de"] for c in convites.values() if c["expira"] > agora]
@@ -646,7 +680,7 @@ class Servico:
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
-                "obras": [dict(o) for o in v.obras[-8:]], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
+                "obras": [dict(o) for o in v.obras[-8:]], "frascos": [dict(f) for f in v.frascos], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
                 "moedas": v.moedas, "cabe_na_bolsa": CONSTITUICAO.bolsa_max, "casa": bool(v.casa["nivel"]), "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
                 "inventario": self._mostrar_itens(v.inventario),
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
@@ -982,6 +1016,8 @@ class Servico:
             del self.lutas[k]
         for k in [k for k, f in self.forjas.items() if agora - f.inicio > forja_ao_vivo.LIMITE_DA_FORJA + 60]:
             del self.forjas[k]
+        for k in [k for k, b in self.bancadas.items() if agora - b.inicio > alq_ao_vivo.LIMITE_DA_ALQUIMIA + 60]:
+            del self.bancadas[k]
         for k in [k for k, z in self.zonas_vivas.items() if agora - z["contato"] > ZONA_OCIOSA]:
             self._fechar_zona(k)
 
@@ -1084,6 +1120,157 @@ class Servico:
                     "defeitos": [{"etapa": d["etapa"], "gravidade": d["gravidade"], "mensagem": d["mensagem"]}
                                  for d in item.defeitos],
                     "eco": eco, "respondeu": respondeu, "dispositivo": f.dispositivo, "jogador": self.perfil(token)}
+
+    # --- a alquimia ao vivo: o mesmo molde da forja; o que sai da bancada é um frasco na mochila ----------
+    @staticmethod
+    def catalogo_da_alquimia() -> dict[str, Any]:
+        return {"receitas": [{"id": r["id"], "titulo": r["titulo"], "nivel": r["nivel"], "produto": r["produto"],
+                              "ingredientes": [{"id": i["ingrediente"], "porcoes": i["quantidade"], "nome": descrever(i["ingrediente"])["nome"]}
+                                               for i in r["itens"]]} for r in alquimia.RECEITAS.values()],
+                "regras": alq_ao_vivo.regras_publicas()}
+
+    @staticmethod
+    def _faltam(v: Visitante, receita: dict[str, Any]) -> list[str]:
+        """Um de cada ingrediente. Quem tem de sobra não fica sem."""
+        bolsa = list(v.inventario)
+        faltam = []
+        for i in receita["itens"]:
+            achou = next((d for d in bolsa if d[0] == i["ingrediente"]), None)
+            if achou is None:
+                faltam.append(descrever(i["ingrediente"])["nome"])
+            else:
+                bolsa.remove(achou)
+        return faltam
+
+    def iniciar_alquimia(self, token: str, receita: Any, dispositivo: Any = "mouse") -> dict[str, Any]:
+        with self.trava:
+            v = self._visitante(token)
+            if not _e_um(receita, alquimia.RECEITAS):
+                raise ErroDoServico("receita desconhecida")
+            r = alquimia.RECEITAS[receita]
+            if faltam := self._faltam(v, r):
+                raise ErroDoServico("faltam ingredientes: " + ", ".join(faltam))
+            if len(v.frascos) >= FRASCOS_MAX:
+                raise ErroDoServico("a mochila de frascos está cheia: use ou venda algum à Guilda antes de preparar outro")
+            disp = dispositivo if _e_um(dispositivo, DISPOSITIVOS) else "mouse"
+            for k in [k for k, x in self.bancadas.items() if x.token == token]:
+                del self.bancadas[k]                                   # uma bancada por pessoa; a anterior não gastou nada
+            b = Bancada(secrets.token_hex(6), token, receita, disp, self.relogio())
+            self.bancadas[b.id] = b
+            self._varrer()
+            return {"bancada": b.id, "receita": {"id": r["id"], "titulo": r["titulo"], "produto": r["produto"]},
+                    "regras": alq_ao_vivo.regras_publicas(), "retrato": self._retrato_da_bancada(b, 0.0, [])}
+
+    def _bancada(self, bancada_id: Any, token: Any) -> Bancada:
+        b = self.bancadas.get(bancada_id) if isinstance(bancada_id, str) else None
+        if b is None or b.token != token:
+            raise ErroDoServico("bancada desconhecida", HTTPStatus.NOT_FOUND)
+        return b
+
+    def _reproduzir_bancada(self, b: Bancada, ate: float):
+        r = alquimia.RECEITAS[b.receita]
+        return alq_ao_vivo.reproduzir(r, alquimia.INGREDIENTES, alq_ao_vivo.traduzir(b.entradas, r), ate)
+
+    def _retrato_da_bancada(self, b: Bancada, agora: float, novas: list[dict[str, Any]]) -> dict[str, Any]:
+        """O que se vê: aspecto, textura e cheiro. Temperatura e nota nunca saem daqui."""
+        _, mesa, respostas = self._reproduzir_bancada(b, agora)
+        return {"t": round(agora, 3), **mesa, "respostas": respostas[-len(novas):] if novas else [],
+                "limite": alq_ao_vivo.LIMITE_DA_ALQUIMIA}
+
+    def entradas_da_alquimia(self, bancada_id: Any, token: Any, novas: Any) -> dict[str, Any]:
+        with self.trava:
+            b = self._bancada(bancada_id, token)
+            if b.concluida:
+                raise ErroDoServico("bancada já concluída", HTTPStatus.CONFLICT)
+            if not isinstance(novas, list):
+                raise ErroDoServico("entradas malformadas")
+            if len(b.entradas) + len(novas) > alq_ao_vivo.MAX_ENTRADAS:
+                raise ErroDoServico("entradas demais")
+            agora = min(alq_ao_vivo.LIMITE_DA_ALQUIMIA, self.relogio() - b.inicio)
+            anteriores = len(b.entradas)
+            r = alquimia.RECEITAS[b.receita]
+            try:
+                for a in alq_ao_vivo.traduzir(novas, r):
+                    if a["t"] > agora + TOLERANCIA_FUTURO:
+                        raise ErroDeProtocoloDaAlquimia("ação do futuro")
+                    if a["t"] < agora - TOLERANCIA_ATRASO:
+                        raise ErroDeProtocoloDaAlquimia("ação antiga demais")
+                b.entradas += novas
+                retrato = self._retrato_da_bancada(b, agora, novas)
+                self._reproduzir_bancada(b, agora + TOLERANCIA_FUTURO + 1e-6)       # o que começa já já também tem de caber
+            except (ErroDeProtocoloDaAlquimia, alquimia.ErroDeAlquimia) as e:
+                del b.entradas[anteriores:]                            # nada do lote recusado fica
+                raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
+            return retrato
+
+    def concluir_alquimia(self, bancada_id: Any, token: Any) -> dict[str, Any]:
+        with self.trava:
+            b = self._bancada(bancada_id, token)
+            if b.concluida:
+                raise ErroDoServico("bancada já concluída", HTTPStatus.CONFLICT)
+            v = self.visitantes[token]
+            r = alquimia.RECEITAS[b.receita]
+            if faltam := self._faltam(v, r):
+                raise ErroDoServico("faltam ingredientes: " + ", ".join(faltam))          # a bancada continua aberta
+            if len(v.frascos) >= FRASCOS_MAX:
+                raise ErroDoServico("a mochila de frascos está cheia: use ou venda algum à Guilda antes de fechar este")
+            agora = min(alq_ao_vivo.LIMITE_DA_ALQUIMIA, self.relogio() - b.inicio)
+            try:
+                s, _, _ = self._reproduzir_bancada(b, agora)
+            except alquimia.ErroDeAlquimia as e:
+                raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
+            f = alquimia.avaliar(s)
+            gastos, bolsa = [], list(v.inventario)               # tudo conferido numa cópia antes de mexer na mochila
+            for i in r["itens"]:                                  # o que usou sai, e do que há, o mais simples
+                d = min((x for x in bolsa if x[0] == i["ingrediente"]),
+                        key=lambda x: raridade_.RARIDADES.index(x[1]) if x[1] in raridade_.RARIDADES else len(raridade_.RARIDADES))
+                bolsa.remove(d)
+                gastos.append(d)
+            v.frasco_seq += 1
+            frasco = {"id": v.frasco_seq, "receita": f.receita_id, "produto": f.produto,
+                      "titulo": r["titulo"], "nota": f.nota, "qualidade": f.qualidade, "queimou": f.queimou,
+                      "autor": v.pid, "nascenca": secrets.randbits(32)}
+            for d in gastos:
+                v.inventario.remove(d)
+            b.concluida = True
+            v.frascos.append(frasco)
+            del self.bancadas[b.id]
+            return {"frasco": frasco["id"], "titulo": r["titulo"], "qualidade": f.qualidade, "nota": f.nota, "queimou": f.queimou,
+                    "valor": f.valor, "repara": alquimia.quanto_repara(f.nota, f.queimou),
+                    "defeitos": [{"etapa": d["etapa"], "gravidade": d["gravidade"], "mensagem": d["mensagem"]} for d in f.defeitos],
+                    "dispositivo": b.dispositivo, "jogador": self.perfil(token)}
+
+    def vender_frasco(self, token: Any, frasco_id: Any) -> dict[str, Any]:
+        """A Guilda compra o frasco pelo que custaram os ingredientes, mais um pouco pela nota. É a saída de quem não tem lâmina para untar."""
+        with self.trava:
+            v = self._visitante(token)
+            f = next((x for x in v.frascos if isinstance(frasco_id, int) and not isinstance(frasco_id, bool) and x["id"] == frasco_id), None)
+            if f is None:
+                raise ErroDoServico("esse frasco não está na sua mochila")
+            r = alquimia.RECEITAS.get(f.get("receita"))
+            custo = self.ciclo.armazem.preco_de_compra("normal") * (len(r["itens"]) if r else 1)
+            moedas = alquimia.preco_do_frasco(custo, float(f["nota"]), bool(f["queimou"]))
+            v.frascos.remove(f)
+            v.moedas += moedas
+            return {"moedas": moedas, "jogador": self.perfil(token)}
+
+    def usar_frasco(self, token: Any, frasco_id: Any, obra_id: Any) -> dict[str, Any]:
+        """Óleo de Lâmina: devolve um pouco do fio de uma obra, no campo e sem moeda. Sem o que consertar, o frasco fica."""
+        with self.trava:
+            v = self._visitante(token)
+            f = next((x for x in v.frascos if isinstance(frasco_id, int) and not isinstance(frasco_id, bool) and x["id"] == frasco_id), None)
+            if f is None:
+                raise ErroDoServico("esse frasco não está na sua mochila")
+            if f["produto"] != "oleo":
+                raise ErroDoServico("esse frasco não serve para isto")
+            obra = next((o for o in v.obras if isinstance(obra_id, int) and not isinstance(obra_id, bool) and o["id"] == obra_id), None)
+            if obra is None:
+                raise ErroDoServico("obra desconhecida")
+            if not obras.reparar(obra, v.pid, alquimia.quanto_repara(float(f["nota"]), bool(f["queimou"]))):
+                raise ErroDoServico("essa lâmina já está inteira: o frasco fica para depois")
+            v.frascos.remove(f)
+            self._mostrar_arma(v)
+            return self.perfil(token)
 
     def _luta(self, luta_id: Any, token: Any) -> Luta:
         l = self.lutas.get(luta_id) if isinstance(luta_id, str) else None
@@ -2356,7 +2543,7 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                                        "caminhos": [{"id": c.id, "nome": c.nome, "dom": c.dom, "texto": c.texto, "na_mao": c.na_mao,
                                                      "habilidades": [{"id": h, "nome": HABILIDADES[h].nome, "texto": HABILIDADES[h].texto} for h in c.habilidades]} for c in CAMINHOS.values()],
                                        "licoes": [Servico._info_licao(l["id"]) for l in LICOES],
-                                       "forja": Servico.catalogo_da_forja()})
+                                       "forja": Servico.catalogo_da_forja(), "alquimia": Servico.catalogo_da_alquimia()})
                 if r == "/api/eventos":
                     return self._eventos()
                 if r.startswith("/api/"):
@@ -2476,6 +2663,16 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.engastar(d.get("token"), d.get("obra"), d.get("material"), d.get("raridade")))
                 if r == "/api/forja/concluir":
                     return self._json(servico.concluir_forja(d.get("forja"), d.get("token")))
+                if r == "/api/alquimia/iniciar":
+                    return self._json(servico.iniciar_alquimia(d.get("token"), d.get("receita"), d.get("dispositivo", "mouse")))
+                if r == "/api/alquimia/entradas":
+                    return self._json(servico.entradas_da_alquimia(d.get("bancada"), d.get("token"), d.get("entradas", [])))
+                if r == "/api/alquimia/concluir":
+                    return self._json(servico.concluir_alquimia(d.get("bancada"), d.get("token")))
+                if r == "/api/alquimia/vender":
+                    return self._json(servico.vender_frasco(d.get("token"), d.get("frasco")))
+                if r == "/api/alquimia/usar":
+                    return self._json(servico.usar_frasco(d.get("token"), d.get("frasco"), d.get("obra")))
                 return self._json({"erro": "não encontrado"}, 404)
             except ErroDoServico as e:
                 return self._json({"erro": str(e)}, int(e.status))

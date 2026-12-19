@@ -21,6 +21,12 @@ MATERIAIS: dict[str, tuple[str, str]] = {
                      "Os caçadores penduram uma na porta de casa. Perguntados por quê, respondem que o avô já fazia assim."),
     "presa_afiada": ("Presa Afiada",
                      "Gasta de um lado só, como a de um bicho que passou a vida roendo ferro."),
+    "gordura_de_coelho": ("Gordura de Coelho",
+                          "Branca e mole, cheira a erva pisada. A velha do poço diz que os coelhos do campo engordam nos cantos da antiga estrada, e não explica mais."),
+    "fel_de_lobo": ("Fel de Lobo",
+                    "Amargo de um jeito que fica na boca o dia todo. Um caçador jura que o lobo cuspia no lugar exato onde ele ia pisar."),
+    "cerda_de_ferro": ("Cerda de Ferro",
+                       "Fria e dura, e puxa a faca para perto. Moída, deixa nas mãos um pó que cheira a bigorna de manhã cedo."),
     "nucleo_de_ferro_selvagem": ("Núcleo de Ferro Selvagem",
                                  "Ferro que cresceu dentro de um javali. Os velhos dizem que o campo já foi pátio de ferreiro, "
                                  "e que a terra ainda se lembra."),

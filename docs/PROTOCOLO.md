@@ -83,6 +83,11 @@ decisões, menos repetição. Batidas a menos de 0,35 s uma da outra são descar
 | `POST /api/forja/iniciar` | `{token, receita, material, dispositivo}` | regras públicas e o primeiro retrato. `dispositivo` é só telemetria: não muda regra. |
 | `POST /api/forja/entradas` | `{token, forja, entradas}` | retrato reproduzido: fase, onde está a peça, fole, cor aparente, incandescência, perfil, golpes e a resposta de cada gesto (`o metal cedeu bem`, `frio: não cede, só tensiona`...). `entradas: []` é o batimento. |
 | `POST /api/forja/concluir` | `{token, forja}` | `item` (nota, qualidade, forma, dureza em HRC, tenacidade, acabamento), `defeitos` por etapa, `eco` (o que se ouve ao terminar) e `respondeu` (o cliente toca uma batida distante). |
+| `POST /api/alquimia/iniciar` | `{token, receita, dispositivo}` | `bancada`, regras públicas e o primeiro retrato. Recusa (422/400) se faltar ingrediente (diz qual) ou se a mochila de frascos estiver cheia. |
+| `POST /api/alquimia/entradas` | `{token, bancada, entradas}` | retrato: `aspecto`, `chama`, `textura` por ingrediente, `volume`, `cheiro_de_queimado`, `pronta` e a resposta de cada gesto. Gestos: `moer{ing,toques}`, `despejar{ing,t0,t}`, `chama{t,nivel}`, `mexer{toques}`, `engarrafar{t}`. Nunca traz temperatura nem nota. |
+| `POST /api/alquimia/concluir` | `{token, bancada}` | `frasco`, `qualidade`, `nota`, `queimou`, `valor`, `repara` (quanto do fio o óleo devolve), `defeitos` por etapa. Só aqui os ingredientes saem da mochila. O perfil traz `frascos`. |
+| `POST /api/alquimia/usar` | `{token, frasco, obra}` | perfil. Óleo de Lâmina devolve fio à obra; com a lâmina inteira recusa e o frasco fica. |
+| `POST /api/alquimia/vender` | `{token, frasco}` | `moedas` pagas pela Guilda (custo dos ingredientes, de 0,5 a 1,5 vez pela nota; queimado, um quarto) e o perfil. Abrir outra bancada fecha a anterior sem gastar nada. |
 
 ## Combate clássico: alvo selecionado (versão 1)
 Implementação: `cardinal/combate_classico.py`. Mesmas regras de poder do combate por gestos (poder, vida do

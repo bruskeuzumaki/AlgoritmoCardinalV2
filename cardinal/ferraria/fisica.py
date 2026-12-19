@@ -13,6 +13,8 @@ from __future__ import annotations
 import math
 from typing import Sequence
 
+from ..oficio import limitar as _limitar
+
 T_AMBIENTE = 25.0
 K_AR = 0.015      # resfriamento ao ar (1/s), peça de 1 kg
 K_FORJA = 0.12    # aquecimento na forja (1/s), peça de 1 kg
@@ -21,8 +23,7 @@ T_QUEIMA = 1300.0  # acima disso o ferro queima (faísca, esfarela)
 PASSO = 0.25      # passo da integração, em segundos
 
 
-def limitar(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
-    return max(lo, min(hi, x))
+limitar = _limitar          # o mesmo de todos os ofícios (cardinal/oficio.py)
 
 
 def _interpolar(pontos: Sequence[tuple[float, float]], x: float) -> float:

@@ -10,11 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..oficio import TIERS            # o nome da qualidade é o mesmo em todo ofício
 from . import fisica as F
 from .receitas import PERDA_NA_FORJA
 
 ETAPAS = ("aquecer", "martelar", "temperar", "revenir", "acabar")
-TIERS = ((85.0, "Mestre"), (72.0, "Rara"), (55.0, "Boa"), (35.0, "Comum"), (0.0, "Refugo"))
 
 
 @dataclass

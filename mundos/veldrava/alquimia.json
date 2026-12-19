@@ -1,0 +1,17 @@
+{
+ "ingredientes": [
+  {"id": "gordura_de_coelho", "nome": "Gordura de Coelho", "dureza": 2.0, "papel": "base"},
+  {"id": "fel_de_lobo", "nome": "Fel de Lobo", "dureza": 6.0, "papel": "ativo"},
+  {"id": "cerda_de_ferro", "nome": "Cerda de Ferro", "dureza": 14.0, "papel": "liga"}
+ ],
+ "receitas": [
+  {"id": "oleo_de_lamina", "titulo": "Óleo de Lâmina", "nivel": "iniciante", "produto": "oleo",
+   "itens": [
+    {"ingrediente": "gordura_de_coelho", "quantidade": 2.0, "textura": 0.45},
+    {"ingrediente": "fel_de_lobo", "quantidade": 1.0, "textura": 0.8},
+    {"ingrediente": "cerda_de_ferro", "quantidade": 1.0, "textura": 0.9}
+   ],
+   "aquecer": {"de": 65.0, "ate": 90.0, "segundos": 25.0}, "mexer_segundos": 18.0, "repouso_segundos": 12.0,
+   "valor_base": 40}
+ ]
+}

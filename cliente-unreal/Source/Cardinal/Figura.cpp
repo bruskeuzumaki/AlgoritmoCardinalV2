@@ -392,7 +392,8 @@ namespace
 			{TEXT("martelo_de_batalha"), EGolpe::Martelar}, {TEXT("couraca_de_ferro"), EGolpe::Aparar}, {TEXT("guarda"), EGolpe::Aparar}, {TEXT("folego"), EGolpe::Respirar},
 			{TEXT("reparo_de_campo"), EGolpe::Consertar}, {TEXT("chuva_de_forja"), EGolpe::Erguer}, {TEXT("ultima_fornalha"), EGolpe::Erguer}, {TEXT("colher_o_calor"), EGolpe::Colher},
 			{TEXT("olho_de_ferreiro"), EGolpe::Estocada}, {TEXT("olhar_do_armeiro"), EGolpe::Arremeter}, {TEXT("forja_de_campo"), EGolpe::Martelar}, {TEXT("golpe_de_forja"), EGolpe::Martelar},
-			{TEXT("tempera_em_batalha"), EGolpe::Acender}, {TEXT("juramento_de_aco"), EGolpe::Firme}, {TEXT("heranca_da_forja_primordial"), EGolpe::Ressoar}, {TEXT("lamina_eterna"), EGolpe::Ressoar}};
+			{TEXT("tempera_em_batalha"), EGolpe::Acender}, {TEXT("juramento_de_aco"), EGolpe::Firme}, {TEXT("heranca_da_forja_primordial"), EGolpe::Ressoar}, {TEXT("lamina_eterna"), EGolpe::Ressoar},
+			{TEXT("dardo_de_brasa"), EGolpe::Brasa}, {TEXT("flecha_certeira"), EGolpe::Mirar}, {TEXT("nota_aguda"), EGolpe::Nota}};
 		const EGolpe* G = Gestos.Find(Habilidade);
 		return G ? *G : EGolpe::Nenhum;
 	}

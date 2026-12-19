@@ -126,6 +126,21 @@ namespace
 		 {Passo_(40.0f, -14.0f, FVector(-5.0, -9.0, -5.0), FVector(-34.0, -6.0, 182.0), FVector(-0.30, -0.80, 0.52), FVector(-17.0, 4.0, 176.0)),
 		  Passo_(-14.0f, 34.0f, FVector(2.0, 18.0, -27.0), FVector(-4.0, 48.0, 70.0), FVector(0.08, 0.95, -0.30), FVector(8.0, 41.0, 68.0)),
 		  Passo_(-12.0f, 28.0f, FVector(2.0, 16.0, -24.0), FVector(-5.0, 48.0, 84.0), FVector(0.08, 0.98, 0.10), FVector(7.0, 41.0, 80.0))}, 1.15f, FVector(0.0, 0.0, 0.0)},
+		// brasa (dardo do mago): o cajado fica em pé e a mão livre empurra o calor para a frente, de palma aberta
+		{{0.16f, 0.28f, 0.46f},
+		 {Passo_(26.0f, -6.0f, FVector(0.0, -5.0, -4.0), FVector(-32.0, 22.0, 114.0), FVector(0.06, 0.12, 0.99), FVector(16.0, 22.0, 126.0)),
+		  Passo_(4.0f, 10.0f, FVector(0.0, 10.0, -8.0), FVector(-30.0, 26.0, 112.0), FVector(0.06, 0.14, 0.99), FVector(6.0, 60.0, 136.0)),
+		  Passo_(6.0f, 8.0f, FVector(0.0, 8.0, -7.0), FVector(-30.0, 26.0, 112.0), FVector(0.06, 0.14, 0.99), FVector(7.0, 56.0, 134.0))}, 0.85f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// mirar (flecha certeira do caçador): arco erguido, corda puxada até o rosto e segura um instante antes de soltar
+		{{0.42f, 0.55f, 0.75f},
+		 {Passo_(-58.0f, -4.0f, FVector(0.0, -1.0, -7.0), FVector(-10.0, 61.0, 150.0), FVector(0.0, 0.05, 1.0), FVector(5.0, 3.0, 152.0)),
+		  Passo_(-58.0f, -6.0f, FVector(0.0, -2.0, -7.0), FVector(-10.0, 62.0, 150.0), FVector(0.0, 0.08, 1.0), FVector(7.0, -4.0, 152.0)),
+		  Passo_(-54.0f, -3.0f, FVector(0.0, 0.0, -7.0), FVector(-11.0, 60.0, 146.0), FVector(0.05, 0.15, 0.98), FVector(9.0, -7.0, 150.0))}, 1.10f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// nota (nota aguda da sacerdotisa): o báculo aponta à frente e a outra mão sobe à boca, uma nota só, afiada
+		{{0.12f, 0.20f, 0.50f},
+		 {Passo_(6.0f, -4.0f, FVector(0.0, -2.0, -2.0), FVector(-26.0, 24.0, 110.0), FVector(0.0, 0.08, 1.0), FVector(14.0, 28.0, 126.0)),
+		  Passo_(2.0f, 6.0f, FVector(0.0, 6.0, -4.0), FVector(-22.0, 58.0, 138.0), FVector(0.0, 0.55, 0.83), FVector(16.0, 34.0, 152.0)),
+		  Passo_(3.0f, 4.0f, FVector(0.0, 4.0, -3.0), FVector(-24.0, 50.0, 132.0), FVector(0.0, 0.4, 0.92), FVector(16.0, 32.0, 150.0))}, 0.85f, FVector(-1.0, 0.0, 0.0), 0.f},
 		// aparar: a lâmina atravessada diante do rosto, a outra mão firmando as costas dela, e os joelhos dobram
 		{{0.09f, 0.16f, 1.25f},
 		 {Passo_(-4.0f, 4.0f, FVector(0.0, -5.0, -12.0), FVector(-27.0, 38.0, 130.0), FVector(0.93, 0.10, 0.34), FVector(19.0, 41.0, 146.0)),

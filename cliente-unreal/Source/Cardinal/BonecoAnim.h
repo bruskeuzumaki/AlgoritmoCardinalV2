@@ -8,7 +8,7 @@
 class UAnimSequence;
 
 /** Um golpe de espada é desenhado aqui, por cima do que as pernas fazem: dá para golpear correndo. */
-enum class EGolpe : uint8 { Nenhum, Descendente, Reves, Estocada, Arco, Lancar, Erguer, Colher, Atirar, Cantar, Firme, Arremeter, Ressoar, Volta, Acender, Martelar, Aparar, Respirar, Consertar };
+enum class EGolpe : uint8 { Nenhum, Descendente, Reves, Estocada, Arco, Lancar, Erguer, Colher, Atirar, Cantar, Firme, Arremeter, Ressoar, Volta, Acender, Martelar, Brasa, Mirar, Nota, Aparar, Respirar, Consertar };
 
 /** O que o corpo segura enquanto uma habilidade da espada se prepara. */
 enum class EPreparo : uint8 { Nenhum, Ressoar, Martelar, Consertar, Socorrer };

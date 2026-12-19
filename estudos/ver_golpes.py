@@ -13,7 +13,7 @@ import numpy as np
 AQUI = Path(__file__).resolve().parents[1] / "cliente-unreal" / "Source" / "Cardinal"
 NUM = r"-?\d+\.?\d*"
 PASSO = re.compile(r"Passo_\((%s)f, (%s)f, " % (NUM, NUM) + ", ".join([r"FVector\((%s), (%s), (%s)\)" % (NUM, NUM, NUM)] * 4) + r"\)")
-MOSTRAR = ("Descendente", "Reves", "Arco", "Estocada", "Firme", "Arremeter", "Ressoar", "Volta", "Acender", "Martelar", "Aparar", "Respirar", "Consertar", "Atirar")
+MOSTRAR = ("Descendente", "Reves", "Arco", "Estocada", "Firme", "Arremeter", "Ressoar", "Volta", "Acender", "Martelar", "Aparar", "Respirar", "Consertar", "Atirar", "Brasa", "Mirar", "Nota")
 
 
 def unit(v):

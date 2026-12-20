@@ -32,6 +32,7 @@ ap.add_argument("--divida-em", type=int, default=None, metavar="DIAS", help="só
 ap.add_argument("--guardiao", type=int, default=None, choices=(1, 2, 3), metavar="FASE", help="só para testar a luta da pedreira: acorda o Guardião já nesta fase")
 ap.add_argument("--gente", type=int, default=0, metavar="N", help="com --guardiao: fixar a luta na medida de N pessoas (sem isto, ela segue quem descer, de 10 a 40)")
 ap.add_argument("--aprendiz", type=int, default=1, choices=range(1, 9), metavar="NIVEL", help="só para testar: em que nível acorda quem é criado agora (no 8 já se escolhe a classe)")
+ap.add_argument("--normal", default=None, metavar="CLASSE:NIVEL", help="só para testar: quem é criado agora já acorda no degrau Normal desta classe, neste nível (1 a 8), ex.: guerreiro:7")
 ap.add_argument("--leiloeiros", type=int, default=10, metavar="N", help="quantos aventureiros simulados vendem e compram na casa de leilões (0: nenhum). Só vale para mundo novo: um mundo já salvo mantém os leiloeiros que tem")
 ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
 ap.add_argument("--banco", default=None, help="arquivo SQLite onde personagens e mundo são salvos")
@@ -43,6 +44,8 @@ if a.oficial and a.divida_em is not None:
     ap.error("no mundo oficial um ano é um ano")
 if a.oficial and a.guardiao is not None:
     ap.error("no mundo oficial ninguém acorda o Guardião por comando")
+if a.oficial and a.normal:
+    ap.error("no mundo oficial todos começam do começo")
 if a.oficial and a.aprendiz > 1:
     ap.error("no mundo oficial todos começam do começo")
 if a.oficial and a.sem_banco:
@@ -74,6 +77,13 @@ except ErroDoMundo as e:
     sys.exit(1)
 print(f"Mundo: {s.situacao_do_mundo}")
 s.nivel_de_teste = a.aprendiz
+if a.normal:
+    try:
+        classe, nivel = a.normal.split(":")
+        s.normal_de_teste = (classe, int(nivel))
+        s.conferir_normal_de_teste()
+    except (ValueError, KeyError):
+        ap.error("--normal pede CLASSE:NIVEL, com a classe guerreiro, guardiao, mago, cacador ou sacerdotisa e o nível de 1 a 8")
 if a.guardiao is not None:
     s.acordar_guardiao(a.guardiao, a.gente)
     print(f"Teste: o Guardião da pedreira está acordado, na fase {a.guardiao}, " + (f"na medida de {a.gente}." if a.gente else "na medida de quem descer, de 10 a 40."))

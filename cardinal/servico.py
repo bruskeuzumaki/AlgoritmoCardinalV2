@@ -319,6 +319,7 @@ class Servico:
         self.eventos: list[dict[str, Any]] = []
         self.observatorio = observatorio.Observatorio()
         self.atalho_de_teste = False
+        self.normal_de_teste: Optional[tuple[str, int]] = None     # (caminho, nível): quem nasce já é Normal; só em mundo de teste
         self.nivel_de_teste = 1                                     # em que nível um Aprendiz novo acorda; só em mundo de teste
         self.conselho = conselho.Conselho()                         # o que o autor aprovou para os campos de caça
         self._conselho_lido, self._conselho_em = -1, ""             # a revisão que está valendo e o dia da última análise
@@ -704,9 +705,24 @@ class Servico:
             self.visitantes[token] = Visitante(token, preset, cb, pid=pid, apelido=_apelido_padrao(pid), estrada=estrada.nova() if preset == "aprendiz" else {})
             if preset == "aprendiz" and self.nivel_de_teste > 1 and not (self.banco is not None and self.banco.oficial):
                 self.visitantes[token].estrada["nivel"] = min(self.nivel_de_teste, estrada.NIVEIS["aprendiz"])
+            if preset == "aprendiz" and self.normal_de_teste and not (self.banco is not None and self.banco.oficial):
+                self._nascer_normal(self.visitantes[token], *self.normal_de_teste)
             self._pesar_a_arma(self.visitantes[token])
             self.pids[pid] = token
         return {"token": token, **self.perfil(token)}
+
+    def conferir_normal_de_teste(self) -> None:
+        caminho, nivel = self.normal_de_teste or ("", 0)
+        if caminho not in estrada.ESTRADAS or not 1 <= nivel <= estrada.NIVEIS["normal"]:
+            raise KeyError(caminho)
+
+    def _nascer_normal(self, v: Visitante, caminho: str, nivel: int) -> None:
+        """Só para testar: pula o Aprendiz e põe a pessoa no degrau Normal da classe, no nível pedido."""
+        v.estrada["nivel"] = estrada.ESCOLHE
+        estrada.escolher(v.estrada, caminho)
+        v.estrada["nivel"] = nivel
+        v.preset = caminho
+        v.combatente = Combatente(v.token, estrada.poder(v.estrada, caminho), estrada.habilidades(v.estrada, caminho), estrada.arma(v.estrada, caminho), v.combatente.calor, caminho)
 
     def _visitante(self, token: Any) -> Visitante:
         v = self.visitantes.get(token) if isinstance(token, str) else None

@@ -203,6 +203,8 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 4. Para não caçar uma hora: feche o servidor, ligue com `py servidor.py --aprendiz 8` e acorde outra pessoa. Em **T**, prove dois caminhos e escolha um (são dois cliques).
 5. Conte o que pareceu lento, rápido demais ou difícil de entender.
 
+**Para testar a árvore do Normal sem subir de nível**: ligue com `py servidor.py --sem-banco --normal guerreiro:7` (classes: guerreiro, guardiao, mago, cacador, sacerdotisa; nível de 1 a 8) e, em Opções (**O**), **Trocar de personagem**, escolha **Alguém que acaba de acordar**. Quem nasce assim já vem no degrau Normal, com as habilidades até aquele nível; no 7 ou mais, a escolha do jeito está em **T**. Só vale em mundo de teste, nunca no oficial.
+
 **Para ver os novos caminhos**, em cinco passos:
 
 1. Ligue o servidor e abra o jogo. Se ele não perguntar quem você é, abra as Opções (**O**) e escolha **Trocar de personagem**.

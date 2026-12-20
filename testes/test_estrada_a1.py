@@ -168,3 +168,29 @@ class TestPelaRota(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNormalDeTeste(unittest.TestCase):
+    """`servidor.py --normal guerreiro:7`: quem nasce já é Normal, com as habilidades do nível (só para testar)."""
+
+    def _servico(self):
+        from cardinal.servico import Servico
+        from testes.test_zona_viva import _Relogio
+        return Servico(semente=3, dias=5, relogio=_Relogio(), n_jogadores=8)
+
+    def test_nasce_no_degrau_normal_com_as_habilidades_do_nivel(self):
+        for classe in estrada.ESTRADAS:
+            s = self._servico()
+            s.normal_de_teste = (classe, 7)
+            t = s.novo_visitante("aprendiz")["token"]
+            e = s.perfil(t)["estrada"]
+            self.assertEqual((e["degrau"], e["nivel"]), ("comum", 7), classe)
+            self.assertEqual(len(e["jeitos"]), 2, classe)
+            sabe = {h.id for h in s.visitantes[t].combatente.habilidades}
+            esperado = {h for d, n, h in estrada.ESTRADAS[classe]["aprende"] if d == "normal" and n <= 7}
+            self.assertLessEqual(esperado, sabe, classe)
+
+    def test_sem_o_pedido_tudo_continua_como_era(self):
+        s = self._servico()
+        e = s.perfil(s.novo_visitante("aprendiz")["token"])["estrada"]
+        self.assertEqual((e["degrau"], e["nivel"]), ("aprendiz", 1))

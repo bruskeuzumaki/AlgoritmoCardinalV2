@@ -109,6 +109,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 |---|---|---|
 | **Classes que combinam** | Em grupo, quatro artes ajudam os outros: o bicho tonto pela investida do Guerreiro e a presa marcada do Caçador apanham mais de todos; a Couraça de Ferro do Guardião reúne o bando e a chuva de fogo do Mago fere mais esse bando; o Reparo de Campo do Ferreiro devolve calor ao Mago. Quem prepara não ganha o próprio bônus. | Servidor pronto e testado; falta o sinal na tela |
 | **Cada classe com a sua arma** | Só quem luta com espada empunha lâmina forjada. O Mago segura o cajado, o Caçador o arco e a Sacerdotisa o sino, sem bônus de lâmina, e a lista de armas diz o motivo. | Servidor pronto e testado; a tela ainda não foi compilada |
+| **Segredos trocados** | O repositório já foi público, então as condições secretas do Cavaleiro da Dívida e do outro fim do primeiro Guardião foram trocadas, e o detalhe saiu dos documentos (fica no código e no Projeto). Quem tinha as condutas antigas cumpridas recomeça; quem já tinha a conta aberta não é afetado. | Servido e testado aqui; não visto rodando. |
 
 ### 19 de dezembro de 2026
 

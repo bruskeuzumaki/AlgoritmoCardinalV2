@@ -303,7 +303,7 @@ class TestOOutroFim(unittest.TestCase):
         fins = []
         z.ao_vencer = lambda p, e: fins.append(e) or {}
         for i in range(n):
-            por(z, f"p{i}", (i * 1.5 - 2.0, 27.0)).embainhada = True
+            por(z, f"p{i}", (i * 1.5 - 2.0, 21.0)).embainhada = True
         z.avancar(si.PAZ_SEGUNDOS + 5)
         return z, fins
 
@@ -313,6 +313,43 @@ class TestOOutroFim(unittest.TestCase):
         self.assertEqual(sum(e["tipo"] == "guardiao_fala" and e["oque"] == "cala" for e in z.eventos), 3)
         self.assertGreater(z.vida, 0)
 
+    def test_quem_ja_agiu_nesta_tentativa_nao_cala_ninguem(self):
+        z = salao(3, 2)
+        fins = []
+        z.ao_vencer = lambda p, e: fins.append(e) or {}
+        for i in range(3):
+            por(z, f"p{i}", (i * 1.5 - 2.0, 21.0)).embainhada = True
+        z.agiram.add("p1")                                         # ferir, curar ou puxar uma corrente: qualquer ação conta
+        z.avancar(si.PAZ_SEGUNDOS + 5)
+        self.assertEqual(fins, [])
+
+    def test_quem_lutou_na_fase_um_pode_calar_na_dois(self):
+        z = salao(3, 1)
+        fins = []
+        z.ao_vencer = lambda p, e: fins.append(e) or {}
+        parado = z.ele.estado
+        z.agiram.update({"p0", "p1", "p2"})                        # todos agiram na fase um
+        z.vida = z.vida_total * 0.6                                # o mundo tirou o primeiro terço
+        z.ele.estado = "combate"
+        z.avancar(0.5)
+        self.assertEqual(z.fase, 2)
+        self.assertEqual(z.agiram, set())                          # a fase nova recomeça a conta
+        z.ele.estado = parado
+        for i in range(3):
+            por(z, f"p{i}", (i * 1.5 - 2.0, 21.0)).embainhada = True
+        z.avancar(si.TROCA_DE_FASE + si.PAZ_SEGUNDOS + 5)
+        self.assertEqual(fins, [True])
+
+    def test_perto_demais_ou_longe_demais_nao_vale(self):
+        for z_do_grupo in (30.0, 5.0):                              # ele fica em z = 34
+            z = salao(3, 2)
+            fins = []
+            z.ao_vencer = lambda p, e: fins.append(e) or {}
+            for i in range(3):
+                por(z, f"p{i}", (i * 1.5 - 2.0, z_do_grupo)).embainhada = True
+            z.avancar(si.PAZ_SEGUNDOS + 5)
+            self.assertEqual(fins, [], z_do_grupo)
+
     def test_nao_vale_com_menos_gente_nem_nas_outras_fases(self):
         for n, fase in ((2, 2), (3, 1), (3, 3)):
             self.assertEqual(self.calados(n, fase)[1], [], (n, fase))
@@ -320,7 +357,7 @@ class TestOOutroFim(unittest.TestCase):
     def test_um_barulho_e_recomeca(self):
         z = salao(3, 2)
         for i in range(3):
-            por(z, f"p{i}", (i * 1.5 - 2.0, 27.0)).embainhada = True
+            por(z, f"p{i}", (i * 1.5 - 2.0, 21.0)).embainhada = True
         z.avancar(50)
         z._calados_desde = z.t - 50
         z.soar(z.jogadores["p0"], 40)

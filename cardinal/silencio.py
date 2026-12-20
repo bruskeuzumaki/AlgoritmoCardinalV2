@@ -86,7 +86,7 @@ CANSA_SEGURAR = 0.5
 PEDRAS_CADA = 5.0               # com muita gente, ele não atira uma pedra só
 
 # --- o outro fim
-PAZ_SEGUNDOS, PAZ_PESSOAS, PAZ_PERTO = 75.0, 3, 12.0        # num assalto de quarenta, dez pessoas no mínimo
+PAZ_SEGUNDOS, PAZ_PESSOAS, PAZ_MINIMA, PAZ_LONGE = 75.0, 3, 8.0, 20.0        # num assalto de quarenta, dez pessoas no mínimo
 
 
 def _dentro(x: float, z: float) -> bool:
@@ -145,6 +145,7 @@ class Silencio(ZonaViva):
         self._medir_para(self.fixo or MENOR)
         self._inteiro()
         self.fizeram: set[str] = set()                       # quem fez alguma coisa nesta tentativa
+        self.agiram: set[str] = set()                        # quem fez alguma coisa nesta fase (só o outro fim olha)
         self.barulho: dict[str, float] = {}
         self.agito: dict[str, float] = {}                    # o barulho médio dos últimos segundos, para a terceira fase
         self._passo_de: dict[str, float] = {}
@@ -261,6 +262,7 @@ class Silencio(ZonaViva):
     def _curou(self, j: Jogador, o: Jogador, quanto: float) -> None:
         if self.ele.estado == "combate":
             self.fizeram.add(j.pid)
+            self.agiram.add(j.pid)
 
     def _pode_levar(self, j: Jogador, para: tuple[float, float]) -> bool:
         return not self._fechada() or (j.pos[1] > PASSAGEM) == (para[1] > PASSAGEM)
@@ -293,6 +295,7 @@ class Silencio(ZonaViva):
         self.prontas[oque] = self.t + CORRENTE_DESCANSA
         self.soando = {"pos": CORRENTES[oque], "ate": self.t + CORRENTE_SOA}
         self.fizeram.add(j.pid)
+        self.agiram.add(j.pid)
         self._ev("corrente", qual=oque, pos=list(CORRENTES[oque]), jogador=j.pid)
         if self.fase < 3:
             self._acordar()
@@ -318,6 +321,7 @@ class Silencio(ZonaViva):
         self._ev("dano", criatura=c.id, fonte=fonte, valor=round(valor, 1), de=j.pid)
         if valor > 0:
             self.fizeram.add(j.pid)
+            self.agiram.add(j.pid)
             self.ao_ferir(j.pid, valor)
         if self.vida <= 0:
             self._vencer(em_paz=False)
@@ -343,7 +347,7 @@ class Silencio(ZonaViva):
             self.ele.estado = "combate"
             self.ele.proximo_ataque = self.t + 1.5
             self.acordou_em = self.t
-            self.fizeram = set()
+            self.fizeram, self.agiram = set(), set()
             self._marcar_relogios()
             self._ev("guardiao_fala", oque="acorda", texto=GUARDIAO_ACORDA[self.fase - 1])
 
@@ -404,6 +408,7 @@ class Silencio(ZonaViva):
             if c.estado == "combate":
                 self.pancadas, self.rastro, self.soando, c.alvo = [], None, None, None
                 self.parado_ate = t + TROCA_DE_FASE
+                self.agiram = set()
                 self._marcar_relogios()
                 self._ev("fase", n=nova, texto=GUARDIAO_FASES[nova - 2])
         if self._em_paz(dentro):
@@ -444,6 +449,7 @@ class Silencio(ZonaViva):
                 faltou += max(0.0, 1.0 - len(embaixo) / self.maos)
                 for j in embaixo:
                     self.fizeram.add(j.pid)
+                    self.agiram.add(j.pid)
                     self._acertar(self.ele, j, CANSA_SEGURAR, "peso")
             if faltou > 0:
                 for j in dentro:
@@ -618,7 +624,8 @@ class Silencio(ZonaViva):
     # --- o outro fim ----------------------------------------------------------------------------------------------------------------
     def _em_paz(self, dentro: list[Jogador]) -> bool:
         calados = (self.fase == 2 and len(dentro) >= max(PAZ_PESSOAS, self.tamanho // 4) and len(dentro) == len(self.jogadores) and self.t >= self.parado_ate
-                   and all(j.embainhada and self.barulho.get(j.pid, 0.0) < OUVE and _dist(j.pos, self.ele.pos) <= PAZ_PERTO for j in dentro))
+                   and all(j.embainhada and self.barulho.get(j.pid, 0.0) < OUVE and PAZ_MINIMA <= _dist(j.pos, self.ele.pos) <= PAZ_LONGE and j.pid not in self.agiram
+                       for j in dentro))
         if not calados:
             self._calados_desde, self._sinal_da_paz = -1.0, 0
             return False

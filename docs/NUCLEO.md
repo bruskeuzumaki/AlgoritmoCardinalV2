@@ -486,8 +486,7 @@ e quem desse o último golpe levaria o feito dos outros. Agora o mundo só guard
 estava lá embaixo e fez alguma coisa; quem abriu o caminho recebe moedas e o nome na pedra. Se dois assaltos lutam ao mesmo tempo e um vence, o
 outro acaba sem prêmio. Como a medida é a de quem desce, um mundo pequeno não congela.
 
-**O outro fim.** Só na segunda fase: um quarto do assalto ou mais, e nunca menos de três (dez pessoas em quarenta), todos os que desceram no salão, a até 12 m dele, de espada guardada e sem
-barulho nenhum por 75 segundos. Ele abre a passagem, e o mundo guarda que foi em paz. Três falas (`GUARDIAO_CALA`) dizem que
+**O outro fim.** Só na segunda fase. A condição fica no código (`silencio.py`, `_em_paz`) e na bíblia do Projeto, e não se escreve aqui: foi trocada em 20/12/2026, depois de a antiga ter ficado exposta. Ele abre a passagem, e o mundo guarda que foi em paz. Três falas (`GUARDIAO_CALA`) dizem que
 algo está acontecendo, sem dizer o quê. Na terceira fase já não há como: ele não ouve o silêncio de ninguém. Nenhum retrato,
 erro ou rota o denuncia.
 
@@ -508,7 +507,7 @@ quanto dos golpes avisados uma pessoa treinada teria evitado. São só quatro te
 
 `cardinal/divida.py`. O primeiro dos sete, e o modelo dos outros.
 
-- **O que o traz:** deixar escapar um bicho que já fugia (sem feri-lo depois que ele correu), entregar um compromisso à Guilda sem abandonar nenhum depois, e entrar na capela sem porta com a espada guardada (tecla X). A ideia original pedia entregar no último dia do prazo. Virou "cumprir a palavra" porque os contratos permanentes não vencem e, no mundo de teste, um dia dura 8 segundos.
+- **O que o traz:** três condutas, no código (`divida.py`) e na bíblia do Projeto, e não escritas aqui. Foram trocadas em 20/12/2026, depois de as antigas terem ficado expostas; os rumores do povo seguem as novas. Cada uma é uma conduta que alguém repara, nenhuma é um endereço.
 - **A oferta:** segurar E ergue a espada; a força é o tempo medido no servidor (cheia em 2,5 s). Ir embora não custa nada, e ele volta a se oferecer 3 dias depois.
 - **A espera:** um ano do mundo, 360 dias: 48 minutos no mundo de teste, 15 dias no oficial. Ele aparece ao longe, de 42 m no começo a 9 m no fim. Enquanto dura, nenhum bicho acerta de surpresa.
 - **O dia:** o prazo só corre com a pessoa jogando (5 minutos), para ninguém perder por estar dormindo.

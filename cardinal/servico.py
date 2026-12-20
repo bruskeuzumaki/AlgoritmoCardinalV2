@@ -524,7 +524,7 @@ class Servico:
                       frasco_seq=max([int(r.get("frasco_seq", 0)) if isinstance(r.get("frasco_seq", 0), int) else 0, *[f["id"] for f in _frascos_do_registro(r.get("frascos"))]]),
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
-                      conquistas=dict(r.get("conquistas", {})), divida={**divida_.nova(), **r.get("divida", {})},
+                      conquistas=dict(r.get("conquistas", {})), divida=divida_.lida(r.get("divida", {})),
                       mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), sussurros=next((x for x in conversa.QUEM_SUSSURRA if x == r.get("sussurros")), "todos"), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
@@ -2161,6 +2161,7 @@ class Servico:
             v = self.visitantes.get(self.pids.get(pid, ""))
             if v is not None:
                 self._a_lamina_viu(v, "levantou", zc["viva"])
+                divida_.anotar(v.divida, "levantou")
 
         zc["viva"].ao_levantar = ao_levantar
 
@@ -2198,7 +2199,6 @@ class Servico:
             def ao_poupar(pid: str) -> None:
                 v = self.visitantes.get(self.pids.get(pid, ""))
                 if v is not None:
-                    divida_.anotar(v.divida, "poupou")
                     estrada.contar(v.estrada, "poupou")
 
             def ao_usar(j: zv.Jogador, oque: str) -> Optional[str]:
@@ -2216,6 +2216,8 @@ class Servico:
                         paga = round(PAGA_DA_CARAVANA * (0.4 + 0.6 * carga))
                         v.moedas += paga
                         self._notar(v, "caravana", "acompanhou")
+                        if destino == "vila":
+                            divida_.anotar(v.divida, "acompanhou")
                         zc["viva"]._ev("caravana", para=pid, momento="pagamento", moedas=paga, texto="", destino=destino)
                 if destino == "vila" and pids and self._ferro_da_estrada != self.ciclo.dia:
                     self._ferro_da_estrada = self.ciclo.dia          # no máximo uma vez por dia do mundo
@@ -2704,7 +2706,6 @@ class Servico:
             if pid.startswith(chamados.PREFIXO):
                 chamados.cumpriu(self._chamado_de(token), pid, self.relogio())                # descansa como se estivesse feito
                 return self.quadro_da_guilda(token)
-            divida_.anotar(v.divida, "cumpriu", False)
             p = self._pedido_do_mundo(pid)
             if p is not None and p.estado == "com_visitante":
                 p.estado = "aberto"                        # volta ao quadro
@@ -2741,7 +2742,6 @@ class Servico:
             self._notar(v, "contrato", f"entregou:{self._que_contrato(pid)}")
             v.moedas += a["recompensa"]
             self._viver(v, estrada.POR_PEDIDO)
-            divida_.anotar(v.divida, "cumpriu")
             mudanca = ""
             p = self._pedido_do_mundo(pid)
             if p is not None:

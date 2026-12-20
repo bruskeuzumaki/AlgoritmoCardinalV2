@@ -109,11 +109,13 @@ class Jogo:
         return r
 
     def ate_a_oferta(self, t, zid, v):
-        dv.anotar(v.divida, "poupou")
-        dv.anotar(v.divida, "cumpriu")
+        dv.anotar(v.divida, "levantou")
+        dv.anotar(v.divida, "acompanhou")
         self.por(v, dv.DIANTE)
         self.passo(t, zid, .1, {"tipo": "arma", "guardada": True})
-        return self.passo(t, zid)
+        for _ in range(int(dv.ESPERA_NA_CAPELA / .5) + 2):
+            r = self.passo(t, zid, .5)
+        return r
 
     def ate_o_dia(self, t, zid, v, segura=2.5):
         self.ate_a_oferta(t, zid, v)
@@ -132,16 +134,77 @@ class TestEncontro(unittest.TestCase):
         g = Jogo()
         t, zid, v = g.novo()
         g.por(v, dv.DIANTE)
-        r = g.passo(t, zid, .1, {"tipo": "arma", "guardada": True})
-        self.assertIsNone(r["cavaleiro"]["pos"])
-        for falta in ("poupou", "cumpriu"):
-            v.divida.update(poupou=falta != "poupou", cumpriu=falta != "cumpriu")
-            self.assertIsNone(g.passo(t, zid)["cavaleiro"]["pos"])
-        v.divida.update(poupou=True, cumpriu=True)
+
+        def esperar(segundos):
+            for _ in range(int(segundos / .5)):
+                r = g.passo(t, zid, .5)
+            return r
+
+        g.passo(t, zid, .1, {"tipo": "arma", "guardada": True})
+        self.assertIsNone(esperar(dv.ESPERA_NA_CAPELA + 2)["cavaleiro"]["pos"])
+        for falta in ("levantou", "acompanhou"):
+            v.divida.update(levantou=falta != "levantou", acompanhou=falta != "acompanhou")
+            self.assertIsNone(esperar(dv.ESPERA_NA_CAPELA + 2)["cavaleiro"]["pos"])
+        v.divida.update(levantou=True, acompanhou=True)
         g.passo(t, zid, .1, {"tipo": "arma", "guardada": False})
-        self.assertIsNone(g.passo(t, zid)["cavaleiro"]["pos"])
-        r = g.passo(t, zid, .1, {"tipo": "arma", "guardada": True})
+        self.assertIsNone(esperar(dv.ESPERA_NA_CAPELA + 2)["cavaleiro"]["pos"])
+        g.passo(t, zid, .1, {"tipo": "arma", "guardada": True})
+        self.assertIsNone(esperar(dv.ESPERA_NA_CAPELA - 3)["cavaleiro"]["pos"])           # parar um instante não basta
+        r = esperar(5)
         self.assertEqual((r["cavaleiro"]["postura"], r["cavaleiro"]["pode"]), ("ajoelhado", "golpear"))
+
+    def test_levantar_alguem_e_trazer_a_carroca_inteira_contam(self):
+        g = Jogo()
+        t, zid, v = g.novo()
+        self.assertEqual((v.divida["levantou"], v.divida["acompanhou"]), (False, False))
+        g.s.zonas_compartilhadas["campo_aberto"]["viva"].ao_levantar(v.pid)
+        self.assertEqual((v.divida["levantou"], v.divida["acompanhou"]), (True, False))
+        car = g.s.zonas_compartilhadas["campo_aberto"]["caravana"]
+        with g.s.trava:
+            car.ao_chegar("pouso", 1.0, [v.pid])                  # a ida não conta: só quem a traz de volta à vila
+            self.assertFalse(v.divida["acompanhou"])
+            car.ao_chegar("vila", 1.0, [v.pid])
+        self.assertTrue(v.divida["acompanhou"])
+
+    def test_a_conta_do_banco_esquece_as_condutas_antigas(self):
+        d = dv.lida({"fase": "devida", "poupou": True, "cumpriu": True, "levantou": True, "vence": 99})
+        self.assertEqual((d["fase"], d["vence"], d["levantou"]), ("devida", 99, True))
+        self.assertNotIn("poupou", d)
+        self.assertNotIn("cumpriu", d)
+
+    def test_rondar_pela_capela_devagar_nao_conta_como_esperar(self):
+        g = Jogo()
+        t, zid, v = g.novo()
+        v.divida.update(levantou=True, acompanhou=True)
+        g.por(v, dv.DIANTE)
+        g.passo(t, zid, .1, {"tipo": "arma", "guardada": True})
+        for i in range(120):
+            g.por(v, (dv.DIANTE[0] + i * 0.1 % 2.0, dv.DIANTE[1]))      # 1 m/s, em passos de 0,1 s
+            r = g.passo(t, zid, .1)
+        self.assertIsNone(r["cavaleiro"]["pos"])
+
+    def test_cair_ou_lutar_zera_a_espera(self):
+        g = Jogo()
+        t, zid, v = g.novo()
+        v.divida.update(levantou=True, acompanhou=True)
+        g.por(v, dv.DIANTE)
+        g.passo(t, zid, .1, {"tipo": "arma", "guardada": True})
+        for _ in range(int((dv.ESPERA_NA_CAPELA - 2) / .5)):
+            g.passo(t, zid, .5)
+        g.j(v).caido_ate = g.r.t + 1.0 if hasattr(g.j(v), "caido_ate") else 0
+        g.passo(t, zid, .5)
+        self.assertIsNone(g.passo(t, zid, .5)["cavaleiro"]["pos"])
+
+    def test_quem_anda_na_capela_nao_o_encontra(self):
+        g = Jogo()
+        t, zid, v = g.novo()
+        v.divida.update(levantou=True, acompanhou=True)
+        g.por(v, dv.DIANTE)
+        g.passo(t, zid, .1, {"tipo": "arma", "guardada": True})
+        for i in range(30):
+            g.por(v, (dv.DIANTE[0] + (i % 2) * 0.8, dv.DIANTE[1]))
+            r = g.passo(t, zid, .5)
+        self.assertIsNone(r["cavaleiro"]["pos"])
 
     def test_os_outros_nao_o_veem(self):
         g = Jogo()
@@ -165,7 +228,9 @@ class TestEncontro(unittest.TestCase):
         self.assertIsNone(g.passo(t, zid)["cavaleiro"]["pos"])
         for _ in range(dv.DESCANSO):
             g.s.avancar_dia()
-        self.assertIsNotNone(g.passo(t, zid)["cavaleiro"]["pos"])
+        for _ in range(int(dv.ESPERA_NA_CAPELA / .5) + 2):
+            r = g.passo(t, zid, .5)
+        self.assertIsNotNone(r["cavaleiro"]["pos"])
 
     def test_a_forca_e_medida_no_servidor(self):
         for segura, forca in ((0.5, 0.2), (2.5, 1.0), (6.0, 1.0)):

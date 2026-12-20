@@ -62,8 +62,8 @@ POVO = (
     "Um mercador anão contou a história do mestre traído, e um elfo riu: na terra dele, quem caiu foi uma estrela.",
     "Os gnomos têm uma cantiga sobre um inventor que se trancou do lado de fora. Ninguém acha graça, só eles.",
     "O bêbado da taverna jura que o avô riscava os dias na parede. No fim de um ano, o velho se vestiu bem, saiu e não disse para onde.",
-    "Um caçador deixou um lobo ferido ir embora. Conta que, na volta, alguém parado na estrada tirou o elmo para ele.",
-    "No balcão da Guilda dizem que palavra cumprida chega longe. Há quem escute, e quem escuta não é da Guilda.",
+    "Um caçador levantou um estranho caído na estrada e seguiu viagem. Conta que, na volta, alguém parado na beira tirou o elmo para ele.",
+    "Os carregadores dizem que quem volta da estrada com a carroça inteira nunca volta sozinho. Há quem escute, e quem escuta não é da Guilda.",
     "Há uma capela sem porta a sudoeste da vila. Quem entra armado só acha pó. Ninguém explica por que a deixaram aberta.",
     "Entre os Rauven, ninguém dorme quando o chão treme. Eles ficam em pé, escutando, como quem deve respeito.",
 )

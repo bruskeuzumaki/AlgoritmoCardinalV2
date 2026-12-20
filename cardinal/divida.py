@@ -28,6 +28,7 @@ ALTAR = (-21.4, -26.0)              # onde ele se ajoelha, e onde espera
 DIANTE = (-19.4, -26.0)
 PERTO = 3.4
 LONGE_DEMAIS = 11.0                # sair daqui durante a oferta é recusar
+ESPERA_NA_CAPELA = 8.0             # s parado, de espada guardada, diante do altar, antes de ele se ajoelhar
 TEMPO_DE_ERGUER = 2.5              # s até a espada chegar ao alto
 DESCANSO = 3                       # dias até ele voltar a se oferecer, depois de uma recusa
 PRAZO_DO_DIA = 300.0               # s de jogo, depois de vencida a conta, até ele ir buscar quem não veio
@@ -51,7 +52,14 @@ def na_capela(p: tuple[float, float]) -> bool:
 
 
 def nova() -> dict[str, Any]:
-    return {"fase": "", "poupou": False, "cumpriu": False, "forca": 0.0, "vence": 0, "espera": 0, "sem_vir": 0.0, "vezes": 0}
+    return {"fase": "", "levantou": False, "acompanhou": False, "forca": 0.0, "vence": 0, "espera": 0, "sem_vir": 0.0, "vezes": 0}
+
+
+def lida(guardada: dict[str, Any]) -> dict[str, Any]:
+    """A conta que veio do banco: chaves que o código já não conhece saem (as condutas antigas não valem mais, e não ficam guardadas)."""
+    d = nova()
+    d.update({k: v for k, v in guardada.items() if k in d})
+    return d
 
 
 def anotar(d: dict[str, Any], o_que: str, sim: bool = True) -> None:
@@ -75,6 +83,8 @@ class Encontro:
         self.proxima_visita = 12.0
         self.ja_viu = False
         self.antes: Optional[float] = None
+        self.quieto = 0.0                  # s que a pessoa está parada na capela, de espada guardada
+        self.onde_estava: Optional[tuple[float, float]] = None
         if divida["fase"] in ("joelhos", "duelo"):      # a conexão caiu no meio: ele ainda espera
             divida["fase"] = "cobranca"
         elif divida["fase"] == "oferta":
@@ -86,8 +96,13 @@ class Encontro:
         dt = min(1.0, t - self.antes) if self.antes is not None else 0.0
         self.antes = t
         fase = d["fase"]
+        quieta = j.embainhada and na_capela(j.pos) and _dist(j.pos, ALTAR) <= 6.0 and not j.caido(t) and not viva.em_combate(j.pid)
+        if not quieta or self.onde_estava is None or _dist(j.pos, self.onde_estava) > 0.5:     # andar de leve, ou rondar, recomeça a espera
+            self.onde_estava, self.quieto = (j.pos if quieta else None), 0.0
+        else:
+            self.quieto += dt
         if fase == "":
-            if (d["poupou"] and d["cumpriu"] and dia >= d["espera"] and j.embainhada and na_capela(j.pos)
+            if (d["levantou"] and d["acompanhou"] and dia >= d["espera"] and self.quieto >= ESPERA_NA_CAPELA
                     and not j.caido(t) and not viva.em_combate(j.pid)):
                 d["fase"] = "oferta"
                 self._dizer(viva, j, "oferta", CAVALEIRO_OFERTA)
@@ -138,7 +153,7 @@ class Encontro:
             self.ergueu, j.embainhada = t, False
         elif oque == "golpear" and d["fase"] == "oferta" and self.ergueu is not None and perto:
             d["forca"] = round(max(0.1, min(1.0, (t - self.ergueu) / TEMPO_DE_ERGUER)), 3)
-            d["fase"], d["vence"], d["poupou"], d["cumpriu"], self.ergueu = "devida", dia + self.ano, False, False, None
+            d["fase"], d["vence"], d["levantou"], d["acompanhou"], self.ergueu = "devida", dia + self.ano, False, False, None
             self.some_em, self.proxima_visita = t + 6.0, t + 25.0
             self._dizer(viva, j, "golpe", CAVALEIRO_GOLPE, forca=d["forca"])
         elif oque == "ajoelhar" and d["fase"] == "cobranca" and perto:

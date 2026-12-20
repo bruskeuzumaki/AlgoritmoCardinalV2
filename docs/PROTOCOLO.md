@@ -296,7 +296,7 @@ Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um nú
 
 | rota | corpo | resposta |
 |---|---|---|
-| `POST /api/arma/empunhar` | `{token, obra}` (0 = guardar) | o perfil. Só facas e espadas inteiras e não entregues. |
+| `POST /api/arma/empunhar` | `{token, obra}` (0 = guardar) | o perfil. Só facas e espadas inteiras e não entregues, e só para quem luta com espada: com cajado, arco ou sino o servidor recusa com o motivo, e `armas[].porque_nao` vem preenchido (vazio para quem empunha), com `ganho` 0 e `na_mao` falso. |
 | `POST /api/arma/engastar` | `{token, obra, material, raridade}` | o perfil. Gasta o item da mochila; o núcleo anterior se perde. |
 | `POST /api/arma/consertar` | `{token, obra}` | o perfil e `texto`. Custa `armas[].conserto` moedas e devolve o fio até `volta_ate`. |
 

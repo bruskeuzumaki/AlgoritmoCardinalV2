@@ -27,6 +27,8 @@ Classes, árvore, níveis, habilidades, missões secretas e desavenças.
     - Ferreiro: o Reparo de Campo devolve até 25 de calor ao Mago por perto, sem passar de 100 (nunca o faz transbordar); a Sacerdotisa e o próprio Ferreiro não ganham (`CALOR_DO_REPARO`).
     Todo bônus avisa: `criaturas[].reunida` e o evento `combinou`. Ainda falta ensinar os companheiros simulados a usar as duas artes que preparam.
 
+17. **A lâmina é arma de quem luta com espada** (pedido do autor, 20/12/2026). Só Aprendiz, Guerreiro, Guardião do aço e Ferreiro empunham lâminas forjadas. Mago (cajado), Caçador (arco) e Sacerdotisa (sino) ficam com a arma básica do caminho e sem o bônus de arma forjada; a lâmina continua na lista, com `porque_nao`, e pode ser vendida ou dada. Motivo: o Mago aparecia com uma espada "na mão" e o poder dela, segurando um cajado. Isto vale até existirem o Entalhador (cajados e arcos) e o Sineiro (sinos), já no desenho dos ofícios; quem lutava assim antes da regra deixa de receber o bônus sem perder a peça.
+
 ## Números da estrada (18/12/2026)
 
 `python3 estudos/caminhos.py --estrada`. Quedas de quem luta sozinho, com a mão dos companheiros:

@@ -25,6 +25,7 @@ namespace
 	// Fio: só lâmina procura o lado do corte. Manda: até quando o golpe comum não o interrompe (0: até seguir o movimento). Depois: o que vem emendado
 	struct FGolpe { float T[3]; FPasso Chaves[3]; float Fim; FVector Plano; float Fio = 1.f; float Manda = 0.f; EGolpe Depois = EGolpe::Nenhum; };
 
+	// A mão livre nunca passa de y 4 nos golpes comuns (os do ataque automático): antes ia 14 a 26 cm atrás do corpo ao fim do golpe, e quem jogava via "a mão indo para trás" (relato do autor, 20/12/2026).
 	// aprendiz: a ponta baixa e as duas mãos perto do cabo; guerreiro: guarda média, ponta nos olhos do outro;
 	// ferreiro: a espada no ombro, como um martelo; guardião: a lâmina em pé diante do corpo.
 	const FGuarda Guardas[] = {
@@ -59,24 +60,24 @@ namespace
 		{{0.17f, 0.27f, 0.44f},
 		 {Passo_(44.0f, -5.0f, FVector(-3.0, -9.0, -3.0), FVector(-40.0, -12.0, 170.0), FVector(0.1, -0.62, 0.78), FVector(20.0, 38.0, 128.0)),
 		  Passo_(-12.0f, 13.0f, FVector(2.0, 11.0, -12.0), FVector(-8.0, 52.0, 126.0), FVector(0.3, 0.94, 0.1), FVector(30.0, 10.0, 108.0)),
-		  Passo_(-44.0f, 20.0f, FVector(5.0, 13.0, -15.0), FVector(26.0, 24.0, 88.0), FVector(0.72, 0.1, -0.68), FVector(34.0, -14.0, 104.0))}, 0.86f, FVector(0.0, 0.0, 0.0)},
+		  Passo_(-44.0f, 20.0f, FVector(5.0, 13.0, -15.0), FVector(26.0, 24.0, 88.0), FVector(0.72, 0.1, -0.68), FVector(34.0, 4.0, 104.0))}, 0.86f, FVector(0.0, 0.0, 0.0)},
 		{{0.17f, 0.27f, 0.44f},
 		 {Passo_(-46.0f, 3.0f, FVector(4.0, -7.0, -5.0), FVector(27.0, 24.0, 134.0), FVector(0.7, -0.55, 0.45), FVector(30.0, 18.0, 108.0)),
 		  Passo_(4.0f, 10.0f, FVector(-1.0, 10.0, -11.0), FVector(-16.0, 52.0, 126.0), FVector(-0.06, 0.99, 0.06), FVector(32.0, 8.0, 112.0)),
 		  Passo_(46.0f, 8.0f, FVector(-5.0, 9.0, -10.0), FVector(-58.0, 10.0, 128.0), FVector(-0.9, -0.3, 0.3), FVector(34.0, 26.0, 118.0))}, 0.86f, FVector(0.0, 0.0, 0.0)},
 		{{0.14f, 0.24f, 0.4f},
 		 {Passo_(46.0f, 6.0f, FVector(-2.0, -11.0, -9.0), FVector(-35.0, -18.0, 124.0), FVector(0.16, 0.98, 0.06), FVector(18.0, 42.0, 128.0)),
-		  Passo_(-36.0f, 20.0f, FVector(0.0, 22.0, -15.0), FVector(-9.0, 74.0, 134.0), FVector(0.03, 1.0, 0.03), FVector(36.0, -18.0, 116.0)),
-		  Passo_(-32.0f, 18.0f, FVector(0.0, 19.0, -14.0), FVector(-10.0, 66.0, 132.0), FVector(0.03, 1.0, 0.0), FVector(35.0, -14.0, 114.0))}, 0.82f, FVector(-1.0, 0.0, 0.0)},
+		  Passo_(-36.0f, 20.0f, FVector(0.0, 22.0, -15.0), FVector(-9.0, 74.0, 134.0), FVector(0.03, 1.0, 0.03), FVector(36.0, 4.0, 116.0)),
+		  Passo_(-32.0f, 18.0f, FVector(0.0, 19.0, -14.0), FVector(-10.0, 66.0, 132.0), FVector(0.03, 1.0, 0.0), FVector(35.0, 4.0, 114.0))}, 0.82f, FVector(-1.0, 0.0, 0.0)},
 		{{0.24f, 0.36f, 0.58f},
 		 {Passo_(58.0f, -6.0f, FVector(-5.0, -8.0, -8.0), FVector(-54.0, -26.0, 138.0), FVector(-0.45, -0.85, 0.28), FVector(16.0, 36.0, 124.0)),
 		  Passo_(2.0f, 10.0f, FVector(0.0, 12.0, -15.0), FVector(-22.0, 52.0, 122.0), FVector(-0.2, 0.98, 0.02), FVector(34.0, 10.0, 114.0)),
-		  Passo_(-62.0f, 12.0f, FVector(6.0, 9.0, -13.0), FVector(30.0, 28.0, 112.0), FVector(0.97, 0.15, -0.18), FVector(32.0, -26.0, 116.0))}, 1.12f, FVector(0.0, 0.0, 0.0)},
-		// lançar: o cajado recua e aponta
+		  Passo_(-62.0f, 12.0f, FVector(6.0, 9.0, -13.0), FVector(30.0, 28.0, 112.0), FVector(0.97, 0.15, -0.18), FVector(32.0, 4.0, 116.0))}, 1.12f, FVector(0.0, 0.0, 0.0)},
+		// lançar (ataque comum do mago): o cajado se ergue junto ao corpo e aponta. A mão do cajado não vai atrás do ombro: antes ia a 42 cm para o lado e 2 cm para trás, e parecia arremesso de bola
 		{{0.12f, 0.21f, 0.40f},
-		 {Passo_(38.0f, -5.0f, FVector(-2.0, -8.0, -4.0), FVector(-42.0, -2.0, 130.0), FVector(-0.1, -0.12, 0.98), FVector(16.0, 44.0, 130.0)),
-		  Passo_(-28.0f, 14.0f, FVector(1.0, 12.0, -10.0), FVector(-12.0, 60.0, 130.0), FVector(0.02, 0.74, 0.67), FVector(34.0, -6.0, 110.0)),
-		  Passo_(-24.0f, 12.0f, FVector(1.0, 11.0, -10.0), FVector(-13.0, 56.0, 128.0), FVector(0.02, 0.7, 0.71), FVector(33.0, -4.0, 110.0))}, 0.80f, FVector(-1.0, 0.0, 0.0), 0.f},
+		 {Passo_(26.0f, -3.0f, FVector(-1.0, -4.0, -3.0), FVector(-33.0, 14.0, 128.0), FVector(-0.05, 0.16, 0.98), FVector(16.0, 44.0, 130.0)),
+		  Passo_(-28.0f, 14.0f, FVector(1.0, 12.0, -10.0), FVector(-12.0, 60.0, 130.0), FVector(0.02, 0.74, 0.67), FVector(30.0, 10.0, 112.0)),
+		  Passo_(-24.0f, 12.0f, FVector(1.0, 11.0, -10.0), FVector(-13.0, 56.0, 128.0), FVector(0.02, 0.7, 0.71), FVector(29.0, 10.0, 112.0))}, 0.80f, FVector(-1.0, 0.0, 0.0), 0.f},
 		// erguer: para o alto com as duas mãos, e bate no chão
 		{{0.20f, 0.34f, 0.62f},
 		 {Passo_(6.0f, -15.0f, FVector(0.0, -6.0, 0.0), FVector(-15.0, 20.0, 182.0), FVector(0.0, 0.1, 1.0), FVector(12.0, 22.0, 174.0)),

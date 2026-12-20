@@ -67,7 +67,8 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 		Escrever(TEXT("Núcleo: ") + Txt(Vista, TEXT("encanto")), X + M, C, 15.f, Lida.Brilho);
 		C += 28.f * S;
 	}
-	Botao(bNaMao ? TEXT("Guardar") : TEXT("Empunhar"), X + M, C + 4.f * S, 170.f * S, 40.f * S, !bNaMao, [Z, Id, bNaMao]() { Z->Empunhar(bNaMao ? 0 : Id); });
+	const bool bNaoServe = !Txt(Vista, TEXT("porque_nao")).IsEmpty();          // o caminho luta com cajado, arco ou sino: o servidor recusa e a janela diz o motivo
+	Botao(bNaMao ? TEXT("Guardar") : bNaoServe ? TEXT("Não é sua arma") : TEXT("Empunhar"), X + M, C + 4.f * S, 170.f * S, 40.f * S, !bNaMao && !bNaoServe, [Z, Id, bNaMao]() { Z->Empunhar(bNaMao ? 0 : Id); });
 	// o fio: quanto resta, o que se sente nele e quanto custa devolver
 	const int32 Conserto = Int(Vista, TEXT("conserto"));
 	const float FioX = X + M + 190.f * S, Fio = static_cast<float>(Num(Vista, TEXT("durabilidade")));

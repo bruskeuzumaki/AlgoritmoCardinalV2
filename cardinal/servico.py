@@ -137,6 +137,8 @@ def _grava_o_leilao(f):
 PEDIDO_LENTO = 1.5                                  # segundos: acima disso o servidor avisa no terminal
 
 
+NA_MAO_DITA = {"cajado": "o cajado", "arco": "o arco", "sino": "o sino"}
+
 class ErroDoServico(Exception):
     def __init__(self, mensagem: str, status: int = 400) -> None:
         super().__init__(mensagem)
@@ -866,16 +868,27 @@ class Servico:
                 self.zonas_compartilhadas[ses["zona"]]["viva"]._ev("casa", para=v.pid, texto=CASEBRE_ATRASADO)
 
     # --- a lâmina na mão ------------------------------------------------------------------
+    @staticmethod
+    def _porque_nao_empunha(v: Visitante) -> str:
+        """Vazio se o caminho luta com espada. Senão, o motivo, dito sem rodeio: a lâmina não é a arma dele."""
+        arma = CAMINHOS[v.preset].na_mao
+        if arma == "espada":
+            return ""
+        return f"O seu caminho luta com {NA_MAO_DITA[arma]}, e a lâmina não vale nele. Guarde-a, venda-a ou dê a quem luta com espada."
+
     def _na_mao(self, v: Visitante) -> Optional[dict[str, Any]]:
+        if self._porque_nao_empunha(v):
+            return None
         return next((o for o in v.obras if o["id"] == v.empunhada and obras.pode_empunhar(o)), None)
 
     def _armas(self, v: Visitante) -> list[dict[str, Any]]:
         """As lâminas que dá para empunhar: a da mão sempre, e as mais novas."""
         boas = [o for o in v.obras if obras.pode_empunhar(o)]
+        nao = self._porque_nao_empunha(v)
         soltas, de_lote = [o for o in boas if not o.get("em_serie")], [o for o in boas if o.get("em_serie")]
         mostra = [o for o in boas if o["id"] == v.empunhada or o in soltas[-9:] or o in de_lote[-9:]]      # as de lote têm cota própria: senão as antigas nunca chegam à venda
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
-                | {"na_mao": o["id"] == v.empunhada, "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o), **self._desgaste(v, o),
+                | {"na_mao": o["id"] == v.empunhada and not nao, "porque_nao": nao, "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": 0.0 if nao else round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
 
     @staticmethod
@@ -988,6 +1001,8 @@ class Servico:
                 raise ErroDoServico("obra inválida")
             if obra_id and not any(o["id"] == obra_id and obras.pode_empunhar(o) for o in v.obras):
                 raise ErroDoServico("essa peça não serve para empunhar")
+            if obra_id and (nao := self._porque_nao_empunha(v)):
+                raise ErroDoServico(nao)
             v.empunhada = obra_id
             self._mostrar_arma(v)
             return self.perfil(token)

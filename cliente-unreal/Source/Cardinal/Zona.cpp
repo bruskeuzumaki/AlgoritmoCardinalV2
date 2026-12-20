@@ -1245,16 +1245,18 @@ void ACardinalZona::PedirComChave(const FString& Rota, const FString& Campos, FR
 	// pedido feito de dentro de uma janela: a tela mostra "aguarde" até a resposta e a recusa sai na caixa da janela
 	if (PedidosDaJanela == 0) EsperandoDesde = GetWorld()->GetTimeSeconds();
 	++PedidosDaJanela;
+	const EPainel Origem = Painel;
 	Pedir(Rota, Corpo,
 		[this, Ok = MoveTemp(Ok)](const FObj& R)
 		{
 			PedidosDaJanela = FMath::Max(0, PedidosDaJanela - 1);
 			if (Ok) Ok(R);
 		},
-		[this, Falhou = MoveTemp(Falhou)](const FString& Motivo)
+		[this, Origem, Falhou = MoveTemp(Falhou)](const FString& Motivo)
 		{
 			PedidosDaJanela = FMath::Max(0, PedidosDaJanela - 1);
 			bErroDeJanela = true;
+			OrigemDoErro = Origem;
 			if (Falhou) Falhou(Motivo);
 			bErroDeJanela = false;
 		});
@@ -1270,9 +1272,10 @@ FString ACardinalZona::FraseDaJanela(const FString& Motivo)
 	return T;
 }
 
-void ACardinalZona::AvisarNaJanela(const FString& Texto, bool bRuim)
+void ACardinalZona::AvisarNaJanela(const FString& Texto, bool bRuim, EPainel Origem)
 {
-	if (Painel == EPainel::Nenhum) return;            // a janela já fechou: o aviso ficaria preso até a próxima abrir
+	if (!bRuim && Painel == EPainel::Nenhum) return;  // sucesso com a janela fechada já foi dito no registro; a recusa, não, e espera
+	PainelDoAviso = bRuim ? Origem : EPainel::Nenhum;
 	AvisoDaJanela = Texto;
 	bAvisoRuim = bRuim;
 	AvisoDaJanelaEm = GetWorld()->GetTimeSeconds();
@@ -1521,9 +1524,14 @@ void ACardinalZona::Registrar(const FString& Texto, const FLinearColor& Cor, EAb
 
 void ACardinalZona::MostrarErro(const FString& Texto)
 {
-	if (bErroDeJanela && Painel != EPainel::Nenhum)
+	if (bErroDeJanela)
 	{
-		AvisarNaJanela(FraseDaJanela(Texto), true);
+		AvisarNaJanela(FraseDaJanela(Texto), true, OrigemDoErro);
+		if (Painel == EPainel::Nenhum)                // a janela já fechou: o motivo espera, e a linha avisa que existe
+		{
+			Erro = TEXT("Pedido recusado. Abra a janela de novo para ver o motivo.");
+			ErroEm = GetWorld()->GetTimeSeconds();
+		}
 		return;
 	}
 	Erro = Texto.Left(1).ToUpper() + Texto.Mid(1);

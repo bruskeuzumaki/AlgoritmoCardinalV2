@@ -231,7 +231,9 @@ public:
 	bool bAvisoRuim = false;
 	int32 PedidosDaJanela = 0;
 	float AvisoDaJanelaEm = -100.f, EsperandoDesde = 0.f;
-	void AvisarNaJanela(const FString& Texto, bool bRuim);
+	/** Origem: o painel de onde saiu o pedido recusado. A recusa que chega com a janela fechada espera (uma só, a mais nova) e sai na caixa quando esse painel abrir de novo. */
+	void AvisarNaJanela(const FString& Texto, bool bRuim, EPainel Origem = EPainel::Nenhum);
+	EPainel PainelDoAviso = EPainel::Nenhum;
 	/** Frase inteira e legível: o servidor às vezes manda "sem resposta" ou um texto sem ponto. */
 	static FString FraseDaJanela(const FString& Motivo);
 	FString FiltroDaPeca, FiltroDaRaridade;          // vazio = todas
@@ -422,6 +424,7 @@ private:
 	void MostrarErro(const FString& Texto);
 	/** Verdadeiro enquanto a recusa de um pedido feito de dentro de uma janela é entregue: o erro vai para a caixa da janela, não para a linha solta. */
 	bool bErroDeJanela = false;
+	EPainel OrigemDoErro = EPainel::Nenhum;
 	FVector OndeEsta(const FString& Id) const;
 	FString ArquivoDaChave() const;
 	ACriatura* Criar(bool bJogador);

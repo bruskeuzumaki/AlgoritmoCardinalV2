@@ -40,6 +40,7 @@ void ACardinalHud::SobreAJanela(ACardinalZona* Z, float W, float H)
 		Paragrafo(Z->AvisoDaJanela, TX, SY + 8.f * S, SL - 28.f * S, 16.f, AvBom);
 		return;
 	}
+	if (Z->PainelDoAviso != EPainel::Nenhum && Z->PainelDoAviso != Z->Painel) return;      // é de outra janela: espera ela abrir, sem sujar esta
 	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.5f), 0.f, 0.f, W, H);
 	Botoes.Reset();
 	Areas.Add({0.f, 0.f, W, H, nullptr});

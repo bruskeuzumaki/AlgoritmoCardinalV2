@@ -940,9 +940,15 @@ class Servico:
         """A raridade até onde a pessoa forja."""
         return estrada.teto_do_oficio(v.estrada) if v.estrada else PRESETS[v.preset]["classe"]
 
+    def _andar_aberto(self) -> Optional[int]:
+        """Até onde o mundo oficial já abriu: a subida de degrau espera o Andar. Mundo de teste não espera."""
+        if self.banco is None or not self.banco.oficial:
+            return None
+        return 2 if guardiao.ANDAR_DE_BAIXO else 1
+
     def _viver(self, v: Visitante, quanto: float = 0.0, mudou: Optional[list[dict[str, Any]]] = None) -> None:
         """Experiência, e o que ela mudou. A pessoa fica sabendo onde estiver, e a barra dela se refaz."""
-        mudou = [*(mudou or []), *estrada.ganhar(v.estrada, v.preset, quanto)]
+        mudou = [*(mudou or []), *estrada.ganhar(v.estrada, v.preset, quanto, self._andar_aberto())]
         if not mudou:
             return
         self._mostrar_arma(v)
@@ -956,7 +962,7 @@ class Servico:
         """Provar um caminho, devolver o que foi emprestado, ou escolher de vez. Nunca no meio de uma luta."""
         with self.trava:
             v = self._visitante(token)
-            if not _e_um(acao, ("provar", "escolher", "fundir")) or not _e_um(caminho, PRESETS):
+            if not _e_um(acao, ("provar", "escolher", "fundir", "jeito")) or not _e_um(caminho, (*PRESETS, *HABILIDADES) if acao == "jeito" else PRESETS):
                 raise ErroDoServico("ação desconhecida")
             for z in self.zonas_vivas.values():
                 viva = self.zonas_compartilhadas[z["zona"]]["viva"]
@@ -966,6 +972,8 @@ class Servico:
             try:
                 if acao == "escolher":
                     mudou = [estrada.escolher(v.estrada, caminho)]
+                elif acao == "jeito":
+                    mudou = [estrada.escolher_jeito(v.estrada, v.preset, caminho)]
                 elif acao == "fundir":
                     mudou = [estrada.fundir(v.estrada, caminho)]
                 else:
@@ -973,7 +981,8 @@ class Servico:
                     mudou = [{"titulo": PRESETS[caminho]["nome"], "texto": CAMINHOS[caminho].dom if caminho != "aprendiz" else "Você devolve o que pegou emprestado.", "aprendeu": []}]
             except estrada.ErroDaEstrada as e:
                 raise ErroDoServico(str(e)) from None
-            v.preset = caminho
+            if acao != "jeito":
+                v.preset = caminho
             self._viver(v, 0.0, mudou)
             self._mostrar_arma(v)
             return {"texto": mudou[0]["texto"], **self._perfil(v)}

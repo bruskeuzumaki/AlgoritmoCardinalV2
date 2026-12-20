@@ -45,7 +45,7 @@ A Sacerdotisa comum não cai nunca, e o Mago comum cai em 33% com javalis: é o 
 
 ## A árvore do degrau Normal: os efeitos novos (A1.2, 20/12/2026)
 
-Desenho e tabelas por classe: `claude/planejamento/a1-arvore.md` no Projeto (aprovado pelo autor em 20/12/2026). A A1.2 pôs no servidor os **doze efeitos** que a tabela pede e as **trinta habilidades novas** em `mundos/veldrava/habilidades.json`. **Nenhuma classe as recebe ainda**: quem as distribui por nível é a A1.3 (`estrada.json`), e os números abaixo são provisórios até a medição da A1.5.
+Desenho e tabelas por classe: `claude/planejamento/a1-arvore.md` no Projeto (aprovado pelo autor em 20/12/2026). A A1.2 pôs no servidor os **doze efeitos** que a tabela pede e as **trinta habilidades novas** em `mundos/veldrava/habilidades.json`. **A A1.3 (20/12/2026) as distribui**: `estrada.json` dá uma habilidade por nível do Normal (tabela do plano), e os números abaixo são provisórios até a medição da A1.5.
 
 | Efeito | O que faz | Campos da técnica | Onde mora |
 |---|---|---|---|
@@ -87,3 +87,10 @@ Como o desenho foi traduzido para o motor, e o que ficou de fora de propósito:
 - O nível do Ferreiro só conta para a raridade que ele alcança; ainda não muda a forja em si.
 - O Guardião do aço não aprende nada novo ao virar incomum.
 - As raças ainda não estão no código.
+
+### A estrada do Normal (A1.3, 20/12/2026)
+20. **Uma habilidade por nível** do 1 ao 6 e no 8, em `estrada.json` (`aprende`). Ficaram no Normal as que a tabela desceu (Lâmina Ressoante, Couraça, Laço, Salto, Coro, Chamar de Volta, Chuva de Forja); a Última Fornalha segue na Rara. Quem já está num degrau acima sabe tudo do Normal. **Exceção conhecida:** o Mago no nível 1 do Normal perdeu o Passo de Cinza, que a tabela põe no 2.
+21. **O jeito do nível 7** (`jeitos`, dois por classe) é escolha da pessoa (`POST /api/estrada {acao:"jeito", caminho:<id do jeito>}`), vale um por vez, pode ser trocado sem custo e não vai à barra (é passivo). Só se escolhe a partir do nível 7 do Normal, nunca no Aprendiz nem no híbrido.
+22. **Teto do Andar**: a condição de raridade vale a qualquer hora, mas o degrau só sobe quando o Andar seguinte existe (`ANDAR_DO_DEGRAU`: Incomum no 2, Rara no 3). No mundo oficial o servidor passa `_andar_aberto()` (1, ou 2 com `guardiao.ANDAR_DE_BAIXO`); em mundo de teste nada espera. Quem já cumpriu sobe na primeira experiência que ganhar depois da abertura. **Não há anúncio do mundo ainda.**
+23. **Maestria**: no topo do degrau a experiência vira `maestria` (`MAESTRIA`: três títulos, 40, 120 e 260), nunca poder. As variantes de habilidade que o plano cita ainda não existem: só título. O híbrido não enche maestria (a árvore dele tem outro topo), e quem funde sem ter escolhido o jeito não escolhe mais.
+24. **Em aberto para a A1.6:** com tudo aprendido o Normal 8 tem 10 a 11 artes ativas (o Mago, 12 na Rara), e `barra_de_habilidades` não corta nada. Quantas o cliente comporta é decisão do Unreal; os testes de `test_estrada.py` aceitam até 14 até lá.

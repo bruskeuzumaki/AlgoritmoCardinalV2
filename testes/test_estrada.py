@@ -39,7 +39,7 @@ class TestRegras(unittest.TestCase):
         self.assertIn("guarda", ids(em("rara"), "mago"))
         self.assertNotIn("golpe_firme", ids(em("normal"), "mago"))
         for c in estrada.ESTRADAS:
-            self.assertLessEqual(len(ids(em("rara", 6), c)), 10)              # cabem nas teclas
+            self.assertLessEqual(len([h for h in estrada.habilidades(em("rara", 6), c) if h.ativa]), 14)      # a barra decide na A1.6; até lá, o teto de hoje
 
     def test_prova_no_seis_e_escolhe_no_oito(self):
         for n, faz in ((5, estrada.provar), (7, estrada.escolher)):
@@ -56,10 +56,10 @@ class TestRegras(unittest.TestCase):
 
     def test_a_raridade_vem_de_viver_e_ninguem_avisa(self):
         e = em("normal", 8)
-        self.assertEqual(estrada.ganhar(e, "guerreiro", 500.0), [])            # experiência sozinha não muda a raridade
+        self.assertEqual([m for m in estrada.ganhar(e, "guerreiro", 500.0) if "Mão" not in m["titulo"]], [])            # experiência sozinha não muda a raridade (só enche a maestria)
         e["contas"] = dict(estrada.ESTRADAS["guerreiro"]["pede"]["incomum"])
         [m] = estrada.ganhar(e, "guerreiro", 0.1)
-        self.assertEqual((e["degrau"], e["nivel"], m["aprendeu"]), ("incomum", 1, ["Lâmina Ressoante"]))
+        self.assertEqual((e["degrau"], e["nivel"], m["aprendeu"]), ("incomum", 1, []))      # a Lâmina Ressoante desceu para o nível 4 do Normal (A1.3)
         for c in estrada.ESTRADAS:
             visto = json.dumps(estrada.para_ver(em("normal", 3, contas={"abates": 59}), c), ensure_ascii=False)
             for segredo in ("abates", "59", "incomum", "rara", "contas", "pede"):
@@ -107,7 +107,7 @@ class TestHibrido(unittest.TestCase):
             for n in range(1, 7):
                 e["hibrido"]["nivel"] = n
                 forcas.append(estrada.poder(e, "ferreiro"))
-                self.assertLessEqual(len(estrada.habilidades(e, "ferreiro")), 10)
+                self.assertLessEqual(len([h for h in estrada.habilidades(e, "ferreiro") if h.ativa]), 14)      # a barra decide na A1.6
             self.assertEqual(forcas, sorted(forcas))
             self.assertLess(forcas[-1], estrada.poder(em("rara", 6), "guerreiro"))
             self.assertEqual(len(estrada.heranca(e)), 2)

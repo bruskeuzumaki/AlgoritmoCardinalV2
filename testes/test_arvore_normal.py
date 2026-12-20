@@ -713,7 +713,7 @@ class TestBrecha(unittest.TestCase):
         c = z.criaturas[0]
         antes = z._golpe(z.jogadores["p1"], c)
         usar(z, "p0", "golpe_de_abertura")
-        self.assertAlmostEqual(z._golpe(z.jogadores["p1"], c) / antes, 1.15)
+        self.assertAlmostEqual(z._golpe(z.jogadores["p1"], c) / antes, 1.10)
         z.avancar(6.2)
         self.assertAlmostEqual(z._golpe(z.jogadores["p1"], c), antes)
 

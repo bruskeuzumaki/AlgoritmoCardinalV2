@@ -12,7 +12,7 @@
    "escolheu": "Todos dão um passo para trás. Você percebe que não deu.",
    "sobe": {"incomum": "O golpe veio inteiro, e parou em você.", "rara": "O ferro em volta do seu corpo começa a responder antes da sua mão."}},
   {"id": "mago", "golpe_firme": false,
-   "aprende": [["normal", 1, "dardo_de_brasa"], ["normal", 1, "colher_o_calor"], ["normal", 2, "passo_de_cinza"], ["normal", 3, "brasa_lenta"], ["normal", 4, "chuva_de_forja"], ["normal", 5, "esfriar"], ["normal", 6, "muro_de_calor"], ["normal", 8, "calor_emprestado"], ["rara", 1, "ultima_fornalha"]],
+   "aprende": [["normal", 1, "dardo_de_brasa"], ["normal", 1, "colher_o_calor"], ["normal", 1, "passo_de_cinza"], ["normal", 3, "brasa_lenta"], ["normal", 4, "chuva_de_forja"], ["normal", 5, "esfriar"], ["normal", 6, "muro_de_calor"], ["normal", 8, "calor_emprestado"], ["rara", 1, "ultima_fornalha"]],
    "jeitos": ["jeito_fornalha_contida", "jeito_fornalha_aberta"],
    "pede": {"incomum": {"abates": 60, "arte:colher_o_calor": 25}, "rara": {"abates": 180, "transbordou": 5, "arte:chuva_de_forja": 40}},
    "escolheu": "O cajado está quente na ponta. Ninguém o acendeu.",

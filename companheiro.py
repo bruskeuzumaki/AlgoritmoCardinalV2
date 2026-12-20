@@ -24,6 +24,7 @@ from pathlib import Path
 from cardinal import andar as o_andar
 from cardinal import mapa, masmorra, silencio, terreno
 from cardinal.estrada import ESTRADAS
+from cardinal.habilidades import HABILIDADES
 
 NOMES = ["Lia", "Bento", "Iara", "Caio", "Nina", "Davi", "Rosa", "Otto", "Abel", "Alba", "Breno", "Cora", "Dara", "Elias", "Enzo", "Flora", "Gael", "Gilda", "Heitor",
          "Ines", "Ivo", "Jonas", "Julia", "Laura", "Lino", "Malu", "Mauro", "Noa", "Olga", "Pedro", "Quina", "Raul", "Sara", "Tadeu", "Teca", "Ugo", "Vera", "Yara", "Zeca"]
@@ -133,6 +134,49 @@ def de_longe(barra):
     return any(b["id"] in ("dardo_de_brasa", "flecha_certeira", "nota_aguda") for b in barra)
 
 
+def _arvore_nova(r, j, prontas, alcanca, usar, contra, c, d, tem, rng, tenho):
+    """A1.5: o que um jogador razoável faz com as artes novas do degrau Normal. Só entra quem as tem, e só quando a hora é boa."""
+    if c is None:
+        return None
+    pesado = any(0.0 < x["golpe_pesado"] < 1.2 for x in contra)
+    tonto = c.get("atordoada", 0.0) > 0.0
+    if "investida" in tenho or "olhar_do_armeiro" in tenho:                          # Guerreiro e Guardião
+        if "muralha" in prontas and pesado:
+            return usar("muralha")
+        if "ficar" in prontas and j["hp"] < 30 and contra:
+            return usar("ficar")
+        if "golpe_no_pesado" in prontas and pesado and alcanca("golpe_no_pesado"):
+            return usar("golpe_no_pesado", c["id"])
+        if "pancada_no_escudo" in prontas and pesado and alcanca("pancada_no_escudo"):
+            return usar("pancada_no_escudo", c["id"])
+        if "brecha" in prontas and tonto and alcanca("brecha"):
+            return usar("brecha", c["id"])
+        if "golpe_de_abertura" in prontas and c["estado"] == "combate" and not c.get("marcada") and alcanca("golpe_de_abertura"):
+            return usar("golpe_de_abertura", c["id"])
+        if "corte_baixo" in prontas and contra and not c.get("lenta") and alcanca("corte_baixo"):
+            return usar("corte_baixo", c["id"])
+        return None
+    if "dardo_de_brasa" in tenho:                                                        # Mago
+        if "brasa_lenta" in prontas and c["estado"] == "combate" and not c.get("queimando") and alcanca("brasa_lenta"):
+            return usar("brasa_lenta", c["id"])
+        if "esfriar" in prontas and contra and d < 8.0 and not c.get("lenta") and alcanca("esfriar"):
+            return usar("esfriar", c["id"])
+        if "muro_de_calor" in prontas and tem >= 55 and alcanca("muro_de_calor"):
+            return usar("muro_de_calor", c["id"])
+        return None
+    if "flecha_certeira" in tenho:                                                       # Caçador
+        if "flecha_que_atravessa" in prontas and c["estado"] == "combate" and alcanca("flecha_que_atravessa"):
+            return usar("flecha_que_atravessa", c["id"])
+        return None
+    if "canto_morno" in tenho:                                                           # Sacerdotisa
+        if "nota_grave" in prontas and pesado and alcanca("nota_grave"):
+            return usar("nota_grave", c["id"])
+        if "sino_de_alerta" in prontas and j["hp"] < 70 and contra:
+            return usar("sino_de_alerta")
+        return None
+    return None
+
+
 def escolher_arte(r, barra, c, pos, rng):
     """O que usar agora, se algo. Quem não é da espada pensa um pouco: cura quem precisa, junta calor, prende quem chega perto."""
     j, d = r["jogador"], math.dist(pos, c["pos"]) if c else 999.0
@@ -150,6 +194,9 @@ def escolher_arte(r, barra, c, pos, rng):
             return usar("folego")
         if "passo_para_o_lado" in prontas and len(contra) > 2 and j["hp"] < 45 and "folego" not in prontas:
             return usar("passo_para_o_lado")
+    nova = _arvore_nova(r, j, prontas, alcanca, usar, contra, c, d, tem, rng, {b["id"] for b in barra})
+    if nova:
+        return nova
     if "canto_morno" in {b["id"] for b in barra}:
         perto = [o for o in r["outros"] if math.dist(pos, o["pos"]) < 20.0]
         if "chamar_de_volta" in prontas and any(o["caido"] for o in perto):
@@ -179,7 +226,8 @@ def escolher_arte(r, barra, c, pos, rng):
                 return usar("salto_para_tras")
         ordem = ["marcar_a_presa"] * (not c.get("marcada") and c["estado"] == "combate") + ["flecha_certeira"]
         return next((usar(i, c["id"]) for i in ordem if alcanca(i)), None)
-    servem = [i for i in prontas if alcanca(i) and i not in ("guarda", "folego", "passo_para_o_lado")]
+    sem_dano = {i for i in prontas if HABILIDADES[i].potencia <= 0.0}                 # as artes novas de ajuda têm a hora delas, em _arvore_nova
+    servem = [i for i in prontas if alcanca(i) and i not in ("guarda", "folego", "passo_para_o_lado") and i not in sem_dano]
     return usar(rng.choice(servem), c["id"]) if servem else None
 
 

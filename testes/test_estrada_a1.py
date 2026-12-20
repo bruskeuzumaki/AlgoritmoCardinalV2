@@ -17,7 +17,7 @@ class TestTabela(unittest.TestCase):
     def test_cada_classe_recebe_o_que_a_tabela_diz_no_nivel_certo(self):
         quando = {"guerreiro": {2: "golpe_de_abertura", 3: "corte_baixo", 4: "lamina_ressoante", 5: "firmar_o_pe", 6: "golpe_no_pesado", 8: "brecha"},
                   "guardiao": {2: "couraca_de_ferro", 3: "desafio", 4: "por_se_na_frente", 5: "muralha", 6: "pancada_no_escudo", 8: "ficar"},
-                  "mago": {2: "passo_de_cinza", 3: "brasa_lenta", 4: "chuva_de_forja", 5: "esfriar", 6: "muro_de_calor", 8: "calor_emprestado"},
+                  "mago": {1: "passo_de_cinza", 3: "brasa_lenta", 4: "chuva_de_forja", 5: "esfriar", 6: "muro_de_calor", 8: "calor_emprestado"},
                   "cacador": {2: "marcar_a_presa", 3: "salto_para_tras", 4: "laco", 5: "armadilha", 6: "flecha_que_atravessa", 8: "ler_o_rastro"},
                   "sacerdotisa": {2: "repique", 3: "coro", 4: "nota_grave", 5: "sino_de_alerta", 6: "chamar_de_volta", 8: "silencio_antes_da_cura"}}
         for c, tab in quando.items():

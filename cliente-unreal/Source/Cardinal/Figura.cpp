@@ -417,7 +417,8 @@ namespace
 			{TEXT("reparo_de_campo"), EGolpe::Consertar}, {TEXT("chuva_de_forja"), EGolpe::Erguer}, {TEXT("ultima_fornalha"), EGolpe::Erguer}, {TEXT("colher_o_calor"), EGolpe::Colher},
 			{TEXT("olho_de_ferreiro"), EGolpe::Estocada}, {TEXT("olhar_do_armeiro"), EGolpe::Arremeter}, {TEXT("forja_de_campo"), EGolpe::Martelar}, {TEXT("golpe_de_forja"), EGolpe::Martelar},
 			{TEXT("tempera_em_batalha"), EGolpe::Acender}, {TEXT("juramento_de_aco"), EGolpe::Firme}, {TEXT("heranca_da_forja_primordial"), EGolpe::Ressoar}, {TEXT("lamina_eterna"), EGolpe::Ressoar},
-			{TEXT("dardo_de_brasa"), EGolpe::Brasa}, {TEXT("flecha_certeira"), EGolpe::Mirar}, {TEXT("nota_aguda"), EGolpe::Nota}};
+			{TEXT("dardo_de_brasa"), EGolpe::Brasa}, {TEXT("flecha_certeira"), EGolpe::Mirar}, {TEXT("nota_aguda"), EGolpe::Nota},
+			{TEXT("laco"), EGolpe::Lacar}, {TEXT("canto_morno"), EGolpe::Acalmar}, {TEXT("repique"), EGolpe::Repicar}, {TEXT("coro"), EGolpe::Coralizar}, {TEXT("chamar_de_volta"), EGolpe::Chamar}};
 		const EGolpe* G = Gestos.Find(Habilidade);
 		return G ? *G : EGolpe::Nenhum;
 	}

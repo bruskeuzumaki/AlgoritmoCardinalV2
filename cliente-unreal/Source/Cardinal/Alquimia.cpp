@@ -198,7 +198,7 @@ void AAlquimia::Toque(int32 Lado)
 	Toques.Add(FString::Printf(TEXT("[%.3f,%d]"), TAgora(), Lado < 0 ? -1 : 1));
 	UltimoToque = Agora();
 	Balanco = 1.f;
-	if (Zona.IsValid()) Zona->SomDaTela(TEXT("lixa"), Lado < 0 ? 0.8f : 0.9f);
+	if (Zona.IsValid()) Zona->SomDaTela(Gesto == EGestoAlq::Moer ? TEXT("pilao") : TEXT("lixa"), Lado < 0 ? 0.85f : 1.0f);
 	if (Toques.Num() >= 40) EncerrarToques();
 }
 
@@ -230,7 +230,7 @@ void AAlquimia::SoltarDespejo()
 	DespejoDesde = -1.f;
 	if (T - De < 0.2f || !Ingredientes.IsValidIndex(Qual)) return;              // um toque rápido demais não derrama nada
 	Entradas.Add(FString::Printf(TEXT("{\"tipo\":\"despejar\",\"ing\":\"%s\",\"t0\":%.3f,\"t\":%.3f}"), *Ingredientes[Qual], De, T));
-	if (Zona.IsValid()) Zona->SomDaTela(TEXT("chiado"), 1.4f);
+	if (Zona.IsValid()) Zona->SomDaTela(TEXT("borbulha"), 1.0f);
 }
 
 void AAlquimia::Chama(float Nivel)
@@ -354,6 +354,7 @@ void AAlquimia::PedirFim()
 			A->Resultado = R;
 			A->bNoMeio = false;
 			if (A->Estado == EAlquimia::Bancada) A->Estado = EAlquimia::Fim;
+			if (A->Zona.IsValid()) A->Zona->SomDaTela(TEXT("frasco"), 1.0f);
 			if (A->Zona.IsValid()) A->Zona->FrascoPronto(A->Titulo, R);
 		},
 		[Eu](const FString& Motivo)

@@ -214,13 +214,51 @@ def toque():                     # batida curta no fio, ajoelhado
     return sum(a * seno(f, t) * cai(t, v) for f, a, v in ((1480, 1, 13), (2391, .6, 17), (3870, .35, 24))) * .4 + ruido(t, 1500, 9000) * cai(t, 95) * .6
 
 
+# --- o ofício do veio e da bancada: cada um com o som do que a mão faz ---
+def picareta():                  # a ponta no veio: estalo seco, o corpo da pedra embaixo e o cabo que treme
+    t = tempo(.5)
+    estalo = ruido(t, 2000, 9000) * cai(t, 140, .001)
+    corpo = sum(a * seno(f, t) * cai(t, v) for f, a, v in ((180, 1, 20), (310, .6, 26), (470, .4, 34))) * .5
+    ferro = sum(a * seno(f, t) * cai(t, v) for f, a, v in ((2310, .5, 22), (3520, .3, 30))) * .3
+    return estalo * .9 + corpo + ferro + seno(70, t) * cai(t, 18) * .5
+
+
+def pedaco():                    # o ferro que se solta: três pedras pequenas rolando e um tilintar no fim
+    t = tempo(.7); s = np.zeros_like(t); r = np.random.default_rng(90)
+    for quando, forca in ((0, 1), (.11, .7), (.2, .5)):
+        em(s, ruido(t, 500, 3500) * cai(t, 70, .002) * .7 + seno(r.uniform(260, 420), t) * cai(t, 45, .002) * .5, quando + r.uniform(0, .02), forca)
+    em(s, sum(a * seno(f, t) * cai(t, v) for f, a, v in ((1760, 1, 14), (2640, .5, 18))) * .35, .26, .8)
+    return s
+
+
+def pilao():                     # o pilão no gral: o grão que range, e a batida surda de fim de volta
+    t = tempo(.55)
+    giro = ruido(t, 400, 3200) * np.sin(np.pi * np.clip(t / .5, 0, 1)) ** 2 * (0.6 + 0.4 * np.sin(2 * np.pi * 9 * t))
+    return giro * .8 + seno(110, t) * cai(t, 22, .01) * .35
+
+
+def frasco():                    # vidro fino que se fecha: dois tons agudos, o rolhar surdo e só
+    t = tempo(.55); s = np.zeros_like(t)
+    em(s, sum(a * seno(f, t) * cai(t, v) for f, a, v in ((2093, 1, 9), (3136, .6, 12), (4186, .3, 16))) * .5, 0)
+    em(s, seno(150, t) * cai(t, 40, .003) * .5 + ruido(t, 200, 1500) * cai(t, 50, .003) * .4, .0)
+    return s
+
+
+def borbulha():                  # o líquido que ferve baixo: estouros pequenos em alturas variadas
+    t = tempo(.8); s = np.zeros_like(t); r = np.random.default_rng(91)
+    for i in range(9):
+        f = r.uniform(380, 900)
+        em(s, seno(f * (1 + .6 * np.exp(-t * 30)), t) * cai(t, 70, .002) * .5, i * .08 + r.uniform(0, .05), r.uniform(.4, .9))
+    return s + ruido(t, 300, 1800) * .12 * np.sin(np.pi * np.clip(t / .8, 0, 1))
+
+
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
     sons = {f.__name__: f() for f in (golpe, forte, ferido, corte, abate, aviso, interrompido, bigorna, chiado, fole, lixa, batida, gongo, grito, desaba, pagina, erro, alvo, dardo, explosao, corda, canto, sininho)}
     sons.update({f"passo_{i + 1}": passo(i) for i in range(3)})
     sons.update({f"pisada_{i + 1}": pisada(i) for i in range(4)})          # no fim: som novo no meio mudaria o sorteio do ruído dos que vêm depois
     sons.update({f"malha_{i + 1}": malha(i) for i in range(3)})
-    sons.update({f.__name__: f() for f in (pouso, zunido, zunido_grave, firmar, toque)})
+    sons.update({f.__name__: f() for f in (pouso, zunido, zunido_grave, firmar, toque, picareta, pedaco, pilao, frasco, borbulha)})
     for nome, s in sons.items():
         s = s - s.mean()
         s = s / np.abs(s).max() * .89

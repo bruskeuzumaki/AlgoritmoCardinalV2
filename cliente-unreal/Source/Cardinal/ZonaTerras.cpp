@@ -87,7 +87,8 @@ void ACardinalZona::NoVeio()
 			AtualizarPerfil(Sub(R, TEXT("jogador")), FString());
 			static TSet<FString> JaFalou;                                                // o texto do veio vem uma vez por sessão; depois só o registro
 			if (Saiu > 0 && !JaFalou.Contains(Txt(R, TEXT("id")))) { JaFalou.Add(Txt(R, TEXT("id"))); Falar(Txt(R, TEXT("texto"))); }
-			SomDaTela(TEXT("batida"), 0.9f);
+			SomDaTela(TEXT("picareta"), Saiu > 0 ? 1.0f : 0.8f);                       // a ponta na pedra; sem pedaço, mais abafada
+			if (Saiu > 0) SomDaTela(TEXT("pedaco"), 1.0f);
 			Registrar(FString::Printf(TEXT("%s: %d de ferro bruto. O veio está %s."), *Txt(R, TEXT("nome")), Saiu, *Txt(R, TEXT("nivel"))), Fogo);
 		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); });

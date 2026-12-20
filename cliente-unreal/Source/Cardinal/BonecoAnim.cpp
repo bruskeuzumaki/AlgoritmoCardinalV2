@@ -155,7 +155,32 @@ namespace
 		{{0.10f, 0.18f, 0.34f},
 		 {Passo_(8.0f, 20.0f, FVector(0.0, -4.0, -34.0), FVector(-22.0, 36.0, 80.0), FVector(0.95, 0.28, 0.05), FVector(14.0, 40.0, 120.0)),
 		  Passo_(10.0f, 26.0f, FVector(0.0, -3.0, -36.0), FVector(-22.0, 36.0, 78.0), FVector(0.95, 0.28, 0.05), FVector(14.0, 46.0, 84.0)),
-		  Passo_(8.0f, 18.0f, FVector(0.0, -3.0, -30.0), FVector(-24.0, 36.0, 88.0), FVector(0.80, 0.50, 0.30), FVector(18.0, 42.0, 96.0))}, 0.90f, FVector(-1.0, 0.0, 0.0), 0.f}};
+		  Passo_(8.0f, 18.0f, FVector(0.0, -3.0, -30.0), FVector(-24.0, 36.0, 88.0), FVector(0.80, 0.50, 0.30), FVector(18.0, 42.0, 96.0))}, 0.90f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// lacar (laço do caçador): o arco desce de lado e a mão livre recua baixa, e lança rente ao chão, um arremesso curto que solta o nó
+		{{0.14f, 0.26f, 0.46f},
+		 {Passo_(26.0f, 6.0f, FVector(0.0, -2.0, -10.0), FVector(-22.0, 30.0, 96.0), FVector(0.36, 0.22, 0.9), FVector(30.0, -8.0, 92.0)),
+		  Passo_(-18.0f, 14.0f, FVector(0.0, 6.0, -14.0), FVector(-20.0, 34.0, 94.0), FVector(0.36, 0.22, 0.9), FVector(12.0, 48.0, 90.0)),
+		  Passo_(-12.0f, 10.0f, FVector(0.0, 4.0, -12.0), FVector(-20.0, 34.0, 94.0), FVector(0.36, 0.22, 0.9), FVector(10.0, 42.0, 88.0))}, 0.95f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// acalmar (canto morno da sacerdotisa): o báculo em pé e a outra mão aberta desce devagar, como quem passa a palma numa ferida
+		{{0.22f, 0.40f, 0.70f},
+		 {Passo_(2.0f, -3.0f, FVector(0.0, -1.0, 0.0), FVector(-26.0, 24.0, 110.0), FVector(0.0, 0.05, 1.0), FVector(12.0, 30.0, 128.0)),
+		  Passo_(3.0f, 5.0f, FVector(0.0, 3.0, -4.0), FVector(-26.0, 26.0, 108.0), FVector(0.0, 0.08, 1.0), FVector(10.0, 54.0, 112.0)),
+		  Passo_(2.0f, 4.0f, FVector(0.0, 2.0, -3.0), FVector(-26.0, 26.0, 108.0), FVector(0.0, 0.08, 1.0), FVector(10.0, 48.0, 106.0))}, 1.10f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// repicar (repique): o báculo sobe e bate o pé no chão, e os sinos respondem; é o mais seco dos três cantos
+		{{0.12f, 0.20f, 0.40f},
+		 {Passo_(0.0f, -6.0f, FVector(0.0, -2.0, 3.0), FVector(-26.0, 22.0, 132.0), FVector(0.0, 0.3, 0.95), FVector(16.0, 30.0, 126.0)),
+		  Passo_(2.0f, 12.0f, FVector(0.0, 7.0, -7.0), FVector(-24.0, 44.0, 90.0), FVector(0.0, 0.2, 0.98), FVector(14.0, 40.0, 112.0)),
+		  Passo_(1.0f, 4.0f, FVector(0.0, 2.0, -2.0), FVector(-25.0, 34.0, 106.0), FVector(0.0, 0.1, 1.0), FVector(15.0, 34.0, 120.0))}, 0.80f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// coralizar (coro): os dois braços sobem e se abrem muito, a cabeça ergue e o peito abre: maior que o canto simples
+		{{0.20f, 0.45f, 0.90f},
+		 {Passo_(0.0f, -4.0f, FVector(0.0, -1.0, 0.0), FVector(-34.0, 22.0, 118.0), FVector(-0.1, 0.1, 1.0), FVector(34.0, 24.0, 118.0)),
+		  Passo_(0.0f, -14.0f, FVector(0.0, -3.0, 3.0), FVector(-46.0, 25.0, 160.0), FVector(-0.3, 0.1, 0.95), FVector(46.0, 27.0, 160.0)),
+		  Passo_(0.0f, -12.0f, FVector(0.0, -3.0, 2.0), FVector(-44.0, 24.0, 156.0), FVector(-0.28, 0.1, 0.95), FVector(44.0, 26.0, 156.0))}, 1.30f, FVector(-1.0, 0.0, 0.0), 0.f},
+		// chamar (chamar de volta): o corpo se inclina para quem caiu, a mão livre estendida baixa e de palma para cima, e a traz ao peito
+		{{0.20f, 0.40f, 0.80f},
+		 {Passo_(4.0f, 6.0f, FVector(0.0, 2.0, -4.0), FVector(-26.0, 24.0, 104.0), FVector(0.0, 0.05, 1.0), FVector(16.0, 34.0, 118.0)),
+		  Passo_(6.0f, 16.0f, FVector(0.0, 9.0, -8.0), FVector(-26.0, 28.0, 100.0), FVector(0.0, 0.1, 1.0), FVector(14.0, 62.0, 100.0)),
+		  Passo_(3.0f, 4.0f, FVector(0.0, 1.0, -2.0), FVector(-26.0, 24.0, 106.0), FVector(0.0, 0.05, 1.0), FVector(16.0, 38.0, 122.0))}, 1.20f, FVector(-1.0, 0.0, 0.0), 0.f}};
 
 	/** Aparar, respirar e consertar não encostam em ninguém: não seguram o número nem deixam rastro. */
 	bool Acerta(EGolpe Qual)

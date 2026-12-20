@@ -209,6 +209,12 @@ class Silencio(ZonaViva):
     def no_salao(self) -> list[Jogador]:
         return [j for j in self.jogadores.values() if not j.caido(self.t) and j.pos[1] > DO_SALAO]
 
+    def _luta_de_chefe(self) -> bool:
+        return not self.vencida and self.ele.estado == "combate"
+
+    def _limite_da_luta(self) -> Optional[float]:
+        return PASSAGEM - 0.5
+
     def em_combate(self, pid: str) -> bool:
         j = self.jogadores.get(pid)
         return self.ele.estado == "combate" and j is not None and j.pos[1] > PASSAGEM
@@ -265,7 +271,7 @@ class Silencio(ZonaViva):
             self.agiram.add(j.pid)
 
     def _pode_levar(self, j: Jogador, para: tuple[float, float]) -> bool:
-        return not self._fechada() or (j.pos[1] > PASSAGEM) == (para[1] > PASSAGEM)
+        return (not self._fechada() or (j.pos[1] > PASSAGEM) == (para[1] > PASSAGEM)) and not self._fora_do_limite(j, para)
 
     def _provocar(self, c: Criatura, pid: str, ameaca: float) -> None:
         self._acordar()

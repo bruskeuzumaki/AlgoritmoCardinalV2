@@ -57,6 +57,7 @@ FATOR_DO_GOLPE_PESADO = 2.2
 INTERROMPEM = ("investida", "martelo_de_batalha", "nota_aguda")
 CURA_FORA_DE_COMBATE = 6.0      # vida por segundo, depois de 3 s sem apanhar
 RENASCER_SOZINHO = 5.0          # s caído sem aliado de grupo de pé na zona
+LEVANTAR_MAX = 2              # em luta de chefe, quantas vezes cada pessoa pode ser levantada (mão de aliado ou Chamar de Volta); a terceira queda tira de lá
 CAIDO_MAX = 30.0                # s caído esperando reanimação (com aliado)
 TEMPO_DE_REANIMAR = 3.0
 ALCANCE_DE_REANIMAR = 4.0
@@ -210,6 +211,8 @@ class Jogador:
     salto: int = 0                   # quantas vezes o servidor mudou o jogador de lugar (investida, renascer)
     salto_em: float = -99.0
     trajeto: list[tuple[float, float]] = field(default_factory=list)   # por onde o último salto passou
+    levantado: int = 0               # vezes que foi levantada nesta luta de chefe
+    fora_da_luta: bool = False       # caiu pela terceira vez: espera o fim lá fora
     derrubado_por: str = ""          # a criatura da última queda
     embainhada: bool = False         # a espada está guardada
     postura: str = ""                # o caminho da pessoa (o preset): o jogo escolhe a guarda por ele; a zona só o repassa
@@ -286,6 +289,7 @@ class ZonaViva(Artes):
         self.palavra_de: Callable[[str], Optional[str]] = lambda pid: None             # com quem esta pessoa tem a palavra dada
         self.ao_passar: Optional[Callable[["ZonaViva"], None]] = None    # o que anda sozinho na zona (a caravana)
         self.armadilhas: list[dict[str, Any]] = []                    # o que ficou no chão: {dono, pos, raio, ate, prende}
+        self._contas_da_luta: dict[str, tuple[int, bool]] = {}         # quem saiu no meio de uma luta de chefe: quantas vezes foi levantada, e se ficou de fora
         self.chaos: list[dict[str, Any]] = []                         # o chão que queima por um tempo: {dono, pos, raio, ate, prox, valor, mult}
         self.t = 0.0
         self.jogadores: dict[str, Jogador] = {}
@@ -333,6 +337,7 @@ class ZonaViva(Artes):
         self._refazer_jeito(j)
         f = self.caminho(j).folego
         j.reserva = f.comeca if f is not None else 0.0
+        j.levantado, j.fora_da_luta = self._contas_da_luta.get(pid, (0, False)) if self._luta_de_chefe() else (0, False)       # sair e voltar não zera a conta
         self.jogadores[pid] = j
         self._ev("chegou", jogador=pid, apelido=j.apelido)
         return j
@@ -355,6 +360,8 @@ class ZonaViva(Artes):
             c.ameaca.pop(pid, None)
             if c.alvo == pid:
                 c.alvo = None
+        if self._luta_de_chefe() and (j.levantado or j.fora_da_luta):
+            self._contas_da_luta[pid] = (j.levantado, j.fora_da_luta)
         self.armadilhas = [a for a in self.armadilhas if a["dono"] != pid]
         self.chaos = [a for a in self.chaos if a["dono"] != pid]
         self._ev("saiu", jogador=pid)
@@ -555,12 +562,56 @@ class ZonaViva(Artes):
             motivo = "chegue mais perto para reanimar"
         elif j.conj is not None:
             motivo = "já está conjurando"
+        elif not self._levantavel(o):
+            motivo = "não dá mais para levantar essa pessoa nesta luta"
         if motivo:
             self._ev("falhou", para=j.pid, id="reanimar", motivo=motivo)
             return
         j.conj = {"id": "reanimar", "alvo": o.pid, "inicio": round(self.t, 3), "fim": round(self.t + self._tempo_de_reanimar(j.pid, o.pid), 3),
                   "de": j.pos}
         self._ev("reanimando", jogador=j.pid, alvo=o.pid, fim=j.conj["fim"])
+
+    # --- levantar em luta de chefe: duas vezes por pessoa (A1.4, decisão do autor, 20/12/2026) ------------------------------
+    def _luta_de_chefe(self) -> bool:
+        """Há uma luta de chefe de masmorra ou de Andar em curso? O campo aberto nunca: bicho de campo não conta."""
+        return False
+
+    def _limite_da_luta(self) -> Optional[float]:
+        """Até que z quem ficou de fora da luta pode andar enquanto ela dura. Sem limite, ninguém fica de fora."""
+        return None
+
+    def _fora_do_limite(self, j: Jogador, para: tuple[float, float]) -> bool:
+        """Quem ficou de fora da luta não entra nela nem por investida, passo ou recuo."""
+        lim = self._limite_da_luta()
+        return j.fora_da_luta and lim is not None and self._luta_de_chefe() and para[1] > lim
+
+    def _levantavel(self, o: Jogador) -> bool:
+        return not self._luta_de_chefe() or o.levantado < LEVANTAR_MAX
+
+    def _restam(self, o: Jogador) -> Optional[int]:
+        return max(0, LEVANTAR_MAX - o.levantado) if self._luta_de_chefe() else None
+
+    def _erguer(self, quem: Jogador, o: Jogador, hp: float) -> None:
+        """A única porta de levantar alguém: a mão de um aliado e o Chamar de Volta passam por aqui, e as duas contam."""
+        o.caido_ate, o.hp, o.ultimo_dano = -1.0, hp, self.t
+        if self._luta_de_chefe():
+            o.levantado += 1
+        self._ev("reanimado", jogador=o.pid, por=quem.pid, **({} if self._restam(o) is None else {"restam": self._restam(o)}))
+        if self.ao_levantar is not None:
+            self.ao_levantar(quem.pid)
+
+    def _contar_a_luta(self) -> None:
+        """Acabou a luta (o chefe caiu, ou todos saíram): a conta zera, e quem esperava lá fora volta a andar."""
+        if self._luta_de_chefe():
+            lim = self._limite_da_luta()
+            if lim is not None:
+                for j in self.jogadores.values():
+                    if j.fora_da_luta and j.desejado[1] > lim:
+                        j.desejado = (j.desejado[0], lim)
+            return
+        self._contas_da_luta.clear()
+        for j in self.jogadores.values():
+            j.levantado, j.fora_da_luta = 0, False
 
     def _tempo_de_reanimar(self, pid: str, caido: str) -> float:
         return TEMPO_DE_REANIMAR * (0.5 if self.palavra_de(pid) == caido else 1.0)
@@ -690,6 +741,7 @@ class ZonaViva(Artes):
         t = self.t
         if self.ao_passar is not None:
             self.ao_passar(self)
+        self._contar_a_luta()
         for j in self.jogadores.values():
             if j.caido_ate > 0 and t >= j.caido_ate:
                 self._renascer(j)
@@ -724,11 +776,8 @@ class ZonaViva(Artes):
                 conj, j.conj = j.conj, None
                 if conj["id"] == "reanimar":
                     o = self.jogadores.get(conj["alvo"])
-                    if o is not None and o.caido(t) and _dist(j.pos, o.pos) <= ALCANCE_DE_REANIMAR + 0.5:
-                        o.caido_ate, o.hp, o.ultimo_dano = -1.0, HP_DO_JOGADOR * VIDA_AO_REANIMAR, t
-                        self._ev("reanimado", jogador=o.pid, por=j.pid)
-                        if self.ao_levantar is not None:
-                            self.ao_levantar(j.pid)
+                    if o is not None and o.caido(t) and _dist(j.pos, o.pos) <= ALCANCE_DE_REANIMAR + 0.5 and self._levantavel(o):
+                        self._erguer(j, o, HP_DO_JOGADOR * VIDA_AO_REANIMAR)
                     else:
                         self._ev("falhou", para=j.pid, id="reanimar", motivo="não deu para reanimar")
                 else:
@@ -937,10 +986,13 @@ class ZonaViva(Artes):
         if j.hp <= 0:
             j.hp = 0.0
             tem_aliado = any(not o.caido(self.t) for o in self._aliados(j.pid))
-            j.caido_ate = self.t + (CAIDO_MAX if tem_aliado else RENASCER_SOZINHO)
+            sem_volta = not self._levantavel(j)                       # já foi levantada duas vezes: ninguém mais a levanta nesta luta
+            if sem_volta:
+                j.fora_da_luta = True
+            j.caido_ate = self.t + (CAIDO_MAX if tem_aliado and not sem_volta else RENASCER_SOZINHO)
             j.conj, j.engajado, j.alvo = None, None, None
             espera = round(j.caido_ate - self.t, 1)
-            self._ev("derrota", para=j.pid, jogador=j.pid, criatura=c.id, espera=espera)
+            self._ev("derrota", para=j.pid, jogador=j.pid, criatura=c.id, espera=espera, **({"sem_levantar": True} if sem_volta else {}))
             self._ev("jogador_caiu", fora=[j.pid], jogador=j.pid, criatura=c.id, espera=espera)
             j.derrubado_por = c.id
             if self.ao_cair:
@@ -961,7 +1013,7 @@ class ZonaViva(Artes):
             "t": round(t, 3),
             "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": HP_DO_JOGADOR,
                         "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "salto": j.salto,
-                        "trajeto": [[round(x, 2), round(z, 2)] for x, z in j.trajeto], "caido": caido,
+                        "trajeto": [[round(x, 2), round(z, 2)] for x, z in j.trajeto], "caido": caido, "levantadas_restam": self._restam(j), "fora_da_luta": j.fora_da_luta,
                         "renasce_em": round(max(0.0, j.caido_ate - t), 2) if caido else 0.0,
                         "alvo": j.alvo or "", "atacando": luta.id if luta is not None and not j.embainhada else "",
                         "ao_alcance": luta is not None and _dist(j.pos, luta.pos) <= self._alcance_comum(j), "em_combate": self.em_combate(pid),
@@ -972,7 +1024,7 @@ class ZonaViva(Artes):
                         "defesa": round(max(0.0, j.defesa_ate - t), 2), "grupo": g or "", "arma": j.arma, "embainhada": j.embainhada, "postura": j.postura,
                         "reserva": self._ver_reserva(j), "estados": self._ver_estados(j)},
             "outros": [{"id": o.pid, "apelido": o.apelido, "pos": [round(o.pos[0], 3), round(o.pos[1], 3)],
-                        "vida": round(o.hp / HP_DO_JOGADOR, 3), "caido": o.caido(t),
+                        "vida": round(o.hp / HP_DO_JOGADOR, 3), "caido": o.caido(t), "levantavel": self._levantavel(o),
                         "grupo": g is not None and self.grupo_de(o.pid) == g,
                         "conjurando": (o.conj or {}).get("id", ""), "arma": o.arma, "embainhada": o.embainhada, "postura": o.postura, "chama": self._ver_chama(o)}
                        for o in self.jogadores.values() if o.pid != pid and (_dist(o.pos, j.pos) <= VISTA_DAS_PESSOAS or (g is not None and self.grupo_de(o.pid) == g))],

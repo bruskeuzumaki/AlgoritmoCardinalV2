@@ -125,7 +125,7 @@ class Artes:
 
     def _pode_levar(self, j: "Jogador", para: tuple[float, float]) -> bool:
         """Uma sala que se fecha não se atravessa com um truque."""
-        return True
+        return not self._fora_do_limite(j, para)
 
     def _curou(self, j: "Jogador", o: "Jogador", quanto: float) -> None:
         """Para a zona que dá prêmio a quem participou."""
@@ -136,6 +136,8 @@ class Artes:
         if tc.custa and f is not None and j.reserva + 1e-6 < tc.custa:
             return "você precisa juntar mais calor" if f.em_brasa <= 100 else "falta voz: espere um pouco"
         if de_gente(tc) and self._de_quem(j, tc, alvo_id) is None:
+            if tc.efeito == "chamar" and any(o.caido(self.t) and o is not j and math.dist(o.pos, j.pos) <= tc.alcance_max for o in self.jogadores.values()):
+                return "não dá mais para levantar ninguém por perto nesta luta"
             return {"chamar": "ninguém caído por perto", "proteger": "ninguém do seu grupo por perto", "escudo": "ninguém por perto precisa de escudo",
                     "colher": "ninguém do seu grupo junta calor por perto"}.get(tc.efeito, "ninguém por perto está ferido")
         if tc.efeito == "provocar" and c is not None:
@@ -161,6 +163,8 @@ class Artes:
         perto = [o for o in self.jogadores.values() if o.caido(self.t) == caido and math.dist(o.pos, j.pos) <= tc.alcance_max and (not caido or o is not j)]
         if tc.efeito == "escudo":
             perto = [o for o in perto if o.escudo_ate <= self.t]                   # quem já tem um escudo não ganha outro
+        elif caido:
+            perto = [o for o in perto if self._levantavel(o)]                       # em luta de chefe, só duas vezes por pessoa
         else:
             perto = [o for o in perto if caido or o.hp < HP_DO_JOGADOR - 0.5 and not (tc.efeito == "repique" and o.repique_ate > self.t)]
         escolhida = next((o for o in perto if o.pid == alvo_id), None)
@@ -415,11 +419,8 @@ class Artes:
         j.cura_em = self.t
 
     def _arte_chamar(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
-        o.caido_ate, o.hp, o.ultimo_dano = -1.0, HP_DO_JOGADOR * tc.valor, self.t
+        self._erguer(j, o, HP_DO_JOGADOR * tc.valor)
         self._curou(j, o, o.hp)
-        self._ev("reanimado", jogador=o.pid, por=j.pid)
-        if self.ao_levantar is not None:
-            self.ao_levantar(j.pid)
 
     # --- a árvore nova do degrau Normal (A1.2) --------------------------------------------------------------------------
     def _arte_lento(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:

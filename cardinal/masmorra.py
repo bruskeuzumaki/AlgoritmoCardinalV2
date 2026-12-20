@@ -212,6 +212,12 @@ class Masmorra(ZonaViva):
             self._ev("masmorra_vencida", para=pid, em_paz=em_paz, **ganhos.get(pid, {}))
 
     # --- a luta com o capataz ----------------------------------------------------------------------------------
+    def _luta_de_chefe(self) -> bool:
+        return not self.vencida and self.criatura(REI).estado == "combate"
+
+    def _limite_da_luta(self) -> Optional[float]:
+        return PORTAS["medidas"] - 0.5                                # quem ficou de fora espera antes do salão do capataz
+
     def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str) -> None:
         if c.id == REI:
             valor *= RACHADA if self.t < self.rachada_ate else COURACA
@@ -232,7 +238,7 @@ class Masmorra(ZonaViva):
         return any(not self.portas[p] and min(a[1], b[1]) < z <= max(a[1], b[1]) for p, z in PORTAS.items())
 
     def _pode_levar(self, j: Jogador, para: tuple[float, float]) -> bool:
-        return not self._porta_no_meio(j.pos, para)
+        return not self._porta_no_meio(j.pos, para) and not self._fora_do_limite(j, para)
 
     def _longe_ve(self, a: tuple[float, float], b: tuple[float, float]) -> bool:
         return not self._porta_no_meio(a, b) and super()._longe_ve(a, b)

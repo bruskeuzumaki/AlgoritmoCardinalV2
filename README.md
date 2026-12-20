@@ -116,6 +116,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **Gestos para o laço e os cantos** | O laço do Caçador, o canto morno, o repique, o coro e o chamar de volta da Sacerdotisa ganharam cada um o seu movimento, em vez de repetir o ataque comum. | Na bancada |
 | **O som do ofício** | A picareta no veio e o pedaço de ferro que cai; o pilão, o líquido que borbulha e o frasco que se fecha na bancada do alquimista. | Na bancada |
 | **A mão do arqueiro** | Ao atirar, a mão que puxa a corda vai ao rosto, e não mais para trás da cabeça. | Vista no jogo |
+| **Classes que combinam** | Em grupo, quatro artes passam a ajudar os outros: o bicho tonto pela investida do Guerreiro e a presa marcada do Caçador apanham mais de todos; a Couraça de Ferro do Guardião reúne o bando e a chuva de fogo do Mago fere mais esse bando; o Reparo de Campo do Ferreiro devolve calor ao Mago. Quem prepara não ganha o próprio bônus, e sozinha cada classe segue igual. | Servidor pronto e testado; falta o sinal na tela e os companheiros simulados usarem |
 
 **Para ver o leilão**, em cinco passos:
 

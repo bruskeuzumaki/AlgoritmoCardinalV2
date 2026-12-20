@@ -20,6 +20,12 @@ Classes, árvore, níveis, habilidades, missões secretas e desavenças.
 13. As três ferramentas do Aprendiz (Guarda, Fôlego, Passo para o Lado) ficam com a pessoa para sempre. São elas que deixam jogar só.
 14. Toda condição de raridade se cumpre sozinho.
 15. **Híbrido** (decisão do autor, 18/12/2026): as duas árvores param, uma só cresce no lugar, e cada uma deixa uma **herança** fixa, que é um jeito de jogar e nunca mais força. Ele se oferece quando as duas já são incomuns e viveram juntas; a pessoa lê o preço e escolhe, sem volta. O topo dele fica abaixo do topo de quem seguiu uma classe só. As fichas moram em `mundos/veldrava/hibridos.json`.
+16. **Combinações** (o autor decidiu em 18/12/2026 que as classes combinam em grupo; as quatro primeiras, em `artes.py`, foram escolhidas pelo Claude e esperam a validação dele). Uma classe prepara, outra aproveita, e **quem prepara não ganha o bônus que deixou para os outros** (a marca do Caçador, anterior, vale para todos), para que uma classe sozinha continue vencendo o seu campo sem depender de ninguém:
+    - Caçador: a presa marcada apanha 12% mais de todos.
+    - Guerreiro: o bicho que a investida deixou tonto apanha 20% mais de todos, menos dele (`TONTO_FERE`); chefe fica de fora, como na couraça.
+    - Guardião do aço: a Couraça de Ferro chama para ele os bichos que já lutam a 10 m e os reúne; a chuva de fogo ou a Última Fornalha de outro fere o bando reunido 30% mais (`REUNIDO_FERE`). Chefe de Andar não é reunido, e só se puxa bicho que luta com o próprio grupo.
+    - Ferreiro: o Reparo de Campo devolve até 25 de calor ao Mago por perto, sem passar de 100 (nunca o faz transbordar); a Sacerdotisa e o próprio Ferreiro não ganham (`CALOR_DO_REPARO`).
+    Todo bônus avisa: `criaturas[].reunida` e o evento `combinou`. Ainda falta ensinar os companheiros simulados a usar as duas artes que preparam.
 
 ## Números da estrada (18/12/2026)
 

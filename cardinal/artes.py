@@ -32,6 +32,11 @@ PERTO_DO_FOGO = 9.0
 CALOR_DA_LUTA, CALOR_DO_FOGO, CALOR_DO_GOLPE = 80.0, 8.0, 2.5      # o calor da forja: até onde volta, por segundo junto do fogo, por golpe com a própria obra
 LENTO = 0.5
 NO_CHEFE = 0.25                                         # quanto dura num chefe o que prende ou atrasa
+# --- combinações: uma classe prepara, a outra aproveita (quem prepara não ganha o bônus que deixou para os outros) ---
+TONTO_FERE = 0.20                                       # Guerreiro: o bicho que a investida deixou tonto apanha mais de todo mundo
+REUNIDO_FERE = 0.30                                     # Guardião: o bando que a couraça reuniu apanha mais da chuva de fogo do Mago
+CALOR_DO_REPARO = 25.0                                 # Ferreiro: a lâmina que ele esquenta ao consertar devolve calor a quem junta calor (o Mago)
+RAIO_DA_COURACA = 10.0                                  # m: quem a couraça chama para si
 MAIS_AVISO = 0.7                                        # s a mais de aviso no golpe pesado da presa marcada
 DEPOIS_DE_TRANSBORDAR = 60.0
 DO_GRUPO_PRIMEIRO = 15.0                                # de vida: um do grupo com isto a mais ainda vem antes
@@ -178,14 +183,41 @@ class Artes:
         c.lenta_ate = self._segurar(c, tc.duracao)
         self._ferir(j, c, self._golpe(j, c) * mult, h.id)
 
+    def _reunido(self, j: "Jogador", c: "Criatura") -> float:
+        """O bônus do bando que a couraça de outro reuniu: vale para a arte em área de quem não a usou."""
+        if self.t < c.reunida_ate and c.estado == "combate" and c.reunida_de != j.pid:
+            return 1.0 + REUNIDO_FERE
+        return 1.0
+
+    def _avisar_bando(self, j: "Jogador", alvos: list["Criatura"]) -> None:
+        """Um aviso por arte, não um por bicho atingido."""
+        de = sorted({x.reunida_de for x in alvos if self._reunido(j, x) > 1.0})
+        for quem in de:
+            self._ev("combinou", para=j.pid, jogador=j.pid, com=quem, id="bando")
+
+    def reunir_o_bando(self, j: "Jogador", duracao: float) -> None:
+        """A couraça do Guardião: quem já luta por perto passa a mirar nele, e o bando fica junto por um tempo. Chefe de Andar tem regras próprias."""
+        for x in self._em_volta(j, j.pos, RAIO_DA_COURACA):
+            if x.estado != "combate" or x.monstro.chefe:
+                continue
+            if x.ameaca and not any(p == j.pid or any(a.pid == p for a in self._aliados(j.pid)) for p in x.ameaca):
+                continue                                          # o bicho de outro grupo não é nosso para puxar
+            x.ameaca[j.pid] = max(x.ameaca.get(j.pid, 0.0), max(x.ameaca.values(), default=0.0)) + 1.0
+            x.reunida_ate, x.reunida_de = self.t + duracao, j.pid
+            self._escolher_alvo(x)
+
     def _arte_area(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
-        for x in self._em_volta(j, onde, tc.raio):
-            self._ferir(j, x, self._golpe(j, x) * mult, h.id)
+        alvos = self._em_volta(j, onde, tc.raio)
+        self._avisar_bando(j, alvos)
+        for x in alvos:
+            self._ferir(j, x, self._golpe(j, x) * mult * self._reunido(j, x), h.id)
 
     def _arte_fornalha(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         j.reserva, j.apagado_ate = 0.0, self.t + tc.duracao
-        for x in self._em_volta(j, onde, tc.raio):
-            self._ferir(j, x, self._golpe(j, x) * mult * tinha / tc.custa, h.id)
+        alvos = self._em_volta(j, onde, tc.raio)
+        self._avisar_bando(j, alvos)
+        for x in alvos:
+            self._ferir(j, x, self._golpe(j, x) * mult * tinha / tc.custa * self._reunido(j, x), h.id)
 
     def _arte_marca(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         c.marcada_ate, c.marcada_em = self.t + tc.duracao, tc.valor
@@ -213,6 +245,14 @@ class Artes:
 
     def _arte_reparo(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         self.ao_reparar(j.pid, tc.raio, tc.valor)
+        for x in self.jogadores.values():
+            f = self.caminho(x).folego
+            if x is j or x.caido(self.t) or f is None or not f.transborda or math.dist(x.pos, j.pos) > tc.raio or self.t < x.apagado_ate:
+                continue                                          # só quem junta calor (o Mago), e nunca além do que cabe
+            quanto = min(CALOR_DO_REPARO, 100.0 - x.reserva)
+            if quanto > 0:
+                self._ganhar(x, quanto)
+                self._ev("combinou", para=x.pid, jogador=x.pid, com=j.pid, id="brasa")
 
     def _arte_folego(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         self._curar(j, j, tc.valor, h.id)

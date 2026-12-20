@@ -179,9 +179,9 @@ o vê num ponto onde ele nunca esteve (ou se `salto` mudou). O servidor recupera
 `GET /api/regras` traz `caminhos`: `{id, nome, dom, texto, na_mao, habilidades: [{id, nome, texto}]}`. Mago, Caçador e Sacerdotisa só existem na zona viva.
 
 - **Barra:** cada habilidade traz também `texto`, `custa`, `ganha` e `raio`.
-- **Retrato:** `jogador.reserva` é `{nome, valor, brasa, limite, apagado}` ou nulo (Calor do mago, Voz da sacerdotisa, de 0 a 100); `outros[].chama` vai de 0 a 1; `criaturas[]` traz `lenta`, `presa` e `marcada`.
+- **Retrato:** `jogador.reserva` é `{nome, valor, brasa, limite, apagado}` ou nulo (Calor do mago, Voz da sacerdotisa, de 0 a 100); `outros[].chama` vai de 0 a 1; `criaturas[]` traz `lenta`, `presa`, `marcada` e `reunida` (o bando que a Couraça de Ferro de um Guardião reuniu).
 - **Entrada `habilidade`:** em cura, repique e chamar de volta, `alvo` pode ser o id de um jogador. Nulo: o servidor escolhe quem mais precisa.
-- **Eventos:** `arte {id, jogador, de, pos, raio, sobre}`, `curou {jogador, por, fonte, valor}`, `transbordou {jogador, valor}`, `conjurando {jogador, id, fim, pos?, raio?}`.
+- **Eventos:** `arte {id, jogador, de, pos, raio, sobre}`, `curou {jogador, por, fonte, valor}`, `transbordou {jogador, valor}`, `combinou {jogador, com, id}` (só para quem ganhou: `id` é `bando` quando a chuva de fogo feriu mais o bando reunido, `brasa` quando o reparo de um Ferreiro devolveu calor), `conjurando {jogador, id, fim, pos?, raio?}`.
 
 ### O mapa
 Implementação: `cardinal/mapa.py`. As criaturas do Campo Aberto nascem em três **regiões**, cada uma com o seu bicho. `regras.regioes`, na entrada, traz `id`,

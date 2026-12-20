@@ -32,7 +32,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from .artes import CALOR_DA_LUTA, CALOR_DO_GOLPE, DE_GENTE, LENTO, MAIS_AVISO, PARADO_PARA_TOCAR, SEM_ALVO, Artes
+from .artes import CALOR_DA_LUTA, CALOR_DO_GOLPE, DE_GENTE, LENTO, MAIS_AVISO, PARADO_PARA_TOCAR, SEM_ALVO, TONTO_FERE, Artes
 from .bestiario import Monstro
 from .combate import ARMA_PADRAO, _aplicavel, bonus_da_habilidade, poder_do_monstro
 from .combate_classico import (ALCANCE_CORPO, ALCANCE_DO_MONSTRO, FATOR_AUTOMATICO, FATOR_DE_DANO_DO_MONSTRO,
@@ -147,6 +147,10 @@ class Criatura:
     ataques: int = 0
     pesado_ate: float = -1.0         # > t: preparando o golpe pesado
     atordoada_ate: float = -1.0
+    atordoada_de: str = ""          # quem a deixou tonta: o bônus da combinação é dos outros
+    tonta_ate: float = -1.0          # até quando vale o tonto do Guerreiro (a masmorra e o silêncio atordoam por conta própria)
+    reunida_ate: float = -1.0        # o bando que a couraça do Guardião reuniu
+    reunida_de: str = ""
     ameaca: dict[str, float] = field(default_factory=dict)   # pid -> ameaça
     participantes: set[str] = field(default_factory=set)     # pids que causaram dano nesta vida
     alvo: Optional[str] = None       # pid perseguido
@@ -359,7 +363,13 @@ class ZonaViva(Artes):
 
     def _golpe(self, j: Jogador, c: Criatura) -> float:
         M = self._M(c)
-        return DANO_DO_JOGADOR * j.cb.poder * min(1.0, 1.2 * (j.cb.poder / M) ** 0.7) * (1.0 + c.marcada_em if self.t < c.marcada_ate else 1.0)
+        return DANO_DO_JOGADOR * j.cb.poder * min(1.0, 1.2 * (j.cb.poder / M) ** 0.7) * (1.0 + c.marcada_em if self.t < c.marcada_ate else 1.0) * self._tonto(j, c)
+
+    def _tonto(self, j: Jogador, c: Criatura) -> float:
+        """O bicho que a investida do Guerreiro deixou tonto apanha mais de quem não foi o Guerreiro."""
+        if self.t < c.tonta_ate and not c.monstro.chefe and c.atordoada_de != j.pid:
+            return 1.0 + TONTO_FERE
+        return 1.0
 
     def _povoar(self, c: Criatura) -> None:
         vago = self.quantas is not None and c.regiao != "" and c.ordem >= self.quantas(c.regiao)
@@ -380,6 +390,7 @@ class ZonaViva(Artes):
         c.pos = c.destino = c.ponto
         c.estado = "ociosa"
         c.ataques, c.pesado_ate, c.atordoada_ate = 0, -1.0, -1.0
+        c.reunida_ate, c.atordoada_de, c.reunida_de, c.tonta_ate = -1.0, "", "", -1.0
         c.ameaca, c.participantes, c.alvo = {}, set(), None
         c.rota, c.rota_em, c.sem_caminho_desde = [], -99.0, -1.0
         c.lenta_ate = c.presa_ate = c.marcada_ate = -1.0
@@ -569,6 +580,7 @@ class ZonaViva(Artes):
         mult = min(teto, 1.0 + 3.0 * bonus_da_habilidade(h, j.cb.arma, PRECISAO_CLASSICA))
         if tc.efeito == "defesa":
             j.defesa_ate, j.defesa_vale = self.t + tc.duracao, REDUCAO_DA_COURACA
+            self.reunir_o_bando(j, tc.duracao)
             aqui = [round(x, 2) for x in j.pos]
             self._ev("arte", id=h.id, jogador=j.pid, de=aqui, pos=aqui, raio=0.0)          # quem está perto vê a pessoa se fechar
             self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
@@ -579,7 +591,8 @@ class ZonaViva(Artes):
             rota = self._rota_da_investida(j, c, tc.alcance_max) or [j.pos, c.pos]
             rota = cortar_no_fim(rota, max(0.0, 1.8 - _dist(rota[-1], c.pos)))
             self._levar(j, rota[-1], rota)
-            c.atordoada_ate = self.t + tc.duracao
+            c.atordoada_ate = c.tonta_ate = self.t + tc.duracao
+            c.atordoada_de = j.pid
         if c.pesado_ate > self.t and (tc.efeito == "investida" or h.id in INTERROMPEM or h.id == "golpe_firme" and "mao_de_guerreiro" in j.cb.heranca):
             c.pesado_ate, c.recebido = -1.0, 0.0
             self._ev("interrompeu", criatura=c.id, id=h.id, jogador=j.pid)
@@ -910,7 +923,7 @@ class ZonaViva(Artes):
                            "contra_voce": c.estado == "combate" and c.alvo == pid, "alvo_de": c.alvo or "",
                            "pacifica": bool(c.monstro and c.monstro.perigo <= 0), "errante": c.errante,
                            "golpe_pesado": round(max(0.0, c.pesado_ate - t), 2) if c.pesado_ate > t else 0.0,
-                           "atordoada": round(max(0.0, c.atordoada_ate - t), 2), "lenta": t < c.lenta_ate, "presa": t < c.presa_ate, "marcada": t < c.marcada_ate}
+                           "atordoada": round(max(0.0, c.atordoada_ate - t), 2), "lenta": t < c.lenta_ate, "presa": t < c.presa_ate, "marcada": t < c.marcada_ate, "reunida": t < c.reunida_ate and c.estado == "combate"}
                           for c in self.criaturas if c.monstro is not None and c.dono in (None, pid) and (_dist(c.pos, j.pos) <= VISTA_DOS_BICHOS or c.alvo == pid)],
             "eventos": [e for e in self.eventos[max(0, desde + 1 - self.eventos[0]["n"]) if self.eventos else 0:] if e["n"] > desde and e.get("para", pid) == pid
                         and pid not in e.get("fora", ())

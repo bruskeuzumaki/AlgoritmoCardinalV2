@@ -375,7 +375,7 @@ namespace
 
 			const FVector H = NoCorpo(P, Mao).GetLocation(), G = NoCorpo(P, Outra).GetLocation();
 			Alcancar(P, TEXT("upperarm_r"), TEXT("lowerarm_r"), TEXT("hand_r"), H + (Golpe.Mao - H) * W, FVector(-0.62, -0.45, -0.64), W);
-			Alcancar(P, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), G + (Golpe.Outra - G) * W, FVector(0.70, -0.35, -0.62), W);
+			Alcancar(P, TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), G + (Golpe.Outra - G) * W, FVector(0.30, -0.25, -0.92), W);
 			const FVector Agora = NoCorpo(P, Mao).GetRotation().RotateVector(LaminaNaMao);
 			Girar(P, Mao, Arco(Agora, Agora * (1.0 - W) + Golpe.Lamina.GetSafeNormal() * W, 100.0));
 			if (Golpe.Corte < 0.001f) return;

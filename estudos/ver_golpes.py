@@ -96,7 +96,7 @@ def corpo(p):
     for lado, s in (("r", -1), ("l", 1)):
         ombro = bacia + tronco @ [s * 18.0, 0, 44.0]
         alvo = p["mao"] if s < 0 else p["outra"]
-        cot, mao, f = junta(ombro, alvo, 28, 27, np.array([-.62, -.45, -.64]) if s < 0 else np.array([.70, -.35, -.62]))
+        cot, mao, f = junta(ombro, alvo, 28, 27, np.array([-.62, -.45, -.64]) if s < 0 else np.array([.30, -.25, -.92]))
         quadril = bacia + rz(g * .35) @ [s * 10.0, 0, -4]
         joelho, pe, _ = junta(quadril, np.array([s * 14.0, -18.0 if s < 0 else 20.0, 9]), 44, 43, np.array([s * .25, 1.0, 0]))
         j |= {"ombro_" + lado: ombro, "cotovelo_" + lado: cot, "mao_" + lado: mao, "coxa_" + lado: quadril, "joelho_" + lado: joelho, "pe_" + lado: pe}

@@ -26,7 +26,8 @@ NIVEIS = {"aprendiz": 8, "normal": 8, "incomum": 8, "rara": 6}
 PROVA, ESCOLHE = 6, 8
 # força do degrau: (no nível 1, a cada nível). Incomum e rara são as de progressao.py; o comum foi dividido entre o Aprendiz e a primeira classe
 FORCA = {"aprendiz": (10.0, 0.5), "normal": (14.0, 0.7), "incomum": (19.6, 2.5), "rara": (40.0, 5.0)}
-CUSTO = {"aprendiz": (4.0, 8.0, 14.0, 20.0, 28.0, 36.0, 45.0), "normal": (16.0, 20.0, 24.0, 30.0, 36.0, 42.0, 48.0),
+RITMO_DO_NORMAL = 3.0       # o custo do degrau Normal é a tabela base vezes isto (decisão do autor, 20/12/2026: "um pouco mais", desde que haja o que fazer até lá; sobe de novo quando os anéis 2 e 3 existirem)
+CUSTO = {"aprendiz": (4.0, 8.0, 14.0, 20.0, 28.0, 36.0, 45.0), "normal": tuple(round(x * RITMO_DO_NORMAL, 1) for x in (16.0, 20.0, 24.0, 30.0, 36.0, 42.0, 48.0)),
          "incomum": (20.0, 24.0, 28.0, 33.0, 38.0, 44.0, 50.0), "rara": (60.0, 75.0, 90.0, 110.0, 130.0)}
 FERRAMENTAS = (("golpe_firme", 1), ("guarda", 2), ("folego", 3), ("passo_para_o_lado", 5))
 ARMA = {"aprendiz": Arma("normal", 50.0), "normal": Arma("normal", 50.0), "incomum": Arma("incomum", 57.0)}      # na rara, a da ficha do caminho

@@ -167,7 +167,8 @@ void AForja::Acender()
 			if (AForja* F = Eu.Get())
 			{
 				F->bPedindo = false;
-				F->Problema = TEXT("Não deu para acender: ") + ACardinalZona::FraseDaJanela(Motivo);
+				const FString Frase = ACardinalZona::FraseDaJanela(Motivo);
+				F->Problema = TEXT("Não deu para acender: ") + Frase.Left(1).ToLower() + Frase.Mid(1);
 			}
 		});
 }

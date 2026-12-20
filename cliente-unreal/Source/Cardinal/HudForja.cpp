@@ -28,7 +28,7 @@ void ACardinalHud::Forja(AForja* F, ACardinalZona* Z, float W, float H)
 
 void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 {
-	const float L = 900.f * S, A = 560.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 32.f * S;
+	const float L = 900.f * S, A = 640.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 32.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("A oficina da vila"), X + M, Y + 22.f * S, 32.f, CorTitulo);
 	Botao(TEXT("Sair (E)"), X + L - 140.f * S, Y + 24.f * S, 110.f * S, 34.f * S, false, [F]() { F->Fechar(); });
@@ -41,7 +41,7 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 	const FEscolha Pecas[] = {{TEXT("ferradura"), TEXT("Ferradura"), TEXT("Só forma. Boa para começar.")}, {TEXT("faca"), TEXT("Faca"), TEXT("Pede têmpera e revenido.")}, {TEXT("espada_curta"), TEXT("Espada curta"), TEXT("Longa, e trinca fácil.")}};
 	const FEscolha Metais[] = {{TEXT("ferro_bruto"), TEXT("Ferro bruto"), TEXT("Barato e teimoso.")}, {TEXT("ferro_refinado"), TEXT("Ferro refinado"), TEXT("Obedece melhor.")}, {TEXT("aco"), TEXT("Aço"), TEXT("Fica duro. Não perdoa.")}};
 	const float Cada = (L - 2.f * M - 24.f * S) / 3.f;
-	C = Y + 210.f * S;
+	C = Y + 196.f * S;
 	Escrever(TEXT("Peça"), X + M, C, 18.f, CorTitulo);
 	for (int32 i = 0; i < 3; ++i)
 	{

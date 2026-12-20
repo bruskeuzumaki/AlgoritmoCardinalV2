@@ -164,7 +164,7 @@ class Artes:
         if tc.efeito == "escudo":
             perto = [o for o in perto if o.escudo_ate <= self.t]                   # quem já tem um escudo não ganha outro
         elif caido:
-            perto = [o for o in perto if self._levantavel(o)]                       # em luta de chefe, só duas vezes por pessoa
+            perto = [o for o in perto if self._levantavel(o)]                       # em luta de chefe, quem já está fora da luta não é levantado
         else:
             perto = [o for o in perto if caido or o.hp < HP_DO_JOGADOR - 0.5 and not (tc.efeito == "repique" and o.repique_ate > self.t)]
         escolhida = next((o for o in perto if o.pid == alvo_id), None)

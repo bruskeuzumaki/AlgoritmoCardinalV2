@@ -128,6 +128,13 @@ void ACardinalHud::TelaDeQueda(ACardinalZona* Z, float W, float H)
 {
 	DrawRect(FLinearColor(0.25f, 0.f, 0.f, 0.25f), 0.f, 0.f, W, H);
 	const int32 Faltam = FMath::CeilToInt32(Z->RenasceEm);
+	if (Z->bForaDaLuta)                                         // a terceira queda da luta: ninguém mais levanta você aqui
+	{
+		Escrever(TEXT("Não dá mais para levantar você nesta luta"), W / 2.f, H * 0.40f, 34.f, Texto, true);
+		Escrever(FString::Printf(TEXT("De volta à vila em %d s. O grupo segue sem você até acabar"), Faltam), W / 2.f, H * 0.40f + 48.f * S, 18.f, Fraco, true);
+		Botao(TEXT("Voltar à vila (R)"), W / 2.f - 110.f * S, H * 0.40f + 92.f * S, 220.f * S, 40.f * S, false, [Z]() { Z->VoltarAVila(); });
+		return;
+	}
 	if (!Z->TemQuemAjude())
 	{
 		Escrever(FString::Printf(TEXT("Você caiu. De volta à vila em %d s"), Faltam), W / 2.f, H * 0.42f, 34.f, Texto, true);

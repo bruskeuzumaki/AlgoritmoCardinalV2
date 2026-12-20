@@ -108,6 +108,27 @@ void ACardinalHud::Arvores(ACardinalZona* Z, float W, float H)
 		}
 	}
 
+	const TArray<FObj> Jeitos = Lista(E, TEXT("jeitos"));       // do nível 7 do Normal em diante: um de dois jeitos de jogar
+	if (Jeitos.Num() > 0)
+	{
+		const float JY = Y + 478.f * S;
+		const FString Escolhido = Txt(E, TEXT("jeito"));
+		Escrever(TEXT("O seu jeito"), X + M, JY, 22.f, ChamaDaArvore);
+		Escrever(Escolhido.IsEmpty() ? TEXT("Escolha um. Pode trocar quando quiser, sem custo.") : TEXT("Pode trocar quando quiser, sem custo."), X + M + 150.f * S, JY + 5.f * S, 15.f, PalidoDaArvore);
+		for (int32 i = 0; i < FMath::Min(Jeitos.Num(), 2); ++i)
+		{
+			const FObj Je = Jeitos[i];
+			const FString JId = Txt(Je, TEXT("id"));
+			const bool bSeu = JId == Escolhido;
+			const float CardY = JY + 38.f * S + i * 128.f * S;
+			DrawRect(bSeu ? FLinearColor(0.20f, 0.10f, 0.04f, 0.95f) : FLinearColor(0.05f, 0.045f, 0.045f, 0.9f), X + M, CardY, Col, 116.f * S);
+			DrawRect(bSeu ? ChamaDaArvore : FLinearColor(1.f, 1.f, 1.f, 0.25f), X + M, CardY, 4.f * S, 116.f * S);
+			Escrever(Txt(Je, TEXT("nome")) + (bSeu ? TEXT("  ·  o seu") : TEXT("")), X + M + 18.f * S, CardY + 10.f * S, 19.f, bSeu ? ChamaDaArvore : PapelDaArvore);
+			Paragrafo(Txt(Je, TEXT("texto")), X + M + 18.f * S, CardY + 42.f * S, Col - 190.f * S, 14.f, PalidoDaArvore);
+			if (!bSeu) Botao(TEXT("Escolher"), X + M + Col - 150.f * S, CardY + 36.f * S, 130.f * S, 40.f * S, true, [Z, JId]() { Z->Trilhar(TEXT("jeito"), JId); });
+		}
+	}
+
 	const TArray<FObj> Quais = Lista(E, TEXT("caminhos"));
 	if (Quais.Num() == 0) return;
 	const bool bProva = Sim(E, TEXT("pode_provar")), bEscolhe = Sim(E, TEXT("pode_escolher"));

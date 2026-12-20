@@ -105,6 +105,10 @@ public:
 	FString Aviso, Erro, MeuApelido, NomeDaZona, Alvo, ConjurandoId;
 	float ErroEm = -10.f, FeridoEm = -10.f, MeuTiroChega = -10.f, GravidadeDaFerida = 0.f, RecargaGlobalAte = 0.f, ConjuraDe = 0.f, ConjuraAte = 0.f, Vida = 100.f, VidaMaxima = 100.f, RenasceEm = 0.f, DuracaoDoPesado = 1.5f;
 	bool bAtivo = false, bCaido = false;
+	/** Em luta de chefe: quantas quedas ainda dá para ser socorrido (2, 1, 0); -1 fora de luta de chefe. */
+	int32 LevantadasRestam = -1;
+	/** Na terceira queda de uma luta de chefe: fora até a luta acabar. */
+	bool bForaDaLuta = false;
 	EPainel Painel = EPainel::Nenhum;
 	TSharedPtr<FJsonObject> Perfil, Quadro;
 	/** O passo de agora na jornada; vazio se acabou, se foi dispensada ou se você está debaixo da terra. */

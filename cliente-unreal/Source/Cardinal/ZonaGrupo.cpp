@@ -55,7 +55,7 @@ const ACriatura* ACardinalZona::AliadoCaido(float Alcance) const
 	for (const auto& Par : Jogadores)
 	{
 		const ACriatura* O = Par.Value;
-		if (!Eu || !O || !O->bDoGrupo || !O->bCaido) continue;
+		if (!Eu || !O || !O->bDoGrupo || !O->bCaido || !O->bLevantavel) continue;
 		const double D = FVector::Dist2D(O->GetActorLocation(), Eu->GetActorLocation());
 		if (D < Perto)
 		{

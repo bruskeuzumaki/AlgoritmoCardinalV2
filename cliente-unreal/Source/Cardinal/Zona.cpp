@@ -364,6 +364,8 @@ void ACardinalZona::Receber(const FObj& R)
 	Vida = static_cast<float>(Num(J, TEXT("hp")));
 	VidaMaxima = FMath::Max(1.f, static_cast<float>(Num(J, TEXT("hp_max"))));
 	bCaido = Sim(J, TEXT("caido"));
+	LevantadasRestam = J.IsValid() && J->HasTypedField<EJson::Number>(TEXT("levantadas_restam")) ? Int(J, TEXT("levantadas_restam")) : -1;
+	bForaDaLuta = Sim(J, TEXT("fora_da_luta"));
 	RenasceEm = static_cast<float>(Num(J, TEXT("renasce_em")));
 	Reserva = Sub(J, TEXT("reserva"));
 	RecargaGlobalAte = Agorinha + static_cast<float>(Num(J, TEXT("recarga_global")));
@@ -537,6 +539,7 @@ void ACardinalZona::ReceberJogadores(const FObj& R)
 		O->Vida = static_cast<float>(Num(D, TEXT("vida")));
 		O->bDoGrupo = Sim(D, TEXT("grupo"));
 		O->bCaido = Sim(D, TEXT("caido"));
+		O->bLevantavel = !D->HasField(TEXT("levantavel")) || Sim(D, TEXT("levantavel"));
 		O->bReanimando = Txt(D, TEXT("conjurando")) == TEXT("reanimar");
 		O->Figura->Caido(O->bCaido);
 		O->Figura->Empunhar(Txt(D, TEXT("arma")));

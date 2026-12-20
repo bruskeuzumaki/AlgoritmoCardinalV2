@@ -44,7 +44,7 @@ public:
 	// o que o servidor contou por último
 	FString Id, Monstro, Nome, AlvoDe;
 	float Vida = 1.f, GolpePesado = 0.f, DuracaoDoPesado = 1.5f;
-	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false, bMarcada = false, bPresa = false, bLenta = false;
+	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false, bLevantavel = true, bMarcada = false, bPresa = false, bLenta = false;
 	/** O que disse por último, e quando. */
 	FString Fala;
 	float FalaEm = -100.f;

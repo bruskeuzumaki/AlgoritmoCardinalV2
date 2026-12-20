@@ -4,3 +4,6 @@ saida/
 
 # banco local do servidor (personagens e foto do mundo)
 dados/
+
+# a sessao copia a biblia do Projeto para ca para o Cronista ler; nunca vai para o repositorio
+/privado/

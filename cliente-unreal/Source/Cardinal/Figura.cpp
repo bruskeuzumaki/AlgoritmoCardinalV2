@@ -418,7 +418,13 @@ namespace
 			{TEXT("olho_de_ferreiro"), EGolpe::Estocada}, {TEXT("olhar_do_armeiro"), EGolpe::Arremeter}, {TEXT("forja_de_campo"), EGolpe::Martelar}, {TEXT("golpe_de_forja"), EGolpe::Martelar},
 			{TEXT("tempera_em_batalha"), EGolpe::Acender}, {TEXT("juramento_de_aco"), EGolpe::Firme}, {TEXT("heranca_da_forja_primordial"), EGolpe::Ressoar}, {TEXT("lamina_eterna"), EGolpe::Ressoar},
 			{TEXT("dardo_de_brasa"), EGolpe::Brasa}, {TEXT("flecha_certeira"), EGolpe::Mirar}, {TEXT("nota_aguda"), EGolpe::Nota},
-			{TEXT("laco"), EGolpe::Lacar}, {TEXT("canto_morno"), EGolpe::Acalmar}, {TEXT("repique"), EGolpe::Repicar}, {TEXT("coro"), EGolpe::Coralizar}, {TEXT("chamar_de_volta"), EGolpe::Chamar}};
+			{TEXT("laco"), EGolpe::Lacar}, {TEXT("canto_morno"), EGolpe::Acalmar}, {TEXT("repique"), EGolpe::Repicar}, {TEXT("coro"), EGolpe::Coralizar}, {TEXT("chamar_de_volta"), EGolpe::Chamar},
+			// a árvore do Normal (A1.6b): gestos que já existem, escolhidos pelo jeito do corpo; pose própria de cada uma fica para depois
+			{TEXT("golpe_de_abertura"), EGolpe::Martelar}, {TEXT("corte_baixo"), EGolpe::Arremeter}, {TEXT("firmar_o_pe"), EGolpe::Firme}, {TEXT("golpe_no_pesado"), EGolpe::Arremeter},
+			{TEXT("brecha"), EGolpe::Martelar}, {TEXT("desafio"), EGolpe::Erguer}, {TEXT("por_se_na_frente"), EGolpe::Aparar}, {TEXT("muralha"), EGolpe::Aparar},
+			{TEXT("pancada_no_escudo"), EGolpe::Arremeter}, {TEXT("ficar"), EGolpe::Firme}, {TEXT("brasa_lenta"), EGolpe::Brasa}, {TEXT("esfriar"), EGolpe::Acalmar},
+			{TEXT("muro_de_calor"), EGolpe::Erguer}, {TEXT("calor_emprestado"), EGolpe::Colher}, {TEXT("armadilha"), EGolpe::Lacar}, {TEXT("flecha_que_atravessa"), EGolpe::Mirar},
+			{TEXT("ler_o_rastro"), EGolpe::Respirar}, {TEXT("nota_grave"), EGolpe::Nota}, {TEXT("sino_de_alerta"), EGolpe::Repicar}, {TEXT("silencio_antes_da_cura"), EGolpe::Acalmar}};
 		const EGolpe* G = Gestos.Find(Habilidade);
 		return G ? *G : EGolpe::Nenhum;
 	}

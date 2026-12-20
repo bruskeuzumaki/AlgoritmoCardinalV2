@@ -582,12 +582,137 @@ def reparo_de_campo(c):
 
 
 DOS_CAMINHOS = (reparo_de_campo, guarda, folego, passo_para_o_lado, dardo_de_brasa, colher_o_calor, chuva_de_forja, passo_de_cinza, ultima_fornalha, flecha_certeira, marcar_a_presa, laco, salto_para_tras, nota_aguda, canto_morno, repique, coro, chamar_de_volta)
-HABILIDADES = (golpe_firme, investida, lamina_ressoante, brasa_na_lamina, martelo_de_batalha, olhar_do_armeiro, couraca_de_ferro, *DOS_CAMINHOS)
+# --- as habilidades da árvore do Normal (A1.6b): ícone próprio para cada uma, na cor da classe ---
+def _alvo(c, x, y, r, cor=(1, .86, .4)):
+    for k, f in enumerate((1, .62, .28)): arco(c, x, y, r * f, 0, math.tau, 8, cor, 1 - .15 * k)
+
+
+def golpe_de_abertura(c):
+    fundo(c, (.80, .30, .18), (.22, .05, .05)); espada(c, 96, 190, .55, .95)
+    forma(c, [(150, 50), (176, 96), (214, 70), (196, 126), (232, 150), (180, 156), (160, 206), (146, 150), (110, 130), (150, 118)], (1, .96, .70), (1, .66, .20), contorno=5)
+
+
+def corte_baixo(c):
+    fundo(c, (.74, .34, .16), (.20, .06, .04)); _linha(c, [(40, 188), (216, 188)], 10, (.62, .46, .30), 8)
+    arco(c, 128, 104, 98, .35, 2.8, 20, (1, .93, .74)); _pessoa(c, 128, 120, .70, (1, .82, .56), (.80, .44, .20))
+    for x in (60, 100, 140, 180): _linha(c, [(x, 214), (x + 18, 214)], 6, (1, .86, .42), 5)
+
+
+def firmar_o_pe(c):
+    fundo(c, (.62, .44, .22), (.16, .10, .05)); forma(c, [(60, 178), (196, 178), (212, 226), (44, 226)], (.50, .34, .20), (.24, .14, .08), contorno=6)
+    forma(c, [(100, 52), (156, 52), (166, 132), (190, 172), (66, 172), (90, 132)], (1, .96, .84), (.80, .62, .40), contorno=7)
+    for x in (62, 128, 194): _linha(c, [(x, 226), (x, 244)], 8, (1, .86, .42), 6)
+
+
+def golpe_no_pesado(c):
+    fundo(c, (.80, .50, .16), (.22, .10, .04)); espada(c, 128, 190, 0, 1.0)
+    for a in (-2.4, -1.57, -.74): _linha(c, [(128 + 60 * math.cos(a), 74 + 60 * math.sin(a)), (128 + 96 * math.cos(a), 74 + 96 * math.sin(a))], 9, (1, .90, .50), 7)
+    arco(c, 128, 218, 44, math.pi, math.tau, 12, (.78, 1, .82))
+
+
+def brecha(c):
+    fundo(c, (.78, .22, .20), (.20, .03, .06)); forma(c, [(40, 70), (110, 70), (128, 126), (146, 70), (216, 70), (216, 188), (150, 188), (128, 134), (106, 188), (40, 188)], (.64, .60, .62), (.26, .22, .26), contorno=7)
+    forma(c, [(114, 70), (142, 70), (134, 128), (128, 150), (122, 128)], (1, .94, .62), (1, .50, .16), contorno=5)
+
+
+def desafio(c):
+    fundo(c, (.84, .40, .14), (.24, .07, .03)); _pessoa(c, 128, 150, 1.0, (1, .92, .72), (.88, .50, .24))
+    _linha(c, [(176, 124), (210, 60)], 18, (1, .90, .64)); [arco(c, 128, 128, r, -1.2, -.2, 9, (1, .86, .4), a) for r, a in ((96, 1), (122, .65))]
+
+
+def por_se_na_frente(c):
+    fundo(c, (.26, .46, .74), (.05, .10, .26)); c.push_group(); _pessoa(c, 74, 150, .82, (.86, .90, 1), (.50, .60, .84)); c.pop_group_to_source(); c.paint_with_alpha(.5)
+    forma(c, [(124, 46), (206, 66), (206, 140), (165, 214), (124, 140)], (1, .98, .86), (.62, .72, .92), contorno=8); _linha(c, [(165, 70), (165, 190)], 8, (1, .86, .46), 6)
+
+
+def muralha(c):
+    fundo(c, (.40, .46, .58), (.08, .10, .18))
+    for y in (70, 118, 166):
+        for k, x in enumerate((26, 100, 174) if (y // 48) % 2 else (-12, 62, 136, 210)): forma(c, [(x, y), (x + 68, y), (x + 68, y + 42), (x, y + 42)], (.86, .88, .94), (.46, .52, .64), contorno=5)
+    forma(c, [(60, 40), (196, 40), (196, 100), (128, 150), (60, 100)], (1, .88, .48), (.74, .44, .12), contorno=7)
+
+
+def pancada_no_escudo(c):
+    fundo(c, (.30, .50, .78), (.06, .12, .28)); forma(c, [(58, 52), (170, 52), (170, 150), (114, 216), (58, 150)], (1, .98, .86), (.60, .72, .94), contorno=8)
+    for a in (-.7, -.2, .3): _linha(c, [(186 + 20 * math.cos(a), 128 + 20 * math.sin(a)), (186 + 56 * math.cos(a), 128 + 56 * math.sin(a))], 10, (1, .92, .52), 7)
+
+
+def ficar(c):
+    fundo(c, (.80, .30, .24), (.20, .04, .06)); c.new_path(); c.move_to(128, 218); c.curve_to(34, 150, 38, 62, 92, 58); c.curve_to(114, 58, 126, 76, 128, 90); c.curve_to(130, 76, 142, 58, 164, 58); c.curve_to(218, 62, 222, 150, 128, 218); c.close_path()
+    pintar(c, 58, 218, (.36, .30, .34), (.14, .10, .14)); c.save(); c.rectangle(0, 176, 256, 80); c.clip(); c.new_path(); c.move_to(128, 218); c.curve_to(34, 150, 38, 62, 92, 58); c.curve_to(114, 58, 126, 76, 128, 90); c.curve_to(130, 76, 142, 58, 164, 58); c.curve_to(218, 62, 222, 150, 128, 218); c.close_path(); pintar(c, 176, 218, (1, .60, .40), (.86, .18, .14)); c.restore()
+    arco(c, 128, 134, 112, -.55, .55, 7, (1, .92, .62), .8); arco(c, 128, 134, 112, math.pi - .55, math.pi + .55, 7, (1, .92, .62), .8)
+
+
+def brasa_lenta(c):
+    fundo(c, (.84, .32, .10), (.22, .05, .03)); chama(c, 128, 126, .80, (1, .62, .14), (.84, .16, .04))
+    for x, y in ((72, 214), (110, 226), (150, 218), (188, 224)): c.arc(x, y, 7, 0, math.tau); c.set_source_rgb(1, .72, .26); c.fill()
+    _linha(c, [(44, 232), (212, 232)], 6, (1, .60, .20), 5)
+
+
+def esfriar(c):
+    fundo(c, (.30, .62, .80), (.05, .14, .26))
+    for k in range(6):
+        a = k * math.pi / 3; _linha(c, [(128, 128), (128 + 94 * math.cos(a), 128 + 94 * math.sin(a))], 11, (.88, .98, 1), 8)
+        for s in (-1, 1): _linha(c, [(128 + 60 * math.cos(a), 128 + 60 * math.sin(a)), (128 + 80 * math.cos(a + s * .5), 128 + 80 * math.sin(a + s * .5))], 7, (.88, .98, 1), 6)
+    c.arc(128, 128, 14, 0, math.tau); pintar(c, 114, 142, (1, 1, 1), (.70, .90, 1), contorno=5)
+
+
+def muro_de_calor(c):
+    fundo(c, (.84, .30, .10), (.22, .04, .03))
+    for x, e in ((46, .46), (92, .60), (140, .66), (188, .50)): chama(c, x + 16, 176, e, (1, .66, .16), (.86, .16, .04))
+    _linha(c, [(24, 214), (232, 214)], 14, (.50, .26, .14), 10)
+
+
+def calor_emprestado(c):
+    fundo(c, (.86, .44, .14), (.24, .08, .03)); chama(c, 78, 128, .62, (1, .64, .16), (.86, .16, .04)); _pessoa(c, 184, 150, .74, (1, .94, .78), (.86, .60, .36))
+    forma(c, [(116, 112), (150, 112), (150, 98), (178, 128), (150, 158), (150, 144), (116, 144)], (1, .95, .80), (.96, .72, .28), contorno=6)
+
+
+def armadilha(c):
+    fundo(c, (.44, .42, .20), (.12, .10, .04)); forma(c, [(20, 170), (236, 170), (236, 214), (20, 214)], (.52, .36, .22), (.24, .15, .08), contorno=6)
+    for k in range(7):
+        x = 32 + k * 32; forma(c, [(x, 170), (x + 16, 170), (x + 8, 98)] if k % 2 else [(x, 170), (x + 16, 170), (x + 8, 122)], (1, .96, .86), (.60, .62, .70), contorno=4)
+    arco(c, 128, 170, 96, math.pi, math.tau, 8, (.88, .72, .44), .8)
+
+
+def flecha_que_atravessa(c):
+    fundo(c, (.30, .56, .26), (.06, .14, .07)); _flecha(c, 128, 128, 0, 1.18)
+    for x, e in ((60, .5), (198, .5)): c.push_group(); _flecha(c, x, 170, 0, e, (.8, .9, .7)); c.pop_group_to_source(); c.paint_with_alpha(.6)
+    for x in (82, 128, 174): c.arc(x, 82, 15, 0, math.tau); c.set_source_rgb(*ESCURO); c.stroke_preserve(); c.set_source_rgb(.86, .30, .22); c.fill()
+
+
+def ler_o_rastro(c):
+    fundo(c, (.42, .52, .26), (.10, .14, .05))
+    for x, y, a in ((60, 190, -.4), (110, 150, .2), (160, 112, -.3), (206, 70, .25)):
+        c.save(); c.translate(x, y); c.rotate(a); c.new_path(); c.save(); c.scale(1, 1.4); c.arc(0, 0, 18, 0, math.tau); c.restore(); pintar(c, -26, 26, (1, .94, .78), (.56, .40, .22), contorno=5)
+        [(c.arc(dx, -34, 7, 0, math.tau), pintar(c, -42, -26, (1, .94, .78), (.56, .40, .22), contorno=3)) for dx in (-13, 0, 13)]; c.restore()
+
+
+def nota_grave(c):
+    fundo(c, (.34, .26, .60), (.07, .04, .18)); [arco(c, 74, 140, r, -.7, .7, 15, (.74, .66, 1), a) for r, a in ((70, 1), (108, .85), (146, .6))]; _sino(c, 72, 144, 1.1, (1, .86, .46), (.72, .42, .12))
+    forma(c, [(192, 92), (222, 92), (222, 140), (240, 140), (207, 184), (174, 140), (192, 140)], (1, .96, .76), (.96, .66, .22), contorno=5)
+
+
+def sino_de_alerta(c):
+    fundo(c, (.56, .40, .76), (.12, .07, .26)); _sino(c, 128, 134, 1.2, (1, .92, .60), (.80, .48, .14))
+    arco(c, 128, 128, 110, -2.2, -.94, 9, (.86, .96, 1), .9); arco(c, 128, 128, 110, .94, 2.2, 9, (.86, .96, 1), .9)
+
+
+def silencio_antes_da_cura(c):
+    fundo(c, (.40, .54, .72), (.07, .12, .26)); _sino(c, 128, 128, 1.1, (.86, .90, 1), (.50, .56, .78)); _linha(c, [(52, 52), (204, 204)], 17, (1, .88, .52), 11)
+    forma(c, [(184, 56), (200, 56), (200, 78), (222, 78), (222, 94), (200, 94), (200, 116), (184, 116), (184, 94), (162, 94), (162, 78), (184, 78)], (.78, 1, .82), (.30, .74, .44), contorno=4)
+
+
+NORMAL = (golpe_de_abertura, corte_baixo, firmar_o_pe, golpe_no_pesado, brecha, desafio, por_se_na_frente, muralha, pancada_no_escudo, ficar, brasa_lenta, esfriar,
+          muro_de_calor, calor_emprestado, armadilha, flecha_que_atravessa, ler_o_rastro, nota_grave, sino_de_alerta, silencio_antes_da_cura)
+
+
+HABILIDADES = (golpe_firme, investida, lamina_ressoante, brasa_na_lamina, martelo_de_batalha, olhar_do_armeiro, couraca_de_ferro, *DOS_CAMINHOS, *NORMAL)
 PECAS = (moldura_mapa, ponto, seta, moeda, brilho, martelo)
 
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
-    folha = cairo.ImageSurface(cairo.FORMAT_ARGB32, (N + 16) * 6, (N + 16) * 5)
+    folha = cairo.ImageSurface(cairo.FORMAT_ARGB32, (N + 16) * 6, (N + 16) * math.ceil((len(HABILIDADES) + len(PECAS)) / 6))
     f = cairo.Context(folha); f.set_source_rgb(.25, .32, .22); f.paint()
     for i, d in enumerate(HABILIDADES + PECAS):
         s = cairo.ImageSurface(cairo.FORMAT_ARGB32, N, N)

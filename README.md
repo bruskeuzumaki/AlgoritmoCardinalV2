@@ -96,10 +96,34 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 | A primeira informante, que vive do que as pessoas descobrem | |
 | O primeiro Guardião, e o trabalho de um Andar inteiro para chegar a ele | |
 | O Mago do Calor, o Caçador e a Sacerdotisa | |
+| A casa de leilões, as encomendas entre jogadores e a fundição de ferro e aço | |
+| O veio de ferro, que ensina de onde vem o metal da forja | |
 
 ## Diário da construção
 
 O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: passou nos testes automáticos, e ainda falta ver no jogo.
+
+### 19 de dezembro de 2026
+
+| | O que mudou | Situação |
+|---|---|---|
+| **A casa de leilões** | Peça forjada ao vivo por você, ou com história, pode ir a leilão (a de lote se vende à Guilda): a Guilda dá o valor, você escolhe só o prazo e se aceita quem queira comprar já. Quem cobre um lance recebe as moedas de volta na hora; o que não se vende volta para você. A Guilda fica com 5% de cada venda, e esse dinheiro sai do mundo. Dez aventureiros simulados vendem e compram ali, pelas mesmas regras de quem joga. | Vista no jogo |
+| **Encomendas entre jogadores** | Peça uma lâmina a quem sabe forjar: a quem você escolher ou a qualquer ferreiro. O ouro e o ferro ficam guardados até alguém entregar, e voltam inteiros se a encomenda expirar ou for cancelada. | Vista no jogo |
+| **O veio e a fornalha** | O ferro vem do veio da Encruzilhada, que seca e volta. A fornalha funde o ferro bruto em refinado e em aço, mas só a quem já forjou peças ao vivo: três para o refinado, oito para o aço. | Vista no jogo |
+| **Uma janela só para o comércio** | A Guilda ganhou o botão "Leilão e encomendas": abas de leilão, encomendas e fundição, com filtro por peça e raridade. Um aviso mostra o que chegou enquanto você estava fora. | Vista no jogo |
+| **O jogo diz que está esperando** | Todo pedido que vai ao servidor (leilão, bancada, forja, painéis) mostra "Aguarde" e não deixa apertar de novo. Recusa aparece numa caixa clara, com o motivo inteiro e um "Entendi"; se a janela fechou antes, a caixa espera você voltar. | Vista no jogo |
+| **O que falta para a habilidade** | A Couraça de Ferro e as outras agora dizem o que pedem: "uma arma rara ou melhor na mão (a sua é incomum)", em vez de "a arma não serve para isto". | Na bancada |
+| **Gestos para o laço e os cantos** | O laço do Caçador, o canto morno, o repique, o coro e o chamar de volta da Sacerdotisa ganharam cada um o seu movimento, em vez de repetir o ataque comum. | Na bancada |
+| **O som do ofício** | A picareta no veio e o pedaço de ferro que cai; o pilão, o líquido que borbulha e o frasco que se fecha na bancada do alquimista. | Na bancada |
+| **A mão do arqueiro** | Ao atirar, a mão que puxa a corda vai ao rosto, e não mais para trás da cabeça. | Vista no jogo |
+
+**Para ver o leilão**, em cinco passos:
+
+1. Forje uma peça ao vivo na bigorna da vila. Abra a Guilda (**E** perto da Mestra) e escolha **Leilão e encomendas**.
+2. Em **Armas**, escolha a peça e **Pôr no leilão**. Escolha o prazo e confirme: aparece "Aguarde" e depois a faixa verde.
+3. Entre com outro personagem, dê um lance e depois cubra-o com um terceiro: as moedas do primeiro voltam sozinhas.
+4. Na aba **Encomendas**, peça uma faca a um ferreiro e cancele: o ouro e o ferro voltam.
+5. Conte o que pareceu confuso, lento ou difícil de ler.
 
 ### 18 de dezembro de 2026
 

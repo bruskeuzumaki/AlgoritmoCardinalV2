@@ -58,7 +58,7 @@ namespace
 	// armar, acertar, seguir o movimento; depois o corpo volta à guarda. Plano nulo: o que contém armar e acertar.
 	const FGolpe Golpes[] = {
 		{{0.17f, 0.27f, 0.44f},
-		 {Passo_(44.0f, -5.0f, FVector(-3.0, -9.0, -3.0), FVector(-40.0, -12.0, 170.0), FVector(0.1, -0.62, 0.78), FVector(20.0, 38.0, 128.0)),
+		 {Passo_(44.0f, -5.0f, FVector(-3.0, -9.0, -3.0), FVector(-37.0, 8.0, 166.0), FVector(0.1, -0.22, 0.97), FVector(20.0, 38.0, 128.0)),
 		  Passo_(-12.0f, 13.0f, FVector(2.0, 11.0, -12.0), FVector(-8.0, 52.0, 126.0), FVector(0.3, 0.94, 0.1), FVector(30.0, 10.0, 108.0)),
 		  Passo_(-44.0f, 20.0f, FVector(5.0, 13.0, -15.0), FVector(26.0, 24.0, 88.0), FVector(0.72, 0.1, -0.68), FVector(34.0, 4.0, 104.0))}, 0.86f, FVector(0.0, 0.0, 0.0)},
 		{{0.17f, 0.27f, 0.44f},
@@ -66,7 +66,7 @@ namespace
 		  Passo_(4.0f, 10.0f, FVector(-1.0, 10.0, -11.0), FVector(-16.0, 52.0, 126.0), FVector(-0.06, 0.99, 0.06), FVector(32.0, 8.0, 112.0)),
 		  Passo_(46.0f, 8.0f, FVector(-5.0, 9.0, -10.0), FVector(-58.0, 10.0, 128.0), FVector(-0.9, -0.3, 0.3), FVector(34.0, 26.0, 118.0))}, 0.86f, FVector(0.0, 0.0, 0.0)},
 		{{0.14f, 0.24f, 0.4f},
-		 {Passo_(46.0f, 6.0f, FVector(-2.0, -11.0, -9.0), FVector(-35.0, -18.0, 124.0), FVector(0.16, 0.98, 0.06), FVector(18.0, 42.0, 128.0)),
+		 {Passo_(46.0f, 6.0f, FVector(-2.0, -11.0, -9.0), FVector(-35.0, 0.0, 124.0), FVector(0.16, 0.98, 0.06), FVector(18.0, 42.0, 128.0)),
 		  Passo_(-36.0f, 20.0f, FVector(0.0, 22.0, -15.0), FVector(-9.0, 74.0, 134.0), FVector(0.03, 1.0, 0.03), FVector(36.0, 4.0, 116.0)),
 		  Passo_(-32.0f, 18.0f, FVector(0.0, 19.0, -14.0), FVector(-10.0, 66.0, 132.0), FVector(0.03, 1.0, 0.0), FVector(35.0, 4.0, 114.0))}, 0.82f, FVector(-1.0, 0.0, 0.0)},
 		{{0.24f, 0.36f, 0.58f},

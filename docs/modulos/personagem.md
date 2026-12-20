@@ -43,6 +43,37 @@ Classes, árvore, níveis, habilidades, missões secretas e desavenças.
 
 A Sacerdotisa comum não cai nunca, e o Mago comum cai em 33% com javalis: é o que falta equilibrar.
 
+## A árvore do degrau Normal: os efeitos novos (A1.2, 20/12/2026)
+
+Desenho e tabelas por classe: `claude/planejamento/a1-arvore.md` no Projeto (aprovado pelo autor em 20/12/2026). A A1.2 pôs no servidor os **doze efeitos** que a tabela pede e as **trinta habilidades novas** em `mundos/veldrava/habilidades.json`. **Nenhuma classe as recebe ainda**: quem as distribui por nível é a A1.3 (`estrada.json`), e os números abaixo são provisórios até a medição da A1.5.
+
+| Efeito | O que faz | Campos da técnica | Onde mora |
+|---|---|---|---|
+| `lento` | o bicho anda devagar; com `valor`, também bate menos; com potência, também fere | `duracao`, `valor` (quanto bate a menos) | `artes._arte_lento` |
+| `firme` | não é derrubado nem empurrado | `duracao` | `artes._empurrar` (a única porta de empurrar) |
+| `devolve` | dano e interrompe; se interrompeu um golpe pesado, as outras recargas andam `valor` s | `valor`, `interrompe` | `artes._arte_devolve` |
+| `provocar` | o bicho larga quem atacava e vem em quem provocou | `valor` (ameaça a mais) | `artes._arte_provocar` |
+| `proteger` | toma para si `valor` (fração) do que um aliado do grupo apanha, enquanto estiver a `raio` m | `valor`, `raio`, `duracao` | `zona_viva._acertar` e `_sofrer` |
+| `ficar` | não cai abaixo de 1 de vida | `duracao` | `zona_viva._sofrer` |
+| `queima` | fere `valor` do golpe a cada segundo, em nome de quem acendeu | `duracao`, `valor` | `artes._queimar` |
+| `armadilha` | fica no chão (`valor` s), prende (`duracao` s) o primeiro bicho bravo que pisar a `raio` m | `valor`, `duracao`, `raio` | `artes._passar_o_que_fica` |
+| `rastro` | mostra no retrato os bichos e os únicos a até `raio` m | `duracao`, `raio` | `artes._ver_rastro` |
+| `escudo` | segura o próximo golpe de uma pessoa, até `valor` de dano | `valor`, `duracao` | `zona_viva._sofrer` |
+| `represa` | passivo: a cura direta (canto e coro) vale até `valor` a mais, quanto mais tempo a pessoa ficou sem curar (cheio em `duracao` s) | `valor`, `duracao` | `artes._represa` |
+| `jeito` | passivo: a escolha do nível 7 (ver abaixo) | ficha `jeito` | `artes._refazer_jeito` |
+
+Ajustes em efeitos que já existiam: `area` com `duracao` e `valor` vira um chão que queima por um tempo (Muro de Calor); `area` com `linha` fere tudo numa faixa do corpo até o alcance (Flecha que Atravessa); `colher` com `para_gente` dá o calor a um aliado do grupo que o junta, e sempre chega menos do que saiu (Calor Emprestado); `dano` com `duracao` deixa o bicho tonto, menos o chefe (Pancada no Escudo).
+
+18. **O jeito é jeito de jogar, não força** (decisão do autor, 20/12/2026: a escolha do nível 7). Cada ficha de jeito traz só o que `habilidades.JEITOS` permite (`dano`, `dano_um`, `toma`, `corre`, `alcance`, `ritmo`, `area`, `cura_um`, `cura_area`), cada valor com no máximo `JEITO_MAX` (35%) para cima ou para baixo, e as duas escolhas de uma classe se compensam: o que um dá, o outro troca por outra coisa. Os jeitos que a pessoa tem se somam (multiplicando) em `Jogador.jeito`, refeito em `entrar` e `mudou`. **Que só se escolha um por classe é da estrada (A1.3), não do motor.**
+19. A represa e o jeito não se usam: não vão para a barra, e a ficha que os marca como ativos é recusada.
+
+Como o desenho foi traduzido para o motor, e o que ficou de fora de propósito:
+- **Mais vida, menos vida** (Aço Pesado, Aço Leve) viram `toma` (o que apanha), porque a vida máxima é uma só em todo o motor. **Esquiva melhor** vira `corre` (velocidade): o servidor só limita quem corre mais do que isto, então o cliente precisa ler `jogador.estados.corre` (A1.6).
+- **Muralha** usa o efeito `guarda` (que já existia) e não o `defesa`, porque o `defesa` também reúne o bando, que é da Couraça. "Pela frente" não existe: o servidor não conhece para onde o bicho olha.
+- **Brecha** vale em qualquer bicho: o "tonto" do texto não é exigido (a A1.5 decide se o exige).
+- **Nota Grave** convive com a Nota Aguda, que continua interrompendo: quem já tinha não perde nada.
+- **Únicos** no rastro: o bicho errante e os chefes.
+
 ## Como acrescentar
 
 - Classe nova: `classes.py`; a validação da árvore garante que é alcançável.

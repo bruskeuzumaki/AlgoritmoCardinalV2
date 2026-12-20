@@ -169,8 +169,8 @@ Eventos públicos: `chegou`, `saiu`, `apareceu`, `alvo_da_criatura`, `dano` (com
 `jogador`), `monstro_conjurando`, `interrompeu`, `abatida` (para quem não participou, com `participantes`), `desistiu`,
 `voltou`, `conjurando`, `reanimando`, `reanimado`, `jogador_caiu`, `jogador_renasceu`.
 `fugiu` e `escapou`: no campo, alguns bichos quase vencidos tentam fugir (estado `fugindo`).
-Eventos só seus: `hesitou` (o golpe de surpresa não veio), `aggro`, `ferido` (com `golpe`), `abateu` (com o seu `xp`, `drops` e `contratos`), `falhou`,
-`interrompida`, `efeito`, `derrota` (com `espera`), `renasceu`.
+Eventos só seus: `hesitou` (o golpe de surpresa não veio), `aggro`, `ferido` (com `golpe`; `golpe: "protegido"` é o que você tomou de um aliado), `abateu` (com o seu `xp`, `drops` e `contratos`), `falhou`,
+`interrompida`, `efeito`, `derrota` (com `espera`), `renasceu`, `ficou` (o Ficar segurou a sua queda), `firmou` (algo tentou empurrar você e o Firmar o Pé segurou), `devolveu {id, valor}` (o Golpe no Pesado devolveu recarga).
 
 **Posição e atraso:** o retrato sempre fala do passado. O cliente guarda por onde passou nos últimos 2,5 s e só corrige o jogador se o servidor
 o vê num ponto onde ele nunca esteve (ou se `salto` mudou). O servidor recupera até 0,7 s de corrida de uma vez; a média nunca passa da velocidade máxima.
@@ -181,6 +181,8 @@ o vê num ponto onde ele nunca esteve (ou se `salto` mudou). O servidor recupera
 - **Barra:** cada habilidade traz também `texto`, `custa`, `ganha` e `raio`.
 - **Retrato:** `jogador.reserva` é `{nome, valor, brasa, limite, apagado}` ou nulo (Calor do mago, Voz da sacerdotisa, de 0 a 100); `outros[].chama` vai de 0 a 1; `criaturas[]` traz `lenta`, `presa`, `marcada` e `reunida` (o bando que a Couraça de Ferro de um Guardião reuniu).
 - **Entrada `habilidade`:** em cura, repique e chamar de volta, `alvo` pode ser o id de um jogador. Nulo: o servidor escolhe quem mais precisa.
+- **Árvore do degrau Normal (A1.2):** `jogador.estados` é `{firme, ficar, escudo, protegido_por, rastro, corre, represa}` (segundos que restam; `protegido_por` é o id de quem toma o seu golpe, ou vazio; `corre` é o multiplicador de velocidade que o jeito dá, 1 sem jeito, e **o cliente deve correr nessa velocidade**; `represa` vai de 0 a 1, ou nulo para quem não tem a habilidade). `rastro` (na raiz do retrato) é `[{id, monstro, nome, pos, unico}]`, vazio sem o Ler o Rastro; `armadilhas` é `[{pos, raio, resta}]`, só as suas; `chao` é `[{id, pos, raio, resta}]`, o chão que queima a até 130 m. `criaturas[]` traz também `queimando` e `fraca` (esfriada: bate menos). Todos os campos só acrescentam.
+- **Eventos novos (públicos):** `chao {id, jogador, pos, raio, ate}` (o Muro de Calor se acendeu), `escudou {jogador, por, valor}` (o escudo de um aliado segurou um golpe), `provocou {jogador, criatura, id}`, `armadilha_pegou {criatura, jogador, pos}`. Armadilha e Ler o Rastro **não** mandam `arte`: quem os usa não aparece. O evento `arte` de uma flecha em linha traz `linha: true` e `comprimento` (a faixa sai de `de` em direção a `pos`); `raio` já conta o jeito de quem usou. Na barra, `efeito` pode ser agora `lento`, `firme`, `devolve`, `provocar`, `proteger`, `ficar`, `queima`, `armadilha`, `rastro` ou `escudo`; a represa e o jeito não vão para a barra.
 - **Eventos:** `arte {id, jogador, de, pos, raio, sobre}`, `curou {jogador, por, fonte, valor}`, `transbordou {jogador, valor}`, `combinou {jogador, com, id}` (só para quem ganhou: `id` é `bando` quando a chuva de fogo feriu mais o bando reunido, `brasa` quando o reparo de um Ferreiro devolveu calor), `conjurando {jogador, id, fim, pos?, raio?}`.
 
 ### O mapa

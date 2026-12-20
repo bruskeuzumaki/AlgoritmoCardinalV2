@@ -396,6 +396,9 @@ class Silencio(ZonaViva):
         if c.estado == "morta" or self.vencida:
             return
         t = self.t
+        self._queimar(c)                                          # a brasa fere por ele também: passa pelas regras do _ferir dele
+        if self.vencida:
+            return
         c.vida = self.vida
         if not self.eco and self.mundo.get("fim"):               # outro assalto terminou, em outro salão
             self._vencer(em_paz=self.mundo["fim"] == "paz", outros=True)

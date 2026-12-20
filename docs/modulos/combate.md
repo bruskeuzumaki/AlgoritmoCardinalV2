@@ -21,9 +21,16 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 15. Todo golpe que derruba tem aviso no chão ou na tela, com tempo de sair. Difícil não é injusto.
 16. O golpe comum nunca depende de ter uma habilidade pronta (pedido do autor, 18/12/2026): botão direito na criatura, ou F, começa a luta. Quem já luta e troca de alvo leva o golpe comum junto, se o novo também o ataca. Bicho que foge só é perseguido por quem mandar de novo: deixar ir continua sendo uma escolha.
 
+17. **Quem se põe na frente** (A1.2, desenho aprovado em 20/12/2026) só protege gente do **grupo**, e toma de verdade: se cai com a parte do aliado, cai. Para de valer se ele se afasta mais do que o `raio` ou cai. O escudo (Sino de Alerta) é de qualquer pessoa por perto e segura **um** golpe, até o limite; golpe segurado por inteiro não vira ferida nem número.
+18. **Ficar** deixa 1 de vida e some com o tempo: depois, cai como qualquer um. **Firme** é a única porta contra empurrões (`_empurrar`); nenhum bicho empurra ainda, então o efeito está **reservado** (não faz nada em jogo até existir um empurrão) e quem criar um passa por ela.
+19. **Provocar** não vale em chefe nem em bicho que luta com outro grupo. Provocar não fere, então não rende recompensa.
+20. Em chefe, o que prende ou atrasa dura **um quarto** (lento, laço, armadilha) e a pancada que deixa tonto não pega; o que fere em tique (queima, chão) vale inteiro. O que enfraquece (esfriar) também cai a um quarto, e a armadilha não acorda nem prende chefe. A queima fere o Guardião pelo `_ferir` dele; o chão não queima se quem o acendeu caiu.
+21. **Armadilha** ninguém vê: não anuncia `arte`, e só quem a deixou a recebe no retrato. No máximo duas por pessoa, bicho manso não gasta, e some com quem a deixou. O que **fere em tique** (queima, chão que queima) fere em nome de quem acendeu: rende recompensa a ele, e para quando ele sai da zona.
+
 ## Como acrescentar
 
 - Habilidade nova: `habilidades.py` e a técnica em `combate_classico.py`; ícone e som no cliente; teste de alcance, recarga e interrupção.
+- Efeito novo: um `_arte_<efeito>` em `artes.py`, o nome em `habilidades.EFEITOS` e, se o alvo é uma pessoa, em `artes.DE_GENTE`; o que não precisa de bicho vai em `SEM_ALVO`; o que ninguém deve ver quem faz vai em `SILENCIOSAS`. Lista dos efeitos e dos seus campos em `docs/modulos/personagem.md`.
 - Criatura nova: ver o módulo mundo.
 - Masmorra nova: a planta mora no servidor (`masmorra.py`) e o cliente monta o que recebe; modelos em `gerar_cena.py --masmorra`.
 - Guardião novo: calibre com `python3 estudos/guardiao.py 5 40`, que põe grupos de mentira, mais e menos atentos, para tentar cada fase.

@@ -133,7 +133,12 @@ class Terreno:
         return saida
 
 
+def arquivo_da_zona(zona: str) -> str:
+    """O nome do arquivo do mapa de uma zona. A de um ladrilho ("campo_aberto:1,0") vira "campo_aberto_1_0": ':' e ',' não servem em nome de arquivo no Windows."""
+    return zona.replace(":", "_").replace(",", "_")
+
+
 @lru_cache(maxsize=None)
 def da_zona(zona: str) -> Optional[Terreno]:
-    arquivo = PASTA / f"{zona}.json"
+    arquivo = PASTA / f"{arquivo_da_zona(zona)}.json"
     return Terreno.ler(arquivo) if arquivo.exists() else None

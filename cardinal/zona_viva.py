@@ -269,10 +269,11 @@ class ZonaViva(Artes):
     def __init__(self, zona: str, semente: int, escolher: Escolher, ao_abater: AoAbater,
                  ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None,
                  terreno: Optional[Terreno] = None, regioes: tuple = (), por_regiao: int = 3,
-                 quantas: Optional[Callable[[str], int]] = None):
+                 quantas: Optional[Callable[[str], int]] = None, vazia_sem_regiao: bool = False):
         """`regioes` (id, centro, raio): as criaturas nascem nelas, e `escolher` passa a receber o id de uma.
         `quantas(região)`: até onde os pontos dela estão em uso agora, de `por_regiao` que existem; sem isso, todos."""
         self.quantas = quantas
+        self.vazia_sem_regiao = vazia_sem_regiao      # ladrilho sem região de caça: ninguém nasce nele (os pontos de origem de sempre são os do vale)
         self.zona = zona
         self.regioes, self.por_regiao = regioes, por_regiao
         self.terreno = terreno
@@ -308,6 +309,8 @@ class ZonaViva(Artes):
                 onde += [(p, rid) for p in pontos_de_origem(semente + k, self.por_regiao, self.terreno, (centro, raio), tuple(q for q, _ in onde))]
             ordem = [sum(1 for _, o in onde[:i] if o == rid) for i, (_, rid) in enumerate(onde)]
             return [Criatura(f"c{i + 1}", p, regiao=rid, ordem=ordem[i]) for i, (p, rid) in enumerate(onde)]
+        if self.vazia_sem_regiao:
+            return []
         return [Criatura(f"c{i + 1}", p) for i, p in enumerate(pontos_de_origem(semente, terreno=self.terreno))]
 
     def _raio(self, c: Criatura) -> float:

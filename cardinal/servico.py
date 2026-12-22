@@ -2088,7 +2088,7 @@ class Servico:
             usados = ocupados()
             todos = list(monstros_da_zona(zona, False))
             livres = [m for m in todos if ab.disponivel(m.id) - usados.get(m.id, 0) >= 1]
-            nativo = next((m for r in mapa.REGIOES.get(zona, ()) if r.id == regiao for m in todos if m.id == r.nativo), None)
+            nativo = next((m for r in mapa.REGIOES.get(chave, ()) if r.id == regiao for m in todos if m.id == r.nativo), None)
             if nativo is not None and self.rng.random() < CHANCE_DO_NATIVO:
                 # o bicho do lugar vem primeiro; se o território se esgotou, passa um de fora, que não conta nele
                 errante, m = nativo not in livres, nativo
@@ -2180,8 +2180,8 @@ class Servico:
             zc["viva"] = self._salao(ao_cair, grupo_de)
         else:
             zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
-                                     terreno.da_zona(zona), tuple((r.id, r.centro, r.raio) for r in mapa.REGIOES.get(zona, ())),
-                                     CONSTITUICAO.campo_criaturas_max, lambda rid: self.conselho.campo(rid)["criaturas"])
+                                     terreno.da_zona(chave), tuple((r.id, r.centro, r.raio) for r in mapa.REGIOES.get(chave, ())),
+                                     CONSTITUICAO.campo_criaturas_max, lambda rid: self.conselho.campo(rid)["criaturas"], vazia_sem_regiao=chave != zona)       # o ladrilho tem o chão e os campos dele
 
         def ao_levantar(pid: str) -> None:
             v = self.visitantes.get(self.pids.get(pid, ""))

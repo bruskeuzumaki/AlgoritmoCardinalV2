@@ -43,3 +43,4 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 ## O que falta
 
 - Só o Campo Aberto e a masmorra do Rei Golem existem como lugar; as outras zonas são simulação.
+24. Os ladrilhos do Andar que têm conteúdo estão em `mundos/<mundo>/andar1/ladrilhos.json`, lidos por `ladrilhos.py`; hoje só o (0, 0), que continua se chamando `campo_aberto`. As coordenadas são sempre as globais do Andar. Borda de ladrilho sem conteúdo é fechada; quem luta não cruza, e bicho nunca cruza (decisão do autor, 22/12/2026). Quem muda essa regra muda `ladrilhos.conferir` e o teste no mesmo commit.

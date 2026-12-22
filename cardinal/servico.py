@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
+from . import ladrilhos
 from .bestiario import BESTIARIO, PLURAL, ZONAS, Monstro, monstros_da_zona, rolar_drops
 from .caminhos import CAMINHOS
 from .cacada_livre import PODER_MINIMO_DA_ZONA
@@ -2262,8 +2263,9 @@ class Servico:
                     self._perda_da_estrada = self.ciclo.dia
                     self._registrar_evento("caravana", NOTICIA_CARAVANA_PERDIDA)
 
-            zc["caravana"] = caravana.Caravana(self.rng.randrange(1, 2 ** 31), ao_chegar, ao_perder)
-            zc["viva"].ao_passar = zc["caravana"].passar
+            if chave == zona:                  # a caravana é uma só, a do ladrilho de origem
+                zc["caravana"] = caravana.Caravana(self.rng.randrange(1, 2 ** 31), ao_chegar, ao_perder)
+                zc["viva"].ao_passar = zc["caravana"].passar
             for c in zc["viva"].criaturas:
                 if c.viva:
                     c.foge = 0.0 < c.monstro.perigo <= 0.35 and zc["viva"].rng_do_medo.random() < zv.CHANCE_DE_FUGIR
@@ -2414,7 +2416,8 @@ class Servico:
         """O retrato da zona no relógio do cliente (t a partir da entrada dele)."""
         viva: zv.ZonaViva = self.zonas_compartilhadas[ses["zona"]]["viva"]
         off = ses["offset"]
-        r = viva.retrato(ses["pid"], max(desde, ses["desde_min"]))
+        evoff = ses.get("ev_off", 0)               # depois de atravessar para outra zona, os números dos eventos seguem os que o cliente já viu
+        r = viva.retrato(ses["pid"], max(desde - evoff, ses["desde_min"]))
 
         def rel(x: float) -> float:
             return round(x - off, 3)
@@ -2429,6 +2432,8 @@ class Servico:
             for k in ("t", "fim", "ate"):
                 if k in e:
                     e[k] = rel(e[k])
+            if evoff:
+                e["n"] += evoff
             eventos.append(e)
         r["eventos"] = eventos
         enc = ses.get("encontro")
@@ -2847,7 +2852,51 @@ class Servico:
                     z["encontro"].passar(viva, j, self.ciclo.dia)
                     (viva.avisados.add if self.visitantes[token].divida["fase"] in ("devida", "cobranca") else viva.avisados.discard)(j.pid)
             d = desde if isinstance(desde, int) and not isinstance(desde, bool) else 0
+            if j is not None:
+                self._conferir_a_borda(z, viva, j, d)
             return self._retrato_da_sessao(z, d)
+
+    # --- a borda entre ladrilhos (A2.3b): regra em ladrilhos.conferir; coordenadas sempre as globais do Andar ----------------------
+    def _conferir_a_borda(self, z: dict[str, Any], viva: zv.ZonaViva, j: zv.Jogador, cursor: int) -> None:
+        """Quem chega à borda do ladrilho: continua, passa para a zona vizinha ou é posto de volta dentro. A sessão é a mesma: o cliente não precisa saber."""
+        t = ladrilhos.ladrilho_da_zona(z["zona"])
+        if t is None:
+            return
+        v = self.visitantes[z["token"]]
+        em_luta = viva.em_combate(j.pid) or v.divida["fase"] in ("duelo", "joelhos")
+        como, x = ladrilhos.conferir(j.pos, t, em_luta)
+        if como == ladrilhos.BARRA:
+            if x is not None:
+                j.pos = j.desejado = x
+        elif como == ladrilhos.PASSA and not self._cruzar(z, viva, j, x, cursor):
+            j.pos = j.desejado = ladrilhos._para_dentro(j.pos, t)
+
+    def _cruzar(self, z: dict[str, Any], viva: zv.ZonaViva, j: zv.Jogador, destino: ladrilhos.Ladrilho, cursor: int) -> bool:
+        """Leva a pessoa para a zona do ladrilho vizinho, no mesmo ponto. Devolve False se não coube lá: ela fica onde estava."""
+        chave, v = ladrilhos.zona_do(destino), self.visitantes[z["token"]]
+        zc = self._zona_compartilhada(chave, z["lugar"])
+        nova: zv.ZonaViva = zc["viva"]
+        nova.avancar(max(nova.t, self._agora_da_zona(zc)))
+        pos = j.pos
+        try:
+            nova.entrar(v.pid, v.combatente, v.apelido, ritmo_do_aprendiz(v.vitorias + v.derrotas))
+        except ValueError:
+            if not nova.jogadores:
+                self.zonas_compartilhadas.pop(chave, None)
+            return False
+        chegou = nova.jogadores[v.pid]
+        chegou.pos = chegou.desejado = pos
+        chegou.arma, chegou.postura, chegou.calor = j.arma, j.postura, j.calor
+        if z.get("encontro") is not None:
+            z["encontro"].sair(viva, z["pid"])
+        viva.avisados.discard(z["pid"])
+        viva.sair(z["pid"])
+        velha = z["zona"]
+        if not viva.jogadores:
+            self.zonas_compartilhadas.pop(velha, None)
+        z["zona"], z["offset"], z["desde_min"] = chave, z["inicio"] - zc["inicio"], nova._prox_evento - 1
+        z["ev_off"] = cursor - z["desde_min"]
+        return True
 
     def sair_da_zona(self, zid: Any, token: Any) -> dict[str, Any]:
         with self.trava:

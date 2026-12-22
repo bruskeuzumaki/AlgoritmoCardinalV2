@@ -11,7 +11,7 @@ import math
 from dataclasses import dataclass
 from typing import Any, Iterable, Optional
 
-from . import andar
+from . import acervo, andar
 from .bestiario import BESTIARIO
 from .masmorra import BOCA
 from .vestigios import VESTIGIOS
@@ -37,20 +37,31 @@ class Regiao:
     nativo: str                   # quem vive ali
 
 
-REGIOES = {"campo_aberto": (Regiao("baixada", "Baixada Mansa", (2.0, 28.0), 13.0, "coelho_chifrudo"),
-                            Regiao("mata", "Mata do Uivo", (-25.0, 52.0), 15.0, "lobo_cinzento"),
-                            Regiao("lombada", "Lombada de Ferro", (26.0, 57.0), 15.0, "javali_de_ferro"),
-                            Regiao("charneca", "Charneca do Vento", (-96.0, -140.0), 30.0, "coelho_chifrudo"),
-                            Regiao("barranco", "Barranco Vermelho", (166.0, -214.0), 34.0, "javali_de_ferro"),
-                            Regiao("bosque", "Bosque das Mães", (-176.0, -446.0), 38.0, "lobo_cinzento"),
-                            Regiao("dentes", "Dentes de Ferro", (170.0, -560.0), 34.0, "javali_de_ferro"),
-                            Regiao("campina", "Campina do Pouso", (118.0, -690.0), 32.0, "coelho_chifrudo"),
-                            Regiao("cinzal", "Cinzal", (-130.0, -730.0), 36.0, "lobo_cinzento"))}
+# Os campos e os lugares moram em mundos/<mundo>/andar1/regioes.json (decisão 5 da arquitetura).
+_D = acervo.ler("andar1/regioes")
+with acervo.conferindo("andar1/regioes"):
+    REGIOES = {z: tuple(Regiao(r["id"], r["nome"], (float(r["centro"][0]), float(r["centro"][1])), float(r["raio"]), r["nativo"]) for r in rs) for z, rs in _D["regioes"].items()}
+
+
+def _lugares(xs: list[dict[str, Any]]) -> tuple[tuple[str, str, tuple[float, float]], ...]:
+    """`ref` aponta para o que já tem dono em outro arquivo: a boca da masmorra e os lugares do Andar."""
+    saida: list[tuple[str, str, tuple[float, float]]] = []
+    for x in xs:
+        if x.get("ref") == "andar.lugares":
+            saida.extend(andar.LUGARES)
+        elif x.get("ref") == "masmorra.boca":
+            saida.append((x["icone"], x["nome"], BOCA))
+        elif "ref" in x:
+            raise acervo.ErroNoAcervo(f"andar1/regioes.json: lugar {x.get('nome', '?')!r} aponta para {x['ref']!r}, que não existe")
+        else:
+            saida.append((x["icone"], x["nome"], (float(x["onde"][0]), float(x["onde"][1]))))
+    return tuple(saida)
+
 
 # (ícone, nome, onde). Os da vila todo mundo conhece; os outros só entram no mapa de quem passou por perto
-DA_VILA = (("mp_guilda", "Mestra da Guilda", (-4.5, 5.0)), ("mp_oficina", "Oficina", (7.6, 4.6)))
-LUGARES = {"campo_aberto": (("mp_casa", "Chalé", (-13.5, 33.0)), ("mp_ruinas", "As ruínas", (6.0, 79.0)), ("mp_masmorra", "Depósito do Rei Golem", BOCA),
-                            ("mp_capela", "A capela sem porta", (-18.0, -26.0)), *andar.LUGARES)}
+with acervo.conferindo("andar1/regioes"):
+    DA_VILA = _lugares(_D["da_vila"])
+    LUGARES = {z: _lugares(xs) for z, xs in _D["lugares"].items()}
 
 
 def onde(pos: tuple[float, float]) -> str:

@@ -1,7 +1,7 @@
 """O acervo: o conteúdo de um mundo em arquivos, fora do código (decisão 5 da arquitetura, autorizada pelo autor em 17/12/2026).
 
 O núcleo não sabe que está em Veldrava. Cada mundo é uma pasta em `mundos/`, e outro jogo sobre o mesmo núcleo é outra pasta:
-a variável CARDINAL_MUNDO escolhe qual. Já moram aqui: criaturas e materiais, contratos e chamados. As falas, as receitas e as
+a variável CARDINAL_MUNDO escolhe qual. Já moram aqui: criaturas e materiais, contratos e chamados, habilidades e caminhos, e o desenho do primeiro Andar (`andar1/`). As falas, as receitas e as
 habilidades ainda vêm do código, e passam uma família de cada vez.
 Um arquivo torto não abre o servidor: o erro diz o arquivo, a linha de conteúdo e o que falta, para quem escreve sem programar.
 """
@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Iterator
 
 MUNDOS = Path(__file__).resolve().parents[1] / "mundos"
 MUNDO = os.environ.get("CARDINAL_MUNDO", "veldrava")
@@ -29,6 +30,17 @@ def ler(nome: str, mundo: str = "", mundos: Path = MUNDOS) -> Any:
         raise ErroNoAcervo(f"falta o arquivo {caminho}") from None
     except json.JSONDecodeError as e:
         raise ErroNoAcervo(f"{caminho}, linha {e.lineno}: {e.msg}") from None
+
+
+@contextmanager
+def conferindo(nome: str) -> Iterator[None]:
+    """Em volta de quem monta objetos a partir de `nome`.json: campo que falta ou dado torto vira erro com o nome do arquivo."""
+    try:
+        yield
+    except KeyError as e:
+        raise ErroNoAcervo(f"{nome}.json: falta o campo {e.args[0]!r}") from None
+    except (TypeError, ValueError, IndexError) as e:
+        raise ErroNoAcervo(f"{nome}.json: dado torto ({e})") from None
 
 
 def _sem_repetir(pares: list[tuple[str, Any]], caminho: Path) -> dict[str, Any]:

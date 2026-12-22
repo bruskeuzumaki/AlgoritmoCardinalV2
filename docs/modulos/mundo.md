@@ -16,7 +16,7 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 
 9. Cada região de caça tem dono: é o bicho dela que aparece ali. É isso que faz valer a marca de uma missão.
 10. Missão marca uma região, nunca um ponto. O mapa não denuncia segredo: lugar que a pessoa não viu não aparece, nem como dúvida.
-11. O primeiro Andar é um lugar só, de um quilômetro, desenhado em `cardinal/andar.py`: estradas, rio, fornalhas e lugares. Paisagem e regras leem dali; posição nenhuma se repete em outro arquivo.
+11. O primeiro Andar é um lugar só, de um quilômetro, desenhado em dados, em `mundos/<mundo>/andar1/andar.json` (estradas, rio, fornalhas, veios, lugares) e `regioes.json` (campos de caça e lugares do mapa). `cardinal/andar.py` e `cardinal/mapa.py` só leem e conferem; paisagem e regras leem deles, e posição nenhuma se repete em outro arquivo. `testes/test_andar_dados.py` compara com `testes/andar_antes.json`: mudar o Andar de propósito é mudar os dados e essa cópia no mesmo commit.
 12. Viagem rápida se conquista andando. Só leva a uma fornalha quem já a acendeu, nunca no meio de uma luta, e o mapa não conta que existe uma que a pessoa não viu.
 13. Bicho longe de todo mundo dorme, e cada pessoa só recebe o que está perto dela. Sem isso, um mundo largo pesaria para todos.
 14. A caravana (`caravana.py`) vai e volta sozinha. Acompanhar é andar perto e desistir é parar de andar: não há contrato nem castigo. Sem ninguém, às vezes ela perde a carga, e a vila fica sem aquele ferro. Ela muda o mundo no máximo uma vez por dia dele.
@@ -33,7 +33,7 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 
 - Criatura nova: `bestiario.py`, nome e história do material em `historia.py`, modelo no cliente.
 - Região nova: `mapa.py` (nome, centro, raio, bicho), longe da vila e sem encostar em outra.
-- Lugar ou estrada nova no Andar: `andar.py`, depois `python3 cliente-unreal/Fonte/gerar_terras.py` (uns 6 minutos), que refaz o chão, as árvores, o mapa e o chão livre do servidor. `testes/test_andar.py` confere se dá para chegar a tudo a pé.
+- Lugar ou estrada nova no Andar: `mundos/veldrava/andar1/andar.json` (e `regioes.json` se for campo ou lugar do mapa), depois `python3 cliente-unreal/Fonte/gerar_terras.py` (uns 6 minutos), que refaz o chão, as árvores, o mapa e o chão livre do servidor. `testes/test_andar.py` confere se dá para chegar a tudo a pé.
 - Lugar novo em `andar.LUGARES` ou fornalha nova já entra sozinho no que a informante compra e vende.
 - Zona nova: território, mapa de terreno gerado da cena (`gerar_cena.py --caminhos`) e pontos de origem livres.
 - Encontro de uma pessoa só: `divida.py` é o modelo; criatura com `dono` não existe para os outros.

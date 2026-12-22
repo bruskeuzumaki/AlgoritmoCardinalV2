@@ -1,0 +1,108 @@
+{
+ "regioes": {
+  "campo_aberto": [
+   {
+    "id": "baixada",
+    "nome": "Baixada Mansa",
+    "centro": [2.0, 28.0],
+    "raio": 13.0,
+    "nativo": "coelho_chifrudo"
+   },
+   {
+    "id": "mata",
+    "nome": "Mata do Uivo",
+    "centro": [-25.0, 52.0],
+    "raio": 15.0,
+    "nativo": "lobo_cinzento"
+   },
+   {
+    "id": "lombada",
+    "nome": "Lombada de Ferro",
+    "centro": [26.0, 57.0],
+    "raio": 15.0,
+    "nativo": "javali_de_ferro"
+   },
+   {
+    "id": "charneca",
+    "nome": "Charneca do Vento",
+    "centro": [-96.0, -140.0],
+    "raio": 30.0,
+    "nativo": "coelho_chifrudo"
+   },
+   {
+    "id": "barranco",
+    "nome": "Barranco Vermelho",
+    "centro": [166.0, -214.0],
+    "raio": 34.0,
+    "nativo": "javali_de_ferro"
+   },
+   {
+    "id": "bosque",
+    "nome": "Bosque das Mães",
+    "centro": [-176.0, -446.0],
+    "raio": 38.0,
+    "nativo": "lobo_cinzento"
+   },
+   {
+    "id": "dentes",
+    "nome": "Dentes de Ferro",
+    "centro": [170.0, -560.0],
+    "raio": 34.0,
+    "nativo": "javali_de_ferro"
+   },
+   {
+    "id": "campina",
+    "nome": "Campina do Pouso",
+    "centro": [118.0, -690.0],
+    "raio": 32.0,
+    "nativo": "coelho_chifrudo"
+   },
+   {
+    "id": "cinzal",
+    "nome": "Cinzal",
+    "centro": [-130.0, -730.0],
+    "raio": 36.0,
+    "nativo": "lobo_cinzento"
+   }
+  ]
+ },
+ "da_vila": [
+  {
+   "icone": "mp_guilda",
+   "nome": "Mestra da Guilda",
+   "onde": [-4.5, 5.0]
+  },
+  {
+   "icone": "mp_oficina",
+   "nome": "Oficina",
+   "onde": [7.6, 4.6]
+  }
+ ],
+ "lugares": {
+  "campo_aberto": [
+   {
+    "icone": "mp_casa",
+    "nome": "Chalé",
+    "onde": [-13.5, 33.0]
+   },
+   {
+    "icone": "mp_ruinas",
+    "nome": "As ruínas",
+    "onde": [6.0, 79.0]
+   },
+   {
+    "ref": "masmorra.boca",
+    "icone": "mp_masmorra",
+    "nome": "Depósito do Rei Golem"
+   },
+   {
+    "icone": "mp_capela",
+    "nome": "A capela sem porta",
+    "onde": [-18.0, -26.0]
+   },
+   {
+    "ref": "andar.lugares"
+   }
+  ]
+ }
+}

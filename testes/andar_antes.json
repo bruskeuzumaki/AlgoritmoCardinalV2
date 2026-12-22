@@ -1,0 +1,561 @@
+{
+ "andar": {
+  "CANTO": [
+   -512.0,
+   -904.0
+  ],
+  "LADO": 1024.0,
+  "VALE": [
+   -80.0,
+   -40.0,
+   80.0,
+   120.0
+  ],
+  "ESTRADA": [
+   [
+    -7,
+    -36
+   ],
+   [
+    -9,
+    -62
+   ],
+   [
+    -10,
+    -95
+   ],
+   [
+    4,
+    -130
+   ],
+   [
+    30,
+    -168
+   ],
+   [
+    58,
+    -215
+   ],
+   [
+    66,
+    -262
+   ],
+   [
+    46,
+    -312
+   ],
+   [
+    30,
+    -362
+   ],
+   [
+    8,
+    -410
+   ],
+   [
+    -30,
+    -462
+   ],
+   [
+    -58,
+    -520
+   ],
+   [
+    -52,
+    -580
+   ],
+   [
+    -26,
+    -634
+   ],
+   [
+    4,
+    -684
+   ],
+   [
+    20,
+    -720
+   ]
+  ],
+  "OESTE": [
+   [
+    30,
+    -168
+   ],
+   [
+    -20,
+    -182
+   ],
+   [
+    -82,
+    -204
+   ],
+   [
+    -150,
+    -240
+   ],
+   [
+    -214,
+    -252
+   ],
+   [
+    -268,
+    -236
+   ]
+  ],
+  "LESTE": [
+   [
+    30,
+    -362
+   ],
+   [
+    70,
+    -392
+   ],
+   [
+    138,
+    -414
+   ],
+   [
+    212,
+    -452
+   ],
+   [
+    274,
+    -506
+   ],
+   [
+    322,
+    -552
+   ]
+  ],
+  "LAGO": [
+   [
+    -58,
+    -520
+   ],
+   [
+    -118,
+    -548
+   ],
+   [
+    -190,
+    -576
+   ],
+   [
+    -250,
+    -618
+   ],
+   [
+    -286,
+    -646
+   ]
+  ],
+  "RIO": [
+   [
+    -512,
+    -318
+   ],
+   [
+    -430,
+    -338
+   ],
+   [
+    -350,
+    -312
+   ],
+   [
+    -270,
+    -336
+   ],
+   [
+    -190,
+    -372
+   ],
+   [
+    -110,
+    -356
+   ],
+   [
+    -40,
+    -340
+   ],
+   [
+    30,
+    -350
+   ],
+   [
+    110,
+    -332
+   ],
+   [
+    190,
+    -300
+   ],
+   [
+    280,
+    -322
+   ],
+   [
+    370,
+    -366
+   ],
+   [
+    440,
+    -352
+   ],
+   [
+    512,
+    -372
+   ]
+  ],
+  "PONTE": [
+   35.4,
+   -345.6
+  ],
+  "CASEBRE": [
+   [
+    35.0,
+    -150.0
+   ],
+   -12.0
+  ],
+  "SOLEIRA": [
+   33.0,
+   -153.4
+  ],
+  "OLHO_DAGUA": [
+   [
+    -322.0,
+    -676.0
+   ],
+   38.0
+  ],
+  "ALCANCE": 4.2,
+  "VISTA": 60.0,
+  "LUGARES": [
+   [
+    "mp_casa",
+    "Pouso das Três Fumaças",
+    [
+     20.0,
+     -740.0
+    ]
+   ],
+   [
+    "mp_ruinas",
+    "Torre do Vigia Cego",
+    [
+     -284.0,
+     -244.0
+    ]
+   ],
+   [
+    "mp_ruinas",
+    "A Pedreira Calada",
+    [
+     336.0,
+     -566.0
+    ]
+   ],
+   [
+    "mp_casa",
+    "Ponte do Meio",
+    [
+     35.4,
+     -345.6
+    ]
+   ],
+   [
+    "mp_casa",
+    "Casebre da Encruzilhada",
+    [
+     35.0,
+     -150.0
+    ]
+   ]
+  ]
+ },
+ "fornalhas": [
+  {
+   "id": "vila",
+   "nome": "Fornalha da Vila",
+   "pos": [
+    -3.5,
+    -8.5
+   ],
+   "texto": "Esta nunca apagou. A vila se reveza para alimentá-la, e ninguém sabe dizer quem começou a escala."
+  },
+  {
+   "id": "encruzilhada",
+   "nome": "Fornalha da Encruzilhada",
+   "pos": [
+    40.0,
+    -160.0
+   ],
+   "texto": "O carvão pega de primeira, como se esperasse. Por um instante o calor chega de longe, e você sabe, sem saber como, que a da vila sentiu."
+  },
+  {
+   "id": "vigia",
+   "nome": "Fornalha do Vigia",
+   "pos": [
+    -258.0,
+    -228.0
+   ],
+   "texto": "A fuligem desenha, por dentro, a mão de quem a acendeu da última vez. É maior que a sua. Bem maior."
+  },
+  {
+   "id": "pedreira",
+   "nome": "Fornalha da Pedreira",
+   "pos": [
+    312.0,
+    -540.0
+   ],
+   "texto": "Alguém deixou a lenha arrumada e a isca seca, com cuidado, para quem viesse depois. A poeira em cima tem séculos."
+  },
+  {
+   "id": "lago",
+   "nome": "Fornalha do Olho d'Água",
+   "pos": [
+    -276.0,
+    -634.0
+   ],
+   "texto": "O fogo sobe e a água do lago treme em círculos, de dentro para fora. Depois se aquieta."
+  },
+  {
+   "id": "pouso",
+   "nome": "Fornalha do Pouso",
+   "pos": [
+    9.0,
+    -706.0
+   ],
+   "texto": "Três chaminés, um fogo só. Do povoado vem um silêncio, e depois uma porta que se abre."
+  }
+ ],
+ "veios": [
+  {
+   "id": "encruzilhada",
+   "nome": "Veio da Encruzilhada",
+   "pos": [
+    58.0,
+    -176.0
+   ],
+   "texto": "Raso, quase à flor da terra. Alguém já tirou daqui, e há muito tempo: a marca da picareta está arredondada de musgo.",
+   "reserva": 18.0,
+   "volta": 6.0,
+   "rico": 0.04
+  },
+  {
+   "id": "vigia",
+   "nome": "Veio do Vigia",
+   "pos": [
+    -246.0,
+    -214.0
+   ],
+   "texto": "A rocha tem fendas retas demais para serem do acaso. Dizem que o Vigia Cego batia aqui, para escutar o que respondia.",
+   "reserva": 24.0,
+   "volta": 7.0,
+   "rico": 0.06
+  },
+  {
+   "id": "pedreira",
+   "nome": "Veio da Pedreira",
+   "pos": [
+    326.0,
+    -558.0
+   ],
+   "texto": "Fundo, e quente por dentro. A pedra solta lascas pretas que cheiram a forja, como se a rocha tivesse lembrado de ser ferro.",
+   "reserva": 36.0,
+   "volta": 10.0,
+   "rico": 0.12
+  }
+ ],
+ "regioes": {
+  "campo_aberto": [
+   {
+    "id": "baixada",
+    "nome": "Baixada Mansa",
+    "centro": [
+     2.0,
+     28.0
+    ],
+    "raio": 13.0,
+    "nativo": "coelho_chifrudo"
+   },
+   {
+    "id": "mata",
+    "nome": "Mata do Uivo",
+    "centro": [
+     -25.0,
+     52.0
+    ],
+    "raio": 15.0,
+    "nativo": "lobo_cinzento"
+   },
+   {
+    "id": "lombada",
+    "nome": "Lombada de Ferro",
+    "centro": [
+     26.0,
+     57.0
+    ],
+    "raio": 15.0,
+    "nativo": "javali_de_ferro"
+   },
+   {
+    "id": "charneca",
+    "nome": "Charneca do Vento",
+    "centro": [
+     -96.0,
+     -140.0
+    ],
+    "raio": 30.0,
+    "nativo": "coelho_chifrudo"
+   },
+   {
+    "id": "barranco",
+    "nome": "Barranco Vermelho",
+    "centro": [
+     166.0,
+     -214.0
+    ],
+    "raio": 34.0,
+    "nativo": "javali_de_ferro"
+   },
+   {
+    "id": "bosque",
+    "nome": "Bosque das Mães",
+    "centro": [
+     -176.0,
+     -446.0
+    ],
+    "raio": 38.0,
+    "nativo": "lobo_cinzento"
+   },
+   {
+    "id": "dentes",
+    "nome": "Dentes de Ferro",
+    "centro": [
+     170.0,
+     -560.0
+    ],
+    "raio": 34.0,
+    "nativo": "javali_de_ferro"
+   },
+   {
+    "id": "campina",
+    "nome": "Campina do Pouso",
+    "centro": [
+     118.0,
+     -690.0
+    ],
+    "raio": 32.0,
+    "nativo": "coelho_chifrudo"
+   },
+   {
+    "id": "cinzal",
+    "nome": "Cinzal",
+    "centro": [
+     -130.0,
+     -730.0
+    ],
+    "raio": 36.0,
+    "nativo": "lobo_cinzento"
+   }
+  ]
+ },
+ "da_vila": [
+  [
+   "mp_guilda",
+   "Mestra da Guilda",
+   [
+    -4.5,
+    5.0
+   ]
+  ],
+  [
+   "mp_oficina",
+   "Oficina",
+   [
+    7.6,
+    4.6
+   ]
+  ]
+ ],
+ "lugares": {
+  "campo_aberto": [
+   [
+    "mp_casa",
+    "Chalé",
+    [
+     -13.5,
+     33.0
+    ]
+   ],
+   [
+    "mp_ruinas",
+    "As ruínas",
+    [
+     6.0,
+     79.0
+    ]
+   ],
+   [
+    "mp_masmorra",
+    "Depósito do Rei Golem",
+    [
+     21.5,
+     1.0
+    ]
+   ],
+   [
+    "mp_capela",
+    "A capela sem porta",
+    [
+     -18.0,
+     -26.0
+    ]
+   ],
+   [
+    "mp_casa",
+    "Pouso das Três Fumaças",
+    [
+     20.0,
+     -740.0
+    ]
+   ],
+   [
+    "mp_ruinas",
+    "Torre do Vigia Cego",
+    [
+     -284.0,
+     -244.0
+    ]
+   ],
+   [
+    "mp_ruinas",
+    "A Pedreira Calada",
+    [
+     336.0,
+     -566.0
+    ]
+   ],
+   [
+    "mp_casa",
+    "Ponte do Meio",
+    [
+     35.4,
+     -345.6
+    ]
+   ],
+   [
+    "mp_casa",
+    "Casebre da Encruzilhada",
+    [
+     35.0,
+     -150.0
+    ]
+   ]
+  ]
+ }
+}

@@ -1,0 +1,174 @@
+{
+ "canto": [-512.0, -904.0],
+ "lado": 1024.0,
+ "vale": [-80.0, -40.0, 80.0, 120.0],
+ "caminhos": {
+  "estrada": [
+   [-7, -36],
+   [-9, -62],
+   [-10, -95],
+   [4, -130],
+   [30, -168],
+   [58, -215],
+   [66, -262],
+   [46, -312],
+   [30, -362],
+   [8, -410],
+   [-30, -462],
+   [-58, -520],
+   [-52, -580],
+   [-26, -634],
+   [4, -684],
+   [20, -720]
+  ],
+  "oeste": [
+   [30, -168],
+   [-20, -182],
+   [-82, -204],
+   [-150, -240],
+   [-214, -252],
+   [-268, -236]
+  ],
+  "leste": [
+   [30, -362],
+   [70, -392],
+   [138, -414],
+   [212, -452],
+   [274, -506],
+   [322, -552]
+  ],
+  "lago": [
+   [-58, -520],
+   [-118, -548],
+   [-190, -576],
+   [-250, -618],
+   [-286, -646]
+  ]
+ },
+ "rio": [
+  [-512, -318],
+  [-430, -338],
+  [-350, -312],
+  [-270, -336],
+  [-190, -372],
+  [-110, -356],
+  [-40, -340],
+  [30, -350],
+  [110, -332],
+  [190, -300],
+  [280, -322],
+  [370, -366],
+  [440, -352],
+  [512, -372]
+ ],
+ "ponte": [35.4, -345.6],
+ "casebre": {
+  "pos": [35.0, -150.0],
+  "giro": -12.0
+ },
+ "soleira": [33.0, -153.4],
+ "olho_dagua": {
+  "pos": [-322.0, -676.0],
+  "raio": 38.0
+ },
+ "alcance": 4.2,
+ "vista": 60.0,
+ "fornalhas": [
+  {
+   "id": "vila",
+   "nome": "Fornalha da Vila",
+   "pos": [-3.5, -8.5],
+   "texto": "Esta nunca apagou. A vila se reveza para alimentá-la, e ninguém sabe dizer quem começou a escala."
+  },
+  {
+   "id": "encruzilhada",
+   "nome": "Fornalha da Encruzilhada",
+   "pos": [40.0, -160.0],
+   "texto": "O carvão pega de primeira, como se esperasse. Por um instante o calor chega de longe, e você sabe, sem saber como, que a da vila sentiu."
+  },
+  {
+   "id": "vigia",
+   "nome": "Fornalha do Vigia",
+   "pos": [-258.0, -228.0],
+   "texto": "A fuligem desenha, por dentro, a mão de quem a acendeu da última vez. É maior que a sua. Bem maior."
+  },
+  {
+   "id": "pedreira",
+   "nome": "Fornalha da Pedreira",
+   "pos": [312.0, -540.0],
+   "texto": "Alguém deixou a lenha arrumada e a isca seca, com cuidado, para quem viesse depois. A poeira em cima tem séculos."
+  },
+  {
+   "id": "lago",
+   "nome": "Fornalha do Olho d'Água",
+   "pos": [-276.0, -634.0],
+   "texto": "O fogo sobe e a água do lago treme em círculos, de dentro para fora. Depois se aquieta."
+  },
+  {
+   "id": "pouso",
+   "nome": "Fornalha do Pouso",
+   "pos": [9.0, -706.0],
+   "texto": "Três chaminés, um fogo só. Do povoado vem um silêncio, e depois uma porta que se abre."
+  }
+ ],
+ "veios": [
+  {
+   "id": "encruzilhada",
+   "nome": "Veio da Encruzilhada",
+   "pos": [58.0, -176.0],
+   "texto": "Raso, quase à flor da terra. Alguém já tirou daqui, e há muito tempo: a marca da picareta está arredondada de musgo.",
+   "reserva": 18.0,
+   "volta": 6.0,
+   "rico": 0.04
+  },
+  {
+   "id": "vigia",
+   "nome": "Veio do Vigia",
+   "pos": [-246.0, -214.0],
+   "texto": "A rocha tem fendas retas demais para serem do acaso. Dizem que o Vigia Cego batia aqui, para escutar o que respondia.",
+   "reserva": 24.0,
+   "volta": 7.0,
+   "rico": 0.06
+  },
+  {
+   "id": "pedreira",
+   "nome": "Veio da Pedreira",
+   "pos": [326.0, -558.0],
+   "texto": "Fundo, e quente por dentro. A pedra solta lascas pretas que cheiram a forja, como se a rocha tivesse lembrado de ser ferro.",
+   "reserva": 36.0,
+   "volta": 10.0,
+   "rico": 0.12
+  }
+ ],
+ "lugares": [
+  {
+   "icone": "mp_casa",
+   "nome": "Pouso das Três Fumaças",
+   "onde": [20.0, -740.0]
+  },
+  {
+   "icone": "mp_ruinas",
+   "nome": "Torre do Vigia Cego",
+   "onde": [-284.0, -244.0]
+  },
+  {
+   "icone": "mp_ruinas",
+   "nome": "A Pedreira Calada",
+   "onde": [336.0, -566.0]
+  },
+  {
+   "icone": "mp_casa",
+   "nome": "Ponte do Meio",
+   "onde": {
+    "ref": "ponte"
+   }
+  },
+  {
+   "icone": "mp_casa",
+   "nome": "Casebre da Encruzilhada",
+   "onde": {
+    "ref": "casebre"
+   }
+  }
+ ]
+}

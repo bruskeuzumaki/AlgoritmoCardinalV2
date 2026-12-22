@@ -44,7 +44,9 @@ class TestLadrilhos(unittest.TestCase):
             self.assertEqual(ladrilhos.conferir((x1 + 2, 0.0), (0, 0), em_luta=True)[0], BARRA)
             self.assertEqual(ladrilhos.conferir((x1 - 2, 0.0), (1, 0))[0], PASSA)           # e volta
             self.assertEqual(ladrilhos.conferir((x1 + 2, 0.0), (1, 0))[0], FICA)
-            self.assertEqual(ladrilhos.conferir((x1, 0.0), (0, 0))[0], PASSA)               # exatamente na divisa já é do vizinho
+            self.assertEqual(ladrilhos.conferir((x1, 0.0), (0, 0))[0], FICA)                # em cima da linha, não cruza: há uma faixa de 1 m
+            self.assertEqual(ladrilhos.conferir((x1 + ladrilhos.FAIXA + 0.1, 0.0), (0, 0))[0], PASSA)
+            self.assertEqual(ladrilhos.conferir((x1 - 0.5, 0.0), (1, 0))[0], FICA)           # e na volta também: só passa quem vai mais de 1 m além
             z1 = ladrilhos.retangulo((0, 0))[3]
             self.assertEqual(ladrilhos.conferir((x1 + 2, z1 + 2), (0, 0))[0], BARRA)       # na diagonal só há o (1, 1), que não existe
 

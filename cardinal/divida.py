@@ -168,6 +168,10 @@ class Encontro:
             return "não há nada assim aqui"
         return None
 
+    def mudou_de_zona(self, t: float) -> None:
+        """A pessoa passou para outra zona, de relógio próprio: o que o Cavaleiro media no tempo da outra recomeça agora (`t` é o da zona nova)."""
+        self.antes, self.visita, self.visita_ate, self.some_em, self.proxima_visita = None, None, -1.0, -1.0, t + 12.0
+
     def sair(self, viva: ZonaViva, pid: str) -> None:
         """A pessoa deixou a zona: o duelo, se havia, fica para quando ela voltar."""
         self._tirar(viva, pid)

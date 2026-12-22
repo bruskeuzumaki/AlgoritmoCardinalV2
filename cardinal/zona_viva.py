@@ -342,6 +342,23 @@ class ZonaViva(Artes):
         self._ev("chegou", jogador=pid, apelido=j.apelido)
         return j
 
+    # tempos absolutos do relógio da zona: ao mudar de zona, todos andam o mesmo tanto (o que já passou continua passado, o que falta continua faltando)
+    _TEMPOS = ("prox_auto", "gcd", "defesa_ate", "caido_ate", "ultimo_dano", "salto_em", "apagado_ate", "ligeiro_ate", "ultimo_golpe", "andou_em", "repique_ate",
+               "firme_ate", "ficar_ate", "protegido_ate", "escudo_ate", "rastro_ate", "cura_em")
+
+    def receber(self, j: Jogador, relogio_de_antes: float) -> None:
+        """A mesma pessoa, com a vida, as recargas e o resto, vem de outra zona (A2.3b). Quem chama já tirou dela o alvo e a conjuração."""
+        if len(self.jogadores) >= MAX_JOGADORES and j.pid not in self.jogadores:
+            raise ValueError("a zona está cheia")
+        d = self.t - relogio_de_antes
+        for k in self._TEMPOS:
+            setattr(j, k, getattr(j, k) + d)
+        j.recargas = {k: v + d for k, v in j.recargas.items()}
+        j.alvo = j.engajado = j.atacando = None
+        j.conj, j.trajeto, j.quedas, j.fora_da_luta = None, [], 0, False
+        self.jogadores[j.pid] = j
+        self._ev("chegou", jogador=j.pid, apelido=j.apelido)
+
     def mudou(self, pid: str) -> None:
         """A pessoa aprendeu, ou trocou o que leva na mão: o que é dela se refaz sem sair do lugar."""
         j = self.jogadores.get(pid)

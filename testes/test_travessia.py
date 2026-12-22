@@ -88,14 +88,14 @@ class TestBorda(unittest.TestCase):
             self.assertLess(pos[0], LESTE)
 
     def test_zona_cheia_do_outro_lado_deixa_a_pessoa_onde_estava(self):
-        original, de_origem = zv.ZonaViva.entrar, self.viva()
+        original, de_origem = zv.ZonaViva.receber, self.viva()
 
-        def entrar(viva, *a, **k):
+        def receber(viva, *a, **k):
             if viva is not de_origem:
                 raise ValueError("cheia")
             return original(viva, *a, **k)
 
-        with com_vizinho(), mock.patch.object(zv.ZonaViva, "entrar", entrar):
+        with com_vizinho(), mock.patch.object(zv.ZonaViva, "receber", receber):
             self.por(LESTE + 3.0)
             self.g.passo(self.t, self.zid)
             zona, pos = self.onde()
@@ -121,6 +121,83 @@ class TestBorda(unittest.TestCase):
             self.g.s.sair_da_zona(self.zid, self.t)
             self.assertNotIn("campo_aberto:1,0", self.g.s.zonas_compartilhadas)
             self.assertNotIn(self.zid, self.g.s.zonas_vivas)
+
+    def test_a_mesma_pessoa_atravessa_com_a_vida_as_recargas_e_o_tempo_certo(self):
+        with com_vizinho():
+            self.g.passo(self.t, self.zid, 1.0)
+            j = self.viva().jogadores[self.v.pid]
+            j.hp, j.recargas, j.gcd, j.reserva, j.embainhada = 37.0, {"golpe": self.viva().t + 5.0}, self.viva().t + 1.0, 12.0, True
+            antes = self.viva().t
+            self.por(LESTE + 3.0)
+            self.g.passo(self.t, self.zid, 0.1)
+            nova = self.viva("campo_aberto:1,0")
+            k = nova.jogadores[self.v.pid]
+            self.assertIs(k, j)
+            self.assertAlmostEqual(k.hp, 37.0, delta=3.0)                          # a vida que tinha, não a cheia
+            self.assertEqual((k.reserva, k.embainhada), (12.0, True))
+            self.assertAlmostEqual(k.recargas["golpe"] - nova.t, 5.0, delta=0.5)   # falta quase o mesmo tempo
+            self.assertLess(k.gcd - nova.t, 1.0)
+
+    def test_quem_esta_caido_ou_conjurando_nao_cruza(self):
+        with com_vizinho():
+            ses = self.g.s.zonas_vivas[self.zid]
+            j = self.viva().jogadores[self.v.pid]
+            for estado in ("caido", "conjurando"):
+                j.caido_ate, j.conj = (self.viva().t + 30.0, None) if estado == "caido" else (-1.0, {"id": "x", "alvo": None, "inicio": 0.0, "fim": 99.0})
+                self.por(LESTE + 3.0)
+                self.assertIsNone(self.g.s._conferir_a_borda(ses, self.viva(), j, 0), estado)
+                self.assertEqual(ses["zona"], "campo_aberto", estado)
+                self.assertLess(j.pos[0], LESTE, estado)
+
+    def test_a_borda_fechada_e_um_salto_que_o_cliente_aceita(self):
+        j = self.viva().jogadores[self.v.pid]
+        antes = j.salto
+        self.por(LESTE + 30.0)
+        self.g.passo(self.t, self.zid)
+        self.assertGreater(j.salto, antes)
+
+    def test_em_cima_da_linha_nao_fica_cruzando(self):
+        with com_vizinho():
+            for dx in (0.2, -0.2, 0.9, -0.9, 0.5):
+                self.por(LESTE + dx)
+                self.g.passo(self.t, self.zid, 0.1)
+                self.assertEqual(self.onde()[0], "campo_aberto", dx)
+
+    def test_o_cavaleiro_recomeca_o_relogio_na_zona_nova(self):
+        with com_vizinho():
+            self.g.passo(self.t, self.zid, 2.0)
+            enc = self.g.s.zonas_vivas[self.zid]["encontro"]
+            enc.antes, enc.proxima_visita = 999.0, 999.0
+            self.por(LESTE + 3.0)
+            self.g.passo(self.t, self.zid, 0.1)
+            self.assertLess(enc.proxima_visita, 100.0)
+            self.assertLess(enc.antes, 100.0)
+
+    def test_ida_e_volta_com_eventos_e_cursor_atrasado_nao_repetem_numero(self):
+        with com_vizinho():
+            vistos = set()
+            for _ in range(2):
+                r = self.g.passo(self.t, self.zid, 0.5)
+                vistos |= {e["n"] for e in r["eventos"]}
+            for x in (LESTE + 3.0, LESTE - 3.0, LESTE + 3.0):
+                self.por(x)
+                self.g.desde[self.t] = 0                         # um cliente que manda o cursor atrasado
+                r = self.g.passo(self.t, self.zid, 0.5)
+                self.viva(self.g.s.zonas_vivas[self.zid]["zona"])._ev("teste", para=self.v.pid)
+                r = self.g.passo(self.t, self.zid, 0.5)
+                for e in r["eventos"]:
+                    if e["tipo"] == "teste":
+                        self.assertNotIn(e["n"], vistos)
+                        vistos.add(e["n"])
+            self.assertEqual(sum(1 for _ in vistos), len(vistos))
+
+    def test_erro_ao_avancar_a_zona_nova_nao_deixa_zona_vazia(self):
+        with com_vizinho(), mock.patch.object(zv.ZonaViva, "avancar", side_effect=[None, RuntimeError("quebrou")] + [None] * 50):
+            self.por(LESTE + 3.0)
+            with self.assertRaises(RuntimeError):
+                self.g.s.entradas_da_zona(self.zid, self.t, [], 0)
+            self.assertNotIn("campo_aberto:1,0", self.g.s.zonas_compartilhadas)
+            self.assertIn("campo_aberto", self.g.s.zonas_compartilhadas)
 
 
 if __name__ == "__main__":

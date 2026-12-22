@@ -2434,6 +2434,7 @@ class Servico:
                     e[k] = rel(e[k])
             if evoff:
                 e["n"] += evoff
+            ses["n_max"] = max(ses.get("n_max", 0), e["n"])
             eventos.append(e)
         r["eventos"] = eventos
         enc = ses.get("encontro")
@@ -2834,6 +2835,9 @@ class Servico:
                 viva.aplicar(z["pid"], e)
             viva.avancar(max(viva.t, agora_z))
             j = viva.jogadores.get(z["pid"])
+            d = desde if isinstance(desde, int) and not isinstance(desde, bool) else 0
+            if j is not None and (nova := self._conferir_a_borda(z, viva, j, d)) is not None:
+                viva, j = nova                      # atravessou: o resto do passo é na zona nova
             if j is not None:
                 self.visitantes[token].combatente.calor = max(0.0, j.calor)
                 if z["lugar"] == "campo_aberto" and self.visitantes[token].observa:
@@ -2851,52 +2855,53 @@ class Servico:
                 if z.get("encontro") is not None:
                     z["encontro"].passar(viva, j, self.ciclo.dia)
                     (viva.avisados.add if self.visitantes[token].divida["fase"] in ("devida", "cobranca") else viva.avisados.discard)(j.pid)
-            d = desde if isinstance(desde, int) and not isinstance(desde, bool) else 0
-            if j is not None:
-                self._conferir_a_borda(z, viva, j, d)
             return self._retrato_da_sessao(z, d)
 
     # --- a borda entre ladrilhos (A2.3b): regra em ladrilhos.conferir; coordenadas sempre as globais do Andar ----------------------
-    def _conferir_a_borda(self, z: dict[str, Any], viva: zv.ZonaViva, j: zv.Jogador, cursor: int) -> None:
-        """Quem chega à borda do ladrilho: continua, passa para a zona vizinha ou é posto de volta dentro. A sessão é a mesma: o cliente não precisa saber."""
+    def _conferir_a_borda(self, z: dict[str, Any], viva: zv.ZonaViva, j: zv.Jogador, cursor: int) -> Optional[tuple[zv.ZonaViva, zv.Jogador]]:
+        """Quem chega à borda do ladrilho: continua, passa para a zona vizinha ou é posto de volta dentro. A sessão é a mesma: o cliente não precisa saber.
+        Devolve a zona e a pessoa de agora se ela atravessou. Quem está caído ou conjurando, em luta ou no duelo da dívida não cruza."""
         t = ladrilhos.ladrilho_da_zona(z["zona"])
         if t is None:
-            return
+            return None
         v = self.visitantes[z["token"]]
-        em_luta = viva.em_combate(j.pid) or v.divida["fase"] in ("duelo", "joelhos")
+        em_luta = (viva.em_combate(j.pid) or j.caido(viva.t) or j.conj is not None or v.divida["fase"] in ("oferta", "duelo", "joelhos"))
         como, x = ladrilhos.conferir(j.pos, t, em_luta)
-        if como == ladrilhos.BARRA:
-            if x is not None:
-                j.pos = j.desejado = x
-        elif como == ladrilhos.PASSA and not self._cruzar(z, viva, j, x, cursor):
-            j.pos = j.desejado = ladrilhos._para_dentro(j.pos, t)
+        if como == ladrilhos.BARRA and x is not None:
+            viva._levar(j, x)                                   # como qualquer outro salto: o cliente aceita a correção
+        elif como == ladrilhos.PASSA:
+            if (nova := self._cruzar(z, viva, j, x, cursor)) is not None:
+                return nova
+            viva._levar(j, ladrilhos._para_dentro(j.pos, t))
+        return None
 
-    def _cruzar(self, z: dict[str, Any], viva: zv.ZonaViva, j: zv.Jogador, destino: ladrilhos.Ladrilho, cursor: int) -> bool:
-        """Leva a pessoa para a zona do ladrilho vizinho, no mesmo ponto. Devolve False se não coube lá: ela fica onde estava."""
+    def _cruzar(self, z: dict[str, Any], viva: zv.ZonaViva, j: zv.Jogador, destino: ladrilhos.Ladrilho, cursor: int) -> Optional[tuple[zv.ZonaViva, zv.Jogador]]:
+        """Leva a mesma pessoa (vida, recargas, tudo) para a zona do ladrilho vizinho, no mesmo ponto. Não coube lá: ela fica onde estava."""
         chave, v = ladrilhos.zona_do(destino), self.visitantes[z["token"]]
         zc = self._zona_compartilhada(chave, z["lugar"])
         nova: zv.ZonaViva = zc["viva"]
-        nova.avancar(max(nova.t, self._agora_da_zona(zc)))
-        pos = j.pos
         try:
-            nova.entrar(v.pid, v.combatente, v.apelido, ritmo_do_aprendiz(v.vitorias + v.derrotas))
-        except ValueError:
-            if not nova.jogadores:
-                self.zonas_compartilhadas.pop(chave, None)
-            return False
-        chegou = nova.jogadores[v.pid]
-        chegou.pos = chegou.desejado = pos
-        chegou.arma, chegou.postura, chegou.calor = j.arma, j.postura, j.calor
-        if z.get("encontro") is not None:
-            z["encontro"].sair(viva, z["pid"])
-        viva.avisados.discard(z["pid"])
-        viva.sair(z["pid"])
-        velha = z["zona"]
-        if not viva.jogadores:
-            self.zonas_compartilhadas.pop(velha, None)
-        z["zona"], z["offset"], z["desde_min"] = chave, z["inicio"] - zc["inicio"], nova._prox_evento - 1
-        z["ev_off"] = cursor - z["desde_min"]
-        return True
+            nova.avancar(max(nova.t, self._agora_da_zona(zc)))
+            antes_t = viva.t
+            try:
+                nova.receber(j, antes_t)
+            except ValueError:
+                return None
+            self._conferir_palavra(z["token"])
+            if z.get("encontro") is not None:
+                z["encontro"].sair(viva, z["pid"])
+                z["encontro"].mudou_de_zona(nova.t)
+            viva.avisados.discard(z["pid"])
+            viva.sair(z["pid"])
+            velha = z["zona"]
+            if not viva.jogadores:
+                self.zonas_compartilhadas.pop(velha, None)
+            z["zona"], z["offset"], z["desde_min"] = chave, z["inicio"] - zc["inicio"], nova._prox_evento - 1
+            z["ev_off"] = max(cursor, z.get("n_max", 0)) - z["desde_min"]
+            return nova, j
+        finally:
+            if not nova.jogadores and self.zonas_compartilhadas.get(chave) is zc:      # nada deu certo: a zona vazia não fica
+                del self.zonas_compartilhadas[chave]
 
     def sair_da_zona(self, zid: Any, token: Any) -> dict[str, Any]:
         with self.trava:

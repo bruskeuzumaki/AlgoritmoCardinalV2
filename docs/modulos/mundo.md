@@ -28,6 +28,7 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 20. O chamado (`chamados.py`) é a missão que se abre onde a pessoa está, por causa do que há ali agora. Nunca no meio de uma luta, nunca duas janelas juntas, com espera entre uma e outra. Recusar não custa nada. Cumpre-se no lugar e paga-se na hora.
 21. O que se manda ao cliente é só conteúdo (título, texto, objetivo, moedas, tempo). Presa na tela, no ar ou dentro de um capacete, quem decide é o cliente.
 22. Os veios de ferro (`andar.VEIOS`, `minerio.py`) são do mundo: a reserva de cada um vive em `mundo.veios`, é refeita na leitura (`minerio.conferir`, mundo antigo nasce com tudo cheio) e volta com os dias. Veio novo entra em `VEIOS` com posição livre no chão, longe de fornalha e de vestígio.
+23. O mapa que cada pessoa desenha andando é uma grade de ladrilhos de `LADO` metros, 128 por 128 células cada, com o ladrilho (0, 0) no Andar de hoje. Guarda-se só o ladrilho em que ela viu algo (`a2:ti,tj=hex;...`), e os formatos de antes (`a1:` e a grade só do vale) são lidos como o ladrilho de origem: ninguém perde o que já desenhou. Quem mudar a grade ou a marca escreve a migração na leitura e um teste com um mapa gravado de antes (`testes/test_mapa_ladrilhos.py`).
 
 ## Como acrescentar
 

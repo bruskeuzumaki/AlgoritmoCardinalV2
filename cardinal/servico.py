@@ -2840,8 +2840,8 @@ class Servico:
                         luta = next((c.regiao for c in viva.criaturas if c.viva and c.regiao and j.pid in c.ameaca), "")
                         self._notar(self.visitantes[token], "tempo", luta or mapa.onde(j.pos), z["demora"])      # o tempo e o abate contam no mesmo campo
                         z["demora"] = 0.0
-                if z["lugar"] == "campo_aberto" and z.get("celula") != mapa.celula(j.pos):
-                    z["celula"], mapas = mapa.celula(j.pos), self.visitantes[token].mapas
+                if z["lugar"] == "campo_aberto" and z.get("celula") != (mapa.ladrilho(j.pos), mapa.celula(j.pos)):
+                    z["celula"], mapas = (mapa.ladrilho(j.pos), mapa.celula(j.pos)), self.visitantes[token].mapas
                     mapas[z["lugar"]] = mapa.olhar(mapas.get(z["lugar"], ""), j.pos)
                 if z.get("encontro") is not None:
                     z["encontro"].passar(viva, j, self.ciclo.dia)

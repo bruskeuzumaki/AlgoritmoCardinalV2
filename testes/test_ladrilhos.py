@@ -50,6 +50,12 @@ class TestLadrilhos(unittest.TestCase):
             z1 = ladrilhos.retangulo((0, 0))[3]
             self.assertEqual(ladrilhos.conferir((x1 + 2, z1 + 2), (0, 0))[0], BARRA)       # na diagonal só há o (1, 1), que não existe
 
+    def test_borda_fechada_para_na_linha_sem_faixa(self):
+        x1 = ladrilhos.retangulo((0, 0))[2]
+        como, onde = ladrilhos.conferir((x1 + 0.5, 0.0), (0, 0))
+        self.assertEqual(como, BARRA)
+        self.assertLess(onde[0], x1)
+
     def test_bicho_nunca_cruza(self):
         with mock.patch.dict(ladrilhos._POR_T, {(1, 0): ladrilhos.Existente((1, 0), "campo_aberto:1,0", "Vizinho")}):
             x1 = ladrilhos.retangulo((0, 0))[2]

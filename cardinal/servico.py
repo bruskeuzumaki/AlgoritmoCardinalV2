@@ -2865,7 +2865,7 @@ class Servico:
         if t is None:
             return None
         v = self.visitantes[z["token"]]
-        em_luta = (viva.em_combate(j.pid) or j.caido(viva.t) or j.conj is not None or v.divida["fase"] in ("oferta", "duelo", "joelhos"))
+        em_luta = (viva.em_combate(j.pid) or j.caido(viva.t) or j.conj is not None or j.fora_da_luta or j.quedas > 0 or v.divida["fase"] in ("oferta", "duelo", "joelhos"))
         como, x = ladrilhos.conferir(j.pos, t, em_luta)
         if como == ladrilhos.BARRA and x is not None:
             viva._levar(j, x)                                   # como qualquer outro salto: o cliente aceita a correção
@@ -2882,12 +2882,13 @@ class Servico:
         nova: zv.ZonaViva = zc["viva"]
         try:
             nova.avancar(max(nova.t, self._agora_da_zona(zc)))
-            antes_t = viva.t
+            if len(nova.jogadores) >= zv.MAX_JOGADORES:
+                return None
+            self._conferir_palavra(z["token"])               # ainda só na zona velha: quem a tem não é visto "abandonando" numa zona em que acabou de chegar
             try:
-                nova.receber(j, antes_t)
+                nova.receber(j, viva.t)
             except ValueError:
                 return None
-            self._conferir_palavra(z["token"])
             if z.get("encontro") is not None:
                 z["encontro"].sair(viva, z["pid"])
                 z["encontro"].mudou_de_zona(nova.t)

@@ -344,7 +344,7 @@ class ZonaViva(Artes):
 
     # tempos absolutos do relógio da zona: ao mudar de zona, todos andam o mesmo tanto (o que já passou continua passado, o que falta continua faltando)
     _TEMPOS = ("prox_auto", "gcd", "defesa_ate", "caido_ate", "ultimo_dano", "salto_em", "apagado_ate", "ligeiro_ate", "ultimo_golpe", "andou_em", "repique_ate",
-               "firme_ate", "ficar_ate", "protegido_ate", "escudo_ate", "rastro_ate", "cura_em")
+               "firme_ate", "ficar_ate", "protegido_ate", "escudo_ate", "rastro_ate", "cura_em", "repique_mostra")
 
     def receber(self, j: Jogador, relogio_de_antes: float) -> None:
         """A mesma pessoa, com a vida, as recargas e o resto, vem de outra zona (A2.3b). Quem chama já tirou dela o alvo e a conjuração."""

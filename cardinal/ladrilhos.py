@@ -22,7 +22,7 @@ from . import acervo, mapa
 Ladrilho = mapa.Ladrilho
 Ponto = tuple[float, float]
 MARGEM = 0.05                       # m: onde se para dentro da borda quando ela está fechada
-FAIXA = 1.0                         # m: só passa (ou é barrado) quem vai mais de 1 m além da linha; quem anda em cima dela não fica cruzando e voltando
+FAIXA = 1.0                         # m: onde há vizinho, só passa quem vai mais de 1 m além da linha; quem anda em cima dela não fica cruzando e voltando
 
 FICA, PASSA, BARRA = "fica", "passa", "barra"
 
@@ -91,9 +91,11 @@ def conferir(pos: Ponto, t: Ladrilho, em_luta: bool = False, bicho: bool = False
     if not (math.isfinite(pos[0]) and math.isfinite(pos[1])):
         return BARRA, None
     novo = mapa.ladrilho(pos)
-    x0, z0, x1, z1 = retangulo(t)
-    if novo == t or (x0 - FAIXA <= pos[0] < x1 + FAIXA and z0 - FAIXA <= pos[1] < z1 + FAIXA):
+    if novo == t:
         return FICA, pos
     if em_luta or bicho or not existe(novo):
-        return BARRA, _para_dentro(pos, t)
+        return BARRA, _para_dentro(pos, t)             # borda fechada: para na linha, sem faixa
+    x0, z0, x1, z1 = retangulo(t)
+    if x0 - FAIXA <= pos[0] < x1 + FAIXA and z0 - FAIXA <= pos[1] < z1 + FAIXA:
+        return FICA, pos                               # a faixa só vale onde há para onde ir: quem anda em cima da linha não fica cruzando
     return PASSA, novo

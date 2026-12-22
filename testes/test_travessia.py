@@ -138,6 +138,12 @@ class TestBorda(unittest.TestCase):
             self.assertAlmostEqual(k.recargas["golpe"] - nova.t, 5.0, delta=0.5)   # falta quase o mesmo tempo
             self.assertLess(k.gcd - nova.t, 1.0)
 
+    def test_todo_campo_de_tempo_do_jogador_anda_com_ele(self):
+        import dataclasses
+        tempos = {f.name for f in dataclasses.fields(zv.Jogador) if f.name.endswith(("_ate", "_em")) or f.name in ("gcd", "prox_auto", "ultimo_dano", "ultimo_golpe", "repique_mostra")}
+        self.assertEqual(tempos - set(zv.ZonaViva._TEMPOS) - {"cura_em"}, set())
+        self.assertIn("cura_em", zv.ZonaViva._TEMPOS)
+
     def test_quem_esta_caido_ou_conjurando_nao_cruza(self):
         with com_vizinho():
             ses = self.g.s.zonas_vivas[self.zid]

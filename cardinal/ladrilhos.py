@@ -12,6 +12,8 @@ A regra da borda (decidida pelo autor em 22/12/2026):
 
 from __future__ import annotations
 
+import math
+import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -31,13 +33,28 @@ class Existente:
     nome: str
 
 
-_D = acervo.ler("andar1/ladrilhos")
+_ID = re.compile(r"[a-z][a-z0-9_]*(:-?\d+,-?\d+)?")      # o id da zona vira chave e nome: letras minúsculas, números e _; zona de ladrilho novo: campo_aberto:1,0
+
+
+def _carregar(dados: Any) -> tuple[Existente, ...]:
+    fichas = acervo.fichas(dados.get("ladrilhos") if isinstance(dados, dict) else None, "ladrilho", {"t": list, "nome": str})
+    feitos: list[Existente] = []
+    for x in fichas:
+        t = x["t"]
+        if len(t) != 2 or not all(isinstance(n, int) and not isinstance(n, bool) for n in t):
+            raise acervo.ErroNoAcervo(f"ladrilho {x['id']!r}: t são dois números inteiros, como [0, 0]; veio {t!r}")
+        if not _ID.fullmatch(x["id"]) or not x["nome"].strip():
+            raise acervo.ErroNoAcervo(f"ladrilho {x['id']!r}: o id usa letras minúsculas, números e _, e o nome não pode ficar vazio")
+        feitos.append(Existente((t[0], t[1]), x["id"], x["nome"]))
+    if len({e.t for e in feitos}) != len(feitos):
+        raise acervo.ErroNoAcervo("ladrilho: dois ladrilhos no mesmo lugar")
+    if next((e.zona for e in feitos if e.t == mapa.ORIGEM), None) != "campo_aberto":
+        raise acervo.ErroNoAcervo("ladrilho: o ladrilho (0, 0) tem de existir e se chamar campo_aberto")
+    return tuple(feitos)
+
+
 with acervo.conferindo("andar1/ladrilhos"):
-    LADRILHOS = tuple(Existente((int(x["t"][0]), int(x["t"][1])), str(x["zona"]), str(x["nome"])) for x in _D["ladrilhos"])
-if len({e.t for e in LADRILHOS}) != len(LADRILHOS) or len({e.zona for e in LADRILHOS}) != len(LADRILHOS):
-    raise acervo.ErroNoAcervo("andar1/ladrilhos.json: ladrilho ou zona repetidos")
-if mapa.ORIGEM not in {e.t for e in LADRILHOS} or next(e for e in LADRILHOS if e.t == mapa.ORIGEM).zona != "campo_aberto":
-    raise acervo.ErroNoAcervo("andar1/ladrilhos.json: o ladrilho (0, 0) tem de existir e se chamar campo_aberto")
+    LADRILHOS = _carregar(acervo.ler("andar1/ladrilhos"))
 
 _POR_T = {e.t: e for e in LADRILHOS}
 _POR_ZONA = {e.zona: e for e in LADRILHOS}
@@ -66,12 +83,15 @@ def _para_dentro(pos: Ponto, t: Ladrilho) -> Ponto:
     return min(max(pos[0], x0 + MARGEM), x1 - MARGEM), min(max(pos[1], z0 + MARGEM), z1 - MARGEM)
 
 
-def conferir(pos: Ponto, t: Ladrilho, em_luta: bool = False) -> tuple[str, Any]:
+def conferir(pos: Ponto, t: Ladrilho, em_luta: bool = False, bicho: bool = False) -> tuple[str, Any]:
     """Quem está no ladrilho `t` foi parar em `pos`. O que o servidor faz com ela:
-    (FICA, pos): continua na zona; (PASSA, novo ladrilho): vai para a zona vizinha, no mesmo ponto; (BARRA, pos'): a borda para e a põe de volta dentro."""
+    (FICA, pos): continua na zona; (PASSA, novo ladrilho): vai para a zona vizinha, no mesmo ponto; (BARRA, pos'): a borda para e a põe de volta dentro.
+    `bicho`: criatura nunca cruza. Posição que não é número de verdade (vinda de cliente torto) é BARRA com None: quem chama fica com a última boa."""
+    if not (math.isfinite(pos[0]) and math.isfinite(pos[1])):
+        return BARRA, None
     novo = mapa.ladrilho(pos)
     if novo == t:
         return FICA, pos
-    if em_luta or not existe(novo):
+    if em_luta or bicho or not existe(novo):
         return BARRA, _para_dentro(pos, t)
     return PASSA, novo

@@ -1,5 +1,5 @@
 {
  "ladrilhos": [
-  {"t": [0, 0], "zona": "campo_aberto", "nome": "O Vale e a Estrada"}
+  {"id": "campo_aberto", "t": [0, 0], "nome": "O Vale e a Estrada"}
  ]
 }

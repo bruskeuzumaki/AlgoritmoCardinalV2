@@ -1,6 +1,7 @@
 """A2.3a: quais ladrilhos existem e o que acontece com quem chega na borda."""
 
 import unittest
+from unittest import mock
 
 from cardinal import acervo, ladrilhos, mapa
 from cardinal.ladrilhos import BARRA, FICA, PASSA
@@ -37,21 +38,38 @@ class TestLadrilhos(unittest.TestCase):
         self.assertEqual(mapa.ladrilho(onde), (1, 0))
 
     def test_passa_para_vizinho_que_existe(self):
-        extra = ladrilhos.Existente((1, 0), "campo_aberto:1,0", "Vizinho")
-        ladrilhos._POR_T[(1, 0)] = extra
-        try:
+        with mock.patch.dict(ladrilhos._POR_T, {(1, 0): ladrilhos.Existente((1, 0), "campo_aberto:1,0", "Vizinho")}):
             x1 = ladrilhos.retangulo((0, 0))[2]
             self.assertEqual(ladrilhos.conferir((x1 + 2, 0.0), (0, 0)), (PASSA, (1, 0)))
             self.assertEqual(ladrilhos.conferir((x1 + 2, 0.0), (0, 0), em_luta=True)[0], BARRA)
             self.assertEqual(ladrilhos.conferir((x1 - 2, 0.0), (1, 0))[0], PASSA)           # e volta
             self.assertEqual(ladrilhos.conferir((x1 + 2, 0.0), (1, 0))[0], FICA)
-        finally:
-            del ladrilhos._POR_T[(1, 0)]
+            self.assertEqual(ladrilhos.conferir((x1, 0.0), (0, 0))[0], PASSA)               # exatamente na divisa já é do vizinho
+            z1 = ladrilhos.retangulo((0, 0))[3]
+            self.assertEqual(ladrilhos.conferir((x1 + 2, z1 + 2), (0, 0))[0], BARRA)       # na diagonal só há o (1, 1), que não existe
 
-    def test_arquivo_torto_diz_o_arquivo(self):
-        with self.assertRaises(acervo.ErroNoAcervo):
-            with acervo.conferindo("andar1/ladrilhos"):
-                {}["ladrilhos"]
+    def test_bicho_nunca_cruza(self):
+        with mock.patch.dict(ladrilhos._POR_T, {(1, 0): ladrilhos.Existente((1, 0), "campo_aberto:1,0", "Vizinho")}):
+            x1 = ladrilhos.retangulo((0, 0))[2]
+            como, onde = ladrilhos.conferir((x1 + 2, 0.0), (0, 0), bicho=True)
+            self.assertEqual(como, BARRA)
+            self.assertEqual(mapa.ladrilho(onde), (0, 0))
+
+    def test_posicao_que_nao_e_numero_nao_derruba(self):
+        for ruim in ((float("nan"), 0.0), (0.0, float("inf")), (float("-inf"), float("nan"))):
+            self.assertEqual(ladrilhos.conferir(ruim, (0, 0)), (BARRA, None))
+
+    def test_dado_torto_diz_o_que_esta_errado(self):
+        ok = {"id": "campo_aberto", "t": [0, 0], "nome": "Vale"}
+        tortos = [None, {}, {"ladrilhos": {}}, {"ladrilhos": [dict(ok, t=[0, 0, 9])]}, {"ladrilhos": [dict(ok, t=[0.9, 0])]}, {"ladrilhos": [dict(ok, t=[True, 0])]},
+                  {"ladrilhos": [dict(ok, t=[1e999, 0])]}, {"ladrilhos": [dict(ok, nome=None)]}, {"ladrilhos": [dict(ok, nome=" ")]}, {"ladrilhos": [dict(ok, extra=1)]},
+                  {"ladrilhos": [dict(ok, id="a b;c")]}, {"ladrilhos": [dict(ok, id="Campo")]}, {"ladrilhos": [ok, dict(ok, id="outro")]},
+                  {"ladrilhos": [dict(ok, id="campo_aberto:1,0", t=[1, 0])]}, {"ladrilhos": [dict(ok, id="vale")]}, {"ladrilhos": [{"id": "x", "t": [0, 0]}]}]
+        for torto in tortos:
+            with self.assertRaises(acervo.ErroNoAcervo, msg=torto):
+                with acervo.conferindo("andar1/ladrilhos"):
+                    ladrilhos._carregar(torto)
+        ladrilhos._carregar({"ladrilhos": [ok, {"id": "campo_aberto:1,0", "t": [1, 0], "nome": "Vizinho"}]})
 
 
 if __name__ == "__main__":

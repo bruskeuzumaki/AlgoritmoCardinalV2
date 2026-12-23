@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from . import acervo, mapa
+from . import acervo, mapa, terreno
 
 Ladrilho = mapa.Ladrilho
 Ponto = tuple[float, float]
@@ -49,6 +49,8 @@ def _carregar(dados: Any) -> tuple[Existente, ...]:
         feitos.append(Existente((t[0], t[1]), x["id"], x["nome"]))
     if len({e.t for e in feitos}) != len(feitos):
         raise acervo.ErroNoAcervo("ladrilho: dois ladrilhos no mesmo lugar")
+    if len({terreno.arquivo_da_zona(e.zona) for e in feitos}) != len(feitos):
+        raise acervo.ErroNoAcervo("ladrilho: dois ids dariam o mesmo arquivo de mapa (campo_aberto_1_0 e campo_aberto:1,0 são o mesmo nome)")
     if next((e.zona for e in feitos if e.t == mapa.ORIGEM), None) != "campo_aberto":
         raise acervo.ErroNoAcervo("ladrilho: o ladrilho (0, 0) tem de existir e se chamar campo_aberto")
     return tuple(feitos)
@@ -57,6 +59,18 @@ def _carregar(dados: Any) -> tuple[Existente, ...]:
 with acervo.conferindo("andar1/ladrilhos"):
     LADRILHOS = _carregar(acervo.ler("andar1/ladrilhos"))
 
+def conferir_campos(regioes: dict[str, tuple], lugares: dict[str, tuple], existentes: tuple[Existente, ...] = LADRILHOS) -> None:
+    """Os campos e os lugares de `regioes.json` são de zonas que existem, e nenhuma região tem o mesmo id em duas zonas (o conselho do campo conta por id)."""
+    zonas = {e.zona for e in existentes}
+    for nome, quais in (("regiões", regioes), ("lugares", lugares)):
+        if torto := sorted(set(quais) - zonas):
+            raise acervo.ErroNoAcervo(f"andar1/regioes.json: {nome} de zona que não existe em ladrilhos.json: {', '.join(torto)}")
+    ids = [r.id for rs in regioes.values() for r in rs]
+    if len(ids) != len(set(ids)):
+        raise acervo.ErroNoAcervo(f"andar1/regioes.json: id de região repetido entre zonas: {', '.join(sorted({i for i in ids if ids.count(i) > 1}))}")
+
+
+conferir_campos(mapa.REGIOES, mapa.LUGARES)
 _POR_T = {e.t: e for e in LADRILHOS}
 _POR_ZONA = {e.zona: e for e in LADRILHOS}
 

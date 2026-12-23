@@ -38,6 +38,7 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 - Lugar ou estrada nova no Andar: `mundos/veldrava/andar1/andar.json` (e `regioes.json` se for campo ou lugar do mapa), depois `python3 cliente-unreal/Fonte/gerar_terras.py` (uns 6 minutos), que refaz o chão, as árvores, o mapa e o chão livre do servidor. `testes/test_andar.py` confere se dá para chegar a tudo a pé.
 - Lugar novo em `andar.LUGARES` ou fornalha nova já entra sozinho no que a informante compra e vende.
 - Ladrilho novo com conteúdo: uma ficha em `mundos/veldrava/andar1/ladrilhos.json` (`id` da zona, `t`, `nome`); `test_ladrilhos.py` confere o formato.
+- O que o ladrilho novo ganha do servidor, pelo `id` da zona: o chão livre em `cardinal/mapas/<id com ':' e ',' trocados por '_'>.json` (ex.: `campo_aberto_1_0.json`, em coordenadas globais; sem o arquivo, chão livre sem obstáculos), os campos de caça em `regioes.json` na chave `regioes` com o `id` da zona (sem eles, nenhum bicho nasce lá), e o tipo de bicho vem do tipo de lugar (`campo_aberto`). O terreno que o jogador vê (Blender/Unreal) é do `gerar_terras.py`, que hoje só desenha o ladrilho (0, 0): refazê-lo por ladrilho é a parte da A2.4 que precisa do PC do autor.
 - Zona nova: território, mapa de terreno gerado da cena (`gerar_cena.py --caminhos`) e pontos de origem livres.
 - Encontro de uma pessoa só: `divida.py` é o modelo; criatura com `dono` não existe para os outros.
 - Evento novo: rode um estudo de 360 dias em duas sementes antes e depois.

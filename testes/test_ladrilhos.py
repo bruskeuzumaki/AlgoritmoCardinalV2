@@ -79,6 +79,24 @@ class TestLadrilhos(unittest.TestCase):
                     ladrilhos._carregar(torto)
         ladrilhos._carregar({"ladrilhos": [ok, {"id": "campo_aberto:1,0", "t": [1, 0], "nome": "Vizinho"}]})
 
+    def test_dois_ids_com_o_mesmo_arquivo_de_mapa_nao_valem(self):
+        ok = {"id": "campo_aberto", "t": [0, 0], "nome": "Vale"}
+        with self.assertRaises(acervo.ErroNoAcervo):
+            ladrilhos._carregar({"ladrilhos": [ok, {"id": "campo_aberto:1,0", "t": [1, 0], "nome": "A"}, {"id": "campo_aberto_1_0", "t": [2, 0], "nome": "B"}]})
+
+    def test_campos_de_zona_que_nao_existe_ou_id_repetido_nao_valem(self):
+        reg = mapa.Regiao("mata", "Mata", (0.0, 0.0), 5.0, "lobo_cinzento")
+        outra = mapa.Regiao("campina", "Campina", (0.0, 0.0), 5.0, "coelho_chifrudo")
+        ladrilhos.conferir_campos({"campo_aberto": (reg,)}, {})
+        with self.assertRaises(acervo.ErroNoAcervo):
+            ladrilhos.conferir_campos({"campo_aberto:9,9": (outra,)}, {})
+        with self.assertRaises(acervo.ErroNoAcervo):
+            ladrilhos.conferir_campos({}, {"campo_aberto:9,9": ()})
+        viz = (*ladrilhos.LADRILHOS, ladrilhos.Existente((1, 0), "campo_aberto:1,0", "V"))
+        ladrilhos.conferir_campos({"campo_aberto": (reg,), "campo_aberto:1,0": (outra,)}, {}, viz)
+        with self.assertRaises(acervo.ErroNoAcervo):
+            ladrilhos.conferir_campos({"campo_aberto": (reg,), "campo_aberto:1,0": (reg,)}, {}, viz)
+
 
 if __name__ == "__main__":
     unittest.main()

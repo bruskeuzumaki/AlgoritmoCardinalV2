@@ -75,6 +75,34 @@ class TestZonaDeLadrilho(unittest.TestCase):
                 self.assertLessEqual(math.dist(c.pos, regiao.centro), regiao.raio + 1.0)
                 self.assertEqual(mapa.ladrilho(c.pos), (1, 0))
 
+    def test_o_bicho_e_o_nativo_da_regiao_do_ladrilho(self):
+        regiao = mapa.Regiao("campina_leste", "Campina do Leste", (LESTE + 120.0, 0.0), 30.0, "lobo_cinzento")
+        with com_vizinho(), mock.patch.dict(mapa.REGIOES, {VIZINHO.zona: (regiao,)}), mock.patch("cardinal.servico.CHANCE_DO_NATIVO", 1.0):
+            viva = self.atravessar()
+            vivos = [c for c in viva.criaturas if c.monstro is not None]
+            self.assertGreater(len(vivos), 0)
+            self.assertEqual({c.monstro.id for c in vivos}, {"lobo_cinzento"})
+
+    def test_a_zona_do_ladrilho_nasce_com_o_chao_do_ladrilho(self):
+        regiao = mapa.Regiao("campina_leste", "Campina do Leste", (LESTE + 120.0, 0.0), 30.0, "coelho_chifrudo")
+        n = 400                                  # 200 m x 200 m a partir de (LESTE + 90, -30), células de 0,5 m: só as linhas de z = -10 a 10 são chão livre
+        bloqueado = {"origem": [LESTE + 90.0, -30.0], "celula": 0.5, "colunas": n,
+                     "linhas": [f"{int('1' * n, 2):0{n // 4}x}" if 40 <= j < 80 else "0" * (n // 4) for j in range(n)]}
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "campo_aberto_1_0.json").write_text(json.dumps(bloqueado), encoding="utf-8")
+            with mock.patch.object(terreno, "PASTA", Path(d)), com_vizinho(), mock.patch.dict(mapa.REGIOES, {VIZINHO.zona: (regiao,)}):
+                terreno.da_zona.cache_clear()
+                try:
+                    viva = self.atravessar()
+                    self.assertIsNotNone(viva.terreno)
+                    vivos = [c for c in viva.criaturas if c.monstro is not None]
+                    self.assertGreater(len(vivos), 0)
+                    for c in vivos:
+                        self.assertTrue(viva.terreno.livre(c.pos), c.pos)
+                        self.assertTrue(-10.0 <= c.pos[1] < 10.0, c.pos)            # só nasce na faixa livre do chão do ladrilho
+                finally:
+                    terreno.da_zona.cache_clear()
+
 
 if __name__ == "__main__":
     unittest.main()

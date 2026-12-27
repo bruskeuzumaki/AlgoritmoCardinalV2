@@ -65,12 +65,21 @@ def conferir_campos(regioes: dict[str, tuple], lugares: dict[str, tuple], existe
     for nome, quais in (("regiões", regioes), ("lugares", lugares)):
         if torto := sorted(set(quais) - zonas):
             raise acervo.ErroNoAcervo(f"andar1/regioes.json: {nome} de zona que não existe em ladrilhos.json: {', '.join(torto)}")
+    por_zona = {e.zona: e.t for e in existentes}
+    for zona, rs in regioes.items():
+        x0, z0, x1, z1 = retangulo(por_zona[zona])
+        for r in rs:
+            if not (x0 <= r.centro[0] - r.raio and r.centro[0] + r.raio <= x1 and z0 <= r.centro[1] - r.raio and r.centro[1] + r.raio <= z1):
+                raise acervo.ErroNoAcervo(f"andar1/regioes.json: a região {r.id!r} não cabe no ladrilho de {zona} (x {x0:g} a {x1:g}, z {z0:g} a {z1:g}); as posições são as globais do Andar")
+    for zona, ls in lugares.items():
+        x0, z0, x1, z1 = retangulo(por_zona[zona])
+        for _, nome, (x, z) in ls:
+            if not (x0 <= x <= x1 and z0 <= z <= z1):
+                raise acervo.ErroNoAcervo(f"andar1/regioes.json: o lugar {nome!r} não está no ladrilho de {zona} (x {x0:g} a {x1:g}, z {z0:g} a {z1:g}); as posições são as globais do Andar")
     ids = [r.id for rs in regioes.values() for r in rs]
     if len(ids) != len(set(ids)):
         raise acervo.ErroNoAcervo(f"andar1/regioes.json: id de região repetido entre zonas: {', '.join(sorted({i for i in ids if ids.count(i) > 1}))}")
 
-
-conferir_campos(mapa.REGIOES, mapa.LUGARES)
 _POR_T = {e.t: e for e in LADRILHOS}
 _POR_ZONA = {e.zona: e for e in LADRILHOS}
 
@@ -93,9 +102,22 @@ def retangulo(t: Ladrilho) -> tuple[float, float, float, float]:
     return x0, z0, x0 + mapa.LADO, z0 + mapa.LADO
 
 
+LIMITE_MINIMO = 1000.0              # m: o menor limite de posição que o servidor aceita do cliente (o Andar de hoje cabe nele)
+FOLGA_DO_LIMITE = 64.0              # m além do canto mais longe de um ladrilho que existe
+
+
+def limite_do_mapa() -> float:
+    """Até onde uma posição vinda do cliente pode ir, em x ou z. Acompanha os ladrilhos que existem: com só o (0, 0) fica nos 1000 m de sempre."""
+    mais_longe = max((max(abs(c) for c in retangulo(e.t)) for e in _POR_T.values()), default=0.0)
+    return max(LIMITE_MINIMO, mais_longe + FOLGA_DO_LIMITE)
+
+
 def _para_dentro(pos: Ponto, t: Ladrilho) -> Ponto:
     x0, z0, x1, z1 = retangulo(t)
     return min(max(pos[0], x0 + MARGEM), x1 - MARGEM), min(max(pos[1], z0 + MARGEM), z1 - MARGEM)
+
+
+conferir_campos(mapa.REGIOES, mapa.LUGARES)
 
 
 def conferir(pos: Ponto, t: Ladrilho, em_luta: bool = False, bicho: bool = False) -> tuple[str, Any]:

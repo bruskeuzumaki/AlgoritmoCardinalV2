@@ -86,7 +86,7 @@ class TestLadrilhos(unittest.TestCase):
 
     def test_campos_de_zona_que_nao_existe_ou_id_repetido_nao_valem(self):
         reg = mapa.Regiao("mata", "Mata", (0.0, 0.0), 5.0, "lobo_cinzento")
-        outra = mapa.Regiao("campina", "Campina", (0.0, 0.0), 5.0, "coelho_chifrudo")
+        outra = mapa.Regiao("campina", "Campina", (700.0, -300.0), 5.0, "coelho_chifrudo")
         ladrilhos.conferir_campos({"campo_aberto": (reg,)}, {})
         with self.assertRaises(acervo.ErroNoAcervo):
             ladrilhos.conferir_campos({"campo_aberto:9,9": (outra,)}, {})

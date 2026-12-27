@@ -57,6 +57,18 @@ class TestBorda(unittest.TestCase):
         self.por(LESTE + 30.0)
         self.assertEqual(len(self.avisos(self.g.passo(self.t, self.zid, 9.0))), 1)                    # passada a espera, avisa de novo
 
+    def test_o_aviso_sai_ja_nos_ultimos_4_m_e_a_pessoa_para_antes_da_beira(self):
+        self.por(LESTE - 2.0)
+        r = self.g.passo(self.t, self.zid)
+        self.assertEqual(len(self.avisos(r)), 1)
+        self.assertLess(self.onde()[1][0], LESTE - ladrilhos.RECUO)                  # parada com folga antes do fim do terreno
+
+    def test_quem_luta_na_faixa_final_de_um_lado_sem_vizinho_recebe_o_texto_da_borda_e_nao_o_da_luta(self):
+        with mock.patch.object(zv.ZonaViva, "em_combate", return_value=True):
+            self.por(LESTE - 2.0)                                                       # ainda dentro do ladrilho, na faixa de recuo; o ladrilho dela existe, o do outro lado não
+            texto = self.avisos(self.g.passo(self.t, self.zid))[0]["texto"]
+        self.assertIn("estrada acaba", texto)
+
     def test_a_espera_do_aviso_nao_depende_da_zona_em_que_a_pessoa_esta(self):
         self.por(LESTE + 30.0)
         self.assertEqual(len(self.avisos(self.g.passo(self.t, self.zid))), 1)

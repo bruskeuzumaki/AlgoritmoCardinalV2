@@ -5,7 +5,7 @@ quem joga: cada um é uma zona do servidor, com id próprio. O de origem, (0, 0)
 As coordenadas são sempre as globais do Andar, em metros: uma posição vale em qualquer zona, e a zona é só dona de um retângulo.
 
 A regra da borda (decidida pelo autor em 22/12/2026):
-- ladrilho sem conteúdo é fechado: a borda para quem chega nela, e ninguém entra no vazio;
+- ladrilho sem conteúdo é fechado: a borda para quem chega nela, e ninguém entra no vazio; nos lados fechados ela vale `RECUO` (4 m) antes do fim do terreno;
 - quem está em luta não cruza (como a fornalha: nunca no meio de uma luta), e bicho nunca cruza;
 - quem atravessa de verdade só vai para um ladrilho que existe.
 """
@@ -22,6 +22,7 @@ from . import acervo, mapa, terreno
 Ladrilho = mapa.Ladrilho
 Ponto = tuple[float, float]
 MARGEM = 0.05                       # m: onde se para dentro da borda quando ela está fechada
+RECUO = 4.0                         # m: nos lados sem vizinho a borda vale 4 m antes do fim do terreno, porque a correção do servidor chega depois do passo do cliente (quem corre passava da beira e caía)
 FAIXA = 1.0                         # m: onde há vizinho, só passa quem vai mais de 1 m além da linha; quem anda em cima dela não fica cruzando e voltando
 
 FICA, PASSA, BARRA = "fica", "passa", "barra"
@@ -112,8 +113,16 @@ def limite_do_mapa() -> float:
     return max(LIMITE_MINIMO, mais_longe + FOLGA_DO_LIMITE)
 
 
-def _para_dentro(pos: Ponto, t: Ladrilho) -> Ponto:
+def _firme(t: Ladrilho) -> tuple[float, float, float, float]:
+    """O retângulo onde se pode pisar: o do ladrilho, puxado `RECUO` para dentro nos lados em que não há ladrilho vizinho."""
     x0, z0, x1, z1 = retangulo(t)
+    i, j = t
+    return (x0 + (0.0 if existe((i - 1, j)) else RECUO), z0 + (0.0 if existe((i, j - 1)) else RECUO),
+            x1 - (0.0 if existe((i + 1, j)) else RECUO), z1 - (0.0 if existe((i, j + 1)) else RECUO))
+
+
+def _para_dentro(pos: Ponto, t: Ladrilho) -> Ponto:
+    x0, z0, x1, z1 = _firme(t)
     return min(max(pos[0], x0 + MARGEM), x1 - MARGEM), min(max(pos[1], z0 + MARGEM), z1 - MARGEM)
 
 
@@ -128,7 +137,10 @@ def conferir(pos: Ponto, t: Ladrilho, em_luta: bool = False, bicho: bool = False
         return BARRA, None
     novo = mapa.ladrilho(pos)
     if novo == t:
-        return FICA, pos
+        x0, z0, x1, z1 = _firme(t)
+        if x0 <= pos[0] <= x1 and z0 <= pos[1] <= z1:
+            return FICA, pos
+        return BARRA, _para_dentro(pos, t)             # nos últimos metros de um lado sem vizinho: o fim do terreno está perto demais
     if em_luta or bicho or not existe(novo):
         return BARRA, _para_dentro(pos, t)             # borda fechada: para na linha, sem faixa
     x0, z0, x1, z1 = retangulo(t)

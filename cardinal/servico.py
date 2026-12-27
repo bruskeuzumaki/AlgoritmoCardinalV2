@@ -2874,7 +2874,7 @@ class Servico:
         em_luta = (viva.em_combate(j.pid) or j.caido(viva.t) or j.conj is not None or j.fora_da_luta or j.quedas > 0 or v.divida["fase"] in ("oferta", "duelo", "joelhos"))
         como, x = ladrilhos.conferir(j.pos, t, em_luta)
         if como == ladrilhos.BARRA and x is not None:
-            do_outro_lado = ladrilhos.existe(mapa.ladrilho(j.pos))          # há terra lá, mas quem luta não cruza; senão a borda é fechada para todos
+            do_outro_lado = mapa.ladrilho(j.pos) != t and ladrilhos.existe(mapa.ladrilho(j.pos))          # há terra lá, mas quem luta não cruza; senão a borda é fechada para todos
             viva._levar(j, x)                                   # como qualquer outro salto: o cliente aceita a correção
             if self.relogio() - z.get("borda_em", -ESPERA_DO_AVISO_DA_BORDA) >= ESPERA_DO_AVISO_DA_BORDA:      # o relógio do serviço, não o da zona: não volta ao trocar de zona
                 z["borda_em"] = self.relogio()                          # quem encosta na borda ouve por quê, e não a cada passo

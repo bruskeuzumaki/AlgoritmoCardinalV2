@@ -3256,6 +3256,11 @@ RAIZ_DO_CLIENTE = Path(__file__).resolve().parent.parent / "cliente"
 def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        # Cabeçalho e corpo saem juntos, numa escrita só, e sem espera de confirmação (Nagle). Com duas escritas pequenas numa conexão que se reaproveita (o caso
+        # do Unreal), a segunda esperava a confirmação da primeira: 40 ms por pedido no Linux e perto de 200 ms no Windows, em TODA ida ao servidor, mesmo local.
+        # Quem escreve aos poucos (os eventos) já chama flush() a cada passo.
+        wbufsize = 65536
+        disable_nagle_algorithm = True
 
         def log_message(self, *a: Any) -> None:     # silencioso; erros vão na resposta
             pass

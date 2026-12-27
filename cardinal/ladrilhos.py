@@ -89,6 +89,10 @@ def existe(t: Ladrilho) -> bool:
     return t in _POR_T
 
 
+def nome_do(t: Ladrilho) -> str:
+    return _POR_T[t].nome
+
+
 def zona_do(t: Ladrilho) -> Optional[str]:
     return _POR_T[t].zona if t in _POR_T else None
 

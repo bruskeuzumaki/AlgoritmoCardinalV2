@@ -274,17 +274,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	AvisoDaJanela.Empty();
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
-	if (Novas.Num() > 0) Regioes.Empty();                     // debaixo da terra não há regiões: o mapa continua mostrando as do campo
-	for (const FObj& G : Novas)
-	{
-		FRegiao Nova;
-		Nova.Id = Txt(G, TEXT("id"));
-		Nova.Nome = Txt(G, TEXT("nome"));
-		Nova.Nativo = Txt(G, TEXT("nativo"));
-		Nova.Centro = Posicao(G, TEXT("pos"));
-		Nova.Raio = static_cast<float>(Num(G, TEXT("raio"))) * 100.f;
-		Regioes.Add(Nova);
-	}
+	if (Novas.Num() > 0) LerRegioes(Novas);                   // debaixo da terra não há regiões: o mapa continua mostrando as do campo
 	MeuId = Txt(I, TEXT("id"));
 	MeuApelido = Txt(I, TEXT("apelido"));
 	ZonaViva = Txt(I, TEXT("zona_viva"));
@@ -321,6 +311,21 @@ bool ACardinalZona::NoRastro(const FVector2D& Onde) const
 {
 	for (const FPegada& P : Rastro) if (FVector2D::Distance(P.Onde, Onde) < 1.5) return true;
 	return false;
+}
+
+void ACardinalZona::LerRegioes(const TArray<FObj>& Novas)
+{
+	Regioes.Empty();
+	for (const FObj& G : Novas)
+	{
+		FRegiao Nova;
+		Nova.Id = Txt(G, TEXT("id"));
+		Nova.Nome = Txt(G, TEXT("nome"));
+		Nova.Nativo = Txt(G, TEXT("nativo"));
+		Nova.Centro = Posicao(G, TEXT("pos"));
+		Nova.Raio = static_cast<float>(Num(G, TEXT("raio"))) * 100.f;
+		Regioes.Add(Nova);
+	}
 }
 
 void ACardinalZona::Enviar()

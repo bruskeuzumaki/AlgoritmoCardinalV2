@@ -6,7 +6,7 @@ No jogo de verdade só existe o ladrilho (0, 0); aqui um vizinho (1, 0) é inven
 import unittest
 from unittest import mock
 
-from cardinal import ladrilhos, mapa
+from cardinal import andar, ladrilhos, mapa
 from cardinal import zona_viva as zv
 from testes.test_divida import Jogo
 
@@ -107,6 +107,27 @@ class TestBorda(unittest.TestCase):
             self.assertEqual(r["jogador"]["id"], self.v.pid)
             self.assertNotIn("campo_aberto", self.g.s.zonas_compartilhadas)          # ninguém mais lá: a zona dorme
             self.assertNotIn("caravana", self.g.s.zonas_compartilhadas["campo_aberto:1,0"])      # a caravana é uma só
+
+    def test_ao_cruzar_o_cliente_recebe_o_que_o_ladrilho_novo_tem_e_ao_voltar_o_do_vale(self):
+        """O cliente só sabe os campos, fornalhas e veios do ladrilho em que entrou no jogo: ao cruzar ele recebe o evento `ladrilho`, só quem cruzou."""
+        with com_vizinho():
+            self.por(LESTE + 3.0, 10.0)
+            ida = [e for e in self.g.passo(self.t, self.zid)["eventos"] if e["tipo"] == "ladrilho"]
+            self.assertEqual(len(ida), 1)
+            self.assertEqual((ida[0]["jogador"], ida[0]["zona"], ida[0]["nome"]), (self.v.pid, "campo_aberto:1,0", "Vizinho de teste"))
+            self.assertEqual((ida[0]["regioes"], ida[0]["fornalhas"], ida[0]["veios"]), ([], [], []))             # o vizinho de teste não tem nada
+            self.por(LESTE - 3.0, 10.0)
+            volta = [e for e in self.g.passo(self.t, self.zid, 1.0)["eventos"] if e["tipo"] == "ladrilho"]
+            self.assertEqual(len(volta), 1)
+            self.assertEqual((volta[0]["zona"], volta[0]["nome"]), ("campo_aberto", ladrilhos.nome_do((0, 0))))
+            self.assertEqual([r["id"] for r in volta[0]["regioes"]], [r.id for r in mapa.REGIOES["campo_aberto"]])
+            self.assertEqual([f["id"] for f in volta[0]["fornalhas"]], [f.id for f in andar.FORNALHAS])
+            self.assertEqual([x["id"] for x in volta[0]["veios"]], [x.id for x in andar.VEIOS])
+
+    def test_quem_nao_cruzou_nao_recebe_o_evento_do_ladrilho(self):
+        with com_vizinho():
+            self.por(0.0)
+            self.assertEqual([e for e in self.g.passo(self.t, self.zid)["eventos"] if e["tipo"] == "ladrilho"], [])
 
     def test_o_relogio_do_cliente_nao_pula_ao_atravessar(self):
         with com_vizinho():

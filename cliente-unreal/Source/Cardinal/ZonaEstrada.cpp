@@ -2,6 +2,7 @@
 #include "Zona.h"
 #include "Jogador.h"
 #include "Leitura.h"
+#include "Terras.h"
 
 using namespace Leitura;
 
@@ -39,6 +40,21 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 		const FLinearColor Chama(0.95f, 0.80f, 0.50f);
 		if (Eu) Flutuar(Txt(E, TEXT("curto")), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), Chama, 21.f);
 		Registrar(Txt(E, TEXT("texto")), Chama, EAba::Mundo);
+		return true;
+	}
+	if (Tipo == TEXT("ladrilho"))
+	{
+		// Quem cruzou para outro ladrilho recebe o que ele tem: campos, fornalhas e veios (a lista de antes só vinha ao entrar no jogo). As fornalhas e os veios só se
+		// acrescentam e se atualizam: ficam onde estão no mundo, e o servidor é quem decide o que está ao alcance. Campo de caça é por ladrilho e se troca.
+		if (Terras)
+		{
+			Terras->Receber(Lista(E, TEXT("fornalhas")));
+			Terras->ReceberVeios(Lista(E, TEXT("veios")));
+		}
+		LerRegioes(Lista(E, TEXT("regioes")));
+		RegiaoAtual.Empty();
+		const FString Nome = Txt(E, TEXT("nome"));
+		if (!Nome.IsEmpty()) Registrar(FString::Printf(TEXT("Você chega a %s."), *Nome), FLinearColor(0.95f, 0.80f, 0.50f), EAba::Mundo);
 		return true;
 	}
 	if (Tipo != TEXT("estrada")) return false;

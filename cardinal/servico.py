@@ -2869,7 +2869,7 @@ class Servico:
 
     # --- a borda entre ladrilhos (A2.3b): regra em ladrilhos.conferir; coordenadas sempre as globais do Andar ----------------------
     def _conferir_a_borda(self, z: dict[str, Any], viva: zv.ZonaViva, j: zv.Jogador, cursor: int) -> Optional[tuple[zv.ZonaViva, zv.Jogador]]:
-        """Quem chega à borda do ladrilho: continua, passa para a zona vizinha ou é posto de volta dentro. A sessão é a mesma: o cliente não precisa saber.
+        """Quem chega à borda do ladrilho: continua, passa para a zona vizinha ou é posto de volta dentro. A sessão é a mesma; ao cruzar, o cliente recebe o evento `ladrilho`.
         Devolve a zona e a pessoa de agora se ela atravessou. Quem está caído ou conjurando, em luta ou no duelo da dívida não cruza."""
         t = ladrilhos.ladrilho_da_zona(z["zona"])
         if t is None:
@@ -2886,6 +2886,8 @@ class Servico:
                 viva._ev("borda", para=j.pid, jogador=j.pid, texto=AVISO_DA_BORDA_EM_LUTA if luta else AVISO_DA_BORDA, curto=CURTO_DA_BORDA_EM_LUTA if luta else CURTO_DA_BORDA)
         elif como == ladrilhos.PASSA:
             if (nova := self._cruzar(z, viva, j, x, cursor)) is not None:
+                nova[0]._ev("ladrilho", para=j.pid, jogador=j.pid, zona=z["zona"], nome=ladrilhos.nome_do(x), regioes=mapa.publicas(z["zona"]),
+                            fornalhas=self._fornalhas(v, x), veios=self._veios(x))      # o cliente só recebe campos, fornalhas e veios ao entrar no jogo: ao cruzar, recebe os do ladrilho novo
                 return nova
             viva._levar(j, ladrilhos._para_dentro(j.pos, t))
         return None

@@ -394,6 +394,8 @@ private:
 	bool EventoDaJornada(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	bool EventoDaEstrada(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	void LerBarra(const TArray<TSharedPtr<FJsonObject>>& Habilidades);
+	/** Troca os campos de caça pelos da lista do servidor (na entrada e ao cruzar para outro ladrilho). */
+	void LerRegioes(const TArray<TSharedPtr<FJsonObject>>& Novas);
 	bool EventoDoCavaleiro(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	/** E diante do cavaleiro. Verdadeiro se a tecla era para ele. */
 	bool TeclasDoCavaleiro(const APlayerController* C);

@@ -51,7 +51,7 @@ no_brejo = mapa.desenhar("campo_aberto:-1,0", "", [], ["fogueira_do_brejo"], (),
 oeste = ladrilhos.retangulo((0, 0))[0]
 j = g.s.zonas_compartilhadas["campo_aberto"]["viva"].jogadores[v.pid]
 j.pos = j.desejado = (oeste - 3.0, -300.0)
-g.passo(t, zid)
+cruzou = [e for e in g.passo(t, zid)["eventos"] if e["tipo"] == "ladrilho"]
 ses = g.s.zonas_vivas[zid]
 viva = g.s.zonas_compartilhadas[ses["zona"]]["viva"]
 jb = viva.jogadores[v.pid]
@@ -66,6 +66,7 @@ jb.pos = jb.desejado = (-1000.0, -318.0)
 tirou = g.s.extrair_veio(t, zid)
 print(json.dumps({
     "acendeu_no_brejo": [acendeu["id"], ids(acendeu["fornalhas"])], "extraiu_no_brejo": [tirou["id"], ids(tirou["veios"])],
+    "aviso_ao_cruzar": [[e["zona"], e["nome"], [r["id"] for r in e["regioes"]], ids(e["fornalhas"]), ids(e["veios"])] for e in cruzou],
     "fogos_do_vale": fogos_do_vale, "viagem_volta": viagem_volta, "ferro_do_vale_intacto": ferro_ok,
     "vale": [f.id for f in andar.FORNALHAS], "vale_veios": [x.id for x in andar.VEIOS], "partes": sorted(andar.PARTES),
     "todas": [f.id for f in andar.TODAS_AS_FORNALHAS], "todos_veios": [x.id for x in andar.TODOS_OS_VEIOS], "estradas": len(andar.TODOS_OS_CAMINHOS), "caminhos_do_vale": len(andar.CAMINHOS),
@@ -167,6 +168,7 @@ class TestUmLadrilhoNovoSoEmDados(unittest.TestCase):
         o = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual(o["viagem_longa"], "o fogo daqui não leva tão longe")
         self.assertEqual(o["zona"], ZONA)                                                    # a pessoa passou para o brejo
+        self.assertEqual(o["aviso_ao_cruzar"], [[ZONA, "O Brejo de ensaio", ["brejo_de_ensaio"], ["fogueira_do_brejo"], ["veio_do_brejo"]]])       # o cliente recebe o que o brejo tem
         self.assertEqual(o["viagem_volta"], "o fogo daqui não leva tão longe")                           # no outro sentido também
         self.assertEqual(o["fogos_do_vale"], [list(f.pos) for f in andar.FORNALHAS] + [list(jornada.OFICINA)])      # o calor do vale segue com a oficina
         self.assertTrue(o["ferro_do_vale_intacto"])                                                      # veio novo nasce cheio e o estado do vale não muda

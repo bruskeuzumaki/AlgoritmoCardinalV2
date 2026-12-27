@@ -5,6 +5,7 @@
 #include "Leitura.h"
 #include "Fundo.h"
 #include "Masmorra.h"
+#include "Mundo.h"
 #include "Zona.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
@@ -15,7 +16,7 @@ using namespace Leitura;
 namespace
 {
 	const FLinearColor Texto(0.93f, 0.88f, 0.76f), Titulo(0.95f, 0.65f, 0.2f), Fraco(0.58f, 0.52f, 0.43f), Ouro(1.f, 0.72f, 0.12f), Pronta(0.3f, 0.85f, 0.35f), DoGrupo(0.25f, 0.85f, 0.4f);
-	constexpr double Mundo_ = 102400.0, MundoX = -51200.0, MundoY = -8000.0;       // cm: o lado do Andar e o canto noroeste dele no Unreal
+	constexpr double Mundo_ = 102400.0, ValeX = -51200.0, ValeY = -8000.0;       // cm: o lado de um ladrilho e o canto noroeste do vale (o ladrilho de origem) no Unreal
 }
 
 void ACardinalHud::Letreiro(ACardinalZona* Z, float W, float H)
@@ -55,8 +56,17 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 	const bool bEmbaixo = Z->Embaixo();
 	const double Vista = VistaDoMapa;
 	const FVector Foco = Z->NoFundo() ? Z->Pedreira()->OndeSeEntra() : bEmbaixo ? Fundo_->OndeSeEntra() : Z->Voce() ? Z->Voce()->GetActorLocation() : FVector::ZeroVector;
+	// o ladrilho que o servidor desenhou: `canto` é o sudoeste dele em metros do Andar (x, z); o noroeste, no Unreal, é x e z mais o lado, com `Mundo::Recuo`
+	double MundoX = ValeX, MundoY = ValeY;
+	const TArray<TSharedPtr<FJsonValue>>* CantoDoLadrilho = nullptr;
+	if (Z->MapaVisto.IsValid() && Z->MapaVisto->TryGetArrayField(TEXT("canto"), CantoDoLadrilho) && CantoDoLadrilho && CantoDoLadrilho->Num() >= 2)
+	{
+		// sem `Mundo::Desvio` de propósito: embaixo (masmorra e salão) ele não é zero, e o mapa segue preso ao ladrilho como antes
+		MundoX = (*CantoDoLadrilho)[0]->AsNumber() * 100.0;
+		MundoY = (Mundo::Recuo - ((*CantoDoLadrilho)[1]->AsNumber() + Mundo_ / 100.0)) * 100.0;
+	}
 	const FVector2D Janela(FMath::Clamp(Foco.X - Vista / 2.0, MundoX, MundoX + Mundo_ - Vista), FMath::Clamp(Foco.Y - Vista / 2.0, MundoY, MundoY + Mundo_ - Vista));
-	PedacoDoMundo(TEXT("mapa_terras"), FVector2D(MundoX, MundoY), Mundo_, Janela, Vista, MX, MY, Lado);
+	PedacoDoMundo(TEXT("mapa_terras"), FVector2D(ValeX, ValeY), Mundo_, Janela, Vista, MX, MY, Lado);
 	if (Vista < 60000.0) PedacoDoMundo(TEXT("mapa"), FVector2D(-8000.0, -8000.0), 16000.0, Janela, Vista, MX, MY, Lado);
 	const auto Na = [&](const FVector& P) { return FVector2D(MX + (P.X - Janela.X) / Vista * Lado, MY + (P.Y - Janela.Y) / Vista * Lado); };
 	const auto NaJanela = [&](const FVector2D& P, float Folga) { return P.X > MX + Folga && P.X < MX + Lado - Folga && P.Y > MY + Folga && P.Y < MY + Lado - Folga; };

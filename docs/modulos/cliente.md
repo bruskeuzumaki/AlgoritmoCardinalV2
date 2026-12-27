@@ -38,6 +38,8 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 
 23. Ao cruzar para outro ladrilho (A3.2) o evento `ladrilho` traz os campos, as fornalhas e os veios dele e o nome do lugar: o cliente troca os campos de caça (`LerRegioes`), acrescenta ou atualiza fornalhas e veios (ficam onde estão no mundo; quem decide o que está ao alcance é o servidor) e escreve "Você chega a ..." na aba Mundo. Antes, essas listas só vinham ao entrar no jogo. Motivo: sem o evento, quem cruzasse continuaria vendo os campos e as fornalhas do vale. Pendente antes de existir um segundo ladrilho real: (a) o painel da fornalha lista todas as que o cliente já recebeu, inclusive as de outro ladrilho, e a viagem entre ladrilhos o servidor recusa; o painel deve listar só as do ladrilho atual; (b) fornalha ou veio de ladrilho sem terreno desenhado nasce em altura 0 e não é reposicionado quando o terreno chega.
 
+24. O mapa aberto (`HudMapa.cpp`) põe a neblina, a janela e os campos no ladrilho que a resposta de `/api/mapa` diz, pelo `canto` dela (em metros do Andar, convertido com `Mundo::Recuo`, sem o `Desvio` de quem está embaixo); o desenho do terreno continua sendo o do vale, e em outro ladrilho fica só o pergaminho até haver imagem dele. Motivo: a grade vinha esticada sempre sobre o vale.
+
 ## Como acrescentar
 
 - Gesto novo: nome em `EGolpe`, uma linha na mesma ordem em `Golpes` (`BonecoAnim.cpp`) e a habilidade em `GestoDe` (`Figura.cpp`). Veja antes de compilar com `python3 -m estudos.ver_golpes golpes.png`, que lê as poses do próprio C++.

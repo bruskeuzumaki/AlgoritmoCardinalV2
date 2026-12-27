@@ -16,6 +16,7 @@ O servidor, as rotas, os grupos, o salvamento e o ciclo que chama todos os módu
 10. Nenhuma fala chega a outra pessoa sem passar pelo filtro (`conversa.py`). O texto recusado não é guardado, e só a conversa denunciada vai para o banco, por no máximo 90 dias depois de julgada.
 11. Quem é silenciado nunca fica sabendo.
 12. Sussurro ninguém em volta vê: passa pelo mesmo filtro, cada um escolhe de quem aceita, e quem tem menos de três vitórias não sussurra a desconhecido. Canal novo segue as regras 10 e 11, e só nasce quando existe quem fale nele.
+13. Toda resposta do servidor sai numa escrita só e sem espera de confirmação (`wbufsize` e `disable_nagle_algorithm` no manipulador): com cabeçalho e corpo em duas escritas pequenas, numa conexão reaproveitada como a do Unreal, cada pedido esperava 40 ms (Linux) a cerca de 200 ms (Windows), e isso em TODA ida ao servidor, mesmo local. Quem escreve aos poucos (o fluxo de eventos) dá `flush()` a cada passo. `testes/test_latencia_http.py` mede.
 
 ## Como acrescentar
 

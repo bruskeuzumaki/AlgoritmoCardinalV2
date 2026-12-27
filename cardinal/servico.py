@@ -295,7 +295,7 @@ def _com_nascenca(obra: dict[str, Any], pid: str, token: str) -> dict[str, Any]:
 
 ESPERA_DO_AVISO_DA_BORDA = 8.0      # s entre dois avisos de borda para a mesma pessoa
 AVISO_DA_BORDA = "A estrada acaba aqui: além da névoa as terras ainda não existem. Volte pelo caminho."
-AVISO_DA_BORDA_EM_LUTA = "Não dá para cruzar no meio de uma luta. Termine ou fuja, e só então siga."
+AVISO_DA_BORDA_EM_LUTA = "Agora não dá para cruzar: quem está em luta ou caído fica onde está. Passada a luta, siga."
 CURTO_DA_BORDA, CURTO_DA_BORDA_EM_LUTA = "O caminho acaba aqui", "Em luta, não se cruza"          # o que flutua sobre a pessoa; o de cima vai para a caixa de conversa
 
 
@@ -2876,8 +2876,8 @@ class Servico:
         if como == ladrilhos.BARRA and x is not None:
             do_outro_lado = ladrilhos.existe(mapa.ladrilho(j.pos))          # há terra lá, mas quem luta não cruza; senão a borda é fechada para todos
             viva._levar(j, x)                                   # como qualquer outro salto: o cliente aceita a correção
-            if viva.t - z.get("borda_em", -ESPERA_DO_AVISO_DA_BORDA) >= ESPERA_DO_AVISO_DA_BORDA:
-                z["borda_em"] = viva.t                          # quem encosta na borda ouve por quê, e não a cada passo
+            if self.relogio() - z.get("borda_em", -ESPERA_DO_AVISO_DA_BORDA) >= ESPERA_DO_AVISO_DA_BORDA:      # o relógio do serviço, não o da zona: não volta ao trocar de zona
+                z["borda_em"] = self.relogio()                          # quem encosta na borda ouve por quê, e não a cada passo
                 luta = em_luta and do_outro_lado
                 viva._ev("borda", para=j.pid, jogador=j.pid, texto=AVISO_DA_BORDA_EM_LUTA if luta else AVISO_DA_BORDA, curto=CURTO_DA_BORDA_EM_LUTA if luta else CURTO_DA_BORDA)
         elif como == ladrilhos.PASSA:

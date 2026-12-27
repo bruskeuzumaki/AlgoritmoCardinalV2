@@ -26,7 +26,7 @@ DADOS = {"fornalhas": [FORNALHA], "veios": [VEIO], "caminhos": {"do_rio": ESTRAD
 ROTEIRO = r'''
 import json, sys
 sys.path.insert(0, sys.argv[1])
-from cardinal import andar, ladrilhos, mapa, minerio
+from cardinal import andar, informante as inf, ladrilhos, mapa, minerio
 from cardinal.servico import ErroDoServico
 from testes.test_divida import Jogo
 
@@ -51,12 +51,15 @@ no_brejo = mapa.desenhar("campo_aberto:-1,0", "", [], ["fogueira_do_brejo"], (),
 oeste = ladrilhos.retangulo((0, 0))[0]
 j = g.s.zonas_compartilhadas["campo_aberto"]["viva"].jogadores[v.pid]
 j.pos = j.desejado = (oeste - 3.0, -300.0)
+v.fornalhas.remove("fogueira_do_brejo")
+v.ouvido["sabe"]["fornalha:fogueira_do_brejo"] = "boato"
 mapa_no_vale = g.s.mapa(t)
 cruzou = [e for e in g.passo(t, zid)["eventos"] if e["tipo"] == "ladrilho"]
 ses = g.s.zonas_vivas[zid]
 viva = g.s.zonas_compartilhadas[ses["zona"]]["viva"]
 jb = viva.jogadores[v.pid]
 jb.pos = jb.desejado = (-900.0, -297.0)
+mapa_brejo_boato = g.s.mapa(t)
 acendeu = g.s.acender_fornalha(t, zid)
 mapa_no_brejo = g.s.mapa(t)
 v.fornalhas.append("vila")
@@ -71,6 +74,9 @@ print(json.dumps({
     "aviso_ao_cruzar": [[e["zona"], e["nome"], [r["id"] for r in e["regioes"]], ids(e["fornalhas"]), ids(e["veios"])] for e in cruzou],
     "mapa_vale": [m["ladrilho"], m["zona"], m["nome"], m["canto"], sorted(m["fartura"]), len(m["visto"]), "Fogueira do Brejo" in nomes(m)] if (m := mapa_no_vale) else 0,
     "mapa_brejo": [m["ladrilho"], m["zona"], m["nome"], m["canto"], sorted(m["fartura"]), len(m["visto"]), "Fogueira do Brejo" in nomes(m), sum(l.count("1") > 0 for l in m["visto"])] if (m := mapa_no_brejo) else 0,
+    "saberes_de_fora": [s.id for s in inf.SABERES if s.id == "fornalha:fogueira_do_brejo"], "saberes_do_vale": len([s for s in inf.SABERES if s.id != "fornalha:fogueira_do_brejo"]),
+    "dizem_no_vale": [n for n in nomes(mapa_no_vale) if n.startswith("Dizem")], "dizem_no_brejo": [(p["nome"], andar.ladrilho_de(tuple(p["pos"]))) for p in mapa_brejo_boato["lugares"] if p["nome"].startswith("Dizem")],
+    "boato_no_brejo": list(inf.onde_dizem(inf._DE["fornalha:fogueira_do_brejo"], "qualquer")), "mapa_brejo_depois": [n for n in nomes(mapa_no_brejo) if n.startswith("Dizem")],
     "fogos_do_vale": fogos_do_vale, "viagem_volta": viagem_volta, "ferro_do_vale_intacto": ferro_ok,
     "vale": [f.id for f in andar.FORNALHAS], "vale_veios": [x.id for x in andar.VEIOS], "partes": sorted(andar.PARTES),
     "todas": [f.id for f in andar.TODAS_AS_FORNALHAS], "todos_veios": [x.id for x in andar.TODOS_OS_VEIOS], "estradas": len(andar.TODOS_OS_CAMINHOS), "caminhos_do_vale": len(andar.CAMINHOS),
@@ -192,6 +198,16 @@ class TestUmLadrilhoNovoSoEmDados(unittest.TestCase):
         self.assertEqual(brejo[3][0], mapa.canto_do((0, 0))[0] - mapa.LADO)
         self.assertEqual(brejo[4:7], [["brejo_de_ensaio"], 128, True])                                  # os campos e as fornalhas são os do brejo
         self.assertGreater(brejo[7], 0)                                                                 # e o que ela viu lá fica no desenho do brejo
+
+    def test_a_informante_conhece_as_fornalhas_dos_outros_ladrilhos_e_o_boato_fica_no_ladrilho_do_lugar(self):
+        with tempfile.TemporaryDirectory() as d:
+            o = json.loads(_rodar(_mundo(Path(d)), ROTEIRO).stdout)
+        self.assertEqual(o["saberes_de_fora"], ["fornalha:fogueira_do_brejo"])
+        self.assertEqual(o["saberes_do_vale"], 8)                                        # o que ela já sabia do vale não muda
+        self.assertEqual(o["dizem_no_vale"], [])                                        # o boato do brejo não aparece no mapa do vale
+        self.assertEqual([(n, tuple(t)) for n, t in o["dizem_no_brejo"]], [("Dizem: uma fornalha que ninguém alimenta", (-1, 0))])      # e aparece no do brejo, dentro dele
+        self.assertEqual(andar.ladrilho_de(tuple(o["boato_no_brejo"])), (-1, 0))
+        self.assertEqual(o["mapa_brejo_depois"], [])                                    # depois de acesa, deixa de ser boato
 
     def test_sem_arquivo_o_ladrilho_novo_fica_sem_fornalha_veio_e_estrada(self):
         with tempfile.TemporaryDirectory() as d:

@@ -2622,8 +2622,7 @@ class Servico:
             chave = ses["zona"] if ses and t != andar.ORIGEM else "campo_aberto"
             ab = self.ciclo.aberto
             nome = NOMES["campo_aberto"] if t == andar.ORIGEM else ladrilhos.nome_do(t)
-            # a informante só conta do vale
-            ouvidos = self._ouvidos(v) if t == andar.ORIGEM else ()
+            ouvidos = [o for o in self._ouvidos(v) if andar.ladrilho_de(o[2]) == t]       # o que a informante contou, só do ladrilho que se desenha
             return {"zona": chave, "nome": nome, "ladrilho": list(t), "canto": list(mapa.canto_do(t)), "lado": mapa.LADO,
                     **mapa.desenhar(chave, v.mapas.get("campo_aberto", ""), v.vestigios, v.fornalhas, ouvidos, t),
                     "fartura": {r.id: mapa.fartura(ab.disponivel(r.nativo)) for r in mapa.REGIOES.get(chave, ())}}

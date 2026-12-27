@@ -43,7 +43,8 @@ _VAGOS = {"Torre do Vigia Cego": "uma parede alta que olha para um lado só", "A
           "Ponte do Meio": "um lugar em que o rio se deixa atravessar", "Casebre da Encruzilhada": "um teto com luz por dentro e ninguém em casa"}
 _VAGO = "coisa feita por gente, de pé, e ninguém por perto"      # lugar novo que ainda não tem o seu boato
 SABERES = (*(Saber(f"fornalha:{f.id}", f.nome, "uma fornalha que ninguém alimenta", f.pos) for f in andar.FORNALHAS if f.id not in (andar.A_DA_VILA, "pouso")),
-           *(Saber(f"lugar:{nome}", nome, _VAGOS.get(nome, _VAGO), pos) for _, nome, pos in andar.LUGARES[1:]))
+           *(Saber(f"lugar:{nome}", nome, _VAGOS.get(nome, _VAGO), pos) for _, nome, pos in andar.LUGARES[1:]),
+           *(Saber(f"fornalha:{f.id}", f.nome, "uma fornalha que ninguém alimenta", f.pos) for f in andar.TODAS_AS_FORNALHAS if f not in andar.FORNALHAS))     # as dos outros ladrilhos (A3.6)
 _DE = {s.id: s for s in SABERES}
 
 
@@ -71,7 +72,7 @@ def onde_dizem(s: Saber, mundo_id: str) -> andar.Ponto:
     dx, dz = s.pos[0] - POSTO[0], s.pos[1] - POSTO[1]
     giro = math.radians((55 if n // 3 % 2 else -55) if n % 3 == 0 else (n // 7 % 17) - 8)
     x, z = POSTO[0] + dx * math.cos(giro) - dz * math.sin(giro), POSTO[1] + dx * math.sin(giro) + dz * math.cos(giro)
-    (x0, z0), lado, folga = andar.CANTO, andar.LADO, 40.0
+    (x0, z0), lado, folga = mapa.canto_do(andar.ladrilho_de(s.pos)), andar.LADO, 40.0       # o boato erra o rumo, mas não sai do ladrilho do lugar
     return min(max(x, x0 + folga), x0 + lado - folga), min(max(z, z0 + folga), z0 + lado - folga)
 
 

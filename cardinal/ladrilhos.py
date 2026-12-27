@@ -5,7 +5,7 @@ quem joga: cada um é uma zona do servidor, com id próprio. O de origem, (0, 0)
 As coordenadas são sempre as globais do Andar, em metros: uma posição vale em qualquer zona, e a zona é só dona de um retângulo.
 
 A regra da borda (decidida pelo autor em 22/12/2026):
-- ladrilho sem conteúdo é fechado: a borda para quem chega nela, e ninguém entra no vazio;
+- ladrilho sem conteúdo é fechado: a borda para quem chega nela, e ninguém entra no vazio; nos lados fechados ela vale `RECUO` (4 m) antes do fim do terreno;
 - quem está em luta não cruza (como a fornalha: nunca no meio de uma luta), e bicho nunca cruza;
 - quem atravessa de verdade só vai para um ladrilho que existe.
 """

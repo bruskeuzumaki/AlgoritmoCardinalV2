@@ -93,6 +93,16 @@ def retangulo(t: Ladrilho) -> tuple[float, float, float, float]:
     return x0, z0, x0 + mapa.LADO, z0 + mapa.LADO
 
 
+LIMITE_MINIMO = 1000.0              # m: o menor limite de posição que o servidor aceita do cliente (o Andar de hoje cabe nele)
+FOLGA_DO_LIMITE = 64.0              # m além do canto mais longe de um ladrilho que existe
+
+
+def limite_do_mapa() -> float:
+    """Até onde uma posição vinda do cliente pode ir, em x ou z. Acompanha os ladrilhos que existem: com só o (0, 0) fica nos 1000 m de sempre."""
+    mais_longe = max((max(abs(c) for c in retangulo(e.t)) for e in _POR_T.values()), default=0.0)
+    return max(LIMITE_MINIMO, mais_longe + FOLGA_DO_LIMITE)
+
+
 def _para_dentro(pos: Ponto, t: Ladrilho) -> Ponto:
     x0, z0, x1, z1 = retangulo(t)
     return min(max(pos[0], x0 + MARGEM), x1 - MARGEM), min(max(pos[1], z0 + MARGEM), z1 - MARGEM)

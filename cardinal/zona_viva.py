@@ -68,7 +68,7 @@ PONTO_DE_RENASCER = (0.0, -6.0)
 INICIO_DO_JOGADOR = (0.0, 0.0)
 AREA = (-38.0, 38.0, 16.0, 78.0)   # x0, x1, z0, z1 das criaturas (o campo ao norte da vila)
 PONTOS = 9
-LIMITE_DO_MAPA = 1000.0
+LIMITE_DO_MAPA = 1000.0      # só o mínimo: quem vale é `ladrilhos.limite_do_mapa()`, que cresce com os ladrilhos que existem
 VISTA_DOS_BICHOS = 130.0        # m: o que cada pessoa recebe no retrato
 VISTA_DAS_PESSOAS = 170.0
 SONO = 150.0                    # m: bicho sem ninguém por perto não gasta o servidor
@@ -1098,7 +1098,9 @@ def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
             raise ErroDaZona("alvo malformado")
         if tipo == "posicao":
             x, z = _num(e.get("x"), "x"), _num(e.get("z"), "z")
-            if abs(x) > LIMITE_DO_MAPA or abs(z) > LIMITE_DO_MAPA:
+            from .ladrilhos import limite_do_mapa      # aqui dentro: ladrilhos -> mapa -> masmorra -> zona_viva fecharia um círculo
+            limite = limite_do_mapa()
+            if abs(x) > limite or abs(z) > limite:
                 raise ErroDaZona("posição fora do mapa")
             out.append({"t": t, "tipo": "posicao", "x": x, "z": z})
             if "salto" in e:

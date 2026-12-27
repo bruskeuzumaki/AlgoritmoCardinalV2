@@ -6,6 +6,7 @@ Por isso a prova roda sobre uma CÓPIA do mundo, numa pasta temporária (CARDINA
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -64,7 +65,7 @@ class TestLadrilhoSoDados(unittest.TestCase):
             mundo = Path(d) / "veldrava_com_ladrilho"
             shutil.copytree(RAIZ / "mundos" / "veldrava", mundo)
             _acrescentar_o_ladrilho(mundo)
-            r = subprocess.run([sys.executable, "-c", ROTEIRO, str(RAIZ)], cwd=RAIZ, env={"CARDINAL_MUNDO": str(mundo), "PATH": "/usr/bin:/bin"},
+            r = subprocess.run([sys.executable, "-c", ROTEIRO, str(RAIZ)], cwd=RAIZ, env={**os.environ, "CARDINAL_MUNDO": str(mundo)},
                                capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
         o = json.loads(r.stdout.strip().splitlines()[-1])
@@ -94,9 +95,29 @@ class TestLadrilhoSoDados(unittest.TestCase):
             del r["regioes"]["campo_aberto:1,0"][0]["nativo"]
             (mundo / "andar1" / "regioes.json").write_text(json.dumps(r), encoding="utf-8")
             p = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import cardinal.ladrilhos", str(RAIZ)], cwd=RAIZ,
-                               env={"CARDINAL_MUNDO": str(mundo), "PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=60)
+                               env={**os.environ, "CARDINAL_MUNDO": str(mundo)}, capture_output=True, text=True, timeout=60)
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("regioes.json", p.stderr)
+
+    def _recusa(self, mexer, esperado):
+        with tempfile.TemporaryDirectory() as d:
+            mundo = Path(d) / "m"
+            shutil.copytree(RAIZ / "mundos" / "veldrava", mundo)
+            _acrescentar_o_ladrilho(mundo)
+            r = json.loads((mundo / "andar1" / "regioes.json").read_text(encoding="utf-8"))
+            mexer(r)
+            (mundo / "andar1" / "regioes.json").write_text(json.dumps(r), encoding="utf-8")
+            p = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import cardinal.ladrilhos", str(RAIZ)], cwd=RAIZ,
+                               env={**os.environ, "CARDINAL_MUNDO": str(mundo)}, capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn(esperado, p.stderr)
+
+    def test_regiao_que_nao_cabe_no_ladrilho_e_recusada(self):
+        self._recusa(lambda r: r["regioes"]["campo_aberto:1,0"][0].update(centro=[-300.0, -300.0]), "não cabe no ladrilho")
+        self._recusa(lambda r: r["regioes"]["campo_aberto:1,0"][0].update(centro=[520.0, -300.0]), "não cabe no ladrilho")      # o disco passa da borda
+
+    def test_lugar_fora_do_ladrilho_e_recusado(self):
+        self._recusa(lambda r: r["lugares"]["campo_aberto:1,0"][0].update(onde=[0.0, 0.0]), "não está no ladrilho")
 
 
 if __name__ == "__main__":

@@ -2239,7 +2239,8 @@ class Servico:
 
             zc["viva"].fogem, zc["viva"].ao_poupar, zc["viva"].ao_usar = True, ao_poupar, ao_usar
 
-            zc["viva"].fogos = (*(f.pos for f in andar.FORNALHAS), jornada.OFICINA)        # de onde um mago tira calor
+            t_ = ladrilhos.ladrilho_da_zona(chave) or andar.ORIGEM
+            zc["viva"].fogos = (*(f.pos for f in andar.fornalhas_de(t_)), *((jornada.OFICINA,) if t_ == andar.ORIGEM else ()))        # de onde um mago tira calor: as fornalhas do ladrilho
 
             def ao_chegar(destino: str, carga: float, pids: list[str]) -> None:
                 for pid in pids:
@@ -2322,7 +2323,7 @@ class Servico:
                                "coleira": zv.COLEIRA, "renascimento": zv.RENASCIMENTO,
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),
                                "renascer_sozinho": zv.RENASCER_SOZINHO, "caido_max": zv.CAIDO_MAX, "boca": list(masmorra.BOCA) if lugar == "campo_aberto" else [],
-                               "regioes": mapa.publicas(lugar), "fornalhas": self._fornalhas(v) if lugar == "campo_aberto" else [],
+                               "regioes": mapa.publicas(lugar), "fornalhas": self._fornalhas(v) if lugar == "campo_aberto" else [],          # quem entra, entra pelo vale
                                "veios": self._veios() if lugar == "campo_aberto" else [],
                                "informante": list(informante.POSTO) if lugar == "campo_aberto" else [],
                                "pedreira": {"pos": list(guardiao.PEDREIRA), "aberta": self._do_guardiao["estado"] in (guardiao.ACORDADO, guardiao.VENCIDO)} if lugar == "campo_aberto" else {},
@@ -2540,9 +2541,10 @@ class Servico:
             return {**achado, "diario": vestigios.diario(v.vestigios)}
 
     @staticmethod
-    def _fornalhas(v: Visitante) -> list[dict[str, Any]]:
+    def _fornalhas(v: Visitante, t: andar.Ladrilho = andar.ORIGEM) -> list[dict[str, Any]]:
+        """As fornalhas do ladrilho `t`. A viagem rápida entre ladrilhos ainda não existe: a lista é só do ladrilho em que a pessoa está."""
         dela = set(andar.acesas(v.fornalhas))
-        return [{"id": f.id, "nome": f.nome, "pos": list(f.pos), "acesa": f.id in dela} for f in andar.FORNALHAS]
+        return [{"id": f.id, "nome": f.nome, "pos": list(f.pos), "acesa": f.id in dela} for f in andar.fornalhas_de(t)]
 
     def _diante_do_fogo(self, zid: Any, token: Any) -> tuple[Visitante, zv.ZonaViva, zv.Jogador, andar.Fornalha]:
         z = self._zona(zid, token)
@@ -2560,11 +2562,11 @@ class Servico:
             if nova:
                 v.fornalhas.append(f.id)
                 self._notar(v, "fornalha", f.id)
-            return {"nova": nova, "id": f.id, "nome": f.nome, "texto": f.texto, "fornalhas": self._fornalhas(v)}
+            return {"nova": nova, "id": f.id, "nome": f.nome, "texto": f.texto, "fornalhas": self._fornalhas(v, andar.ladrilho_de(f.pos))}
 
-    def _veios(self) -> list[dict[str, Any]]:
-        """O que a pessoa sabe de cada veio: onde está e como parece estar, numa palavra. O número nunca sai."""
-        return [{"id": x.id, "nome": x.nome, "pos": list(x.pos), "nivel": minerio.nivel(self.ciclo.mundo.veios, x.id, self.ciclo.dia)} for x in andar.VEIOS]
+    def _veios(self, t: andar.Ladrilho = andar.ORIGEM) -> list[dict[str, Any]]:
+        """O que a pessoa sabe de cada veio do ladrilho `t`: onde está e como parece estar, numa palavra. O número nunca sai."""
+        return [{"id": x.id, "nome": x.nome, "pos": list(x.pos), "nivel": minerio.nivel(self.ciclo.mundo.veios, x.id, self.ciclo.dia)} for x in andar.veios_de(t)]
 
     def extrair_veio(self, token: Any, zid: Any) -> dict[str, Any]:
         """Um golpe de picareta no veio que está ao alcance. O ferro é do mundo: o que sai deixa de estar lá, e volta com os dias."""
@@ -2589,7 +2591,7 @@ class Servico:
                 jornada.viver(v.jornada, "veio")
             self._notar(v, "veio", vo.id, len(saiu))
             return {"id": vo.id, "nome": vo.nome, "texto": vo.texto, "pedacos": [{"material": minerio.MATERIAL, "raridade": r} for r in saiu],
-                    "nivel": minerio.nivel(self.ciclo.mundo.veios, vo.id, self.ciclo.dia), "veios": self._veios(), "jogador": self.perfil(token)}
+                    "nivel": minerio.nivel(self.ciclo.mundo.veios, vo.id, self.ciclo.dia), "veios": self._veios(andar.ladrilho_de(vo.pos)), "jogador": self.perfil(token)}
 
     def viajar(self, token: Any, zid: Any, para: Any) -> dict[str, Any]:
         """De uma fornalha acesa a outra. O fogo não leva quem está lutando."""
@@ -2602,6 +2604,8 @@ class Servico:
                 raise ErroDoServico("você ainda não acendeu essa fornalha")
             if destino.id == f.id:
                 raise ErroDoServico("você já está aqui")
+            if andar.ladrilho_de(destino.pos) != andar.ladrilho_de(f.pos):
+                raise ErroDoServico("o fogo daqui não leva tão longe")
             if viva.em_combate(j.pid) or j.conj is not None:
                 raise ErroDoServico("o fogo não leva quem está lutando")
             onde = andar.chegada(destino)

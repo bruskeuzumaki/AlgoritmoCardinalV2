@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from . import acervo, mapa, terreno
+from . import acervo, andar, mapa, terreno
 
 Ladrilho = mapa.Ladrilho
 Ponto = tuple[float, float]
@@ -126,7 +126,22 @@ def _para_dentro(pos: Ponto, t: Ladrilho) -> Ponto:
     return min(max(pos[0], x0 + MARGEM), x1 - MARGEM), min(max(pos[1], z0 + MARGEM), z1 - MARGEM)
 
 
+def conferir_andar(partes: dict[Ladrilho, andar.Parte], existentes: tuple[Existente, ...] = LADRILHOS) -> None:
+    """As fornalhas e os veios de cada ladrilho ficam na área firme dele (onde se pisa, sem a faixa de recuo), e o ladrilho existe."""
+    por_t = {e.t: e for e in existentes}
+    for t, parte in partes.items():
+        if t not in por_t:
+            raise acervo.ErroNoAcervo(f"andar1: há fornalha ou veio no ladrilho {t}, que não está em ladrilhos.json")
+        x0, z0, x1, z1 = _firme(t)
+        arquivo = "andar.json" if t == mapa.ORIGEM else f"{terreno.arquivo_da_zona(por_t[t].zona)}.json"
+        for oque, itens in (("a fornalha", parte.fornalhas), ("o veio", parte.veios)):
+            for x in itens:
+                if not (x0 <= x.pos[0] <= x1 and z0 <= x.pos[1] <= z1):
+                    raise acervo.ErroNoAcervo(f"andar1/{arquivo}: {oque} {x.id!r} em {x.pos} está fora da área firme do ladrilho {t} (x {x0:g} a {x1:g}, z {z0:g} a {z1:g}); as posições são as globais do Andar")
+
+
 conferir_campos(mapa.REGIOES, mapa.LUGARES)
+conferir_andar(andar.PARTES)
 
 
 def conferir(pos: Ponto, t: Ladrilho, em_luta: bool = False, bicho: bool = False) -> tuple[str, Any]:

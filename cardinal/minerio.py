@@ -14,7 +14,7 @@ import math
 import random
 from typing import Any, Optional
 
-from .andar import VEIOS, Veio
+from .andar import TODOS_OS_VEIOS as VEIOS, Veio
 
 MATERIAL = "ferro_bruto"
 ESPERA_ENTRE_GOLPES = 3.0       # s: uma mão só, ninguém esvazia um veio em um minuto

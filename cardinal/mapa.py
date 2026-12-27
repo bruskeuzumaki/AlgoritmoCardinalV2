@@ -65,14 +65,14 @@ with acervo.conferindo("andar1/regioes"):
 
 def onde(pos: tuple[float, float]) -> str:
     """O lugar em que alguém está, com um nome que serve para contar."""
-    r = next((r for r in REGIOES["campo_aberto"] if math.dist(pos, r.centro) <= r.raio), None)
+    r = next((r for rs in REGIOES.values() for r in rs if math.dist(pos, r.centro) <= r.raio), None)       # as regiões de cada ladrilho cabem no retângulo dele: não se cruzam
     if r is not None:
         return r.id
     if math.hypot(*pos) < 26:
         return "vila"
     if math.dist(pos, andar.LUGARES[0][2]) < 60:
         return "pouso"
-    return "estrada" if min(andar.distancia(pos, c) for c in andar.CAMINHOS) < 7 else "ermo"
+    return "estrada" if min(andar.distancia(pos, c) for c in andar.TODOS_OS_CAMINHOS) < 7 else "ermo"
 
 
 def regiao_de(monstro: str, zona: str) -> Optional[Regiao]:
@@ -208,7 +208,7 @@ def desenhar(zona: str, visto: str, vestigios_vistos: Iterable[str], fornalhas: 
     lugares = list(DA_VILA if zona == "campo_aberto" else ()) + [p for p in LUGARES.get(zona, ()) if viu(visto, p[2])]
     lugares += [("mp_vestigio", v.nome, v.pos) for v in VESTIGIOS if v.zona == zona and v.id in vistos]
     dela = set(andar.acesas(fornalhas))
-    if zona == "campo_aberto":
-        lugares += [("mp_fornalha" if f.id in dela else "mp_fornalha_fria", f.nome, f.pos) for f in andar.FORNALHAS if f.id in dela or viu(visto, f.pos)]
+    if zona.split(":")[0] == "campo_aberto":
+        lugares += [("mp_fornalha" if f.id in dela else "mp_fornalha_fria", f.nome, f.pos) for f in andar.fornalhas_de(t) if f.id in dela or viu(visto, f.pos)]
     lugares += list(ouvidos)
     return {"visto": linhas(visto, t), "lugares": [{"icone": i, "nome": n, "pos": list(p)} for i, n, p in lugares]}

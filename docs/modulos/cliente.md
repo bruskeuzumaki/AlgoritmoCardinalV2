@@ -34,6 +34,8 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 
 21c. A1.6b (20/12/2026): as 20 habilidades novas do Normal que se usam (as de efeito, fora os dez jeitos, que são passivas e só têm cartão de texto) têm ícone próprio em `Fonte/gerar_icones.py` (`NORMAL`) e um gesto em `GestoDe`. Os gestos são **reaproveitados** dos que já existem (por exemplo Pancada no Escudo, Golpe no Pesado e Corte Baixo usam `Arremeter`; Esfriar e Silêncio Antes da Cura usam `Acalmar`), escolhidos pelo jeito do corpo, e não pela força: pose própria de cada uma é trabalho de depois, a ser visto no jogo e com `ver_golpes`. Motivo: pose nova só se acerta vendo rodar, e o gesto reaproveitado já foi aprovado em jogo.
 
+22. Borda do Andar (A2.3b): o evento `borda` do servidor vira uma frase curta que flutua sobre o personagem (`curto`) e a frase inteira na caixa, aba Mundo (`texto`); o cliente só mostra, nunca decide por onde se passa. Motivo: quem chegava ao fim das terras só sentia o personagem ser empurrado de volta, sem saber por quê (relato do autor, 26/12/2026: não tinha como conferir as coordenadas na tela).
+
 ## Como acrescentar
 
 - Gesto novo: nome em `EGolpe`, uma linha na mesma ordem em `Golpes` (`BonecoAnim.cpp`) e a habilidade em `GestoDe` (`Figura.cpp`). Veja antes de compilar com `python3 -m estudos.ver_golpes golpes.png`, que lê as poses do próprio C++.

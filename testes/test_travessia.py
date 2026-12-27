@@ -42,6 +42,48 @@ class TestBorda(unittest.TestCase):
         self.assertLess(pos[0], LESTE)
         self.assertEqual(mapa.ladrilho(pos), (0, 0))
 
+    def avisos(self, r):
+        return [e for e in r["eventos"] if e["tipo"] == "borda"]
+
+    def test_borda_fechada_avisa_a_pessoa_uma_vez_e_so_ela(self):
+        self.por(LESTE + 30.0)
+        avisos = self.avisos(self.g.passo(self.t, self.zid))
+        self.assertEqual(len(avisos), 1)
+        self.assertIn("estrada acaba", avisos[0]["texto"])
+        self.assertEqual(avisos[0]["jogador"], self.v.pid)
+        self.assertEqual(avisos[0]["curto"], "O caminho acaba aqui")
+        self.por(LESTE + 30.0)
+        self.assertEqual(self.avisos(self.g.passo(self.t, self.zid, 1.0)), [])                       # logo depois, calado
+        self.por(LESTE + 30.0)
+        self.assertEqual(len(self.avisos(self.g.passo(self.t, self.zid, 9.0))), 1)                    # passada a espera, avisa de novo
+
+    def test_a_espera_do_aviso_nao_depende_da_zona_em_que_a_pessoa_esta(self):
+        self.por(LESTE + 30.0)
+        self.assertEqual(len(self.avisos(self.g.passo(self.t, self.zid))), 1)
+        with com_vizinho():
+            self.por(LESTE + 3.0)
+            self.g.passo(self.t, self.zid)                                                          # atravessou: zona nova, com o relógio dela
+            self.assertEqual(self.onde()[0], "campo_aberto:1,0")
+            self.por(LESTE + 2000.0)                                                                # além do vizinho não há nada: borda fechada
+            self.assertEqual(len(self.avisos(self.g.passo(self.t, self.zid, 9.0))), 1)              # passados 9 s, volta a avisar, seja qual for o relógio da zona
+
+    def test_em_luta_com_vizinho_o_aviso_e_o_da_luta_e_sem_vizinho_e_o_da_borda_fechada(self):
+        with com_vizinho(), mock.patch.object(zv.ZonaViva, "em_combate", return_value=True):
+            self.por(LESTE + 3.0)
+            self.assertIn("não dá para cruzar", self.avisos(self.g.passo(self.t, self.zid))[0]["texto"])
+        self.setUp()
+        with mock.patch.object(zv.ZonaViva, "em_combate", return_value=True):
+            self.por(LESTE + 3.0)
+            self.assertIn("estrada acaba", self.avisos(self.g.passo(self.t, self.zid))[0]["texto"])
+
+    def test_quem_atravessa_ou_anda_dentro_nao_recebe_aviso(self):
+        with com_vizinho():
+            self.por(LESTE + 3.0)
+            self.assertEqual(self.avisos(self.g.passo(self.t, self.zid)), [])
+        self.setUp()
+        self.por(0.0)
+        self.assertEqual(self.avisos(self.g.passo(self.t, self.zid)), [])
+
     def test_com_vizinho_a_pessoa_passa_no_mesmo_ponto_e_na_mesma_sessao(self):
         with com_vizinho():
             self.por(LESTE + 3.0, 10.0)

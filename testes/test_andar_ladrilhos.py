@@ -51,12 +51,14 @@ no_brejo = mapa.desenhar("campo_aberto:-1,0", "", [], ["fogueira_do_brejo"], (),
 oeste = ladrilhos.retangulo((0, 0))[0]
 j = g.s.zonas_compartilhadas["campo_aberto"]["viva"].jogadores[v.pid]
 j.pos = j.desejado = (oeste - 3.0, -300.0)
+mapa_no_vale = g.s.mapa(t)
 cruzou = [e for e in g.passo(t, zid)["eventos"] if e["tipo"] == "ladrilho"]
 ses = g.s.zonas_vivas[zid]
 viva = g.s.zonas_compartilhadas[ses["zona"]]["viva"]
 jb = viva.jogadores[v.pid]
 jb.pos = jb.desejado = (-900.0, -297.0)
 acendeu = g.s.acender_fornalha(t, zid)
+mapa_no_brejo = g.s.mapa(t)
 v.fornalhas.append("vila")
 try:
     g.s.viajar(t, zid, "vila"); viagem_volta = "viajou"
@@ -67,6 +69,8 @@ tirou = g.s.extrair_veio(t, zid)
 print(json.dumps({
     "acendeu_no_brejo": [acendeu["id"], ids(acendeu["fornalhas"])], "extraiu_no_brejo": [tirou["id"], ids(tirou["veios"])],
     "aviso_ao_cruzar": [[e["zona"], e["nome"], [r["id"] for r in e["regioes"]], ids(e["fornalhas"]), ids(e["veios"])] for e in cruzou],
+    "mapa_vale": [m["ladrilho"], m["zona"], m["nome"], m["canto"], sorted(m["fartura"]), len(m["visto"]), "Fogueira do Brejo" in nomes(m)] if (m := mapa_no_vale) else 0,
+    "mapa_brejo": [m["ladrilho"], m["zona"], m["nome"], m["canto"], sorted(m["fartura"]), len(m["visto"]), "Fogueira do Brejo" in nomes(m), sum(l.count("1") > 0 for l in m["visto"])] if (m := mapa_no_brejo) else 0,
     "fogos_do_vale": fogos_do_vale, "viagem_volta": viagem_volta, "ferro_do_vale_intacto": ferro_ok,
     "vale": [f.id for f in andar.FORNALHAS], "vale_veios": [x.id for x in andar.VEIOS], "partes": sorted(andar.PARTES),
     "todas": [f.id for f in andar.TODAS_AS_FORNALHAS], "todos_veios": [x.id for x in andar.TODOS_OS_VEIOS], "estradas": len(andar.TODOS_OS_CAMINHOS), "caminhos_do_vale": len(andar.CAMINHOS),
@@ -175,6 +179,19 @@ class TestUmLadrilhoNovoSoEmDados(unittest.TestCase):
         self.assertEqual(o["acendeu_no_brejo"], ["fogueira_do_brejo", ["fogueira_do_brejo"]])           # acender e picar lá devolvem a lista do brejo, não a do vale
         self.assertEqual(o["extraiu_no_brejo"], ["veio_do_brejo", ["veio_do_brejo"]])
         self.assertEqual(o["fogos"], [[-900.0, -300.0]])                                     # de onde um mago tira calor: a fogueira do brejo, e a oficina do vale não
+
+    def test_o_mapa_e_do_ladrilho_em_que_a_pessoa_esta(self):
+        with tempfile.TemporaryDirectory() as d:
+            o = json.loads(_rodar(_mundo(Path(d)), ROTEIRO).stdout)
+        vale, brejo = o["mapa_vale"], o["mapa_brejo"]
+        self.assertEqual(vale[:3], [[0, 0], "campo_aberto", "Campo Aberto"])
+        self.assertEqual(vale[3], list(mapa.canto_do((0, 0))))
+        self.assertEqual(vale[4:], [sorted(r.id for r in mapa.REGIOES["campo_aberto"]), 128, False])      # a fogueira do brejo não aparece no mapa do vale
+        self.assertEqual(brejo[:3], [[-1, 0], ZONA, "O Brejo de ensaio"])
+        self.assertEqual(brejo[3], list(mapa.canto_do((-1, 0))))
+        self.assertEqual(brejo[3][0], mapa.canto_do((0, 0))[0] - mapa.LADO)
+        self.assertEqual(brejo[4:7], [["brejo_de_ensaio"], 128, True])                                  # os campos e as fornalhas são os do brejo
+        self.assertGreater(brejo[7], 0)                                                                 # e o que ela viu lá fica no desenho do brejo
 
     def test_sem_arquivo_o_ladrilho_novo_fica_sem_fornalha_veio_e_estrada(self):
         with tempfile.TemporaryDirectory() as d:

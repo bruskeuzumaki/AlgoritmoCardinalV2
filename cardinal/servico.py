@@ -2614,13 +2614,19 @@ class Servico:
             return {"id": destino.id, "nome": destino.nome}
 
     def mapa(self, token: Any) -> dict[str, Any]:
-        """O mapa desta pessoa: só o que ela já viu, e o que se conta da caça em cada região."""
+        """O mapa desta pessoa: só o que ela já viu, e o que se conta da caça em cada região. Do ladrilho em que ela está agora (o vale, se não está em campo)."""
         with self.trava:
             v = self._visitante(token)
-            zona = "campo_aberto"
+            ses = next((z for z in self.zonas_vivas.values() if z["token"] == token and z["lugar"] == "campo_aberto"), None)
+            t = (ladrilhos.ladrilho_da_zona(ses["zona"]) if ses else None) or andar.ORIGEM
+            chave = ses["zona"] if ses and t != andar.ORIGEM else "campo_aberto"
             ab = self.ciclo.aberto
-            return {"zona": zona, "nome": NOMES[zona], "canto": list(mapa.CANTO), "lado": mapa.LADO, **mapa.desenhar(zona, v.mapas.get(zona, ""), v.vestigios, v.fornalhas, self._ouvidos(v)),
-                    "fartura": {r.id: mapa.fartura(ab.disponivel(r.nativo)) for r in mapa.REGIOES[zona]}}
+            nome = NOMES["campo_aberto"] if t == andar.ORIGEM else ladrilhos.nome_do(t)
+            # a informante só conta do vale
+            ouvidos = self._ouvidos(v) if t == andar.ORIGEM else ()
+            return {"zona": chave, "nome": nome, "ladrilho": list(t), "canto": list(mapa.canto_do(t)), "lado": mapa.LADO,
+                    **mapa.desenhar(chave, v.mapas.get("campo_aberto", ""), v.vestigios, v.fornalhas, ouvidos, t),
+                    "fartura": {r.id: mapa.fartura(ab.disponivel(r.nativo)) for r in mapa.REGIOES.get(chave, ())}}
 
     # --- a Guilda de Aventureiros para o jogador real ------------------------------------------
     # Contratos de caça (sempre há, repetíveis, sem efeito no mundo além dos abates) e os pedidos do mundo que o

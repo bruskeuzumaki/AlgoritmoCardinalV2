@@ -135,6 +135,7 @@ def _grava_o_leilao(f):
     return embrulho
 
 
+TRAVA_LENTA = 0.5                                   # segundos: se o salvamento segura o jogo mais que isto, o servidor avisa no terminal
 PEDIDO_LENTO = 1.5                                  # segundos: acima disso o servidor avisa no terminal
 
 
@@ -569,6 +570,7 @@ class Servico:
 
     def _salvar(self, com_mundo: bool) -> dict[str, Any]:
         with self.trava:
+            segurou = time.monotonic()
             mudaram = {}
             # só quem apareceu desde a última vez; junto com o mundo, confere todos, para ninguém ficar para trás
             quem = list(self.visitantes) if com_mundo else [t for t in self._apareceram if t in self.visitantes]
@@ -588,6 +590,9 @@ class Servico:
                                              "cronica_vista": self._cronica_vista, "rng": self.rng.getstate(),
                                              "mundo_id": self.mundo_id})
                 dia = self.ciclo.dia
+            gasto = time.monotonic() - segurou
+            if gasto > TRAVA_LENTA:                         # todo pedido espera a trava: é daqui que vêm as respostas lentas num mundo de muitos dias
+                print(f"[salvando] segurou o jogo por {gasto:.1f} s (foto do mundo: {len(negativo) // 1024 // 1024 if negativo else 0} MB, dia {self.ciclo.dia})", file=sys.stderr)
         self.banco.salvar_personagens({t: r for t, (r, _) in mudaram.items()})
         for t, (_, txt) in mudaram.items():
             self._salvos[t] = txt

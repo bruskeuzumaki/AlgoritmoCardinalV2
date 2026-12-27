@@ -57,6 +57,19 @@ class TestPersistencia(unittest.TestCase):
         self.assertEqual(s2.ciclo.dia, dia + 1)
         b2.fechar()
 
+    def test_o_salvamento_que_segura_o_jogo_demais_avisa_no_terminal(self):
+        import io
+        from contextlib import redirect_stderr
+        from cardinal import servico as modulo
+        s = self.servico(Banco(self.caminho))
+        with mock.patch.object(modulo, "TRAVA_LENTA", 0.0), redirect_stderr(io.StringIO()) as e:
+            s.salvar(com_mundo=True)
+        self.assertIn("[salvando] segurou o jogo por", e.getvalue())
+        self.assertIn("MB", e.getvalue())
+        with redirect_stderr(io.StringIO()) as e:                      # no limite de verdade, um mundo pequeno não avisa
+            s.salvar(com_mundo=True)
+        self.assertEqual(e.getvalue(), "")
+
     def test_codigo_mudou_e_o_mundo_continua(self):
         b = Banco(self.caminho)
         s = self.servico(b)

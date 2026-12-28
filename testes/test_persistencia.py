@@ -70,6 +70,18 @@ class TestPersistencia(unittest.TestCase):
             s.salvar(com_mundo=True)
         self.assertEqual(e.getvalue(), "")
 
+    def test_pesar_diz_o_que_ha_na_foto_sem_tocar_no_banco(self):
+        import pesar
+        b = Banco(self.caminho)
+        self.servico(b)
+        b.fechar()
+        antes = Path(self.caminho).read_bytes()
+        r = "\n".join(pesar.pesar(self.caminho))
+        self.assertIn(".pedidos (", r)
+        self.assertNotIn(".tele (", r)                          # a telemetria também está no motor, e só conta no lugar dela
+        self.assertIn("MB na foto", r)
+        self.assertEqual(Path(self.caminho).read_bytes(), antes)
+
     def test_codigo_mudou_e_o_mundo_continua(self):
         b = Banco(self.caminho)
         s = self.servico(b)

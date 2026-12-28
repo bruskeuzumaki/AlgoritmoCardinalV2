@@ -415,6 +415,7 @@ class Servico:
                     guardiao.por_elo(g, v.pid, next((o for o in v.obras if isinstance(obra, int) and not isinstance(obra, bool) and o["id"] == obra), None), v.empunhada)
                 except guardiao.ErroDaPedreira as e:
                     raise ErroDoServico(str(e)) from None
+                self._trocou_com_o_mundo(ja=True)                    # a peça some das mãos e vira corrente
                 dito = PEDREIRA_ELO[g["elos"] % len(PEDREIRA_ELO)]
                 self._notar(v, "gasto", "elo")
                 self._olhar_a_pedreira()
@@ -474,6 +475,7 @@ class Servico:
         def ao_vencer(pids: list[str], em_paz: bool) -> dict[str, dict[str, Any]]:
             if not eco and g["estado"] != guardiao.VENCIDO:
                 guardiao.vencer(g, em_paz, self.ciclo.dia, pids)
+                self._trocou_com_o_mundo(ja=True)
                 self._registrar_evento("guardiao", NOTICIA_GUARDIAO_PAZ if em_paz else NOTICIA_GUARDIAO_CAIU)
             for pid in pids:
                 v = self.visitantes.get(self.pids.get(pid, ""))
@@ -592,6 +594,13 @@ class Servico:
             return {"personagens": 0, "mundo": 0}
         with self._salvando:
             return self._salvar(com_mundo, motivo)
+
+    def _trocou_com_o_mundo(self, ja: bool = False) -> None:
+        """Algo passou entre um personagem e o mundo: os dois vão para o disco juntos. Chame com a trava na mão, na mesma vez da troca.
+        `ja` é para o que só acontece uma vez, ou não tem volta: acorda o banco em vez de esperar o próximo salvamento."""
+        self._mundo_pendente = True
+        if ja:
+            self._acordar_banco.set()
 
     def _gravar_logo(self) -> None:
         """Pede o salvamento do mundo sem esperar por ele. Sem o fio do banco (nos testes), grava aqui mesmo."""
@@ -943,6 +952,7 @@ class Servico:
                 elif acao == "contar":
                     antes = sum(saberes.values())
                     paga, dito = informante.contar(v.ouvido, sobre, assuntos(), saberes, len(v.vestigios))
+                    self._trocou_com_o_mundo()
                     if sum(saberes.values()) > antes and self._do_guardiao["estado"] == guardiao.PARADA:
                         guardiao.ajudar(self._do_guardiao, v.pid)
                         self._olhar_a_pedreira()
@@ -1575,7 +1585,7 @@ class Servico:
         """O que ficou esperando por quem estava fora: moedas e peças chegam na primeira vez que a pessoa aparece."""
         caixa = leilao.retirar_da_caixa(self.ciclo.mundo.leilao, v.pid) if self.ciclo.mundo.leilao else None
         if caixa:
-            self._mundo_pendente = True
+            self._trocou_com_o_mundo()
             v.moedas += caixa["moedas"]
             for o in caixa["obras"]:
                 self._receber_obra(v, o)
@@ -1587,7 +1597,7 @@ class Servico:
         if v is None:
             leilao.guardar(self._leilao(), pid, moedas, obra)
             return
-        self._mundo_pendente = True                # saiu do mundo e entrou no personagem
+        self._trocou_com_o_mundo()                # saiu do mundo e entrou no personagem
         v.moedas += moedas
         if obra is not None:
             self._receber_obra(v, obra)
@@ -1721,7 +1731,7 @@ class Servico:
         E = self.ciclo.mundo.encomendas
         caixa = encomenda.retirar_da_caixa(E, v.pid) if E else None
         if caixa:
-            self._mundo_pendente = True
+            self._trocou_com_o_mundo()
             v.moedas += caixa["moedas"]
             for m, r in caixa["itens"]:
                 self._reagente_para(v, m, r)
@@ -1757,7 +1767,7 @@ class Servico:
         if v is None:
             encomenda.guardar(self._encomendas(), e["de"], e["ouro"], itens)
             return
-        self._mundo_pendente = True
+        self._trocou_com_o_mundo()
         v.moedas += e["ouro"]
         for m, r in itens:
             self._reagente_para(v, m, r)
@@ -2341,6 +2351,7 @@ class Servico:
                     g = self._do_guardiao
                     if g["estado"] == guardiao.PARADA and "ferro" not in g["feitos"]:
                         g["ferro"] += 1                              # parte dele vai para a corrente da pedreira
+                        self._trocou_com_o_mundo()                   # quem acompanhou já foi pago: a ajuda dele não pode sumir. No máximo uma vez por dia do mundo
                         for pid in pids:
                             guardiao.ajudar(g, pid)
                         self._olhar_a_pedreira()
@@ -2427,6 +2438,7 @@ class Servico:
         primeiro = "divida" not in desfeitos
         if primeiro:
             desfeitos["divida"] = self.ciclo.dia
+            self._trocou_com_o_mundo(ja=True)                        # sem isto, uma queda faria um segundo "primeiro", com outra espada única
             self._registrar_evento("juramento", NOTICIA_DIVIDA)
         if primeiro or v.conquistas[feito] == 1:
             obra = {"id": _id_da_obra(v), "entregue": False, "receita": "espada_curta", "titulo": "Espada do Cavaleiro", "material": "aco",
@@ -2759,6 +2771,7 @@ class Servico:
             if p is not None and self.ciclo.dia >= p.expira_em:
                 p.estado, p.encerrado_em = "falhou", self.ciclo.dia
                 del v.aceitos[pid]
+                self._trocou_com_o_mundo()
                 sairam.append(pid)
         return sairam
 
@@ -2811,6 +2824,7 @@ class Servico:
                 raise ErroDoServico(info["motivo"])
             self._notar(v, "contrato", f"aceitou:{self._que_contrato(pid)}")
             p.estado = "com_visitante"                     # reservado: os simulados não o veem mais
+            self._trocou_com_o_mundo()
             self.ciclo.guilda.registrar_aceite(p)
             if p.exigencia is not None:
                 v.aceitos[pid] = {"tipo": "encomenda", "receita": info["receita"], "feitos": 0, "total": info["total"],
@@ -2837,6 +2851,7 @@ class Servico:
             p = self._pedido_do_mundo(pid)
             if p is not None and p.estado == "com_visitante":
                 p.estado = "aberto"                        # volta ao quadro
+                self._trocou_com_o_mundo()
             return self.quadro_da_guilda(token)
 
     @staticmethod
@@ -2875,6 +2890,7 @@ class Servico:
             if p is not None:
                 c = self.ciclo
                 c.guilda.cumprir(p, c.dia)
+                self._trocou_com_o_mundo()
                 rend = dict(p.rendimento)
                 if obra is not None and "quantidade" in rend:
                     rend["quantidade"] = round(rend["quantidade"] * max(0.6, min(1.3, obra["nota"] / 70.0)), 1)

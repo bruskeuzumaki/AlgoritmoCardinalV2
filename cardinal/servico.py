@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import urlparse
 
-from . import ladrilhos
+from . import arquivo, ladrilhos
 from .bestiario import BESTIARIO, PLURAL, ZONAS, Monstro, monstros_da_zona, rolar_drops
 from .caminhos import CAMINHOS
 from .cacada_livre import PODER_MINIMO_DA_ZONA
@@ -52,7 +52,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
-from .persistencia import Banco
+from .persistencia import Banco, ErroDoMundo
 from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
@@ -363,6 +363,8 @@ class Servico:
         self.ciclo.mundo.leilao = leilao.conferir(self.ciclo.mundo.leilao)
         self.ciclo.mundo.encomendas = encomenda.conferir(self.ciclo.mundo.encomendas)
         self.ciclo.mundo.veios = minerio.conferir(self.ciclo.mundo.veios)      # mundo de antes dos veios: todos nascem cheios
+        if foto is not None:
+            self._estrear_arquivo()
         self.ouvir_conselho()
 
     # --- a pedreira e o primeiro Guardião ----------------------------------------------------------
@@ -561,14 +563,30 @@ class Servico:
         self.pids[pid] = token
         return v
 
-    def salvar(self, com_mundo: bool = False) -> dict[str, Any]:
+    def _estrear_arquivo(self) -> None:
+        """Um mundo de antes do arquivo traz o histórico inteiro na foto. Vai todo de uma vez, antes de abrir a porta:
+        com gente jogando seriam muitos segundos. A foto de antes fica guardada como cópia."""
+        if self.ciclo.arquivados or not arquivo.ha_o_que_sair(self.ciclo):
+            return
+        print("Guardando o histórico deste mundo no arquivo (uma vez só; num mundo antigo leva alguns minutos)...", file=sys.stderr)
+        try:
+            self.salvar(com_mundo=True, motivo="arquivo")
+        except Exception as e:
+            if self.ciclo.arquivados:                         # o mundo já passou; o que falhou veio depois, e o próximo salvamento completa
+                print(f"[banco] falha ao salvar: {e}", file=sys.stderr)
+                return
+            if self.banco.oficial:
+                raise ErroDoMundo(f"o histórico não pôde ir para o arquivo ({type(e).__name__}: {e})") from e
+            print(f"[banco] o histórico continua na foto, como antes: {e}", file=sys.stderr)
+
+    def salvar(self, com_mundo: bool = False, motivo: str = "") -> dict[str, Any]:
         """Grava os personagens que mudaram e, se pedido, a foto do mundo. Seguro de chamar a qualquer hora."""
         if self.banco is None:
             return {"personagens": 0, "mundo": 0}
         with self._salvando:
-            return self._salvar(com_mundo)
+            return self._salvar(com_mundo, motivo)
 
-    def _salvar(self, com_mundo: bool) -> dict[str, Any]:
+    def _salvar(self, com_mundo: bool, motivo: str = "") -> dict[str, Any]:
         with self.trava:
             segurou = time.monotonic()
             mudaram = {}
@@ -584,11 +602,14 @@ class Servico:
             contagens = self.observatorio.tirar()
             negativo = None
             novos: list[dict[str, Any]] = []
+            macos: list[arquivo.Maco] = []
             if com_mundo:
                 novos = self.eventos[self.banco.paginas_do_livro(self.mundo_id):]
-                negativo = Banco.fotografar({"semente": self.semente, "ciclo": self.ciclo, "eventos": self.eventos,
-                                             "cronica_vista": self._cronica_vista, "rng": self.rng.getstate(),
-                                             "mundo_id": self.mundo_id})
+                macos = arquivo.separar(self.ciclo, self._cronica_vista)
+                with arquivo.como_ficara(self.ciclo, macos) as sairam:
+                    negativo = Banco.fotografar({"semente": self.semente, "ciclo": self.ciclo, "eventos": self.eventos,
+                                                 "cronica_vista": self._cronica_vista - sairam, "rng": self.rng.getstate(),
+                                                 "mundo_id": self.mundo_id})
                 dia = self.ciclo.dia
             gasto = time.monotonic() - segurou
             if gasto > TRAVA_LENTA:                         # todo pedido espera a trava: é daqui que vêm as respostas lentas num mundo de muitos dias
@@ -599,7 +620,10 @@ class Servico:
         self.banco.anotar_observacoes(contagens)
         tamanho = 0
         if negativo is not None:
-            tamanho = self.banco.salvar_mundo(Banco.revelar(negativo), dia)       # fora da trava: ninguém espera
+            tamanho = self.banco.salvar_mundo(Banco.revelar(negativo), dia, self.mundo_id, macos, motivo)       # fora da trava: ninguém espera
+            if macos:
+                with self.trava:                              # só agora, com o banco confirmado: se falhar antes, nada sai da memória
+                    self._cronica_vista -= arquivo.soltar(self.ciclo, macos)
             self.banco.anotar_no_livro(self.mundo_id, novos)      # depois da foto: se cair no meio, o próximo completa
         return {"personagens": len(mudaram), "mundo": tamanho}
 

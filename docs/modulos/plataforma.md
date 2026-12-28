@@ -17,8 +17,15 @@ O servidor, as rotas, os grupos, o salvamento e o ciclo que chama todos os módu
 11. Quem é silenciado nunca fica sabendo.
 12. Sussurro ninguém em volta vê: passa pelo mesmo filtro, cada um escolhe de quem aceita, e quem tem menos de três vitórias não sussurra a desconhecido. Canal novo segue as regras 10 e 11, e só nasce quando existe quem fale nele.
 13. Toda resposta do servidor sai numa escrita só e sem espera de confirmação (`wbufsize` e `disable_nagle_algorithm` no manipulador): com cabeçalho e corpo em duas escritas pequenas, numa conexão reaproveitada como a do Unreal, cada pedido esperava 40 ms (Linux) a cerca de 200 ms (Windows), e isso em TODA ida ao servidor, mesmo local. Quem escreve aos poucos (o fluxo de eventos) dá `flush()` a cada passo. `testes/test_latencia_http.py` mede.
-
-14. O salvamento do mundo tira a foto inteira com a trava na mão (`Servico._salvar`), e todo pedido espera por ela. A foto cresce com os dias do mundo (medido em 27/12/2026: cerca de 2,5 KB por dia; no dia 5000 segurava o jogo por 0,22 s, e por conta ficaria perto de 1,7 s no dia 37000). Quando segura mais que `TRAVA_LENTA` (0,5 s), o servidor avisa no terminal com `[salvando]`. Num mundo oficial, onde um dia dura uma hora, isso leva anos para pesar; num mundo de teste acelerado (`--dia-em`), aparece como pedidos de 2 s. O conserto de fundo (guardar o histórico que só cresce de forma incremental, fora da foto) mexe em `foto.py` e na arquitetura, e é decisão do autor.
+14. A foto do mundo é tirada com a trava na mão, e todo pedido espera por ela. Medido em 27/12/2026 num mundo com o histórico inteiro na foto (Linux, 2 núcleos): 0,24 s no dia 5000, 0,67 s no dia 10000, 3,07 s no dia 37055. No mundo oficial, de um dia por hora, meio segundo chegaria com cerca de um ano no ar. Quando segura mais que `TRAVA_LENTA` (0,5 s), o servidor avisa no terminal com `[salvando]`.
+15. O histórico que só cresce sai da foto e vai para a tabela `arquivo` (`cardinal/arquivo.py`), aprovada pelo autor em 27/12/2026. Hoje: expedições, peças forjadas, crônica e série. Regras:
+    - Foto e maços entram na mesma transação, e a memória só solta um item depois que o banco confirma.
+    - Maço nenhum é apagado nem reescrito. Cada um aponta para o anterior, e a foto guarda a ponta em `ciclo.arquivados`: por isso restaurar uma cópia, ou desfazer a restauração, encontra o histórico certo.
+    - Lista arquivada não tem mais o começo na memória: para contar, `arquivo.quantos`, nunca `len`; para ler tudo, `Banco.ler_arquivo`.
+    - Classe que está num maço segue a regra 4, como a foto: campo novo com valor padrão, e nome antigo em `RENOMEADAS`. `testes/fotos/*.maco` guarda um de cada registro, e o teste exige que abram. Uma conversão nova em `CONVERSOES` recebe os maços também.
+    - Todo maço é relido antes de gravar. A foto é do formato 2 para que um código de antes a recuse: ele repetiria o número das peças. No banco oficial ele não sobe; num banco de teste, simularia o mundo de novo.
+    - A foto sozinha já não é o mundo inteiro: cópia de segurança para fora da máquina leva o banco todo.
+    - Um mundo de antes passa uma vez só, ao abrir e antes de aceitar gente. A foto de antes fica como cópia de motivo `arquivo`. Se algo não bate, no oficial o servidor não sobe; no de teste, tudo continua na foto.
 
 ## Como acrescentar
 
@@ -28,3 +35,4 @@ O servidor, as rotas, os grupos, o salvamento e o ciclo que chama todos os módu
 ## O que falta
 
 - Grupos não são salvos. Ver as decisões 4 e 6 em [ARQUITETURA](../ARQUITETURA.md).
+- A foto ainda leva inteiros a telemetria, os pedidos encerrados e as necessidades atendidas (etapas S3 e S4). O Cardinal decide lendo toda a telemetria: resumir pede prova de que as contas dão o mesmo.

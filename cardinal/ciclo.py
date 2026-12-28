@@ -39,7 +39,7 @@ from .feitos import RegistroDeFeitos
 from .combate import Arma
 from .classes import CLASSES_DE_MISSAO, CLASSES_INICIAIS, RegistroDeClasses
 from .equipamento import RARIDADE_DO_METAL, classificar, raridade_possivel
-from . import leilao, obras
+from . import arquivo, leilao, obras
 from .ferraria import ETAPAS, RECEITAS, Artesao, escalar, forjar, forjar_em_equipe
 from .raridade import RARIDADES, indice
 from .modelos import Pedido, Proposta
@@ -100,6 +100,7 @@ class Ciclo:
         self.dia = 0
         self.cronica: list[dict[str, Any]] = []
         self.serie: list[dict[str, Any]] = []
+        self.arquivados: dict[str, tuple[int, str]] = {}      # o que já saiu da memória para o arquivo (arquivo.py): registro -> (quantos, último maço)
         self._ja_tentou: set[tuple[int, str]] = set()
         self._aprovadas_avaliadas: set[int] = set()
         if ferraria:
@@ -564,7 +565,7 @@ class Ciclo:
                     pers.registrar("desavencas_reparadas")
 
     def _registrar_equip(self, equip, creditos: dict[str, float]):
-        equip = dataclasses.replace(equip, id=len(self.equipamentos) + 1, autores=tuple(creditos))
+        equip = dataclasses.replace(equip, id=arquivo.quantos(self, "equipamentos") + 1, autores=tuple(creditos))
         self.equipamentos.append(equip)
         return equip
 

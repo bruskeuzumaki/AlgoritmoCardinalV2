@@ -112,11 +112,11 @@ class TestFoto(unittest.TestCase):
             self.assertIsInstance(self.ler(dados)[0].guilda, guilda.Guilda)
 
     def test_conversao_de_formato(self):
-        with mock.patch.object(foto, "FORMATO", 2):
+        with mock.patch.object(foto, "FORMATO", foto.FORMATO + 1):
             with self.assertRaisesRegex(foto.ErroDaFoto, "falta a conversão"):
                 self.ler()
             visto = []
-            with mock.patch.dict(foto.CONVERSOES, {1: lambda d: visto.append(1) or d}):
+            with mock.patch.dict(foto.CONVERSOES, {foto.FORMATO - 1: lambda d: visto.append(1) or d}):
                 self.ler()
             self.assertEqual(visto, [1])
         with self.assertRaisesRegex(foto.ErroDaFoto, "atualize o código"):

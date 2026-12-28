@@ -27,11 +27,14 @@ from typing import Any, Callable
 
 from .constituicao import CONSTITUICAO, Constituicao
 
-FORMATO = 1
+# 2 (27/12/2026): o histórico antigo mora no arquivo (arquivo.py). Nada muda na leitura; o número novo existe para que um código
+# de antes RECUSE a foto, em vez de abri-la sem o começo das listas e repetir a numeração das peças.
+FORMATO = 2
 # "módulo.Classe" de antes -> de agora, sem o prefixo `cardinal.`
 RENOMEADAS: dict[str, str] = {}
-# formato antigo -> função que recebe o dicionário inteiro da foto e o devolve no formato seguinte
-CONVERSOES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {}
+# formato antigo -> função que recebe o dicionário inteiro da foto e o devolve no formato seguinte.
+# Os maços do arquivo passam por aqui também: neles a raiz é {"itens": [...]}, sem `ciclo`.
+CONVERSOES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {1: lambda d: d}
 
 _FABRICAS = {"int": int, "float": float, "list": list, "dict": dict, "set": set, "Counter": Counter}
 _SIMPLES = (str, int, float, bool, type(None))
@@ -276,18 +279,7 @@ def _atualizar_regras(ciclo: Any, molde: Any) -> None:
 
 def ler(dados: bytes, molde: Any) -> tuple[dict[str, Any], list[str]]:
     """(conteúdo, campos completados). `molde` é um ciclo recém-criado com o código de hoje."""
-    try:
-        d = json.loads(zlib.decompress(dados))
-        formato = d["formato"]
-    except (zlib.error, ValueError, KeyError, TypeError) as e:
-        raise ErroDaFoto(f"a foto está danificada ({type(e).__name__})") from None
-    if formato > FORMATO:
-        raise ErroDaFoto(f"a foto é do formato {formato} e este código só conhece até o {FORMATO}: atualize o código")
-    while formato < FORMATO:
-        if formato not in CONVERSOES:
-            raise ErroDaFoto(f"falta a conversão do formato {formato}")
-        d = CONVERSOES[formato](d)
-        formato += 1
+    d = _abrir(dados)
     try:
         leitor = _Leitor(d)
         conteudo = leitor.raiz
@@ -301,6 +293,33 @@ def ler(dados: bytes, molde: Any) -> tuple[dict[str, Any], list[str]]:
                 o.__dict__[k] = CONSTITUICAO
     _atualizar_regras(ciclo, molde)
     return conteudo, feitos
+
+
+def ler_itens(dados: bytes) -> list[Any]:
+    """Um maço do arquivo (arquivo.py), no mesmo formato da foto e com a mesma tolerância a mudança de código."""
+    d = _abrir(dados)
+    try:
+        leitor = _Leitor(d)
+        _completar(leitor.objetos, None, None)
+        return leitor.raiz["itens"]
+    except (KeyError, IndexError, TypeError, ValueError, RecursionError) as e:
+        raise ErroDaFoto(f"o maço não abriu ({type(e).__name__}: {e})") from None
+
+
+def _abrir(dados: bytes) -> dict[str, Any]:
+    try:
+        d = json.loads(zlib.decompress(dados))
+        formato = d["formato"]
+    except (zlib.error, ValueError, KeyError, TypeError) as e:
+        raise ErroDaFoto(f"a foto está danificada ({type(e).__name__})") from None
+    if formato > FORMATO:
+        raise ErroDaFoto(f"a foto é do formato {formato} e este código só conhece até o {FORMATO}: atualize o código")
+    while formato < FORMATO:
+        if formato not in CONVERSOES:
+            raise ErroDaFoto(f"falta a conversão do formato {formato}")
+        d = CONVERSOES[formato](d)
+        formato += 1
+    return d
 
 
 def conferir(ciclo: Any) -> None:

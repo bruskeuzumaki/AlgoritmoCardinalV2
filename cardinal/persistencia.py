@@ -4,6 +4,7 @@ Um arquivo SQLite (biblioteca padrão):
   - personagens: um registro JSON por personagem (progresso, moedas, mochila, obras, pedidos aceitos).
   - mundo_atual: a foto mais recente do mundo, no formato de `foto.py`, que sobrevive às mudanças do código.
   - copias: fotos guardadas por segurança (antes de cada atualização do código e a cada 6 horas).
+  - arquivo: o histórico que saiu da foto (arquivo.py), em maços encadeados. Só se acrescenta; nunca se apaga.
   - livro: os acontecimentos públicos do mundo. Só se acrescenta; nunca se apaga.
   - observacoes: as contagens do observatório, por dia e sem nome.
   - conselho: as propostas do Cardinal sobre os campos de caça e o que o autor decidiu.
@@ -30,14 +31,15 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional, Sequence
 
 from . import foto
+from .arquivo import Maco
 
 PASTA_DO_CODIGO = Path(__file__).resolve().parent
 HORAS_ENTRE_COPIAS = 6.0
 GRANDE = 1_000_000              # bytes: daqui para cima a foto é escrita num processo à parte
-COPIAS_POR_MOTIVO = {"atualização": 10, "rotina": 12, "não abriu": 5, "restauração": 5}
+COPIAS_POR_MOTIVO = {"atualização": 10, "rotina": 12, "não abriu": 5, "restauração": 5, "arquivo": 2}
 
 
 class ErroDoMundo(Exception):
@@ -69,6 +71,8 @@ class Banco:
                            " codigo TEXT NOT NULL, salvo_em REAL NOT NULL, copiado_em REAL NOT NULL, motivo TEXT NOT NULL)",
                            "livro (mundo_id TEXT NOT NULL, n INTEGER NOT NULL, dia INTEGER NOT NULL, tipo TEXT NOT NULL,"
                            " texto TEXT NOT NULL, escrito_em REAL NOT NULL, PRIMARY KEY (mundo_id, n))",
+                           "arquivo (id TEXT PRIMARY KEY, anterior TEXT NOT NULL, mundo_id TEXT NOT NULL, registro TEXT NOT NULL,"
+                           " comeca INTEGER NOT NULL, quantos INTEGER NOT NULL, dia INTEGER NOT NULL, itens BLOB NOT NULL)",
                            "observacoes (dia TEXT NOT NULL, origem TEXT NOT NULL, tema TEXT NOT NULL, oque TEXT NOT NULL,"
                            " vezes INTEGER NOT NULL, soma REAL NOT NULL, pessoas INTEGER NOT NULL, PRIMARY KEY (dia, origem, tema, oque))",
                            "conselho (id INTEGER PRIMARY KEY CHECK (id = 1), revisao INTEGER NOT NULL, dados TEXT NOT NULL)",
@@ -215,20 +219,68 @@ class Banco:
         self._con.execute("DELETE FROM copias WHERE motivo = ? AND id NOT IN"
                           " (SELECT id FROM copias WHERE motivo = ? ORDER BY id DESC LIMIT ?)", (motivo, motivo, COPIAS_POR_MOTIVO[motivo]))
 
-    def salvar_mundo(self, dados: bytes, dia: int) -> int:
+    def salvar_mundo(self, dados: bytes, dia: int, mundo_id: str = "", macos: Sequence[Maco] = (), motivo: str = "") -> int:
+        """Grava a foto e, na MESMA transação, os maços que saíram dela: ou entram os dois, ou nenhum.
+        `motivo` guarda antes uma cópia do que está no banco."""
         codigo, agora = impressao_do_codigo(), time.time()
+        linhas = [(m.id, m.anterior, mundo_id, m.registro, m.comeca, m.quantos, dia, self._embrulhar(m)) for m in macos]
         with self._trava, self._con:
             antes = self._con.execute("SELECT codigo FROM mundo_atual WHERE id = 1").fetchone()
             ultima = self._con.execute("SELECT MAX(copiado_em) FROM copias").fetchone()[0] or float(self._meta("nasceu") or agora)
-            if antes and antes[0] != codigo:
+            if antes and motivo:
+                self._copiar(motivo)
+            elif antes and antes[0] != codigo:
                 self._copiar("atualização")
             elif antes and agora - ultima > HORAS_ENTRE_COPIAS * 3600:
                 self._copiar("rotina")
+            for linha in linhas:
+                self._con.execute("INSERT INTO arquivo (id, anterior, mundo_id, registro, comeca, quantos, dia, itens) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", linha)
+                self._encaixa(*linha[:2], *linha[3:5])
             self._con.execute("INSERT INTO mundo_atual (id, foto, dia, codigo, salvo_em) VALUES (1, ?, ?, ?, ?)"
                               " ON CONFLICT(id) DO UPDATE SET foto = excluded.foto, dia = excluded.dia,"
                               " codigo = excluded.codigo, salvo_em = excluded.salvo_em", (dados, dia, codigo, agora))
             self._con.execute("INSERT OR IGNORE INTO meta (chave, valor) VALUES ('nasceu', ?)", (str(agora),))
         return len(dados)
+
+    # --- o arquivo: o histórico que saiu da foto ------------------------------------------------------
+    @staticmethod
+    def _embrulhar(m: Maco) -> bytes:
+        """O maço como vai para o banco, relido antes: depois de gravado, ele sai da memória e só existe lá."""
+        dados = foto.escrever({"itens": pickle.loads(m.itens)})
+        volta = foto.ler_itens(dados)
+        if len(volta) != m.quantos or foto.escrever({"itens": volta}) != dados:
+            raise ErroDoMundo(f"o maço {m.id} de {m.registro} não volta igual ao que foi escrito")
+        return dados
+
+    def _encaixa(self, id: str, anterior: str, registro: str, comeca: int) -> None:
+        """O maço continua mesmo o anterior? Falhar aqui desfaz a transação inteira."""
+        if not anterior and comeca and self._meta("oficial") != "sim":
+            return                                             # banco de teste que perdeu um maço: recomeça dali (ver `carregar_mundo`)
+        antes = self._con.execute("SELECT comeca + quantos FROM arquivo WHERE id = ? AND registro = ?", (anterior, registro)).fetchone() if anterior else (0,)
+        if antes is None or antes[0] != comeca:
+            raise ErroDoMundo(f"o maço {id} de {registro} não continua o anterior")
+
+    def _corrente(self, registro: str, ponta: tuple[int, str]) -> list[str]:
+        """Os maços, do primeiro ao último, de quem tem esta ponta (quantos itens, último maço)."""
+        with self._trava:
+            elos = {i: (a, c, q) for i, a, c, q in self._con.execute("SELECT id, anterior, comeca, quantos FROM arquivo WHERE registro = ?", (registro,))}
+        falta, id = ponta
+        corrente: list[str] = []
+        while id:
+            if id not in elos or elos[id][1] + elos[id][2] != falta or elos[id][2] <= 0:
+                raise ErroDoMundo(f"o arquivo de {registro} está incompleto: falta o que vem antes do item {falta}")
+            corrente.append(id)
+            id, falta, _ = elos[id]
+        if falta:
+            raise ErroDoMundo(f"o arquivo de {registro} está incompleto: faltam os {falta} primeiros itens")
+        return corrente[::-1]
+
+    def ler_arquivo(self, registro: str, ponta: tuple[int, str]) -> Iterator[Any]:
+        """Todos os itens arquivados deste registro, em ordem. `ponta` é `ciclo.arquivados[registro]`."""
+        for id in self._corrente(registro, ponta):
+            with self._trava:
+                dados = self._con.execute("SELECT itens FROM arquivo WHERE id = ?", (id,)).fetchone()[0]
+            yield from foto.ler_itens(dados)
 
     def carregar_mundo(self, molde: Callable[[], Any]) -> tuple[Optional[dict[str, Any]], str]:
         """(foto, motivo). foto None: não há mundo salvo, ou (só em banco de teste) ele não abriu.
@@ -249,8 +301,18 @@ class Banco:
             with self._trava, self._con:
                 self._copiar("não abriu")
             return None, f"{e}. O mundo de teste será simulado de novo (a foto foi guardada; os personagens continuam)"
+        aviso = ""
+        arquivados = conteudo["ciclo"].arquivados
+        for registro, ponta in list(arquivados.items()):
+            try:
+                self._corrente(registro, ponta)
+            except ErroDoMundo as e:
+                if self.oficial:
+                    raise
+                arquivados[registro] = (ponta[0], "")          # a contagem continua, e os próximos maços começam uma corrente nova
+                aviso += f". AVISO: {e}. O jogo não depende disso e segue"
         mudou = " com o código novo" if codigo != impressao_do_codigo() else ""
-        return conteudo, f"mundo retomado no dia {dia}{mudou}" + (f" (completado: {', '.join(completados)})" if completados else "")
+        return conteudo, f"mundo retomado no dia {dia}{mudou}" + (f" (completado: {', '.join(completados)})" if completados else "") + aviso
 
     def _carregar_pickle(self, molde: Callable[[], Any]) -> tuple[Optional[dict[str, Any]], str]:
         """Bancos de antes do formato próprio."""

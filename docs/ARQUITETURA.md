@@ -74,9 +74,10 @@ Há dois tipos de banco:
 - O mundo é salvo num formato próprio (`cardinal/foto.py`). Campo novo recebe um valor padrão; mudança grande pede uma conversão. As regras vêm sempre do código de hoje; a foto guarda o que aconteceu.
 - `testes/fotos/` guarda mundos de versões antigas, e o teste exige que todos continuem abrindo. É isso que impede uma atualização de quebrar o mundo oficial sem ninguém notar.
 - Antes de cada atualização e a cada 6 horas fica uma cópia (`--copias`, `--restaurar N`).
+- O **arquivo** guarda, no mesmo banco, o histórico da simulação que já não muda (expedições, peças forjadas, crônica e série), para a foto não crescer com a idade do mundo. Só se acrescenta. **Aprovado pelo autor em 27/12/2026**; regras em [plataforma](modulos/plataforma.md), regra 15.
 - O **livro** guarda todo acontecimento público, para sempre. Restaurar uma cópia não apaga o que foi escrito.
 
-Falta: cópia fora da máquina, antes de haver jogadores de verdade, e resumir registros muito antigos da simulação, que hoje só crescem (1.080 dias ocupam 400 KB e levam 1 s para abrir).
+Falta: cópia fora da máquina, antes de haver jogadores de verdade, e tirar da foto a telemetria, os pedidos encerrados e as necessidades atendidas, que ainda crescem com os dias.
 
 ### 4. Separar a zona do mundo em dois programas — **proposta, logo depois da primeira versão**
 Hoje uma trava só guarda tudo: enquanto o dia do mundo passa (22 ms, já vimos 73), todos esperam. Com processos separados, cada zona usa o seu núcleo e uma queda não derruba o resto.

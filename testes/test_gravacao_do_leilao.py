@@ -195,5 +195,60 @@ class TestGravacaoDoLeilao(unittest.TestCase):
             self.assertEqual(salvar.call_count, 1)
 
 
+class TestDonoForaDaMemoria(unittest.TestCase):
+    """O servidor reinicia com a peça em leilão, e o lote fecha antes de o dono voltar: há sempre uma peça só."""
+
+    def setUp(self):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        self.caminho = os.path.join(pasta.name, "x.db")
+        self.relogio = _Relogio()
+        self.s = self.abrir()
+        self.t = self.s.novo_visitante("ferreiro")["token"]
+        _ferreiro(self.s, self.relogio, self.t, receita="faca", material="aco")
+        self.obra = dict(self.s.visitantes[self.t].obras[-1])
+        self.lote = self.s.leilao_anunciar(self.t, self.obra["id"], 6, True)["lote"]
+        self.moedas = self.s.visitantes[self.t].moedas
+        self.reabrir()
+
+    def abrir(self):
+        b = Banco(self.caminho)
+        self.addCleanup(b.fechar)
+        return Servico(semente=3, dias=3, relogio=self.relogio, n_jogadores=12, banco=b)
+
+    def reabrir(self):
+        self.s.salvar(com_mundo=True)
+        self.s.banco.fechar()
+        self.s = self.abrir()
+
+    def nas_maos(self, token):
+        self.s.perfil(token)
+        return [o for o in self.s.visitantes[token].obras if not o["entregue"] and o["nascenca"] == self.obra["nascenca"]]
+
+    def test_vendida_enquanto_o_dono_estava_fora(self):
+        tb = self.s.novo_visitante("ferreiro")["token"]
+        self.s.visitantes[tb].moedas = 10_000
+        self.s.leilao_comprar(tb, self.lote)
+        for _ in range(2):                                           # ao voltar, e depois de mais um reinício
+            self.assertEqual(self.nas_maos(self.t), [])
+            self.assertGreater(self.s.visitantes[self.t].moedas, self.moedas)
+            self.assertEqual(len(self.nas_maos(tb)), 1)
+            self.reabrir()
+
+    def test_venceu_sem_lance_enquanto_o_dono_estava_fora(self):
+        self.s.ciclo.dia += 7
+        self.s.avancar_dia()
+        self.reabrir()
+        for _ in range(2):
+            self.assertEqual(len(self.nas_maos(self.t)), 1)
+            self.assertEqual(self.s.visitantes[self.t].moedas, self.moedas)
+            self.reabrir()
+
+    def test_mundo_refeito_devolve_a_peca(self):
+        self.s.mundo_id = "outro"
+        self.s.ciclo.mundo.leilao = {}
+        self.assertEqual(len(self.nas_maos(self.t)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

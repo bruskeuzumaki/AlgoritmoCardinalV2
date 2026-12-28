@@ -1563,6 +1563,9 @@ class Servico:
     def _restaurar_do_leilao(self, v: Visitante, mundo_refeito: bool) -> None:
         """Peça que ficou em leilão que o mundo não conhece mais (mundo refeito, ou foto mais velha que o personagem) volta a quem a pôs."""
         vivos = {l["id"] for l in self._leilao().get("lotes", []) if l["vendedor"] == v.pid}
+        # o lote que fechou com a pessoa fora espera na caixa: é ela, logo depois, que diz se a peça foi vendida ou volta. Devolver aqui faria duas
+        caixa = self._leilao().get("caixa", {}).get(v.pid, {"obras": []})
+        vivos |= {n for o in caixa["obras"] for n in (o.get("_vendida"), o.get("_volta")) if n is not None}
         for o in v.obras:
             if o.get("no_leilao") is not None and (mundo_refeito or o["no_leilao"] not in vivos):
                 o["entregue"] = False

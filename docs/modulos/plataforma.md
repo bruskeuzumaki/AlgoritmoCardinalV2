@@ -26,6 +26,7 @@ O servidor, as rotas, os grupos, o salvamento e o ciclo que chama todos os módu
     - Todo maço é relido antes de gravar. A foto é do formato 2 para que um código de antes a recuse: ele repetiria o número das peças. No banco oficial ele não sobe; num banco de teste, simularia o mundo de novo.
     - A foto sozinha já não é o mundo inteiro: cópia de segurança para fora da máquina leva o banco todo.
     - Um mundo de antes passa uma vez só, ao abrir e antes de aceitar gente. A foto de antes fica como cópia de motivo `arquivo`. Se algo não bate, no oficial o servidor não sobe; no de teste, tudo continua na foto.
+16. O que passa entre um personagem e o mundo (leilão, encomenda, caixa de quem estava fora) liga `_mundo_pendente` ainda com a trava na mão, e o próximo salvamento, qualquer que seja, leva os dois na mesma transação. A resposta não espera o disco: `_gravar_logo` acorda o fio do banco. Motivo: num mundo do dia 39000, cada lance esperava 6 s. Se o servidor cair nos segundos seguintes, a troca é desfeita por inteiro, nunca pela metade. Rota nova que mexe nos dois lados usa `_grava_o_leilao`. A ficha do personagem vira texto junto com a foto, porque o que se guarda é o mesmo instante dos dois lados.
 
 ## Como acrescentar
 

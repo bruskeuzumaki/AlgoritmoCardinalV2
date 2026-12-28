@@ -83,16 +83,19 @@ class Banco:
                 self._con.execute(f"CREATE TABLE IF NOT EXISTS {tabela}")
 
     # --- personagens --------------------------------------------------------------------------
-    def salvar_personagens(self, registros: dict[str, dict[str, Any]]) -> None:
-        if not registros:
-            return
+    def salvar_personagens(self, registros: dict[str, Any]) -> None:
+        if registros:
+            with self._trava, self._con:
+                self._por_personagens(registros)
+
+    def _por_personagens(self, registros: dict[str, Any]) -> None:
+        """Dentro de uma transação de quem chama. Cada registro é o dicionário, ou ele já em JSON."""
         agora = time.time()
-        with self._trava, self._con:
-            for token, dados in registros.items():
-                self._con.execute(
-                    "INSERT INTO personagens (token, dados, criado_em, atualizado_em) VALUES (?, ?, ?, ?)"
-                    " ON CONFLICT(token) DO UPDATE SET dados = excluded.dados, atualizado_em = excluded.atualizado_em",
-                    (token, json.dumps(dados, ensure_ascii=False), agora, agora))
+        for token, dados in registros.items():
+            self._con.execute(
+                "INSERT INTO personagens (token, dados, criado_em, atualizado_em) VALUES (?, ?, ?, ?)"
+                " ON CONFLICT(token) DO UPDATE SET dados = excluded.dados, atualizado_em = excluded.atualizado_em",
+                (token, dados if isinstance(dados, str) else json.dumps(dados, ensure_ascii=False), agora, agora))
 
     def carregar_personagem(self, token: str) -> Optional[dict[str, Any]]:
         with self._trava:
@@ -219,8 +222,9 @@ class Banco:
         self._con.execute("DELETE FROM copias WHERE motivo = ? AND id NOT IN"
                           " (SELECT id FROM copias WHERE motivo = ? ORDER BY id DESC LIMIT ?)", (motivo, motivo, COPIAS_POR_MOTIVO[motivo]))
 
-    def salvar_mundo(self, dados: bytes, dia: int, mundo_id: str = "", macos: Sequence[Maco] = (), motivo: str = "") -> int:
-        """Grava a foto e, na MESMA transação, os maços que saíram dela: ou entram os dois, ou nenhum.
+    def salvar_mundo(self, dados: bytes, dia: int, mundo_id: str = "", macos: Sequence[Maco] = (), motivo: str = "",
+                     personagens: Optional[dict[str, Any]] = None) -> int:
+        """Grava a foto e, na MESMA transação, os maços que saíram dela e os personagens: ou entra tudo, ou nada.
         `motivo` guarda antes uma cópia do que está no banco."""
         codigo, agora = impressao_do_codigo(), time.time()
         linhas = [(m.id, m.anterior, mundo_id, m.registro, m.comeca, m.quantos, dia, self._embrulhar(m)) for m in macos]
@@ -233,6 +237,7 @@ class Banco:
                 self._copiar("atualização")
             elif antes and agora - ultima > HORAS_ENTRE_COPIAS * 3600:
                 self._copiar("rotina")
+            self._por_personagens(personagens or {})
             for linha in linhas:
                 self._con.execute("INSERT INTO arquivo (id, anterior, mundo_id, registro, comeca, quantos, dia, itens) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", linha)
                 self._encaixa(*linha[:2], *linha[3:5])

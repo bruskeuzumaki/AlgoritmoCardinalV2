@@ -125,13 +125,18 @@ def ritmo_do_aprendiz(lutas_feitas: int) -> Ritmo:
 
 
 def _grava_o_leilao(f):
-    """Depois de mexer no leilão, grava personagens e mundo juntos: moedas e peças não podem ficar numa foto e faltar na outra."""
+    """Depois de mexer no leilão, personagens e mundo vão juntos para o disco: moedas e peças não podem ficar num e faltar no outro.
+    Quem joga não espera o disco: a resposta sai na hora e o fio do banco grava em seguida."""
     @functools.wraps(f)
     def embrulho(self, *a, **k):
         try:
-            return f(self, *a, **k)
-        finally:                       # mesmo se a rota recusou: ela pode ter liquidado vencidos antes de recusar
-            self.salvar(com_mundo=True)
+            with self.trava:
+                try:
+                    return f(self, *a, **k)
+                finally:               # mesmo se a rota recusou: ela pode ter liquidado vencidos antes de recusar
+                    self._mundo_pendente = True        # ainda com a trava: nenhum salvamento pega o personagem sem o mundo
+        finally:
+            self._gravar_logo()
     return embrulho
 
 
@@ -337,6 +342,8 @@ class Servico:
         self._visto: dict[str, float] = {}                         # token -> quando falou com o servidor pela última vez
         self._salvos: dict[str, str] = {}          # token -> último JSON gravado (só grava o que mudou)
         self._parar = threading.Event()
+        self._mundo_pendente = False               # algo passou entre um personagem e o mundo: o próximo salvamento leva os dois
+        self._acordar_banco = threading.Event()
         self._fio: Optional[threading.Thread] = None
         self._fio_do_banco: Optional[threading.Thread] = None
         def molde() -> Ciclo:
@@ -586,9 +593,30 @@ class Servico:
         with self._salvando:
             return self._salvar(com_mundo, motivo)
 
+    def _gravar_logo(self) -> None:
+        """Pede o salvamento do mundo sem esperar por ele. Sem o fio do banco (nos testes), grava aqui mesmo."""
+        if self._fio_do_banco is not None and self._fio_do_banco.is_alive():
+            self._acordar_banco.set()
+        else:
+            self.salvar(com_mundo=True)
+
     def _salvar(self, com_mundo: bool, motivo: str = "") -> dict[str, Any]:
+        levou: dict[str, Any] = {"mundo": com_mundo, "pendente": False, "quem": set()}
+        try:
+            return self._gravar(levou, motivo)
+        except BaseException:                      # nada disto foi para o disco: o próximo leva tudo
+            with self.trava:                       # só uma troca de verdade prende o personagem ao mundo: sem ela, foto que falha não impede salvar as pessoas
+                self._mundo_pendente = self._mundo_pendente or levou["pendente"]
+                self._apareceram |= levou["quem"]
+            raise
+
+    def _gravar(self, levou: dict[str, Any], motivo: str) -> dict[str, Any]:
         with self.trava:
             segurou = time.monotonic()
+            levou["pendente"] = self._mundo_pendente
+            com_mundo = levou["mundo"] or self._mundo_pendente
+            self._mundo_pendente = False
+            levou["quem"] = self._apareceram
             mudaram = {}
             # só quem apareceu desde a última vez; junto com o mundo, confere todos, para ninguém ficar para trás
             quem = list(self.visitantes) if com_mundo else [t for t in self._apareceram if t in self.visitantes]
@@ -598,7 +626,8 @@ class Servico:
                 r = self._registro(v, self.mundo_id)
                 txt = json.dumps(r, sort_keys=True, ensure_ascii=False)
                 if self._salvos.get(token) != txt:
-                    mudaram[token] = (r, txt)
+                    mudaram[token] = (json.dumps(r, ensure_ascii=False), txt)      # em texto já: `r` aponta para o personagem vivo, e o disco demora
+            levou["quem"] |= set(mudaram)
             contagens = self.observatorio.tirar()
             negativo = None
             novos: list[dict[str, Any]] = []
@@ -614,18 +643,24 @@ class Servico:
             gasto = time.monotonic() - segurou
             if gasto > TRAVA_LENTA:                         # todo pedido espera a trava: é daqui que vêm as respostas lentas num mundo de muitos dias
                 print(f"[salvando] segurou o jogo por {gasto:.1f} s (foto do mundo: {len(negativo) // 1024 // 1024 if negativo else 0} MB, dia {self.ciclo.dia})", file=sys.stderr)
-        self.banco.salvar_personagens({t: r for t, (r, _) in mudaram.items()})
-        for t, (_, txt) in mudaram.items():
-            self._salvos[t] = txt
         self.banco.anotar_observacoes(contagens)
         tamanho = 0
+        registros = {t: r for t, (r, _) in mudaram.items()}
         if negativo is not None:
-            tamanho = self.banco.salvar_mundo(Banco.revelar(negativo), dia, self.mundo_id, macos, motivo)       # fora da trava: ninguém espera
+            tamanho = self.banco.salvar_mundo(Banco.revelar(negativo), dia, self.mundo_id, macos, motivo, registros)       # fora da trava: ninguém espera
             if macos:
                 with self.trava:                              # só agora, com o banco confirmado: se falhar antes, nada sai da memória
                     self._cronica_vista -= arquivo.soltar(self.ciclo, macos)
+            self._gravados(mudaram)
             self.banco.anotar_no_livro(self.mundo_id, novos)      # depois da foto: se cair no meio, o próximo completa
+        else:
+            self.banco.salvar_personagens(registros)
+            self._gravados(mudaram)
         return {"personagens": len(mudaram), "mundo": tamanho}
+
+    def _gravados(self, mudaram: dict[str, tuple[str, str]]) -> None:
+        for t, (_, txt) in mudaram.items():
+            self._salvos[t] = txt
 
     def descarregar(self) -> int:
         """Tira da memória quem foi embora há tempo, já salvo e sem laço com ninguém. Ao voltar, vem do banco como estava."""
@@ -656,9 +691,19 @@ class Servico:
             return
 
         def laco() -> None:
-            n = 0
-            while not self._parar.wait(segundos):
-                n += 1
+            n, proxima = 0, time.monotonic() + segundos
+            while True:
+                acordou = self._acordar_banco.wait(max(0.0, proxima - time.monotonic()))
+                if self._parar.is_set():
+                    return
+                self._acordar_banco.clear()
+                if acordou and time.monotonic() < proxima:       # alguém mexeu no leilão: grava já, sem mudar o compasso do resto
+                    try:
+                        self.salvar()                            # o mundo vai junto se algo passou entre ele e um personagem
+                    except Exception as e:
+                        print(f"[banco] falha ao salvar: {e}")
+                    continue
+                n, proxima = n + 1, time.monotonic() + segundos
                 try:
                     self.salvar(com_mundo=(n % mundo_a_cada == 0))
                     self.ouvir_conselho()
@@ -700,6 +745,7 @@ class Servico:
 
     def parar(self) -> None:
         self._parar.set()
+        self._acordar_banco.set()
         with self.trava:
             self.mudou.notify_all()
 
@@ -1526,6 +1572,7 @@ class Servico:
         """O que ficou esperando por quem estava fora: moedas e peças chegam na primeira vez que a pessoa aparece."""
         caixa = leilao.retirar_da_caixa(self.ciclo.mundo.leilao, v.pid) if self.ciclo.mundo.leilao else None
         if caixa:
+            self._mundo_pendente = True
             v.moedas += caixa["moedas"]
             for o in caixa["obras"]:
                 self._receber_obra(v, o)
@@ -1537,6 +1584,7 @@ class Servico:
         if v is None:
             leilao.guardar(self._leilao(), pid, moedas, obra)
             return
+        self._mundo_pendente = True                # saiu do mundo e entrou no personagem
         v.moedas += moedas
         if obra is not None:
             self._receber_obra(v, obra)
@@ -1587,7 +1635,7 @@ class Servico:
             r = {"lotes": [self._lote_para_ver(l, v) for l in lotes[pg * n:(pg + 1) * n]], "pagina": pg, "paginas": max(1, -(-len(lotes) // n)), "total": len(lotes),
                  "duracoes": list(leilao.DURACOES), "receitas": sorted(minerio.CUSTO_DA_PECA), "raridades": list(raridade_.RARIDADES), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
         if mudou:
-            self.salvar(com_mundo=True)
+            self._gravar_logo()
         return r
 
     @_grava_o_leilao
@@ -1670,6 +1718,7 @@ class Servico:
         E = self.ciclo.mundo.encomendas
         caixa = encomenda.retirar_da_caixa(E, v.pid) if E else None
         if caixa:
+            self._mundo_pendente = True
             v.moedas += caixa["moedas"]
             for m, r in caixa["itens"]:
                 self._reagente_para(v, m, r)
@@ -1705,6 +1754,7 @@ class Servico:
         if v is None:
             encomenda.guardar(self._encomendas(), e["de"], e["ouro"], itens)
             return
+        self._mundo_pendente = True
         v.moedas += e["ouro"]
         for m, r in itens:
             self._reagente_para(v, m, r)
@@ -1742,7 +1792,7 @@ class Servico:
             r = {"encomendas": [self._encomenda_para_ver(e, v) for e in lista[:100]], "receitas": {k: minerio.custo(k) for k in minerio.CUSTO_DA_PECA},
                  "pecas": sorted(minerio.CUSTO_DA_PECA), "raridades": list(raridade_.RARIDADES), "ferreiros": self._ferreiros_no_mundo(v), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
         if mudou:
-            self.salvar(com_mundo=True)
+            self._gravar_logo()
         return r
 
     def encomenda_preco(self, token: Any, receita: Any, nota_min: Any, raridade_min: Any, reagentes: Any) -> dict[str, Any]:

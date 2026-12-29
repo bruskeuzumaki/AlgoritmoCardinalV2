@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import pickle
 import secrets
+from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator
 
 MACO = 500                      # itens: com menos que isto não vale um maço, e ficam na memória e na foto
 MACO_MAXIMO = 5_000             # um mundo antigo chega com muito mais de uma vez
+FOLGA = 60                      # dias que um pedido encerrado ainda fica na memória, além da janela das consequências
 
 
 @dataclass(frozen=True)
@@ -38,6 +40,34 @@ def _sem_o_comeco(lista: list[Any], saem: set[int]) -> list[Any]:
     return lista[len(saem):]
 
 
+def _sem_os_ids(lista: list[Any], saem: set[int]) -> list[Any]:
+    return [x for x in lista if x.id not in saem]
+
+
+def _pedidos_velhos(ciclo: Any, _: int = 0) -> list[tuple[int, Any]]:
+    """Encerrados há tempo bastante para nenhuma consequência olhar mais para eles."""
+    leitor = ciclo.catalogo
+    janela = max([0, *(leitor.atual(k)["gatilho"]["janela_dias"] for k in leitor.chaves("consequencia:"))])
+    return [(p.id, p) for p in ciclo.guilda.pedidos if p.estado not in ("aberto", "com_visitante")
+            and (p.expira_em if p.encerrado_em is None else p.encerrado_em) < ciclo.dia - janela - FOLGA]
+
+
+def _vistos_velhos(ciclo: Any, _: int) -> list[tuple[int, Any]]:
+    """Quem viu cada pedido: só serve enquanto ele está no quadro."""
+    ficam = {p.id for p in ciclo.guilda.pedidos}
+    return [(k, (k, tuple(sorted(quem)))) for k, quem in ciclo.guilda._vistos.items() if k not in ficam]
+
+
+def _necessidades_velhas(ciclo: Any, _: int) -> list[tuple[int, Any]]:
+    """Atendidas, e que nenhum pedido ainda na memória cita."""
+    citadas = {p.necessidade_id for p in ciclo.guilda.pedidos}
+    return [(n.id, n) for n in ciclo.mundo.necessidades if n.estado == "atendida" and n.id not in citadas]
+
+
+def _vistos_sem(vistos: dict[int, set[str]], saem: set[int]) -> dict[int, set[str]]:
+    return defaultdict(set, {k: v for k, v in vistos.items() if k not in saem})
+
+
 def _da_ferraria(campo: str) -> Registro:
     return Registro(lambda c: c, campo, _do_comeco(lambda c, _: getattr(c, campo, [])), _sem_o_comeco)
 
@@ -49,6 +79,12 @@ REGISTROS: dict[str, Registro] = {
     "cronica": Registro(lambda c: c, "cronica", _do_comeco(lambda c, vista: c.cronica[:vista]), _sem_o_comeco),
     "serie": _da_ferraria("serie"),
     "telemetria": Registro(lambda c: c.telemetria, "_eventos", _do_comeco(lambda c, _: c.telemetria.ja_somados()), _sem_o_comeco),
+    "pedidos": Registro(lambda c: c.guilda, "pedidos", _pedidos_velhos, _sem_os_ids),
+    "vistos": Registro(lambda c: c.guilda, "_vistos", _vistos_velhos, _vistos_sem),
+    "necessidades": Registro(lambda c: c.mundo, "necessidades", _necessidades_velhas, _sem_os_ids),
+    "ofertas": Registro(lambda c: getattr(c, "mercado", None), "ofertas",
+                        lambda c, _: [(k, o) for k, o in c.mercado.ofertas.items() if o.estado != "aberta"] if hasattr(c, "mercado") else [],
+                        lambda ofertas, saem: {k: o for k, o in ofertas.items() if k not in saem}),
 }
 
 

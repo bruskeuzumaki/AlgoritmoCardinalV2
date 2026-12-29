@@ -2769,6 +2769,10 @@ class Servico:
         sairam = []
         for pid in list(v.aceitos):
             p = self._pedido_do_mundo(pid)
+            if p is None and pid.startswith("pedido:"):       # já foi para o arquivo, ou uma cópia restaurada é de antes dele: não há o que cumprir
+                del v.aceitos[pid]
+                sairam.append(pid)
+                continue
             if p is not None and self.ciclo.dia >= p.expira_em:
                 p.estado, p.encerrado_em = "falhou", self.ciclo.dia
                 del v.aceitos[pid]

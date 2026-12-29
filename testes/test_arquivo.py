@@ -16,7 +16,7 @@ from unittest import mock
 from cardinal import arquivo, foto, persistencia
 from cardinal.ciclo import Ciclo
 from cardinal.persistencia import Banco, ErroDoMundo
-from cardinal.servico import Servico
+from cardinal.servico import ErroDoServico, Servico
 from cardinal.telemetria import Telemetria
 
 
@@ -109,7 +109,7 @@ class TestArquivo(unittest.TestCase):
         pasta = tempfile.TemporaryDirectory()
         self.addCleanup(pasta.cleanup)
         self.caminho = os.path.join(pasta.name, "x.db")
-        for nome, valor in (("MACO", 6), ("MACO_MAXIMO", 25)):          # maços pequenos: muitos em poucos dias
+        for nome, valor in (("MACO", 6), ("MACO_MAXIMO", 25), ("FOLGA", 3)):          # maços pequenos: muitos em poucos dias
             p = mock.patch.object(arquivo, nome, valor)
             p.start()
             self.addCleanup(p.stop)
@@ -165,6 +165,8 @@ class TestArquivo(unittest.TestCase):
             s.salvar(com_mundo=True)
             for r in ("expedicoes", "equipamentos", "cronica", "serie", "telemetria"):
                 self.assertLess(len(na_memoria(s.ciclo, r)), arquivo.MACO)
+            for r in ("pedidos", "vistos", "necessidades", "ofertas"):               # os vivos, os recentes e menos de um maço
+                self.assertLess(len(na_memoria(s.ciclo, r)), 40)
         guardado, _ = foto.ler(s.banco._con.execute("SELECT foto FROM mundo_atual").fetchone()[0], Ciclo(seed=3, n_jogadores=12, ferraria=True))
         for r in arquivo.REGISTROS:
             self.assertEqual(len(na_memoria(guardado["ciclo"], r)), len(na_memoria(s.ciclo, r)))
@@ -347,6 +349,59 @@ class TestArquivo(unittest.TestCase):
         s.banco.fechar()
         with mock.patch.object(Banco, "_encaixa", side_effect=ErroDoMundo("não bateu")), redirect_stderr(io.StringIO()), self.assertRaises(ErroDoMundo):
             self.abrir()
+
+    def test_necessidade_por_atender_fica_mesmo_sem_pedido(self):
+        c = self.sem_banco(60).ciclo
+        c.guilda.pedidos.clear()
+        n = c.mundo.necessidades[0]
+        n.estado = "aberta"
+        saem = [x for _, x in arquivo._necessidades_velhas(c, 0)]
+        self.assertTrue(saem)
+        self.assertNotIn(n, saem)
+
+    def test_o_que_ainda_vive_nao_sai(self):
+        s = self.abrir()
+        g, m = s.ciclo.guilda, s.ciclo.mundo
+        p = None
+        for _ in range(130):
+            s.avancar_dia()
+            if p is None and g.abertos():                                         # alguém aceitou e sumiu: o pedido espera, por mais velho que fique
+                p = g.abertos()[0]
+                p.estado = "com_visitante"
+            s.salvar(com_mundo=True)
+            for q in g.pedidos:
+                self.assertEqual(m.necessidade(q.necessidade_id).id, q.necessidade_id)      # quem está na memória acha a sua necessidade
+        self.assertIn(p, g.pedidos)
+        self.assertIn(p.id, g._vistos if p.visto_por else [p.id])
+        self.assertTrue({"pedidos", "necessidades", "ofertas", "vistos"} <= set(s.ciclo.arquivados))
+        for r, vivo in (("pedidos", lambda x: x.estado in ("aberto", "com_visitante") or x.encerrado_em >= s.ciclo.dia - 12),
+                        ("ofertas", lambda x: x.estado == "aberta"), ("necessidades", lambda x: x.estado != "atendida")):
+            self.assertFalse([x for x in s.banco.ler_arquivo(r, s.ciclo.arquivados[r]) if vivo(x)], r)
+
+    def test_a_janela_que_uma_consequencia_olha_nunca_sai(self):
+        c = self.sem_banco(90).ciclo
+        velhos = [p for _, p in arquivo._pedidos_velhos(c)]
+        self.assertTrue(velhos)
+        self.assertLess(max(p.encerrado_em for p in velhos), c.dia - 12 - arquivo.FOLGA)       # 12 dias é a maior janela de hoje
+        atual = type(c.catalogo).atual
+
+        def janela_maior(catalogo, chave):
+            d = copy.deepcopy(atual(catalogo, chave))
+            if "gatilho" in d:
+                d["gatilho"]["janela_dias"] = 10_000
+            return d
+        with mock.patch.object(type(c.catalogo), "atual", janela_maior):          # o Admin aprovou uma janela maior: a folga acompanha
+            self.assertEqual(arquivo._pedidos_velhos(c), [])
+
+    def test_quem_volta_com_um_pedido_que_ja_foi_para_o_arquivo(self):
+        s = self.abrir()
+        t = s.novo_visitante("guerreiro")["token"]
+        v = s.visitantes[t]
+        v.aceitos = {"pedido:999999": {"tipo": "caca", "zona": "campo_aberto", "monstro": "", "feitos": 1, "total": 1, "titulo": "x", "recompensa": 50}}
+        antes = v.moedas
+        with self.assertRaises(ErroDoServico):
+            s.entregar_pedido(t, "pedido:999999")
+        self.assertEqual((v.aceitos, v.moedas), ({}, antes))
 
     def test_se_a_passagem_falha_o_oficial_nao_sobe_e_o_de_teste_segue_como_antes(self):
         dados = self.antigo(oficial=True)

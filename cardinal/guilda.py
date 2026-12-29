@@ -19,6 +19,9 @@ from .modelos import Necessidade, Pedido
 from .raridade import indice
 
 
+VIVOS = ("aberto", "com_visitante")        # no quadro, ou reservado por um jogador
+
+
 class Guilda:
     def __init__(self, catalogo: LeitorCatalogo, rng: random.Random,
                  constituicao: Constituicao = CONSTITUICAO) -> None:
@@ -91,12 +94,15 @@ class Guilda:
 
     # --- expiração e classificação -------------------------------------
     def expirar(self, dia: int) -> list[Pedido]:
-        """Encerra pedidos vencidos e classifica o motivo de cada um."""
+        """Encerra pedidos vencidos e classifica o motivo de cada um. O que está com um jogador vence como os outros,
+        mesmo que ele nunca volte para dizer."""
         encerrados: list[Pedido] = []
-        for p in self.abertos():
-            if dia < p.expira_em:
+        for p in self.pedidos:
+            if p.estado not in VIVOS or dia < p.expira_em:
                 continue
-            if p.tentativas > 0:
+            if p.estado == "com_visitante":
+                p.estado = "venceu_com_visitante"
+            elif p.tentativas > 0:
                 p.estado = "falhou"
             elif p.visto_por > 0:
                 p.estado = "expirou_visto_e_recusado"

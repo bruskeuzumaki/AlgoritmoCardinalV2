@@ -21,7 +21,7 @@ from .catalogo import Catalogo
 from .conteudo import carregar_conteudo_secreto, carregar_conteudo_ferraria, carregar_conteudo_inicial
 from .constituicao import CONSTITUICAO, Constituicao
 from .consequencias import MotorDeConsequencias
-from .guilda import Guilda
+from .guilda import VIVOS, Guilda
 from .jogadores import JogadorSimulado
 from .bestiario import ZONAS_DE_MASMORRA, Armazem, monstros_da_zona, rolar_drops
 import zlib
@@ -196,7 +196,11 @@ class Ciclo:
         # 2. a Guilda transforma necessidades abertas em pedidos
         if self.ferraria:
             self.capacidade_por_dia[dia] = self._capacidade_da_vila()
+        atendidas_por = {p.necessidade_id for p in self.guilda.pedidos if p.estado in VIVOS}
         for n in self.mundo.necessidades:
+            if n.estado == "em_atendimento" and n.id not in atendidas_por:      # o pedido dela venceu com um jogador entre um dia e outro
+                n.estado = "aberta"
+                n.reemissoes += 1
             if n.estado == "aberta":
                 p = self.guilda.emitir(n, dia, self._capacidade_da_vila())
                 self._log("pedido", f"Guilda: pedido #{p.id} '{p.modelo_id}' v{p.modelo_versao} "

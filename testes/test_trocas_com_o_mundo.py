@@ -109,7 +109,7 @@ class TestTrocas(unittest.TestCase):
         p.expira_em = self.s.ciclo.dia
         self.s.quadro_da_guilda(self.t)
         r, c = self.disco()
-        self.assertEqual((pid in r["aceitos"], no_disco(c)), (False, "falhou"))
+        self.assertEqual((pid in r["aceitos"], no_disco(c)), (False, "venceu_com_visitante"))
 
     def test_a_noticia_contada_e_paga_fica_no_mundo(self):
         from cardinal import informante

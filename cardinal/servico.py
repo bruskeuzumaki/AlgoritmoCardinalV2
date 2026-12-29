@@ -52,6 +52,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
+from .guilda import VIVOS
 from .persistencia import Banco, ErroDoMundo
 from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
@@ -2773,8 +2774,9 @@ class Servico:
                 del v.aceitos[pid]
                 sairam.append(pid)
                 continue
-            if p is not None and self.ciclo.dia >= p.expira_em:
-                p.estado, p.encerrado_em = "falhou", self.ciclo.dia
+            if p is not None and (self.ciclo.dia >= p.expira_em or p.estado not in VIVOS):
+                if p.estado in VIVOS:                          # senão o dia já o encerrou, enquanto a pessoa estava fora
+                    p.estado, p.encerrado_em = "venceu_com_visitante", self.ciclo.dia
                 del v.aceitos[pid]
                 self._trocou_com_o_mundo()
                 sairam.append(pid)

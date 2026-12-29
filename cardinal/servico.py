@@ -573,15 +573,16 @@ class Servico:
         return v
 
     def _estrear_arquivo(self) -> None:
-        """Um mundo de antes do arquivo traz o histórico inteiro na foto. Vai todo de uma vez, antes de abrir a porta:
+        """Um mundo de antes do arquivo (ou de antes de um registro dele) traz o histórico inteiro na foto. Vai todo de uma vez, antes de abrir a porta:
         com gente jogando seriam muitos segundos. A foto de antes fica guardada como cópia."""
-        if self.ciclo.arquivados or not arquivo.ha_o_que_sair(self.ciclo):
+        if not arquivo.ha_estreia(self.ciclo, self._cronica_vista):
             return
+        antes = dict(self.ciclo.arquivados)
         print("Guardando o histórico deste mundo no arquivo (uma vez só; num mundo antigo leva alguns minutos)...", file=sys.stderr)
         try:
             self.salvar(com_mundo=True, motivo="arquivo")
         except Exception as e:
-            if self.ciclo.arquivados:                         # o mundo já passou; o que falhou veio depois, e o próximo salvamento completa
+            if self.ciclo.arquivados != antes:                # o mundo já passou; o que falhou veio depois, e o próximo salvamento completa
                 print(f"[banco] falha ao salvar: {e}", file=sys.stderr)
                 return
             if self.banco.oficial:

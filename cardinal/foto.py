@@ -29,12 +29,13 @@ from .constituicao import CONSTITUICAO, Constituicao
 
 # 2 (27/12/2026): o histórico antigo mora no arquivo (arquivo.py). Nada muda na leitura; o número novo existe para que um código
 # de antes RECUSE a foto, em vez de abri-la sem o começo das listas e repetir a numeração das peças.
-FORMATO = 2
+# 3 (28/12/2026): os eventos da telemetria também saíram, e o Cardinal lê as somas. Um código de antes acharia que nada foi tentado.
+FORMATO = 3
 # "módulo.Classe" de antes -> de agora, sem o prefixo `cardinal.`
 RENOMEADAS: dict[str, str] = {}
 # formato antigo -> função que recebe o dicionário inteiro da foto e o devolve no formato seguinte.
 # Os maços do arquivo passam por aqui também: neles a raiz é {"itens": [...]}, sem `ciclo`.
-CONVERSOES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {1: lambda d: d}
+CONVERSOES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {1: lambda d: d, 2: lambda d: d}
 
 _FABRICAS = {"int": int, "float": float, "list": list, "dict": dict, "set": set, "Counter": Counter}
 _SIMPLES = (str, int, float, bool, type(None))

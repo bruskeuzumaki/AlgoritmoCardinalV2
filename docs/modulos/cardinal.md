@@ -7,6 +7,7 @@ O motor que observa o mundo e propõe mudanças, e o Admin que decide.
 1. O Cardinal propõe; só uma pessoa publica.
 2. O risco é calculado pela Constituição, não pelo próprio Cardinal.
 3. Ele só enxerga dados agregados, com consentimento e grupos grandes o bastante.
+3a. A telemetria guarda somas prontas (`Telemetria._somas`), e os eventos crus vão para o arquivo do mundo. Cada soma leva os pseudônimos de quem entrou nela, porque a conta é de jogadores distintos. Pergunta nova que as somas não respondem pede uma soma nova, não a leitura dos eventos. A resposta tem de ser idêntica à conta evento por evento, inclusive na ordem das etapas, que desempata: `testes/test_arquivo.py` guarda a conta antiga como gabarito.
 4. Não lê condição de classe secreta, sorte, mercado nem o registro de feitos. O caminho que a pessoa escolheu ao acordar ele lê, só somado (decisão do autor, 18/12/2026).
 5. Só propõe com amostra que sustente a conclusão.
 6. O observatório só soma: contagem por dia, com consentimento, sem nome, e gente separada de companheiro de teste. Nenhuma regra do jogo depende dele sozinho.

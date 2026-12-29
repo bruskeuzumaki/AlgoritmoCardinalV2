@@ -8,6 +8,7 @@ import sqlite3
 import tempfile
 import unittest
 import zlib
+from collections import defaultdict
 from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
@@ -16,6 +17,7 @@ from cardinal import arquivo, foto, persistencia
 from cardinal.ciclo import Ciclo
 from cardinal.persistencia import Banco, ErroDoMundo
 from cardinal.servico import Servico
+from cardinal.telemetria import Telemetria
 
 
 
@@ -23,12 +25,91 @@ def em_json(itens):
     return foto.escrever({"itens": list(itens)})
 
 
+def na_memoria(ciclo, registro):
+    """Os itens de um registro, na forma em que vão para o arquivo."""
+    x = arquivo.na_memoria(ciclo, registro)
+    if registro == "vistos":
+        return [(k, tuple(sorted(q))) for k, q in x.items()]
+    return list(x.values()) if isinstance(x, dict) else list(x)
+
+
+def em_ordem(registro, itens):
+    """O que se encerra sai fora de ordem: compara-se pelo número. O resto tem de estar na ordem em que aconteceu."""
+    if registro == "vistos":
+        return sorted(itens)
+    return sorted(itens, key=lambda x: x.id) if registro in ("pedidos", "necessidades", "ofertas") else itens
+
+
+def funil_de_antes(t, modelo_id, versao=None, faixa=None):
+    """A conta como era até 27/12/2026: lê todos os eventos, um por um. É o gabarito das somas."""
+    grupos = defaultdict(lambda: {"concluiram": 0, "abandonaram": 0, "falharam": 0, "_jogadores": set()})
+    for e in t._eventos:
+        if e.modelo_id != modelo_id or e.etapa is None or versao is not None and e.modelo_versao != versao or faixa is not None and e.faixa != faixa:
+            continue
+        g = grupos[e.etapa]
+        g["_jogadores"].add(e.jogador)
+        if e.tipo in ("concluiu_etapa", "abandonou", "falhou"):
+            g[{"concluiu_etapa": "concluiram", "abandonou": "abandonaram", "falhou": "falharam"}[e.tipo]] += 1
+    saida = {}
+    for etapa, g in grupos.items():
+        n = len(g["_jogadores"])
+        if n < t.c.k_anonimato:
+            continue
+        chegaram = g["concluiram"] + g["abandonaram"] + g["falharam"]
+        saida[etapa] = {"chegaram": chegaram, "concluiram": g["concluiram"], "abandonaram": g["abandonaram"], "falharam": g["falharam"], "jogadores": n,
+                        "taxa_abandono": g["abandonaram"] / chegaram if chegaram else 0.0, "taxa_falha": g["falharam"] / chegaram if chegaram else 0.0}
+    return saida
+
+
+def conclusao_de_antes(t, modelo_id, versao=None):
+    es = [e for e in t._eventos if e.modelo_id == modelo_id and (versao is None or e.modelo_versao == versao)]
+    aceitou, concluiu = [e for e in es if e.tipo == "aceitou"], [e for e in es if e.tipo == "concluiu"]
+    if len({e.jogador for e in aceitou}) < t.c.k_anonimato or not aceitou:
+        return None
+    return {"tentativas": len(aceitou), "concluidas": len(concluiu), "taxa_conclusao": len(concluiu) / len(aceitou)}
+
+
+def respostas(ciclo, funil=Telemetria.funil, conclusao=Telemetria.conclusao_do_modelo):
+    """Tudo o que o Cardinal pode perguntar à telemetria. As etapas vão em lista: a ordem delas também decide (empates)."""
+    t, saida = ciclo.telemetria, []
+    for m in ciclo.catalogo.chaves("modelo:"):
+        for v in (None, *range(ciclo.catalogo.versao(m) + 2)):
+            saida += [(m, v, f, list(funil(t, m, v, f).items())) for f in (None, *range(6))]
+            saida.append((m, v, conclusao(t, m, v)))
+    return saida
+
+
+class TestSomasDaTelemetria(unittest.TestCase):
+    def test_o_cardinal_ouve_o_mesmo_que_ouvia(self):
+        for semente in (7, 11):
+            c = Ciclo(seed=semente, n_jogadores=60, ferraria=True).rodar(250)
+            with self.subTest(semente):
+                r = respostas(c)
+                self.assertEqual(r, respostas(c, funil_de_antes, conclusao_de_antes))
+                self.assertGreater(sum(bool(x[-1]) for x in r), 20)               # e não é tudo silêncio
+                self.assertTrue(any(c.catalogo.versao(m) > 1 for m in c.catalogo.chaves("modelo:")))      # houve modelo mudado, com versões a separar
+                self.assertEqual(c.telemetria.total_eventos(), len(c.telemetria._eventos))
+                total = c.telemetria.total_eventos()
+                c.telemetria._eventos.clear()                                     # sem os eventos crus, a resposta é a mesma
+                self.assertEqual((respostas(c), c.telemetria.total_eventos()), (r, total))
+
+    def test_mundo_de_antes_das_somas_conta_tudo_uma_vez(self):
+        c = Ciclo(seed=7, n_jogadores=60, ferraria=True).rodar(120)
+        certo = respostas(c)
+        del c.telemetria._somas, c.telemetria._somado_ate                         # como numa foto antiga
+        volta, _ = foto.ler(foto.escrever({"ciclo": c}), Ciclo(seed=7, n_jogadores=60, ferraria=True))
+        self.assertEqual(respostas(volta["ciclo"]), certo)
+        self.assertEqual(respostas(volta["ciclo"]), certo)                        # perguntar de novo não soma de novo
+        de_novo, _ = foto.ler(foto.escrever({"ciclo": volta["ciclo"]}), Ciclo(seed=7, n_jogadores=60, ferraria=True))
+        self.assertEqual(respostas(de_novo["ciclo"]), certo)
+
+
 class TestArquivo(unittest.TestCase):
     def setUp(self):
         pasta = tempfile.TemporaryDirectory()
         self.addCleanup(pasta.cleanup)
         self.caminho = os.path.join(pasta.name, "x.db")
-        for nome, valor in (("MACO", 20), ("MACO_MAXIMO", 50)):          # maços pequenos: muitos em poucos dias
+        for nome, valor in (("MACO", 6), ("MACO_MAXIMO", 25)):          # maços pequenos: muitos em poucos dias
             p = mock.patch.object(arquivo, nome, valor)
             p.start()
             self.addCleanup(p.stop)
@@ -46,7 +127,7 @@ class TestArquivo(unittest.TestCase):
 
     def tudo(self, s, registro):
         ponta = s.ciclo.arquivados.get(registro)
-        return [*(s.banco.ler_arquivo(registro, ponta) if ponta else ()), *getattr(s.ciclo, registro)]
+        return em_ordem(registro, [*(s.banco.ler_arquivo(registro, ponta) if ponta else ()), *na_memoria(s.ciclo, registro)])
 
     def igual(self, s, livre):
         """`s` (com arquivo) tem tudo o que `livre` (que nunca arquivou) tem, item por item."""
@@ -54,8 +135,10 @@ class TestArquivo(unittest.TestCase):
         self.assertEqual(s.ciclo.dia, livre.ciclo.dia)
         for r in arquivo.REGISTROS:
             with self.subTest(r):
-                self.assertEqual(arquivo.quantos(s.ciclo, r), len(getattr(livre.ciclo, r)))
-                self.assertEqual(em_json(self.tudo(s, r)), em_json(getattr(livre.ciclo, r)))
+                self.assertEqual(arquivo.quantos(s.ciclo, r), arquivo.quantos(livre.ciclo, r))
+                self.assertEqual(em_json(self.tudo(s, r)), em_json(em_ordem(r, na_memoria(livre.ciclo, r))))
+        self.assertEqual(respostas(s.ciclo), respostas(livre.ciclo))
+        self.assertEqual(respostas(livre.ciclo), respostas(livre.ciclo, funil_de_antes, conclusao_de_antes))
 
     def test_nada_se_perde_e_o_futuro_e_o_mesmo_mesmo_fechando_e_abrindo(self):
         s = self.abrir()
@@ -68,7 +151,7 @@ class TestArquivo(unittest.TestCase):
                 s.banco.fechar()
                 s = self.abrir()
         livre = self.sem_banco(120)
-        self.assertEqual(set(s.ciclo.arquivados), set(arquivo.REGISTROS))         # os quatro foram mesmo arquivados
+        self.assertEqual(set(s.ciclo.arquivados), set(arquivo.REGISTROS))         # todos foram mesmo arquivados
         self.igual(s, livre)
         self.assertEqual(s.rng.getstate(), livre.rng.getstate())
         self.assertEqual(s.eventos, livre.eventos)                                # nenhum acontecimento público faltou nem se repetiu
@@ -80,11 +163,11 @@ class TestArquivo(unittest.TestCase):
         for d in range(100):
             s.avancar_dia()
             s.salvar(com_mundo=True)
-            for r in arquivo.REGISTROS:
-                self.assertLess(len(getattr(s.ciclo, r)), arquivo.MACO)
+            for r in ("expedicoes", "equipamentos", "cronica", "serie", "telemetria"):
+                self.assertLess(len(na_memoria(s.ciclo, r)), arquivo.MACO)
         guardado, _ = foto.ler(s.banco._con.execute("SELECT foto FROM mundo_atual").fetchone()[0], Ciclo(seed=3, n_jogadores=12, ferraria=True))
         for r in arquivo.REGISTROS:
-            self.assertLess(len(getattr(guardado["ciclo"], r)), arquivo.MACO)
+            self.assertEqual(len(na_memoria(guardado["ciclo"], r)), len(na_memoria(s.ciclo, r)))
         self.assertEqual(guardado["ciclo"].arquivados, s.ciclo.arquivados)
 
     def test_falha_em_qualquer_ponto_nao_perde_nem_repete(self):
@@ -229,6 +312,41 @@ class TestArquivo(unittest.TestCase):
             s = self.abrir()
         self.assertEqual(e.getvalue(), "")                                        # na segunda vez não há o que passar
         self.igual(s, self.sem_banco(60))
+
+    def test_mundo_do_arquivo_de_antes_da_telemetria_passa_o_que_falta(self):
+        """O banco como o código de 27/12/2026 deixou: quatro registros arquivados, o resto inteiro na foto, formato 2."""
+        quatro = {k: arquivo.REGISTROS[k] for k in ("expedicoes", "equipamentos", "cronica", "serie")}
+        with mock.patch.object(arquivo, "REGISTROS", quatro), mock.patch.object(foto, "FORMATO", 2):
+            s = self.abrir()
+            for _ in range(90):
+                s.avancar_dia()
+            del s.ciclo.telemetria._somas, s.ciclo.telemetria._somado_ate
+            s.salvar(com_mundo=True)
+        s.banco.tornar_oficial()
+        s.banco.fechar()
+        with redirect_stderr(io.StringIO()) as e:
+            s = self.abrir()
+        self.assertIn("uma vez só", e.getvalue())
+        self.assertIn("telemetria", s.ciclo.arquivados)
+        self.igual(s, self.sem_banco(90))
+        self.assertEqual([c["motivo"] for c in s.banco.copias()], ["arquivo"])
+        for _ in range(40):
+            s.avancar_dia()
+        s.salvar(com_mundo=True)
+        self.igual(s, self.sem_banco(130))
+
+    def test_se_a_segunda_passagem_falha_o_oficial_tambem_nao_sobe(self):
+        quatro = {k: arquivo.REGISTROS[k] for k in ("expedicoes", "equipamentos", "cronica", "serie")}
+        with mock.patch.object(arquivo, "REGISTROS", quatro):
+            s = self.abrir()
+            for _ in range(90):
+                s.avancar_dia()
+            s.salvar(com_mundo=True)
+        self.assertTrue(s.ciclo.arquivados)                                       # já tinha passado uma vez
+        s.banco.tornar_oficial()
+        s.banco.fechar()
+        with mock.patch.object(Banco, "_encaixa", side_effect=ErroDoMundo("não bateu")), redirect_stderr(io.StringIO()), self.assertRaises(ErroDoMundo):
+            self.abrir()
 
     def test_se_a_passagem_falha_o_oficial_nao_sobe_e_o_de_teste_segue_como_antes(self):
         dados = self.antigo(oficial=True)

@@ -50,6 +50,12 @@ class TestModulos(unittest.TestCase):
             self.assertTrue((RAIZ / "docs" / "modulos" / d["doc"]).exists(), m)
         for s in (RAIZ / ".claude" / "skills").glob("*/SKILL.md"):
             texto = s.read_text(encoding="utf-8")
+            if (s.parent / ".skill-meta.json").exists():            # skill instalada de fora: basta dizer o nome da pasta e para que serve
+                cabeca = re.match(r"(?s)\A---\n(.+?)\n---\n", texto)
+                self.assertIsNotNone(cabeca, s.parent.name)
+                self.assertRegex(cabeca[1], rf"(?m)^name: {re.escape(s.parent.name)}$")
+                self.assertRegex(cabeca[1], r"(?m)^description: .+")
+                continue
             self.assertRegex(texto, rf"(?s)\A---\nname: {re.escape(s.parent.name)}\ndescription: .+?\n---\n")
             for alvo in re.findall(r"docs/[\w/]+\.(?:md|json)", texto):
                 self.assertTrue((RAIZ / alvo).exists(), f"{s.parent.name} aponta para {alvo}")

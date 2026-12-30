@@ -562,7 +562,7 @@ class Servico:
             v.divida["espera"] = v.sem_palavra_ate = 0
         if (r.get("jornada") or {}).get("v") is None and r.get("jornada") and isinstance(v.jornada.get("passo"), int) and v.jornada["passo"] >= jornada.VEIO_NO_INDICE:
             v.jornada["passo"] += 1                          # a jornada de antes do passo do veio: o índice salvo vale um a mais
-            if v.jornada["passo"] >= len(jornada.PASSOS) and "fim" not in v.jornada["fatos"]:
+            if v.jornada["passo"] >= len(jornada.TUTORIAL) and "fim" not in v.jornada["fatos"]:
                 v.jornada["fatos"].append("fim")             # já acabou e já recebeu: não recebe de novo
         v.jornada["v"] = jornada.VERSAO
         v.estrada = {**estrada.nova(), **r.get("estrada", {})} if r.get("estrada") else {}
@@ -1409,6 +1409,7 @@ class Servico:
             serie.registrar_ao_vivo(v.serie, f.receita, item.score, obra["raridade"], item.trincou)      # a prova e a maestria do lote de armas
             if obra["receita"] in jornada.LAMINAS and not obra["trincou"]:
                 jornada.viver(v.jornada, "lamina")
+                jornada.forjou(v.jornada, item.score, self._nota_da_primeira(v))
             self._notar(v, "forja", f"{f.receita}:{f.material}", item.score)
             self._viver(v, 0.0, estrada.forjou(v.estrada, item.score, item.trincou))
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
@@ -2267,6 +2268,7 @@ class Servico:
                 if ficou:
                     zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_CHEIA)
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
+                    jornada.abateu(v.jornada, c.regiao, c.monstro.id)
                     self._notar(v, "abate", c.regiao or mapa.onde(zc["viva"].jogadores[pid].pos))      # o campo é o do bicho, mesmo que a luta tenha corrido para longe
                     if pids == [pid] and grupo_de(pid) is None:
                         self.observatorio.notar_luta(v.observa, v.pid, c.regiao, False, estrada.rotulo(v.estrada, v.preset), c.monstro.id)
@@ -2612,16 +2614,19 @@ class Servico:
             if carroca is not None and carroca.juntos.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
                 jornada.viver(dela, "caravana")
             antes = dela["passo"]
-            if jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido, ferro=any(i[0] in minerio.METAIS for i in v.inventario)):
-                fim = dela["passo"] >= len(jornada.PASSOS)
-                self._viver(v, estrada.POR_PASSO * (dela["passo"] - antes))
-                paga = fim and "fim" not in dela["fatos"]               # o prêmio do fim é uma vez só, mesmo se a lista de passos mudar
-                if paga:
-                    dela["fatos"].append("fim")
-                    v.moedas += jornada.MOEDAS_NO_FIM
+            if quantos := jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido, ferro=any(i[0] in minerio.METAIS for i in v.inventario),
+                                             subida=v.estrada, pos=viva.jogadores[ses["pid"]].pos):
+                self._viver(v, sum(jornada.XP_DA_PARTE if jornada.parte_de(n) is not None else estrada.POR_PASSO for n in range(antes, dela["passo"])))
+                e = jornada.cumpriu(dela, quantos)
+                v.moedas += e["moedas"]
+                for campo in jornada.PASSOS[antes:dela["passo"]]:       # o chamado do mesmo campo descansa: ninguém pede duas vezes a mesma coisa
+                    for c in chamados.CHAMADOS:
+                        if campo in jornada.CACA and c["onde"] == campo and c["objetivo"]["tipo"] == "caca":
+                            chamados.cumpriu(self._chamado_de(ses["token"]), chamados.PREFIXO + c["id"], self.relogio())
                 if not dela["dispensada"]:
-                    viva._ev("jornada", para=v.pid, texto=jornada.ao_cumprir(dela), tarefa=jornada.tarefa_cumprida(dela, dela["passo"] - antes), fim=fim, moedas=jornada.MOEDAS_NO_FIM if paga else 0)
-        return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0)
+                    viva._ev("jornada", para=v.pid, **e)
+        return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0,
+                                v.estrada["nivel"] if v.estrada and v.estrada["degrau"] == "aprendiz" else estrada.ESCOLHE, v.fornalhas)
 
     # --- os chamados: a missão que aparece onde a pessoa está ---------------------------------------------
     def _chamado_de(self, token: str) -> dict[str, Any]:
@@ -2643,7 +2648,7 @@ class Servico:
         # os bichos que estão ali, e não a conta do mundo: os caçadores da simulação a deixam quase sempre no chão
         de_pe = lambda monstro, r: sum(b.viva and b.monstro is not None and b.monstro.id == monstro and math.dist(b.pos, r.centro) <= r.raio + 6.0 for b in viva.criaturas)
         na_estrada = carroca.pos if carroca is not None and carroca.estado == "andando" else None
-        c = chamados.olhar(m, agora, pode, j.pos, v.aceitos, de_pe, na_estrada)
+        c = chamados.olhar(m, agora, pode, j.pos, v.aceitos, de_pe, na_estrada, jornada.agora(v.jornada))
         return chamados.para_ver(c, m["ate"] - agora) if c is not None else None
 
     def responder_chamado(self, token: Any, cid: Any, aceitar: Any) -> dict[str, Any]:
@@ -2670,8 +2675,32 @@ class Servico:
             v = self._visitante(token)
             if not isinstance(seguir, bool):
                 raise ErroDoServico("diga se quer seguir a jornada")
-            v.jornada["dispensada"] = not seguir
+            if jornada.parte_de(v.jornada["passo"]) is not None:       # fora do tutorial, largar é devolver a oferta, e chamar de volta é aceitá-la
+                self._responder_oferta(v, seguir)
+            else:
+                v.jornada["dispensada"] = not seguir
             return {"seguindo": seguir, "acabou": v.jornada["passo"] >= len(jornada.PASSOS)}
+
+    @staticmethod
+    def _nota_da_primeira(v: Visitante) -> Optional[float]:
+        """A nota da primeira lâmina inteira, feita ao vivo, que a pessoa ainda tem."""
+        dele = [o for o in v.obras if o["autor"] == v.pid and o["receita"] in jornada.LAMINAS and not o["trincou"] and not o.get("em_serie")]
+        return min(dele, key=lambda o: o["id"])["nota"] if dele else None
+
+    def _responder_oferta(self, v: Visitante, aceitar: bool) -> None:
+        jornada.responder(v.jornada, aceitar, self._nota_da_primeira(v))
+
+    def responder_oferta(self, token: Any, parte: Any, aceitar: Any) -> dict[str, Any]:
+        """O sim ou o não a quem oferece a próxima parte da história. Recusar não custa nada: a oferta espera."""
+        with self.trava:
+            v = self._visitante(token)
+            if not isinstance(aceitar, bool):
+                raise ErroDoServico("diga se aceita")
+            p = jornada.oferta(v.jornada)
+            if p is None or jornada.PARTES[p][0] != parte:
+                raise ErroDoServico("ninguém está oferecendo isso agora", HTTPStatus.CONFLICT)
+            self._responder_oferta(v, aceitar)
+            return {"aceita": aceitar, "parte": parte}
 
     def examinar(self, zid: Any, token: Any, vestigio: Any) -> dict[str, Any]:
         """Examinar algo do mundo. O servidor confere se o jogador está mesmo ali e de pé."""
@@ -2726,6 +2755,7 @@ class Servico:
             v, agora = self._visitante(token), self.relogio()
             if agora < self._golpe_de_veio.get(v.pid, 0.0):
                 raise ErroDoServico("a picareta ainda treme na sua mão: espere um instante")
+            jornada.bateu_no_veio(v.jornada, vo.id)
             try:
                 saiu = minerio.tirar(self.ciclo.mundo.veios, vo.id, self.ciclo.dia, random.Random(secrets.randbits(32)), CONSTITUICAO.bolsa_max - len(v.inventario))
             except minerio.ErroDoVeio as e:
@@ -2836,7 +2866,7 @@ class Servico:
             v = self._visitante(token)
             ses = next((z for z in self.zonas_vivas.values() if z["token"] == token and z["lugar"] == "campo_aberto"), None)
             if ses is not None and math.dist(self.zonas_compartilhadas[ses["zona"]]["viva"].jogadores[v.pid].pos, jornada.MESTRA) <= jornada.PERTO_DA_MESTRA:
-                jornada.viver(v.jornada, "mestra")
+                jornada.falou_com_a_mestra(v.jornada)
             expirados = self._expirar_aceitos(v)
             contratos = []
             for c in CONTRATOS:
@@ -3565,6 +3595,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.na_estrada(d.get("token"), d.get("acao"), d.get("caminho")))
                 if r == "/api/jornada":
                     return self._json(servico.seguir_jornada(d.get("token"), d.get("seguir")))
+                if r == "/api/jornada/oferta":
+                    return self._json(servico.responder_oferta(d.get("token"), d.get("parte"), d.get("aceitar")))
                 if r == "/api/mapa":
                     return self._json(servico.mapa(d.get("token")))
                 if r == "/api/vestigios/examinar":

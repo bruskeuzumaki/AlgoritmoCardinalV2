@@ -18,7 +18,7 @@ namespace
 
 float ACardinalHud::PassoDaJornada(ACardinalZona* Z, float W, float Y)
 {
-	if (!Z->Jornada.IsValid())
+	if (!Z->TemJornada())
 	{
 		AltoDaJornada = 0.f;
 		return Y;
@@ -74,11 +74,12 @@ void ACardinalHud::MissaoNova(ACardinalZona* Z, float W, float H)
 		const float AltoDaTarefa = ParagrafoNoMeio(Z->Feito.Tarefa, 0.f, 0.f, Largura, 26.f, Papel, true);
 		const float Largo = Largura + 60.f * S;
 		DrawRect(FLinearColor(0.010f, 0.020f, 0.013f, 0.62f * Brilho), W / 2.f - Largo / 2.f, FY - 14.f * S, Largo, 58.f * S + AltoDaTarefa + AltoDoDito);
-		Escrever(TEXT("Missão cumprida"), W / 2.f, FY, 19.f, FLinearColor(0.50f, 0.90f, 0.56f, Brilho), true);
+		Escrever(Z->Feito.Moedas > 0 ? FString::Printf(TEXT("Missão cumprida  ·  +%d moedas"), Z->Feito.Moedas) : FString(TEXT("Missão cumprida")), W / 2.f, FY, 19.f, FLinearColor(0.50f, 0.90f, 0.56f, Brilho), true);
 		ParagrafoNoMeio(Z->Feito.Tarefa, W / 2.f, FY + 26.f * S, Largura, 26.f, FLinearColor(0.70f, 0.96f, 0.72f, Brilho));
 		ParagrafoNoMeio(Z->Feito.Dito, W / 2.f, FY + 34.f * S + AltoDaTarefa, Largura, 17.f, FLinearColor(Papel.R, Papel.G, Papel.B, Brilho));
 		return;
 	}
+	if (!Z->bAnunciaNova) return;                               // cumpriu, e a próxima parte já tinha sido recusada
 	constexpr float Desce = 0.6f;
 	const float Entra = FMath::Clamp(Idade / 0.5f, 0.f, 1.f), Vai = Z->bAnunciaFim ? 0.f : FMath::Clamp((Idade - ACardinalZona::MissaoFica + Desce) / Desce, 0.f, 1.f), Suave_ = Vai * Vai * (3.f - 2.f * Vai);
 	const float Meio = FMath::Lerp(W / 2.f, W - (LarguraDaMissao / 2.f + 20.f) * S, Suave_), Y = FMath::Lerp(H * 0.215f, TopoDoPainel * S, Suave_), Alfa = Entra * (1.f - 0.7f * Suave_) * (Z->bAnunciaFim ? FMath::Clamp((ACardinalZona::MissaoFica - Idade) / 0.8f, 0.f, 1.f) : 1.f);
@@ -99,7 +100,7 @@ void ACardinalHud::RumoDaMissao(ACardinalZona* Z, float W, float H)
 	float Raio = 0.f;
 	const AJogador* Eu = Z->Voce();
 	const APlayerController* C = GetOwningPlayerController();
-	if (!Eu || !C || !C->PlayerCameraManager || Z->Painel != EPainel::Nenhum || Z->bCaido || !Z->TemMarcaDaJornada(Onde, Raio)) return;
+	if (!Eu || !C || !C->PlayerCameraManager || Z->Painel != EPainel::Nenhum || Z->bCaido || !Z->TemJornada() || !Z->TemMarcaDaJornada(Onde, Raio)) return;
 	const FVector Falta = Onde - Eu->GetActorLocation();
 	const double Metros = FMath::Max(0.0, Falta.Size2D() - Raio) / 100.0;
 	if (Metros < (Raio > 0.f ? 1.0 : 2.5)) return;              // já chegou: daqui em diante os olhos servem melhor

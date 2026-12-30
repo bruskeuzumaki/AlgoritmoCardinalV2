@@ -48,7 +48,7 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
     - sob a vida, o próximo prêmio (`estrada.proximo`). Nível que já chegou é escolha à espera, e a linha diz a tecla.
     Texto que a pessoa precisa ler para agir nunca é menor que 15. O que fica sob a moldura da pessoa se empilha por `SobVoce`, e não por altura escrita à mão: antes, a plaquinha de socorros e o grupo se cobriam na luta de chefe.
 
-26. Falar com alguém abre uma conversa, não um quadro (29/12/2026; o autor: "tem muitas opções dentro de uma mesma janela"). A da Mestra (`HudMestra.cpp`) tem o que ela diz e no máximo quatro escolhas; contratos e leilão são páginas à parte, e E volta ou se despede. A escolha que cumpre a missão de agora vem primeiro e acesa, pelo nome do passo (`jornada.qual`). Se há missão cumprida por dizer, ela vem antes de tudo, com a próxima embaixo.
+26. Falar com alguém abre uma conversa, não um quadro (29/12/2026; o autor: "tem muitas opções dentro de uma mesma janela"). A da Mestra (`HudMestra.cpp`) tem o que ela diz e no máximo cinco escolhas; contratos e leilão são páginas à parte, e E volta ou se despede. A escolha que cumpre a missão de agora vem primeiro e acesa, pelo nome do passo (`jornada.qual`). Se há missão cumprida por dizer, ela vem antes de tudo, com a próxima embaixo. `ConversaDaMissao` serve a Mestra e Ória: cumprida, oferta (aceitar ou recusar) e a resposta de quem levou um não. A oferta recusada vira a escolha "Sobre o ferreiro velho", e nunca se abre sozinha de novo.
 27. Em repouso, a conversa e o painel da missão são quase só texto sobre o mundo (o autor, com a tela do World of Warcraft como referência: "vê como a interface é mais limpa?"). O fundo da conversa volta inteiro com o mouse em cima ou ao escrever.
 
 ## Como acrescentar

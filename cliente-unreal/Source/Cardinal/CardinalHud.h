@@ -68,6 +68,8 @@ private:
 	/** A janela da Mestra: a conversa, com poucas escolhas, ou a página dos contratos. */
 	void Guilda(ACardinalZona* Z, float W, float H);
 	void ConversaDaMestra(ACardinalZona* Z, float W, float H);
+	/** Missão cumprida, próxima missão, oferta e recusa: o que vem antes de qualquer outro assunto. Falso se não há nada disso a dizer. */
+	bool ConversaDaMissao(ACardinalZona* Z, float W, float H, const TCHAR* Quem, const FString& Nome, bool bSemResposta);
 	void QuadroDeContratos(ACardinalZona* Z, float W, float H);
 	/** Uma escolha da conversa: o que ela faz, à esquerda, e o que se ganha ou a tecla, à direita. */
 	void EscolhaDaConversa(const FString& Texto, const FString& Lado, float X, float Y, float L, bool bAcesa, TFunction<void()> Faz);

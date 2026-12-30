@@ -187,21 +187,29 @@ public:
 	/** A missão que se acabou de cumprir. Fica por dizer até a pessoa ver: na conversa com a Mestra, ou no meio da tela. */
 	struct FFeito
 	{
-		FString Tarefa, Dito;
+		FString Tarefa, Dito, Letreiro, LetreiroMenor;
 		int32 Moedas = 0;
 		bool bFim = false, bPorDizer = false;
 	};
 	FFeito Feito;
 	/** Uma janela ou uma bancada cobre o meio da tela. */
 	bool TelaOcupada() const;
-	// --- a conversa com a Mestra (HudMestra.cpp) ---
+	// --- a conversa com quem dá missão: a Mestra e Ória (HudMestra.cpp) ---
+	/** A guia está ligada: há passo ou oferta, e a pessoa não a recusou. */
+	bool TemJornada() const;
+	/** O que esta pessoa ("mestra" ou "oria") está oferecendo; vazio se nada. `bRecusada`: já ouviu um não, e só volta ao assunto se lhe perguntarem. */
+	TSharedPtr<FJsonObject> OfertaDe(const TCHAR* Quem, bool& bRecusada) const;
+	void ResponderOferta(bool bAceitar);
+	/** Perguntaram de novo pela oferta recusada; e o que se ouve de quem acabou de levar um não. */
+	bool bQuerOferta = false, bRespondendo = false;
+	FString DitoDaRecusa;
 	/** Dentro da janela da Guilda: a conversa, ou a página dos contratos. */
 	bool bNosContratos = false;
 	float GuildaEm = -100.f;
 	/** O passo da jornada pelo nome dele no servidor: "mestra", "venda"... */
 	bool NoPasso(const TCHAR* Qual) const;
 	/** E na conversa: segue adiante, volta da página dos contratos, ou se despede. */
-	void ContinuarNaMestra();
+	void ContinuarNaConversa();
 	/** O passo acabou de mudar, ou vai mudar porque se falou com ela, e o que o mundo diz disso ainda está a caminho. */
 	bool RespostaVemAi() const;
 	TSharedPtr<FJsonObject> Achado;
@@ -327,7 +335,7 @@ public:
 	static constexpr float MissaoFica = 4.6f;
 	/** Quando o anúncio começou: com missão cumprida a contar, ela vem primeiro, e a nova só em MissaoEm. */
 	float AnuncioEm = -100.f;
-	bool bAnunciaFeito = false, bAnunciaFim = false;
+	bool bAnunciaFeito = false, bAnunciaFim = false, bAnunciaNova = false;
 	/** Alguém está contra você, ou acabou de ferir. */
 	bool EmLuta() const;
 	const FRegiao* Regiao(const FString& Id) const;
@@ -452,7 +460,9 @@ private:
 	void BuscarMapa();
 	void OndeVocePisa();
 	void AnunciarMissao();
-	int32 PassoAnunciado = -1;
+	FString PassoAnunciado;
+	/** O passo de agora, pelo nome; a oferta, pela parte. */
+	FString NomeDoPasso() const;
 	float PassoMudouEm = -100.f;
 	bool bMissaoPorAnunciar = false;
 	FString RegiaoAtual;

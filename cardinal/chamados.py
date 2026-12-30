@@ -67,8 +67,8 @@ def _cabe(c: dict[str, Any], pos: andar.Ponto, de_pe: Callable[[str, mapa.Regiao
 
 
 def olhar(m: dict[str, Any], agora: float, pode: bool, pos: andar.Ponto, aceitos: dict[str, Any], de_pe: Callable[[str, mapa.Regiao], int],
-          caravana: Optional[andar.Ponto]) -> Optional[dict[str, Any]]:
-    """A janela que esta pessoa vê agora. `pode`: não está lutando, nem no chão, nem cheia de missões."""
+          caravana: Optional[andar.Ponto], fora: str = "") -> Optional[dict[str, Any]]:
+    """A janela que esta pessoa vê agora. `pode`: não está lutando, nem no chão, nem cheia de missões. `fora`: o campo de que a jornada já está falando."""
     if m["aberta"] is not None:
         if agora < m["ate"] and pode:
             return m["aberta"]
@@ -76,7 +76,7 @@ def olhar(m: dict[str, Any], agora: float, pode: bool, pos: andar.Ponto, aceitos
     if not pode or agora < m["proxima"]:
         return None
     m["proxima"] = agora + 1.0                              # olha em volta uma vez por segundo, e não a cada retrato
-    c = next((c for c in CHAMADOS if PREFIXO + c["id"] not in aceitos and agora >= m["descansa"].get(c["id"], 0.0) and _cabe(c, pos, de_pe, caravana)), None)
+    c = next((c for c in CHAMADOS if PREFIXO + c["id"] not in aceitos and not (fora and c["onde"] == fora) and agora >= m["descansa"].get(c["id"], 0.0) and _cabe(c, pos, de_pe, caravana)), None)
     if c is not None:
         m["aberta"], m["ate"] = c, agora + FICA
     return c

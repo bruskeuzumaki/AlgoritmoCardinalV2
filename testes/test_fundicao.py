@@ -103,7 +103,7 @@ class TestJornadaDeAntes(unittest.TestCase):
 
     def test_quem_acabou_a_jornada_de_antes_fica_acabado_e_o_premio_ja_foi_pago(self):
         s, v = self._volta({"passo": 8, "fatos": ["oria"], "dispensada": False})
-        self.assertEqual(v.jornada["passo"], len(jornada.PASSOS))
+        self.assertEqual(v.jornada["passo"], len(jornada.TUTORIAL))
         self.assertIn("fim", v.jornada["fatos"])
         v.ouvido = {"contou": True, "sabe": True}
         self.assertEqual(jornada.andar_nela(v.jornada, abates=0, moedas=0, obras=[], pid="a", fornalhas=[], ouvido=v.ouvido), 0)

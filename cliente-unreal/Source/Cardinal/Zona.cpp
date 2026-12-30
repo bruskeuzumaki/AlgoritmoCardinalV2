@@ -889,7 +889,7 @@ void ACardinalZona::Teclas()
 		// E serve para tudo: fecha o que está aberto ou fala com o que está perto
 		const FVestigio* V = VestigioAoAlcance();
 		if (AliadoCaido(400.f)) Reanimar();           // quem caiu vem antes de tudo
-		else if (Painel == EPainel::Guilda) ContinuarNaMestra();
+		else if (Painel == EPainel::Guilda || Painel == EPainel::Informante) ContinuarNaConversa();
 		else if (Painel != EPainel::Nenhum) Fechar();
 		else if (PertoDaMestra()) AbrirGuilda();
 		else if (PertoDaForja()) Forja->Abrir();
@@ -1059,7 +1059,8 @@ void ACardinalZona::AbrirPersonagem()
 void ACardinalZona::AbrirGuilda()
 {
 	Painel = EPainel::Guilda;
-	bNosContratos = false;
+	bNosContratos = bQuerOferta = false;
+	DitoDaRecusa.Empty();
 	GuildaEm = static_cast<float>(GetWorld()->GetTimeSeconds());
 	AvisoDaGuilda.Empty();
 	if (Mestra) Mestra->Cumprimentar();

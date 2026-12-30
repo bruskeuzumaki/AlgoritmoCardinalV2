@@ -195,7 +195,7 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 	const float FX = MX + Lado + M;
 	float C = MY;
 	if (bEmbaixo) C += Paragrafo(TEXT("Você está debaixo da terra. Daqui, este mapa só serve para lembrar o caminho de volta."), FX, C, Faixa, 16.f, FLinearColor(0.75f, 0.5f, 1.f)) + 16.f * S;
-	if (Z->Jornada.IsValid())
+	if (Z->TemJornada())
 	{
 		Escrever(Txt(Z->Jornada, TEXT("titulo")), FX, C, 22.f, Titulo);
 		C += 34.f * S;

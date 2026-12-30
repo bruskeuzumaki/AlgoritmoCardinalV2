@@ -24,12 +24,14 @@ void ACardinalHud::PlacaDaInformante(ACardinalZona* Z)
 void ACardinalHud::Informante(ACardinalZona* Z, float W, float H)
 {
 	const FObj K = Z->Conversa;
-	if (!K.IsValid()) return;
+	if (ConversaDaMissao(Z, W, H, TEXT("oria"), TEXT("Ória, a que escuta"), !K.IsValid())) return;
 	const float L = 820.f * S, A = 800.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f - 10.f * S, M = 30.f * S, Largo = L - 2.f * M;
 	const int32 Moedas = Int(K, TEXT("moedas"));
 	Caixa(X, Y, L, A);
 	Escrever(Txt(K, TEXT("nome")), X + M, Y + 20.f * S, 28.f, Dela);
 	Botao(TEXT("Fechar (E)"), X + L - M - 116.f * S, Y + 22.f * S, 116.f * S, 34.f * S, false, [Z]() { Z->Fechar(); });
+	bool bRecusada = false;
+	if (Z->OfertaDe(TEXT("oria"), bRecusada).IsValid()) Botao(TEXT("Sobre o ferreiro velho"), X + L - M - 336.f * S, Y + 22.f * S, 208.f * S, 34.f * S, true, [Z]() { Z->bQuerOferta = true; });
 	float C = Y + 72.f * S;
 	// o que ela acabou de dizer vem no lugar da fala do dia
 	const FString Dito = Txt(K, TEXT("dito"));

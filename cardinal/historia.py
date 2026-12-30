@@ -336,7 +336,7 @@ PEDREIRA_ELO = ("O elo entra na corrente com um estalo. Você pede desculpa, sem
 JORNADA = (
     ("Você acordou na estrada",
      "Sem passado, e com uma espada que não se lembra de ter comprado. Há uma mulher atrás de um balcão, ali na vila, que já viu muitos assim. Fale com ela.",
-     "Ela anotou o seu nome antes de perguntar. Parece que já esperava por alguém."),
+     "Ela anota o seu nome antes de perguntar. Então o chão bate, e ali perto uma porta de pedra treme no batente. \"O ferreiro velho desceu por ela\", diz a Mestra. \"Disse que voltava para o jantar. O prato esfriou faz tempo.\""),
     ("O primeiro sangue",
      "A Mestra quer saber se a espada é enfeite. Na Baixada Mansa, ao norte da vila, os coelhos têm chifre e pouca paciência. Traga alguns.",
      "Sua mão sabia o que fazer antes de você. Isso devia assustar mais."),
@@ -360,7 +360,49 @@ JORNADA = (
      "Eles não agradecem. Só diminuem o passo, para você não ficar para trás."),
     ("A que escuta",
      "No fim da estrada ficam as três fumaças do Pouso. Procure Ória, ao lado do poço. Ela vai lhe contar o que há neste Andar, e vai cobrar por isso.",
-     "\"Há uma pedreira a nordeste daqui\", ela diz, sem que você pergunte. \"Parou numa manhã, com o bloco ainda na corda. Vão precisar de todo mundo. Até de você.\""),
+     "\"O ferreiro da sua vila dormiu aqui\", ela diz, sem que você pergunte. \"Não comprou nada. Só quis saber onde havia fogo apagado. Eu sei por onde ele andou. Isso eu não vendo. Isso eu conto.\""),
+    ("O fogo dos três",
+     "Ele foi acendendo fornalhas pelo caminho, para ter como voltar. Comece por esta. São três chaminés para um fogo só, e hoje nem esse.",
+     "O fogo pega como se estivesse só cochilando. Uma mulher aparece na janela da cozinha. \"O último que acendeu isso me pediu pão\", diz. \"E não tirava os olhos da minha horta.\""),
+    ("Pão para um",
+     "A cozinheira conversa melhor com a horta em paz. Os coelhos escolheram o canteiro do repolho, outra vez. Ajude, e ela conta o resto.",
+     "\"Levou pão para um. Perguntei se ia sozinho, e ele disse que sim, como quem pede desculpa.\" Ela aponta para o oeste, onde a terra é cinza."),
+    ("Debaixo da cinza",
+     "Nada cresce no Cinzal, e mesmo assim os lobos ficam. Se ele passou por aqui a pé, alguma coisa sobrou. Tire-os de cima dela.",
+     "Debaixo da cinza há um pedaço de avental de couro. Não foi rasgado. Foi cortado, com capricho, como quem precisa amarrar alguma coisa. O vento que o levanta vem do lago."),
+    ("Riscos de carvão",
+     "A fornalha do Olho d'Água fica de frente para o lago e de costas para todo o resto. Acenda-a, e veja o que a luz mostra.",
+     "Na pedra há riscos de carvão, em grupos, como quem conta. Param no meio de um. A água do lago treme, e só depois o chão bate."),
+    ("O que é emprestado",
+     "Até aqui você lutou com o que trouxe da estrada. Há quem empreste o cajado, o arco, o sino. Prove um caminho. Devolver não custa nada.",
+     "É estranho segurar o que é de outro e a mão já saber. Por hoje, serve. O ferreiro também devia saber bem o que levava."),
+    ("Lenha sem fumaça",
+     "Uma velha busca lenha no Bosque das Mães, e os lobos aprenderam o horário dela. Ela viu o ferreiro. Deixe o caminho livre, e ela vem.",
+     "\"Pediu lenha bem seca. Da que não faz fumaça.\" Ela ajeita o feixe nas costas. \"E perguntou se ainda havia ferro na pedreira. Eu disse que ferro há. Gente é que falta.\""),
+    ("O som de afiar",
+     "Nos Dentes de Ferro, os javalis gastam a presa na pedra, e o rangido corre longe. Outro dia houve um rangido mais fino no meio do deles. Faça-os calar e procure.",
+     "Numa das pedras há um risco reto, estreito, ainda brilhando. Javali não afia assim. A pedreira fica logo a leste, e de lá não vem som nenhum."),
+    ("Ferro para uma peça",
+     "A Pedreira Calada parou numa manhã de trabalho, e deixou a lenha arrumada na fornalha. Acenda-a. Depois bata no veio, como ele bateu.",
+     "No veio há a marca de uma picareta só. Ele tirou ferro para uma peça, e nem um pedaço a mais. O fogo que você acendeu já sabe o caminho da vila. A Mestra vai querer ouvir isso."),
+    ("Melhor que a primeira",
+     "A bigorna é a dele, e agora o ferro vem do mesmo lugar. Faça uma peça melhor do que a primeira. Você já sabe onde errou.",
+     "Você a vira contra a luz e não acha o que esconder. Na parede da oficina há um prego vazio, e em volta dele a sombra clara de um martelo."),
+    ("Os últimos que o viram",
+     "Os tropeiros da Charneca conhecem todo mundo que anda na estrada. Mas não param enquanto houver buraco de coelho para quebrar pata de boi. Aproveite e prove a peça nova.",
+     "\"Vinha de volta para a vila, carregado\", diz um deles. \"Dei boa-noite, e ele me perguntou que dia era. Contou nos dedos e apertou o passo.\""),
+    ("O livro da Mestra",
+     "Ela anota tudo o que bate, treme ou some. O dia em que ele desceu também deve estar lá.",
+     "Ela corre o dedo pela lista das batidas e para numa linha. \"Foi nesta noite.\" Depois olha pela janela. \"E foi na manhã seguinte que os javalis começaram a cavar.\""),
+    ("Todos para o mesmo lado",
+     "Os javalis da Lombada cavam e não comem nada. A Mestra quer saber o que procuram. Abra espaço e olhe os buracos.",
+     "Os buracos fazem fila, e a fila segue em linha reta. Você segue com os olhos até onde ela aponta. É a porta."),
+    ("Quem vai descer",
+     "Ele desceu sozinho, com pão para um. Você não precisa repetir isso. Mas, antes de chamar alguém, decida quem é que vai.",
+     "Já não é emprestado. A Mestra risca uma palavra no livro, ao lado do seu nome, e escreve outra."),
+    ("A porta",
+     "Fogo aceso, ferro bom, caminho escolhido. A porta do Depósito está onde sempre esteve. Hoje ela não treme. Parece que escuta.",
+     "A pedra está morna na sua mão. Do outro lado, bem no fundo, alguém continua trabalhando."),
 )
 
 # O que fazer, dito sem rodeio, na mesma ordem. É a letra grande da tela, e a única da jornada em que cabe número: a história fica embaixo, sem nenhum.
@@ -374,7 +416,38 @@ FAZER = (
     "Acenda a fornalha da encruzilhada",
     "Acompanhe a caravana por um trecho",
     "Fale com Ória, no Pouso",
+    "Acenda a fornalha do Pouso",
+    "Derrube 6 coelhos na Campina do Pouso",
+    "Derrube 5 lobos no Cinzal",
+    "Acenda a fornalha do Olho d'Água",
+    "Prove um caminho nas suas árvores (T)",
+    "Derrube 5 lobos no Bosque das Mães",
+    "Derrube 5 javalis nos Dentes de Ferro",
+    "Acenda a fornalha da Pedreira e tire ferro do veio",
+    "Forje uma lâmina melhor que a primeira",
+    "Derrube 6 coelhos na Charneca do Vento",
+    "Conte à Mestra o que os tropeiros viram",
+    "Derrube 3 javalis na Lombada de Ferro",
+    "Escolha a sua classe nas árvores (T)",
+    "Vá até a porta do Depósito",
 )
+
+# As duas partes do capítulo que alguém oferece, e que se pode recusar: (título, a oferta, aceitar, recusar, o que se ouve de quem recusou), na ordem de jornada.PARTES
+OFERTAS = (
+    ("O caminho do ferreiro",
+     "Ele deu a volta no Andar inteiro antes de descer. Ninguém faz isso por passeio. Quem quer ir atrás dele faz bem em passar onde ele passou. Quer que eu comece?",
+     "Quero saber", "Agora não",
+     "\"Então fica guardado. Caminho não estraga.\""),
+    ("Melhor do que ele foi",
+     "Ela ouve tudo sem levantar os olhos do livro. \"Pão, lenha, fogo, ferro. Isso não é fugir. Isso é arrumar a mala.\" Fecha o livro. \"Se você vai atrás dele, vá melhor do que ele foi.\"",
+     "Eu vou", "Agora não",
+     "\"A porta não sai do lugar\", ela diz. \"Infelizmente.\""),
+)
+PROCURE = ("Fale com Ória, no Pouso", "Fale com a Mestra, na vila")      # a tarefa enquanto a oferta espera resposta
+# Enquanto falta nível: o que se pede vira o caminho até lá. Tarefa, e por isso com número.
+FALTA_NIVEL = {"prova": "Chegue ao nível {n} para provar um caminho", "classe": "Chegue ao nível {n} para escolher a sua classe"}
+FIM_DO_CAPITULO = ("A porta do Depósito", "Fim do primeiro capítulo")
+DEPOIS_DO_CAPITULO = "Reúna gente (G) e desça ao Depósito"
 
 # --- o registro fala como o mundo: o número fica na barra, na bolsa e no painel --------------------------------------------
 _TOMBA = {

@@ -12,6 +12,7 @@ class ACriatura;
 class UFigura;
 class AEfeitos;
 class ACavaleiro;
+class ACinzal;
 class AForja;
 class AAlquimia;
 class AFundo;
@@ -65,7 +66,7 @@ struct FLinhaDoChat
 	}
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio, Escolha };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -315,6 +316,15 @@ public:
 	/** Uma fala ou um acontecimento, por alguns segundos, embaixo da tela. */
 	FString Fala;
 	float FalaEm = -100.f;
+	// --- o Cinzal (ZonaCinzal.cpp) ---
+	/** O que a pessoa responde à loba: poupar ou terminar. */
+	void Decidir(const FString& Oque);
+	FString EscolhaDito;
+	/** Quem caiu diante da loba acorda na beira do campo, e não na vila. */
+	bool bAcordaPerto = false;
+	float EscolhaEm = -100.f;
+	/** s: as respostas demoram a aparecer, para um clique da luta não decidir. */
+	static constexpr float EscolhaEspera = 1.2f;
 	// --- a lâmina ---
 	void AbrirArmas();
 	void AbrirBolsa();
@@ -436,6 +446,16 @@ private:
 	/** Troca os campos de caça pelos da lista do servidor (na entrada e ao cruzar para outro ladrilho). */
 	void LerRegioes(const TArray<TSharedPtr<FJsonObject>>& Novas);
 	bool EventoDoCavaleiro(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	void ReceberCinzal(const TSharedPtr<FJsonObject>& R);
+	void AbrirEscolha();
+	/** Verdadeiro se o que se quer examinar é do Cinzal. */
+	bool ExaminarNoCinzal(const FString& Id);
+	bool EventoDoCinzal(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	/** Alguma criatura está para saltar em cima de você. */
+	bool VaiSaltar() const;
+	bool bEscolhaVista = false;
+	/** O que se ouve assim que a tela ficar livre. */
+	FString FalaGuardada;
 	/** E diante do cavaleiro. Verdadeiro se a tecla era para ele. */
 	bool TeclasDoCavaleiro(const APlayerController* C);
 	void Falar(const FString& Texto);
@@ -491,6 +511,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;
 	UPROPERTY(Transient) TObjectPtr<AFundo> Salao;
 	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;
+	UPROPERTY(Transient) TObjectPtr<ACinzal> DoCinzal;
 	UPROPERTY(Transient) TObjectPtr<ATerras> Terras;
 	UPROPERTY(Transient) TObjectPtr<ACaravana> Caravana;
 	bool bViajando = false;

@@ -137,7 +137,8 @@ void ACardinalHud::TelaDeQueda(ACardinalZona* Z, float W, float H)
 	}
 	if (!Z->TemQuemAjude())
 	{
-		Escrever(FString::Printf(TEXT("Você caiu. De volta à vila em %d s"), Faltam), W / 2.f, H * 0.42f, 34.f, Texto, true);
+		if (Z->bAcordaPerto) Escrever(FString::Printf(TEXT("Você caiu. De pé outra vez, aqui perto, em %d s"), Faltam), W / 2.f, H * 0.42f, 34.f, Texto, true);
+		else Escrever(FString::Printf(TEXT("Você caiu. De volta à vila em %d s"), Faltam), W / 2.f, H * 0.42f, 34.f, Texto, true);
 		return;
 	}
 	FString Quem;
@@ -145,5 +146,5 @@ void ACardinalHud::TelaDeQueda(ACardinalZona* Z, float W, float H)
 	Escrever(Quem.IsEmpty() ? FString(TEXT("Está frio. Seu grupo ainda pode alcançar você")) : Quem + TEXT(" segura a sua mão"), W / 2.f, H * 0.40f, 34.f, Quem.IsEmpty() ? Texto : FLinearColor(1.f, 0.72f, 0.3f), true);
 	Medidor(W / 2.f - 160.f * S, H * 0.40f + 56.f * S, 320.f * S, 12.f * S, Z->RenasceEm / 30.f, FLinearColor(0.95f, 0.45f, 0.08f));
 	Escrever(FString::Printf(TEXT("%d s"), Faltam), W / 2.f, H * 0.40f + 76.f * S, 18.f, Fraco, true);
-	Botao(TEXT("Voltar à vila (R)"), W / 2.f - 110.f * S, H * 0.40f + 112.f * S, 220.f * S, 40.f * S, false, [Z]() { Z->VoltarAVila(); });
+	Botao(Z->bAcordaPerto ? TEXT("Levantar aqui perto (R)") : TEXT("Voltar à vila (R)"), W / 2.f - 110.f * S, H * 0.40f + 112.f * S, 220.f * S, 40.f * S, false, [Z]() { Z->VoltarAVila(); });
 }

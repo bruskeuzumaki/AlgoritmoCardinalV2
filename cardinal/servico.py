@@ -54,7 +54,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
 from . import combate_classico as classico
 from .persistencia import Banco, ErroDoMundo
 from .rumores import VISITAVEIS, para_a_tela
-from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, silencio, terreno, vestigios
+from . import acervo, andar, caravana, casebre, chamados, cinzal, conselho, conversa, divida as divida_, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -340,6 +340,7 @@ class Servico:
         self.observatorio = observatorio.Observatorio()
         self.atalho_de_teste = False
         self.normal_de_teste: Optional[tuple[str, int]] = None     # (caminho, nível): quem nasce já é Normal; só em mundo de teste
+        self.passo_de_teste = ""                                    # em que passo da jornada acorda quem é criado agora; só em mundo de teste
         self.nivel_de_teste = 1                                     # em que nível um Aprendiz novo acorda; só em mundo de teste
         self.conselho = conselho.Conselho()                         # o que o autor aprovou para os campos de caça
         self._conselho_lido, self._conselho_em = -1, ""             # a revisão que está valendo e o dia da última análise
@@ -848,6 +849,10 @@ class Servico:
             self.visitantes[token] = Visitante(token, preset, cb, pid=pid, apelido=_apelido_padrao(pid), estrada=estrada.nova() if preset == "aprendiz" else {})
             if preset == "aprendiz" and self.nivel_de_teste > 1 and not (self.banco is not None and self.banco.oficial):
                 self.visitantes[token].estrada["nivel"] = min(self.nivel_de_teste, estrada.NIVEIS["aprendiz"])
+            if self.passo_de_teste and not (self.banco is not None and self.banco.oficial):
+                v = self.visitantes[token]
+                jornada.comecar_em(v.jornada, self.passo_de_teste)
+                v.fornalhas += [f for f in ("encruzilhada", "pouso") if jornada.PASSOS.index(self.passo_de_teste) > jornada.PASSOS.index("fogo_pouso")]
             if preset == "aprendiz" and self.normal_de_teste and not (self.banco is not None and self.banco.oficial):
                 self._nascer_normal(self.visitantes[token], *self.normal_de_teste)
             self._pesar_a_arma(self.visitantes[token])
@@ -2297,6 +2302,8 @@ class Servico:
 
         def ao_cair(pid: str) -> None:
             v = self.visitantes.get(self.pids.get(pid, ""))
+            if v is not None and zona == "campo_aberto" and pid in zc["viva"].jogadores and zc["viva"].jogadores[pid].derrubado_por == cinzal.ID:
+                return                                           # cair diante da loba não custa nada: nem o fio da lâmina
             if v is not None:
                 v.derrotas += 1
                 lamina = self._na_mao(v)
@@ -2380,6 +2387,9 @@ class Servico:
                     estrada.contar(v.estrada, "poupou")
 
             def ao_usar(j: zv.Jogador, oque: str) -> Optional[str]:
+                if oque in cinzal.ACOES:
+                    cena = next((s["cinzal"] for s in self.zonas_vivas.values() if s["pid"] == j.pid and s.get("cinzal")), None)
+                    return cena.usar(zc["viva"], j, oque) if cena else "não há nada assim aqui"
                 enc = next((s["encontro"] for s in self.zonas_vivas.values() if s["pid"] == j.pid and s.get("encontro")), None)
                 return enc.usar(zc["viva"], j, oque, self.ciclo.dia) if enc else "não há nada assim aqui"
 
@@ -2461,7 +2471,8 @@ class Servico:
             sessao = {"id": zid, "token": token, "zona": chave, "lugar": lugar, "pid": v.pid, "inicio": agora,
                       "offset": agora - zc["inicio"], "contato": agora, "abates": 0,
                       "desde_min": desde_min,
-                      "encontro": divida_.Encontro(v.divida, self.ano_da_divida, self._saldou) if lugar == "campo_aberto" else None}
+                      "encontro": divida_.Encontro(v.divida, self.ano_da_divida, self._saldou) if lugar == "campo_aberto" else None,
+                      "cinzal": cinzal.Encontro(v.jornada, self._decidiu_no_cinzal) if lugar == "campo_aberto" else None}
             self.zonas_vivas[zid] = sessao
             self._varrer()
             return {"zona_viva": zid, "zona": zona, "nome": NOMES.get(zona, zona), "id": v.pid, "apelido": v.apelido,
@@ -2595,6 +2606,8 @@ class Servico:
         enc = ses.get("encontro")
         if enc is not None:
             r["cavaleiro"] = enc.retrato(viva, viva.jogadores[ses["pid"]], self.ciclo.dia)
+        if ses.get("cinzal") is not None and (cena := ses["cinzal"].retrato(viva, viva.jogadores[ses["pid"]])) is not None:
+            r["cinzal"] = cena
         carroca = self.zonas_compartilhadas[ses["zona"]].get("caravana")
         if carroca is not None:
             r["caravana"] = carroca.retrato(viva, ses["pid"])
@@ -2621,12 +2634,23 @@ class Servico:
                 v.moedas += e["moedas"]
                 for campo in jornada.PASSOS[antes:dela["passo"]]:       # o chamado do mesmo campo descansa: ninguém pede duas vezes a mesma coisa
                     for c in chamados.CHAMADOS:
-                        if campo in jornada.CACA and c["onde"] == campo and c["objetivo"]["tipo"] == "caca":
+                        if campo in jornada.PAGA and c["onde"] == campo and c["objetivo"]["tipo"] == "caca":
                             chamados.cumpriu(self._chamado_de(ses["token"]), chamados.PREFIXO + c["id"], self.relogio())
                 if not dela["dispensada"]:
                     viva._ev("jornada", para=v.pid, **e)
         return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0,
                                 v.estrada["nivel"] if v.estrada and v.estrada["degrau"] == "aprendiz" else estrada.ESCOLHE, v.fornalhas)
+
+    def _decidiu_no_cinzal(self, pid: str, como: str) -> None:
+        """As duas respostas valem o mesmo: o que renderiam os lobos do chamado de lá. Só uma delas deixa alguma coisa na bolsa."""
+        v = self.visitantes.get(self.pids.get(pid, ""))
+        if v is None:
+            return
+        if como == "terminou":
+            v.inventario.append(cinzal.MATERIAL)                 # entra mesmo com a bolsa cheia: não há segunda vez
+        xp = cinzal.VALE_LOBOS * xp_de_abate(cinzal.PERIGO_DO_LOBO, 1.0, v.combatente.poder, False)
+        v.xp += xp
+        self._viver(v, xp)
 
     # --- os chamados: a missão que aparece onde a pessoa está ---------------------------------------------
     def _chamado_de(self, token: str) -> dict[str, Any]:
@@ -2644,7 +2668,7 @@ class Servico:
                 viva._ev("chamado_cumprido", para=v.pid, titulo=a["titulo"], texto=a["fim"], moedas=a["recompensa"])
                 self._viver(v, estrada.POR_PEDIDO)
         ensinado = v.jornada["dispensada"] or v.jornada["passo"] >= chamados.PRIMEIRO_PASSO
-        pode = ensinado and not j.caido(viva.t) and j.conj is None and not viva.em_combate(v.pid) and len(v.aceitos) < MAX_ACEITOS
+        pode = ensinado and not (ses.get("cinzal") is not None and ses["cinzal"].em_cena) and not j.caido(viva.t) and j.conj is None and not viva.em_combate(v.pid) and len(v.aceitos) < MAX_ACEITOS
         # os bichos que estão ali, e não a conta do mundo: os caçadores da simulação a deixam quase sempre no chão
         de_pe = lambda monstro, r: sum(b.viva and b.monstro is not None and b.monstro.id == monstro and math.dist(b.pos, r.centro) <= r.raio + 6.0 for b in viva.criaturas)
         na_estrada = carroca.pos if carroca is not None and carroca.estado == "andando" else None
@@ -2882,10 +2906,11 @@ class Servico:
                 meus.append({"id": pid, "titulo": a["titulo"], "tipo": a["tipo"], "feitos": a["feitos"], "total": a["total"],
                              "receita": a.get("receita", ""), "recompensa": a["recompensa"], "pronto": pronto,
                              "monstro": a.get("monstro", ""), "regioes": mapa.regioes_da_missao(a)})
-            saque = sum(self.ciclo.armazem.preco_de_compra(r) for _, r in v.inventario)
-            fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(v.inventario))
+            leva = [r for m, r in v.inventario if m not in casebre.DE_UMA_VEZ]
+            saque = sum(self.ciclo.armazem.preco_de_compra(r) for r in leva)
+            fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(leva))
             return {"dia": self.ciclo.dia, "fala": fala, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
-                    "saque": {"itens": len(v.inventario), "valor": saque}, "expirados": expirados}
+                    "saque": {"itens": len(leva), "valor": saque}, "expirados": expirados}
 
     def aceitar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
         with self.trava:
@@ -2995,9 +3020,12 @@ class Servico:
             v = self._visitante(token)
             if not v.inventario:
                 raise ErroDoServico("a mochila está vazia")
-            total = self.ciclo.armazem.comprar(list(v.inventario))
-            n = len(v.inventario)
-            v.inventario.clear()
+            leva = [i for i in v.inventario if i[0] not in casebre.DE_UMA_VEZ]      # o que só vem uma vez ela não compra: ninguém perde sem querer
+            if not leva:
+                raise ErroDoServico("o que sobrou na mochila a Mestra não compra")
+            total = self.ciclo.armazem.comprar(leva)
+            n = len(leva)
+            v.inventario[:] = [i for i in v.inventario if i[0] in casebre.DE_UMA_VEZ]
             v.moedas += total
             jornada.viver(v.jornada, "venda")
             out = self.quadro_da_guilda(token)
@@ -3054,6 +3082,8 @@ class Servico:
                 if z.get("encontro") is not None:
                     z["encontro"].passar(viva, j, self.ciclo.dia)
                     (viva.avisados.add if self.visitantes[token].divida["fase"] in ("devida", "cobranca") else viva.avisados.discard)(j.pid)
+                if z.get("cinzal") is not None:
+                    z["cinzal"].passar(viva, j)
             return self._retrato_da_sessao(z, d)
 
     # --- a borda entre ladrilhos (A2.3b): regra em ladrilhos.conferir; coordenadas sempre as globais do Andar ----------------------
@@ -3098,6 +3128,8 @@ class Servico:
             if z.get("encontro") is not None:
                 z["encontro"].sair(viva, z["pid"])
                 z["encontro"].mudou_de_zona(nova.t)
+            if z.get("cinzal") is not None:
+                z["cinzal"].sair(viva, z["pid"])
             viva.avisados.discard(z["pid"])
             viva.sair(z["pid"])
             velha = z["zona"]
@@ -3129,6 +3161,8 @@ class Servico:
         self._conferir_palavra(z["token"])
         if z.get("encontro") is not None:
             z["encontro"].sair(viva, z["pid"])
+        if z.get("cinzal") is not None:
+            z["cinzal"].sair(viva, z["pid"])
         viva.avisados.discard(z["pid"])
         j = viva.sair(z["pid"])
         if j is not None and z["token"] in self.visitantes:

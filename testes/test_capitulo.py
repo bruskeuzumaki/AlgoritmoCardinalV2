@@ -115,11 +115,11 @@ class TestCaminho(unittest.TestCase):
         self.assertEqual(g.qual(), "campina")
         g.cacar("campina", 5)
         g.cacar("campina", 3, "lobo_cinzento")                    # bicho de fora não conta
-        g.cacar("cinzal", 5)                                     # nem o campo que ainda não chegou
+        g.cacar("bosque", 5)                                     # nem o campo que ainda não chegou
         self.assertEqual((g.ver()["feitos"], g.ver()["total_do_passo"]), (5, 6))
         g.cacar("campina", 1)
         self.assertEqual((g.qual(), v.moedas - moedas), ("cinzal", 12))
-        g.cacar("cinzal", 5)
+        jornada.viver(g.v.jornada, "cinzal")                     # a missão por dentro está em test_cinzal.py
         v.fornalhas.append("lago")
         g.ver()
         r = g.ver()
@@ -171,7 +171,7 @@ class TestCaminho(unittest.TestCase):
         g.ver()
         g.cacar("campina", 6)
         g.ver()
-        g.cacar("cinzal", 5)
+        jornada.viver(g.v.jornada, "cinzal")                     # a missão por dentro está em test_cinzal.py
         g.ver()
         e = g.fins()[-1]
         fim = lambda p: historia.JORNADA[jornada.PASSOS.index(p)][2]
@@ -227,6 +227,9 @@ class TestCaminho(unittest.TestCase):
             for p in jornada.PASSOS[len(jornada.TUTORIAL):jornada.PASSOS.index("classe")]:
                 if p in jornada.CACA:
                     cacar(CAMPO[p].nativo, jornada.CACA[p][0])
+                if p == "cinzal":
+                    self.assertGreaterEqual(v.estrada["nivel"], dict(estrada.FERRAMENTAS)["passo_para_o_lado"], (primeira, segunda))     # a loba salta: quem chega já sabe sair do lugar
+                    s._decidiu_no_cinzal(v.pid, "poupou")
                 if p == "melhor":
                     empunhar(segunda, 2)
                 if p == "prova":

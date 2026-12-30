@@ -50,6 +50,8 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 
 26. Falar com alguém abre uma conversa, não um quadro (29/12/2026; o autor: "tem muitas opções dentro de uma mesma janela"). A da Mestra (`HudMestra.cpp`) tem o que ela diz e no máximo cinco escolhas; contratos e leilão são páginas à parte, e E volta ou se despede. A escolha que cumpre a missão de agora vem primeiro e acesa, pelo nome do passo (`jornada.qual`). Se há missão cumprida por dizer, ela vem antes de tudo, com a próxima embaixo. `ConversaDaMissao` serve a Mestra e Ória: cumprida, oferta (aceitar ou recusar) e a resposta de quem levou um não. A oferta recusada vira a escolha "Sobre o ferreiro velho", e nunca se abre sozinha de novo.
 27. Em repouso, a conversa e o painel da missão são quase só texto sobre o mundo (o autor, com a tela do World of Warcraft como referência: "vê como a interface é mais limpa?"). O fundo da conversa volta inteiro com o mouse em cima ou ao escrever.
+28. O Cinzal na tela (30/12/2026): `Cinzal.cpp` põe os rastros, o couro, a cinza que se levanta e a loba vista de longe; `ZonaCinzal.cpp` cuida das teclas e das falas; `HudCinzal.cpp`, da janela de duas respostas. Os rastros entram em `Vestigios` com o prefixo `cinzal:`, e por isso brilham e se examinam com E como qualquer outro. As duas respostas têm a mesma cor e o mesmo tamanho, e só aparecem 1,2 s depois da janela: um clique da luta não pode decidir.
+    Sem modelo novo: a loba é o lobo maior, clareado por cima (`Claridade`, em `Cinzal.cpp`), que manca, se deita afundando as patas e ganha patas estendidas com o curativo só quando está deitada.
 
 ## Como acrescentar
 

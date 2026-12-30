@@ -15,7 +15,7 @@ import math
 from typing import Any, Iterable, Optional
 
 from . import andar, estrada, informante, mapa, masmorra
-from .historia import DEPOIS_DO_CAPITULO, FALTA_NIVEL, FAZER, FIM_DO_CAPITULO, JORNADA, OFERTAS, PROCURE
+from .historia import DEPOIS_DO_CAPITULO, FALTA_NIVEL, FAZER, FAZER_NO_CINZAL, FIM_DO_CAPITULO, JORNADA, MESTRA_E_O_NO, OFERTAS, PROCURE
 
 MESTRA, OFICINA = (p for _, _, p in mapa.DA_VILA)
 PERTO_DA_MESTRA = 4.6
@@ -30,7 +30,8 @@ PASSOS = (*TUTORIAL, "fogo_pouso", "campina", "cinzal", "fogo_lago", "prova", "b
 VEIO_NO_INDICE = PASSOS.index("veio")
 PARTES: tuple[tuple[str, str, int, int], ...] = (               # (id, quem oferece, do passo, até antes do passo)
     ("ferreiro", "oria", len(TUTORIAL), PASSOS.index("melhor")), ("volta", "mestra", PASSOS.index("melhor"), len(PASSOS)))
-CACA = {"campina": (6, 12), "cinzal": (5, 28), "bosque": (5, 24), "dentes": (5, 34), "charneca": (6, 12), "lombada": (3, 20)}      # campo: (quantos do bicho dele, moedas), como no chamado de lá
+CACA = {"campina": (6, 12), "bosque": (5, 24), "dentes": (5, 34), "charneca": (6, 12), "lombada": (3, 20)}      # campo: (quantos do bicho dele, moedas), como no chamado de lá
+PAGA = {**{c: m for c, (_, m) in CACA.items()}, "cinzal": 28}      # moedas ao cumprir: as do chamado do mesmo campo, que descansa enquanto isso
 FOGO = {"fogo_pouso": "pouso", "fogo_lago": "lago", "pedreira": "pedreira"}
 TREMEM = ("mestra", "fogo_lago")                                # o que se diz ao cumprir fala do chão que bate, e ele bate
 BOA = estrada.BOA                                               # quem já começou com uma peça boa não precisa vencê-la: qualquer outra inteira serve
@@ -41,12 +42,20 @@ _F = {f.id: f for f in andar.FORNALHAS}
 ONDE: dict[str, tuple[andar.Ponto, float]] = {                 # a marca: um ponto, ou um campo largo
     "mestra": (MESTRA, 0.0), "caca": (_R["baixada"].centro, _R["baixada"].raio), "venda": (MESTRA, 0.0), "veio": (andar.VEIOS[0].pos, 0.0), "lamina": (OFICINA, 0.0),
     "lobo": (_R["mata"].centro, _R["mata"].raio), "fornalha": (_F["encruzilhada"].pos, 0.0), "oria": (informante.POSTO, 0.0),
-    **{c: (_R[c].centro, _R[c].raio) for c in CACA}, **{p: (_F[f].pos, 0.0) for p, f in FOGO.items()},
+    **{c: (_R[c].centro, _R[c].raio) for c in PAGA}, **{p: (_F[f].pos, 0.0) for p, f in FOGO.items()},
     "melhor": (OFICINA, 0.0), "livro": (MESTRA, 0.0), "porta": (masmorra.DIANTE_DA_BOCA, 0.0)}      # provar e escolher se fazem em qualquer lugar: sem marca
 
 
 def nova() -> dict[str, Any]:
     return {"passo": 0, "fatos": [], "dispensada": False, "v": VERSAO, "partes": {}, "conta": {}}
+
+
+def comecar_em(dela: dict[str, Any], passo: str) -> None:
+    """Só para testar: a pessoa acorda neste passo, com as ofertas de antes dele aceitas."""
+    dela["passo"] = PASSOS.index(passo)
+    if dela["passo"] >= len(TUTORIAL):
+        dela["fatos"].append("fim")
+    dela["partes"] = {quem: "aceita" for quem, _, de, _ in PARTES if de <= dela["passo"]}
 
 
 def viver(dela: dict[str, Any], fato: str) -> None:
@@ -153,6 +162,8 @@ def _quanto(passo: str, dela: dict[str, Any], abates: int, metros: float, nivel:
         return min(abates, ABATES), ABATES
     if passo == "caravana":
         return min(int(metros), int(METROS_COM_A_CARAVANA)), int(METROS_COM_A_CARAVANA)
+    if passo == "cinzal":
+        return (len(_cinzal(dela)["rastros"]), 3) if _no_cinzal(dela) is None else (0, 1)
     if passo in CACA:
         return dela["conta"].get(passo, 0), CACA[passo][0]
     if passo == "pedreira":
@@ -160,6 +171,16 @@ def _quanto(passo: str, dela: dict[str, Any], abates: int, metros: float, nivel:
     if passo in NIVEL and nivel < NIVEL[passo]:
         return nivel, NIVEL[passo]
     return 0, 1
+
+
+def _cinzal(dela: dict[str, Any]) -> dict[str, Any]:
+    return dela.get("cinzal") or {"rastros": [], "rendeu": False, "fim": ""}
+
+
+def _no_cinzal(dela: dict[str, Any]) -> Optional[str]:
+    """O que se pede ali agora; nada, enquanto ainda faltam rastros. Quem conta a história é cinzal.py."""
+    d = _cinzal(dela)
+    return FAZER_NO_CINZAL[2] if d["fim"] else FAZER_NO_CINZAL[1] if d["rendeu"] else FAZER_NO_CINZAL[0] if len(d["rastros"]) >= 3 else None
 
 
 NIVEL = {"prova": estrada.PROVA, "classe": estrada.ESCOLHE}
@@ -186,6 +207,8 @@ def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None, abate
     de, ate = (0, len(TUTORIAL)) if p is None else PARTES[p][2:]
     fazer = FALTA_NIVEL[passo].format(n=NIVEL[passo]) if passo in NIVEL and nivel < NIVEL[passo] else FAZER[n]
     onde = (caravana, 0.0) if passo == "caravana" and caravana is not None else ONDE.get(passo)
+    if passo == "cinzal" and (pede := _no_cinzal(dela)) is not None:
+        fazer, onde = pede, (ONDE[passo][0], 0.0)                # o meio da cinza, que ela já viu: não é segredo
     return _ver(passo, n - de + 1, ate - de, titulo, texto, fazer, _quanto(passo, dela, abates, metros, nivel, fornalhas), onde)
 
 
@@ -204,14 +227,15 @@ def ao_cumprir(dela: dict[str, Any], quantos: int = 1) -> str:
     n = dela["passo"]
     if n <= len(TUTORIAL):                                       # quem caçou antes de falar com a Mestra ainda precisa saber de quem desceu
         return " ".join(JORNADA[i][2] for i in ([0] if 1 < n == quantos else []) + [n - 1])
-    return " ".join(JORNADA[i][2] for i in range(max(len(TUTORIAL), n - min(quantos, 2)), n))
+    return " ".join(JORNADA[i][2] for i in range(max(len(TUTORIAL), n - min(quantos, 2)), n)) + (
+        " " + MESTRA_E_O_NO if "livro" in PASSOS[n - quantos:n] and _cinzal(dela)["fim"] == "terminou" else "")      # só quem trouxe o nó ouve isto
 
 
 def cumpriu(dela: dict[str, Any], quantos: int) -> dict[str, Any]:
     """O evento de quem acabou de cumprir `quantos` passos, e o que ele paga. O prêmio do tutorial é um só, mesmo se a lista crescer."""
     n = dela["passo"]
     feitos = PASSOS[n - quantos:n]
-    moedas = sum(CACA[p][1] for p in feitos if p in CACA)
+    moedas = sum(PAGA.get(p, 0) for p in feitos)
     if n >= len(TUTORIAL) and "fim" not in dela["fatos"]:
         dela["fatos"].append("fim")
         moedas += MOEDAS_NO_FIM

@@ -91,6 +91,8 @@ private:
 	void Diario(ACardinalZona* Z, float H);
 	void Vestigio(ACardinalZona* Z, float W, float H);
 	void Opcoes(ACardinalZona* Z, float W, float H);
+	// --- HudCinzal.cpp ---
+	void EscolhaNoCinzal(ACardinalZona* Z, float W, float H);
 	// --- HudCavaleiro.cpp ---
 	void Divida(ACardinalZona* Z, float W, float H);
 	// --- HudMapa.cpp ---

@@ -3,6 +3,7 @@
 #include "Caravana.h"
 #include "CardinalHud.h"
 #include "Cavaleiro.h"
+#include "Cinzal.h"
 #include "Criatura.h"
 #include "Artes.h"
 #include "Efeitos.h"
@@ -77,6 +78,7 @@ void ACardinalZona::BeginPlay()
 	if (Terras) Terras->Efeitos = Efeitos.Get();
 	Caravana = GetWorld()->SpawnActor<ACaravana>(ACaravana::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Devedor = GetWorld()->SpawnActor<ACavaleiro>(ACavaleiro::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	DoCinzal = GetWorld()->SpawnActor<ACinzal>(ACinzal::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	FOpcoes::Minhas() = FOpcoes();
 	FOpcoes::Minhas().Volume = FMath::Clamp(Volume, 0.f, 1.f);
 	FOpcoes::Minhas().Ler();
@@ -372,6 +374,7 @@ void ACardinalZona::Receber(const FObj& R)
 	LevantadasRestam = J.IsValid() && J->HasTypedField<EJson::Number>(TEXT("levantadas_restam")) ? Int(J, TEXT("levantadas_restam")) : -1;
 	bForaDaLuta = Sim(J, TEXT("fora_da_luta"));
 	RenasceEm = static_cast<float>(Num(J, TEXT("renasce_em")));
+	bAcordaPerto = Sim(J, TEXT("acorda_perto"));
 	Reserva = Sub(J, TEXT("reserva"));
 	RecargaGlobalAte = Agorinha + static_cast<float>(Num(J, TEXT("recarga_global")));
 	ProntoEm.Empty();
@@ -446,6 +449,7 @@ void ACardinalZona::Receber(const FObj& R)
 		Um.bAoAlcance = Sim(V, TEXT("ao_alcance"));
 		Vestigios.Add(Um);
 	}
+	ReceberCinzal(R);
 	for (const FObj& E : Lista(R, TEXT("eventos"))) Evento(E);
 	if (const ACriatura* A = Criatura(Alvo); !Alvo.IsEmpty() && (!A || A->Morta())) Alvo.Empty();
 	for (const auto& Par : Criaturas) Par.Value->Anel->SetVisibility(Par.Key == Alvo);
@@ -479,7 +483,7 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		if (Traje == TEXT("rei_golem") && Masmorra && Masmorra->Rachada()) Traje = TEXT("rei_golem_rachado");
 		if (Traje == TEXT("silencio")) Traje = FString::Printf(TEXT("guardiao_%d"), Salao ? Salao->Fase : 1);
 		if (Traje == TEXT("cavaleiro_da_divida")) Traje = Num(D, TEXT("golpe_pesado")) > 0.0 ? TEXT("cavaleiro_golpe") : TEXT("cavaleiro_luta");
-		const bool bMorta = Estado == TEXT("morta");
+		const bool bMorta = Estado == TEXT("morta"), bOculta = Sim(D, TEXT("oculta"));
 		ACriatura* C = Criatura(Id);
 		if (!C)
 		{
@@ -501,6 +505,19 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 			C->Vestir(Traje);
 			C->Aparecer(Onde);
 		}
+		if (bOculta != C->bOculta)                              // some onde estava e reaparece onde está: o caminho entre os dois ninguém vê
+		{
+			if (bOculta && DoCinzal) DoCinzal->Levantar(C->GetActorLocation());
+			C->bOculta = bOculta;
+			if (bOculta) C->SetActorHiddenInGame(true);
+			else
+			{
+				C->Aparecer(Onde);
+				if (DoCinzal) DoCinzal->Levantar(C->GetActorLocation(), 0.7f);
+			}
+		}
+		C->bDeitada = Sim(D, TEXT("deitada"));
+		C->bRendida = Estado == TEXT("mancando") || Estado == TEXT("deitada");
 		C->Vestir(Traje);
 		C->Nome = Txt(D, TEXT("nome"));
 		C->Vida = static_cast<float>(Num(D, TEXT("vida")));
@@ -515,7 +532,7 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		C->AlvoDe = Txt(D, TEXT("alvo_de"));
 		C->IrPara(Onde);
 		C->Olhando = nullptr;
-		if (C->bContraVoce) C->Olhando = Eu.Get();
+		if (C->bContraVoce || (Traje == TEXT("loba_manca") && Estado == TEXT("ociosa"))) C->Olhando = Eu.Get();      // antes de lutar, ela conta os seus passos
 		else if (!C->AlvoDe.IsEmpty())
 			if (const TObjectPtr<ACriatura>* Quem = Jogadores.Find(C->AlvoDe)) C->Olhando = Quem->Get();
 	}
@@ -652,7 +669,8 @@ void ACardinalZona::Evento(const FObj& E)
 	else if (Tipo == TEXT("ferido"))
 	{
 		if (C) C->Bote();
-		const bool bPesado = Txt(E, TEXT("golpe")) == TEXT("golpe_pesado");
+		const FString Golpe = Txt(E, TEXT("golpe"));
+		const bool bPesado = Golpe == TEXT("golpe_pesado") || Golpe == TEXT("salto");
 		if (Eu)
 		{
 			Eu->Figura->Ferido();
@@ -696,7 +714,8 @@ void ACardinalZona::Evento(const FObj& E)
 	else if (!C && (Tipo == TEXT("monstro_conjurando") || Tipo == TEXT("interrompeu"))) return;
 	else if (Tipo == TEXT("monstro_conjurando"))
 	{
-		Flutuar(TEXT("Golpe pesado!"), OndeEsta(Quem), Ouro, 22.f);
+		C->bVaiSaltar = Txt(E, TEXT("nome")) == TEXT("Salto");
+		Flutuar(C->bVaiSaltar ? TEXT("Vai saltar!") : TEXT("Golpe pesado!"), OndeEsta(Quem), Ouro, C->bVaiSaltar ? 28.f : 22.f);
 		if (Efeitos) Efeitos->Som(TEXT("aviso"), Meio);
 	}
 	else if (Tipo == TEXT("interrompeu"))
@@ -721,7 +740,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
-	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDaEstrada(Tipo, E) || EventoDaJanela(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
+	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDoCinzal(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDaEstrada(Tipo, E) || EventoDaJanela(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
 	else if (!C && (Tipo == TEXT("fugiu") || Tipo == TEXT("escapou"))) return;
 	else if (Tipo == TEXT("fugiu"))
 	{
@@ -902,6 +921,7 @@ void ACardinalZona::Teclas()
 		else if (Veio()) NoVeio();
 		else if (NaSoleira()) NaCasa(TEXT("ver"));
 		else if (PertoDaInformante()) NaInformante(TEXT("ouvir"));
+		else if (DoCinzal && DoCinzal->Pode == TEXT("decidir")) AbrirEscolha();
 		else if (V) Examinar(V->Id);
 		else if (Masmorra && Eu && Masmorra->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
 		else if (Masmorra && Eu && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) IrPara(TEXT("dungeon"));
@@ -927,7 +947,7 @@ void ACardinalZona::ProximoAlvo()
 	for (const auto& Par : Criaturas)
 	{
 		const ACriatura* C = Par.Value;
-		if (!C || C->Morta() || C->bVoltando) continue;
+		if (!C || C->Morta() || C->bVoltando || C->ForaDeAlcance()) continue;
 		const double D = FVector::Dist2D(C->GetActorLocation(), Eu->GetActorLocation());
 		if (D < 4000.0) Opcoes.Add({Par.Key, D - (C->bContraVoce ? 100000.0 : 0.0)});      // primeiro quem está contra você
 	}
@@ -960,7 +980,7 @@ FString ACardinalZona::CriaturaEm(float X, float Y) const
 	{
 		const ACriatura* Uma = Par.Value;
 		FVector2D Cima, Baixo;
-		if (!Uma || Uma->Morta()) continue;
+		if (!Uma || Uma->Morta() || Uma->ForaDeAlcance()) continue;
 		const FVector Alto = Uma->Topo(), Pe(Alto.X, Alto.Y, Uma->GetActorLocation().Z);
 		if (!C->ProjectWorldLocationToScreen(Alto, Cima) || !C->ProjectWorldLocationToScreen(Pe, Baixo)) continue;
 		// o corpo inteiro vale, do chão ao alto; de perto ele ocupa mais tela, e o alvo cresce junto
@@ -1140,6 +1160,7 @@ void ACardinalZona::Bater(int32 Vezes)
 
 void ACardinalZona::Examinar(const FString& Id)
 {
+	if (ExaminarNoCinzal(Id)) return;
 	PedirComChave(TEXT("/api/vestigios/examinar"), TEXT(",\"zona_viva\":") + Aspas(ZonaViva) + TEXT(",\"vestigio\":") + Aspas(Id),
 		[this](const FObj& V)
 		{
@@ -1213,7 +1234,10 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	if (Painel != EPainel::Nenhum) return;
 	// o que está ao alcance da mão sempre aparece
 	const FString DoCavaleiro = Devedor ? Devedor->Pode : FString();
-	if (Devedor && Devedor->bAjoelhado) Dica = TEXT("Não se mexa");
+	const int32 Lado = VaiSaltar() ? Barra.IndexOfByPredicate([](const FHabilidade& B) { return B.Id == TEXT("passo_para_o_lado"); }) : INDEX_NONE;
+	if (Lado != INDEX_NONE) Dica = FString::Printf(TEXT("%d   Passo para o Lado"), (Lado + 1) % 10);
+	else if (VaiSaltar()) Dica = TEXT("Corra de lado");
+	else if (Devedor && Devedor->bAjoelhado) Dica = TEXT("Não se mexa");
 	else if (DoCavaleiro == TEXT("golpear")) Dica = Erguida() >= 0.f ? TEXT("Solte E para golpear") : TEXT("Segure E para erguer a espada. Quanto mais alto, mais forte. Ou vá embora");
 	else if (DoCavaleiro == TEXT("ajoelhar")) Dica = TEXT("E   ajoelhar diante dele");
 	else if (DoCavaleiro == TEXT("desafiar")) Dica = TEXT("E   cruzar espadas com ele");
@@ -1231,6 +1255,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (const FVeio* Vo = Veio()) Dica = Vo->Nivel == TEXT("seco") ? FString(TEXT("E   tentar o veio (está seco, volta com os dias)")) : TEXT("E   bater no veio (") + Vo->Nivel + TEXT(")");
 	else if (NaSoleira()) Dica = Sim(Perfil, TEXT("casa")) ? TEXT("E   entrar em casa") : TEXT("E   olhar o casebre à venda");
 	else if (PertoDaInformante()) Dica = TEXT("E   falar com Ória, a que escuta");
+	else if (DoCinzal && DoCinzal->Pode == TEXT("decidir")) Dica = TEXT("E   decidir o que fazer com ela");
 	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;
 	else if (Masmorra && Masmorra->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   voltar ao Campo Aberto");
 	else if (Masmorra && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) Dica = TEXT("E   descer ao Depósito do Rei Golem");

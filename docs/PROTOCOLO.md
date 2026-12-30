@@ -245,6 +245,12 @@ Traz também `qual` (o nome do passo: `mestra`, `caca`, `venda`...; `oferta` qua
 Cumprir um passo gera o evento privado `jornada {texto, tarefa, fim, moedas, treme}` (`tarefa` é o que se acabou de cumprir; com `treme`, o chão bate junto; no fim do capítulo vêm também `letreiro` e `letreiro_menor`). `POST /api/jornada {token, seguir}` dispensa (`false`) ou chama de volta (`true`), e devolve `seguindo` e `acabou`.
 `abateu` e `aggro` trazem `dito`: a frase do registro, já na voz do mundo. O número fica em `xp` e `drops`.
 
+### O Cinzal
+
+Implementação: `cardinal/cinzal.py`. Só para quem está no passo `cinzal` (e, por um instante, mais tarde), o retrato do Campo Aberto traz `cinzal`: `rastros` (`{id, nome, pos, visto}`, os de até 30 m), `couro` (posição, ou nulo), `avental` (verdadeiro se já dá para examiná-lo), `pode` (vazio, o `id` de um rastro ao alcance, `decidir` ou `avental`) e `longe` (`{pos, olha}` ou nulo).
+Quem joga responde com `usar {id}`: um rastro (`pegadas`, `coelho`, `tira`), `poupar`, `terminar` ou `avental`. O evento privado `cinzal {momento, texto, titulo?}` conta o que houve: `rastro`, `ergueu`, `sumiu`, `errou`, `cedeu`, `parou`, `poupou`, `terminou`, `longe`.
+Campos novos de criatura no retrato: `oculta` (sumida: não se desenha) e `deitada`; estado novo `mancando` e `deitada`. O aviso do salto é `monstro_conjurando` com `nome: "Salto"`, e a ferida vem com `golpe: "salto"`. Em `jogador`, `acorda_perto` diz que a queda não leva à vila.
+
 ## Os chamados
 
 Implementação: `cardinal/chamados.py`; textos em `mundos/<mundo>/chamados.json`. No Campo Aberto, o retrato traz:

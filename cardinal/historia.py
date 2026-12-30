@@ -25,6 +25,8 @@ MATERIAIS: dict[str, tuple[str, str]] = {
                           "Branca e mole, cheira a erva pisada. A velha do poço diz que os coelhos do campo engordam nos cantos da antiga estrada, e não explica mais."),
     "fel_de_lobo": ("Fel de Lobo",
                     "Amargo de um jeito que fica na boca o dia todo. Um caçador jura que o lobo cuspia no lugar exato onde ele ia pisar."),
+    "couro_da_loba": ("Couro da Loba",
+                      "Veio com o nó. Ninguém o desfez, e a sua mão também não quis."),
     "cerda_de_ferro": ("Cerda de Ferro",
                        "Fria e dura, e puxa a faca para perto. Moída, deixa nas mãos um pó que cheira a bigorna de manhã cedo."),
     "ferro_bruto": ("Ferro Bruto",
@@ -368,8 +370,8 @@ JORNADA = (
      "A cozinheira conversa melhor com a horta em paz. Os coelhos escolheram o canteiro do repolho, outra vez. Ajude, e ela conta o resto.",
      "\"Levou pão para um. Perguntei se ia sozinho, e ele disse que sim, como quem pede desculpa.\" Ela aponta para o oeste, onde a terra é cinza."),
     ("Debaixo da cinza",
-     "Nada cresce no Cinzal, e mesmo assim os lobos ficam. Se ele passou por aqui a pé, alguma coisa sobrou. Tire-os de cima dela.",
-     "Debaixo da cinza há um pedaço de avental de couro. Não foi rasgado. Foi cortado, com capricho, como quem precisa amarrar alguma coisa. O vento que o levanta vem do lago."),
+     "Nada cresce no Cinzal, e mesmo assim os lobos ficam. Não caçam. Não vão embora. Andam em volta de alguma coisa.",
+     "Um avental de couro, cortado com capricho em um dos lados. No avesso há riscos de carvão, em grupos, como quem conta alguma coisa. O vento que levanta a ponta vem do lago."),
     ("Riscos de carvão",
      "A fornalha do Olho d'Água fica de frente para o lago e de costas para todo o resto. Acenda-a, e veja o que a luz mostra.",
      "Na pedra há riscos de carvão, em grupos, como quem conta. Param no meio de um. A água do lago treme, e só depois o chão bate."),
@@ -418,7 +420,7 @@ FAZER = (
     "Fale com Ória, no Pouso",
     "Acenda a fornalha do Pouso",
     "Derrube 6 coelhos na Campina do Pouso",
-    "Derrube 5 lobos no Cinzal",
+    "Descubra o que os lobos rondam no Cinzal",
     "Acenda a fornalha do Olho d'Água",
     "Prove um caminho nas suas árvores (T)",
     "Derrube 5 lobos no Bosque das Mães",
@@ -443,6 +445,20 @@ OFERTAS = (
      "Eu vou", "Agora não",
      "\"A porta não sai do lugar\", ela diz. \"Infelizmente.\""),
 )
+# O Cinzal por dentro (cinzal.py): a tarefa de cada momento, os rastros, e a loba. Ninguém diz quem fez o curativo.
+FAZER_NO_CINZAL = ("Vá até o meio da cinza", "Decida o que fazer com a loba", "Veja o que ela guardava")
+CINZAL_RASTROS = {
+    "pegadas": ("As pegadas em roda", "Dezenas de pegadas, umas por cima das outras, sempre na mesma volta. Nenhuma entra na roda. É assim que se anda em torno de quem dorme."),
+    "coelho": ("O coelho inteiro", "Um coelho morto, sem uma mordida. Alguém o trouxe até aqui e o deixou, como se deixa um prato do lado de fora de uma porta."),
+    "tira": ("A tira de couro", "Uma tira fina de couro, com um nó bem dado. Lobo não dá nó. Há sangue seco de um lado só."),
+}
+LOBA_ERGUEU = "Os outros se deitam, todos ao mesmo tempo. No meio da cinza, uma loba velha se levanta. Ela não rosna. Ela conta os seus passos."
+LOBA_PAROU = "Ela não corre. Volta mancando até onde estava e se deita sobre um pedaço de couro. Na pata há um curativo, amarrado com o mesmo nó."
+LOBA_POUPADA = ("Ela espera o golpe. Quando ele não vem, cheira a sua mão, devagar, como quem confere se é a mão certa. Não é. "
+                "Levanta-se e vai, e os outros vão atrás.")
+LOBA_TERMINADA = "Ela não tenta fugir. No fim, puxa o couro para mais perto, com os dentes. Os outros ficam olhando você até a cinza cobrir tudo."
+LOBA_LONGE = "Longe, no alto, uma loba está sentada. Não olha para você. Olha para a porta."
+MESTRA_E_O_NO = "Ela pega o que você trouxe e passa o dedo no nó. \"Este nó é dele\", diz. Não pergunta mais nada, e isso é pior."
 PROCURE = ("Fale com Ória, no Pouso", "Fale com a Mestra, na vila")      # a tarefa enquanto a oferta espera resposta
 # Enquanto falta nível: o que se pede vira o caminho até lá. Tarefa, e por isso com número.
 FALTA_NIVEL = {"prova": "Chegue ao nível {n} para provar um caminho", "classe": "Chegue ao nível {n} para escolher a sua classe"}

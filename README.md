@@ -103,6 +103,12 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 
 O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: passou nos testes automáticos, e ainda falta ver no jogo.
 
+### 30 de dezembro de 2026
+
+| | O que mudou | Situação |
+|---|---|---|
+| **O Cinzal deixou de ser uma caçada** | Os lobos de lá rondam alguma coisa, e agora dá para descobrir o quê. Há o que examinar, alguém à espera no meio da cinza, e uma escolha que o campo não esquece. | Servidor testado; a tela ainda não foi compilada |
+
 ### 29 de dezembro de 2026
 
 | | O que mudou | Situação |
@@ -212,6 +218,8 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 3. Aperte **T** e veja as duas árvores. Forje uma faca, e a do ofício brota.
 4. Para não caçar uma hora: feche o servidor, ligue com `py servidor.py --aprendiz 8` e acorde outra pessoa. Em **T**, prove dois caminhos e escolha um (são dois cliques).
 5. Conte o que pareceu lento, rápido demais ou difícil de entender.
+
+**Para testar uma missão sem refazer as de antes**: ligue com `py servidor.py --sem-banco --aprendiz 5 --passo cinzal` e acorde outra pessoa. O nome do passo é o de `jornada.PASSOS`; um nome errado faz o servidor listar todos.
 
 **Para testar a árvore do Normal sem subir de nível**: ligue com `py servidor.py --sem-banco --normal guerreiro:7` (classes: guerreiro, guardiao, mago, cacador, sacerdotisa; nível de 1 a 8) e, em Opções (**O**), **Trocar de personagem**, escolha **Alguém que acaba de acordar**. Quem nasce assim já vem no degrau Normal, com as habilidades até aquele nível; no 7 ou mais, a escolha do jeito está em **T**. Só vale em mundo de teste, nunca no oficial.
 

@@ -1,8 +1,12 @@
 // A jornada: o servidor diz o passo de agora; aqui se guarda, se comemora e se dispensa.
 #include "Zona.h"
+#include "Alquimia.h"
+#include "Criatura.h"
+#include "Forja.h"
 #include "Leitura.h"
 #include "Mundo.h"
 #include "Opcoes.h"
+#include "Engine/World.h"
 
 using namespace Leitura;
 
@@ -14,6 +18,34 @@ bool ACardinalZona::TemMarcaDaJornada(FVector& Onde, float& Raio) const
 	Onde = Mundo::DoServidor((*P)[0]->AsNumber(), (*P)[1]->AsNumber());
 	Raio = static_cast<float>(Num(M, TEXT("raio"))) * 100.f;
 	return true;
+}
+
+bool ACardinalZona::EmLuta() const
+{
+	if (GetWorld()->GetTimeSeconds() - FeridoEm < 4.0) return true;
+	for (const auto& Par : Criaturas) if (Par.Value && Par.Value->bContraVoce && !Par.Value->Morta()) return true;
+	return false;
+}
+
+void ACardinalZona::AnunciarMissao()
+{
+	if (!Jornada.IsValid()) return;
+	const int32 Passo = Int(Jornada, TEXT("passo"));
+	const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
+	if (Passo != PassoAnunciado)
+	{
+		PassoAnunciado = Passo;
+		PassoMudouEm = T;
+		bMissaoPorAnunciar = true;
+	}
+	// o "Nível 3" do mesmo passo chega um instante depois dele: se tomou o lugar da missão logo no começo, ela volta quando ele sair
+	if (LetreiroEm > MissaoEm && LetreiroEm - MissaoEm < 2.5f) bMissaoPorAnunciar = true;
+	// espera a tela ficar livre: nunca por cima de uma luta, de uma janela aberta ou de outro letreiro
+	if (!bMissaoPorAnunciar || T - PassoMudouEm < 0.6f || Painel != EPainel::Nenhum || bCaido || T - LetreiroEm < 4.5f || (Forja && Forja->Aberta()) || (Alquimia && Alquimia->Aberta()) || EmLuta()) return;
+	bMissaoPorAnunciar = false;
+	MissaoNome = Txt(Jornada, TEXT("titulo"));
+	MissaoFazer = Txt(Jornada, TEXT("fazer"));
+	MissaoEm = T;
 }
 
 bool ACardinalZona::EventoDaJornada(const FString& Tipo, const FObj& E)

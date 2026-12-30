@@ -47,6 +47,10 @@ private:
 	void Contratos(ACardinalZona* Z, float W, float Y);
 	/** Desenha o passo da jornada e devolve a altura em que ele acaba. */
 	float PassoDaJornada(ACardinalZona* Z, float W, float Y);
+	/** A missão nova no meio da tela, que depois desce para o painel. */
+	void MissaoNova(ACardinalZona* Z, float W, float H);
+	/** A marca sobre o lugar da missão ou, fora da vista, a seta que aponta para ele. */
+	void RumoDaMissao(ACardinalZona* Z, float W, float H);
 	// --- HudCaminhos.cpp ---
 	void Caminhos(ACardinalZona* Z, float W, float H);
 	void ReservaDoCaminho(ACardinalZona* Z);
@@ -56,6 +60,8 @@ private:
 	float Arvore(const FString& Titulo, const TArray<TSharedPtr<FJsonObject>>& Nos, const FString& Vazia, float X, float Y, float L);
 	/** Nível e experiência, na sua moldura. */
 	void MeuNivel(ACardinalZona* Z);
+	/** O próximo prêmio da subida, em uma linha. Falso se não há nenhum a mostrar. */
+	bool ProximoPremio(ACardinalZona* Z, float Y, bool bSoVer);
 	// --- HudConversa.cpp ---
 	void Conversa(ACardinalZona* Z, float W, float H);
 	void Balao(const ACriatura* C);
@@ -132,6 +138,13 @@ private:
 	TWeakObjectPtr<ACardinalZona> Guardada;
 	TArray<FBotao> Botoes, Areas;
 	float AltoDaJornada = 0.f;
+	/** A coluna das missões, à direita, sem a escala: cabe uma tarefa em letra grande. */
+	static constexpr float LarguraDaMissao = 340.f;
+	/** Onde acaba o que está sob a moldura da pessoa; o grupo começa daí. */
+	float SobVoce = 0.f;
+	/** O ponto da missão no chão. Procurar o chão custa: só se refaz de vez em quando. */
+	FVector ChaoDaMissao = FVector::ZeroVector, AlvoDaMissao = FVector::ZeroVector;
+	float ChaoVistoEm = -100.f;
 	float QuadroMedio = 0.f, QuadroPior = 0.f, PiorEm = 0.f, SemFocoEm = -10.f;
 	float S = 1.f;            // escala: 1 em 1080p
 	float MouseX = -1.f, MouseY = -1.f;

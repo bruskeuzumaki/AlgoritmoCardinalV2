@@ -6,7 +6,7 @@ Os textos do mundo, as línguas, os vestígios e o diário. O documento do mundo
 
 1. O jogo não explica o mistério. Mostra, e quem junta é o jogador.
 2. Inscrição nunca é traduzida pelo jogo.
-3. Texto de mundo não tem número nem termo de sistema.
+3. Texto de mundo não tem número nem termo de sistema. A tarefa da jornada (`historia.FAZER`) é a exceção: é instrução, em uma linha, com verbo e lugar, e pode ter número. A história de cada passo continua sem nenhum.
 4. Os nomes que não podem aparecer estão em `testes/test_historia.py`.
 5. Rumor tem camadas: do povo, dos livros proibidos, dos Juramentados, cada uma mais rara.
 6. Aventura na superfície, tragédia no fundo.

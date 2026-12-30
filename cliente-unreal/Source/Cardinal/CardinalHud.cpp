@@ -176,7 +176,7 @@ void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo
 	const double D = Meu ? FVector::Dist(Meu->GetActorLocation(), C->GetActorLocation()) : 0.0;
 	if (D > 4500.0 && !bAlvo) return;
 	const float L = (bAlvo ? 120.f : 84.f) * S, X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
-	if (X > Canvas->SizeX - 320.f * S && Y < 400.f * S) return;      // o canto do minimapa é só dele
+	if (X > Canvas->SizeX - (LarguraDaMissao + 40.f) * S && Y < 354.f * S + FMath::Max(AltoDaJornada, 46.f * S)) return;      // o canto do minimapa e da missão é só deles
 	Escrever(C->Nome + (C->bVoltando ? TEXT(" (voltando)") : C->bCaido ? TEXT(" (no chão)") : TEXT("")), X, Y - 24.f * S, bAlvo ? 18.f : 15.f, Cor, true);
 	if (bProcurada) Imagem(TEXT("mp_alvo"), X - 9.f * S, Y - 46.f * S, 18.f * S, 18.f * S);      // conta para uma missão sua
 	if (C->bMarcada || C->bPresa || C->bLenta) Escrever(C->bPresa ? TEXT("preso") : C->bLenta ? TEXT("com frio") : TEXT("marcado"), X, Y + 11.f * S, 13.f, FLinearColor(1.f, 0.82f, 0.4f), true);
@@ -342,15 +342,15 @@ void ACardinalHud::Contratos(ACardinalZona* Z, float W, float Y)
 {
 	const TArray<FObj> Meus = Lista(Z->Quadro, TEXT("meus"));
 	if (Meus.Num() == 0) return;
-	const float X = W - 300.f * S;
+	const float X = W - (LarguraDaMissao + 20.f) * S;
 	Escrever(TEXT("Contratos"), X, Y, 18.f, Dourado);
 	Y += 27.f * S;
 	for (const FObj& M : Meus)
 	{
 		const bool bPronto = Sim(M, TEXT("pronto"));
-		Y += Paragrafo(Txt(M, TEXT("titulo")), X, Y, 280.f * S, 15.f, Claro);
+		Y += Paragrafo(Txt(M, TEXT("titulo")), X, Y, LarguraDaMissao * S, 16.f, Claro);
 		Escrever(bPronto ? FString(TEXT("Pronto: volte à Mestra da Guilda")) : Txt(M, TEXT("tipo")) == TEXT("caca") ? FString::Printf(TEXT("%d de %d abatidos"), Int(M, TEXT("feitos")), Int(M, TEXT("total")))
-			: FString(TEXT("Encomenda da forja")), X + 10.f * S, Y, 14.f, bPronto ? FLinearColor(0.3f, 0.85f, 0.35f) : Suave);
+			: FString(TEXT("Encomenda da forja")), X + 10.f * S, Y, 15.f, bPronto ? FLinearColor(0.3f, 0.85f, 0.35f) : Suave);
 		const TArray<TSharedPtr<FJsonValue>>* Rs = nullptr;
 		if (!bPronto && M->TryGetArrayField(TEXT("regioes"), Rs) && Rs)
 		{
@@ -361,7 +361,7 @@ void ACardinalHud::Contratos(ACardinalZona* Z, float W, float Y)
 			if (G)
 			{
 				Y += 19.f * S;
-				Escrever(G->Nome, X + 10.f * S, Y, 14.f, FLinearColor(1.f, 0.72f, 0.12f));
+				Escrever(G->Nome, X + 10.f * S, Y, 15.f, FLinearColor(1.f, 0.72f, 0.12f));
 			}
 		}
 		Y += 26.f * S;
@@ -700,6 +700,7 @@ void ACardinalHud::DrawHUD()
 	LetreiroDaForja(Z);
 	LetreiroDaAlquimia(Z);
 	PlacaDaInformante(Z);
+	RumoDaMissao(Z, W, H);
 
 	for (const FFlutuante& F : Z->Flutuantes)
 	{
@@ -724,7 +725,10 @@ void ACardinalHud::DrawHUD()
 		}
 
 	// você
-	DrawRect(Fundo, 24.f * S, 24.f * S, 320.f * S, (Z->Reserva.IsValid() ? 100.f : 84.f) * S);
+	const float PremioY = Z->Reserva.IsValid() ? 117.f : 95.f, AltoDeVoce = (Z->Reserva.IsValid() ? 100.f : 84.f) + (ProximoPremio(Z, 0.f, true) ? 20.f : 0.f);
+	DrawRect(Fundo, 24.f * S, 24.f * S, 320.f * S, AltoDeVoce * S);
+	SobVoce = (24.f + AltoDeVoce) * S;
+	ProximoPremio(Z, PremioY * S, false);
 	ReservaDoCaminho(Z);
 	Escrever(Z->MeuApelido, 40.f * S, 34.f * S, 21.f, Claro);
 	MeuNivel(Z);
@@ -732,7 +736,8 @@ void ACardinalHud::DrawHUD()
 	Escrever(FString::Printf(TEXT("%d / %d"), FMath::RoundToInt32(Z->Vida), FMath::RoundToInt32(Z->VidaMaxima)), 184.f * S, 70.f * S, 16.f, FLinearColor::White, true);
 	if (Z->LevantadasRestam >= 0 || Z->bForaDaLuta)             // luta de chefe: quantas quedas ainda dá para ser socorrido
 	{
-		const float PY = (Z->Reserva.IsValid() ? 130.f : 114.f) * S;
+		const float PY = SobVoce + 6.f * S;
+		SobVoce = PY + 28.f * S;
 		const bool bAcabou = Z->bForaDaLuta, bUltima = !bAcabou && Z->LevantadasRestam == 0;
 		DrawRect(Fundo, 24.f * S, PY, 320.f * S, 28.f * S);
 		const FString Frase = bAcabou ? FString(TEXT("Fora da luta até ela acabar")) : bUltima ? FString(TEXT("Sem socorro: a próxima queda tira você")) : FString::Printf(TEXT("Socorros nesta luta: %d"), Z->LevantadasRestam);
@@ -763,6 +768,7 @@ void ACardinalHud::DrawHUD()
 	}
 	NoFundo(Z, W, H);
 	Letreiro(Z, W, H);
+	MissaoNova(Z, W, H);
 	Divida(Z, W, H);
 	NaEstrada(Z, W);
 	Aliados(Z);

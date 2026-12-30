@@ -193,7 +193,8 @@ def nome_da_lamina(nascenca: int) -> str:
 
 def e_batida(texto: str) -> bool:
     """Este rumor é a Batida? (o cliente faz o chão tremer junto)"""
-    return any(all(p in texto for p in b.split("{lugar}")) for b in BATIDA)
+    # o "de" antes do lugar pode ter virado "do", "da", "dos" ou "das"
+    return any(all(p.removesuffix("de ") in texto for p in b.split("{lugar}")) for b in BATIDA)
 
 
 # (camada, frases, um dia em cada quantos, em média). Raro de propósito: a pista só vale se não for cantilena.
@@ -360,6 +361,19 @@ JORNADA = (
     ("A que escuta",
      "No fim da estrada ficam as três fumaças do Pouso. Procure Ória, ao lado do poço. Ela vai lhe contar o que há neste Andar, e vai cobrar por isso.",
      "\"Há uma pedreira a nordeste daqui\", ela diz, sem que você pergunte. \"Parou numa manhã, com o bloco ainda na corda. Vão precisar de todo mundo. Até de você.\""),
+)
+
+# O que fazer, dito sem rodeio, na mesma ordem. É a letra grande da tela, e a única da jornada em que cabe número: a história fica embaixo, sem nenhum.
+FAZER = (
+    "Fale com a Mestra, na vila",
+    "Derrube 3 coelhos na Baixada Mansa",
+    "Venda à Mestra o que você caçou",
+    "Tire ferro do veio, ao sul da vila",
+    "Forje uma faca ou uma espada na bigorna",
+    "Empunhe a sua lâmina e derrube um lobo na Mata do Uivo",
+    "Acenda a fornalha da encruzilhada",
+    "Acompanhe a caravana por um trecho",
+    "Fale com Ória, no Pouso",
 )
 
 # --- o registro fala como o mundo: o número fica na barra, na bolsa e no painel --------------------------------------------

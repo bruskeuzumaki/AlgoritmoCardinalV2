@@ -57,6 +57,7 @@ void ACardinalZona::Juntar(const FLinhaDoChat& Nova)
 	const bool bNaTela = Nova.Aparece(AbaAtual()) && !bRecolhido;
 	if (bNaTela && Rolagem > 0) Rolar(1);                       // quem está lendo o que passou não é puxado para o fim
 	if (bNaTela || Nova.bDetalhe || Nova.De == MeuId) return;
+	if (Nova.Aba == EAba::Tudo) ++NovasPorAba[0];                // só mora em Tudo: é lá que se avisa
 	for (int32 i = 1; i < static_cast<int32>(EAba::Quantas); ++i)
 		if (Nova.Aparece(static_cast<EAba>(i)) && (bRecolhido || static_cast<EAba>(i) != AbaAtual())) ++NovasPorAba[i];
 	if (Nova.Canal == TEXT("sussurro")) bSussurroNovo = true;
@@ -72,7 +73,8 @@ void ACardinalZona::EscolherAba(EAba Qual)
 	O.Guardar();
 	Rolagem = 0;
 	NovasPorAba[static_cast<int32>(Qual)] = 0;
-	if (Qual == EAba::Tudo) for (int32& N : NovasPorAba) N = 0;
+	if (Qual == EAba::Tudo)                                      // Tudo mostra as outras, menos as notícias
+		for (int32 i = 0; i < static_cast<int32>(EAba::Quantas); ++i) if (static_cast<EAba>(i) != EAba::Mundo) NovasPorAba[i] = 0;
 	if (Qual == EAba::Tudo || Qual == EAba::Conversa) bSussurroNovo = false;
 	// na aba do grupo se fala ao grupo; ao sair dela, volta-se à voz comum, para ninguém falar a quem não queria
 	if (Qual == EAba::Grupo && Sub(MeuGrupo, TEXT("grupo")).IsValid()) Canal = TEXT("grupo");

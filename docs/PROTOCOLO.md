@@ -241,6 +241,7 @@ Três denúncias de pessoas sem grupo em comum, em uma hora, descansam a voz por
 ## A jornada
 
 Implementação: `cardinal/jornada.py`. No Campo Aberto, o retrato traz `jornada`: `{passo, total, titulo, texto, marca: {pos, raio} | null}`, ou nulo se ela acabou ou foi dispensada. `raio` zero é um ponto; maior, um campo.
+Traz também `fazer` (a tarefa em uma linha), `feitos` e `total_do_passo` (de 0 a 1 no que se cumpre de uma vez; na caravana são metros). São campos novos: quem não os lê continua funcionando.
 Cumprir um passo gera o evento privado `jornada {texto, fim, moedas}`. `POST /api/jornada {token, seguir}` dispensa (`false`) ou chama de volta (`true`), e devolve `seguindo` e `acabou`.
 `abateu` e `aggro` trazem `dito`: a frase do registro, já na voz do mundo. O número fica em `xp` e `drops`.
 
@@ -292,7 +293,7 @@ só dos que estão a até 16 m; examina-se a até 3,6 m.
 
 O perfil traz `diario`: `vestigios` já examinados, `palavras` (`palavra`, `palpite`, `onde`) e `completo`. O servidor
 nunca traduz uma inscrição; guarda os palpites do personagem, e quem junta é o jogador.
-Nos `eventos` de `/api/mundo`, `batida: true` marca a notícia em que o chão treme.
+Nos `eventos` de `/api/mundo`, `batida: true` marca a notícia em que o chão treme. Essa lista é a vitrine: só lugares que já se visitam, com nome de gente, e no máximo uma notícia da simulação por minuto (o que um jogador fez sai na hora). `tremores` é quantas Batidas vieram de lugares que ainda não se visitam, desde que o servidor ligou: quando cresce, o chão treme sem notícia nenhuma. `/api/eventos` continua cru, com tudo.
 
 ## Obras e a lâmina na mão
 Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um número que nunca muda), `nome`, `raridade`,
@@ -333,6 +334,6 @@ mundo oficial (`--oficial`) em `dados/veldrava.db`, que nunca é simulado de nov
 `POST /api/jogador` cria um Aprendiz. Outro `preset` só vale em mundo de teste.
 
 O perfil traz `estrada`: `nivel`, `degrau`, `xp`, `falta`, `jeitos` (as duas escolhas, só a partir do nível 7), `jeito` (o escolhido), `maestria` e `titulo`,  `prova`, `pode_provar`, `pode_escolher`, `caminhos` (só para o Aprendiz) e as árvores `combate` e `oficio`, listas de `{nome, degrau, situacao, nivel, ate, traz}` com `situacao` em `feito`, `agora` ou `veu`. Quando as duas árvores se encontram, vem `convite {id, nome, chama, preco, herancas}`; depois de fundir, `hibrido` (lista igual às outras) e `herancas [{id, de, nome, texto}]`. Em personagem de antes da estrada, `pronto` é verdadeiro.
-O retrato traz `estrada` `{degrau, nivel, parte}`, que falta em quem já existia pronto.
+O retrato traz `estrada` `{degrau, nivel, parte, proximo}`, que falta em quem já existia pronto. `proximo` é `{nivel, nome}`, o próximo prêmio da subida, ou nulo se o degrau já deu tudo; `nivel` igual ou menor que o de agora é uma escolha à espera.
 Em luta de chefe (Depósito e Guardião) o retrato traz `jogador.levantadas_restam` (quantas quedas ainda dá para ser socorrido, de 2 a 0, porque cada pessoa aguenta três quedas por luta, levantada ou voltando sozinha; `null` fora de luta de chefe), `jogador.fora_da_luta` e `outros[].levantavel`; `reanimado` ganha `restam` e `derrota` ganha `sem_levantar`. O cliente deve mostrar o contador ao lado da vida e, ao caído sem volta, "Não dá mais para levantar você nesta luta" (A1.6a: o cliente mostra o contador sob a vida, "Fora da luta até ela acabar" e a mensagem do caído, e não oferece levantar quem tem `levantavel` falso).
 Eventos só para a pessoa: `estrada {titulo, texto, aprendeu, barra}`, em que `barra` substitui a atual, e `segurou {criatura, valor, golpe}`, o que a Guarda ou a Couraça tirou de um golpe.

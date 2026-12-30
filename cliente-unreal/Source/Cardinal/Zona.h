@@ -52,7 +52,8 @@ struct FLinhaDoChat
 	FString Texto;
 	FLinearColor Cor = FLinearColor::White;
 	float Nasceu = 0.f;
-	EAba Aba = EAba::Mundo;
+	/** Tudo: o que aconteceu com a própria pessoa. Mundo: só as notícias, que nunca aparecem em Tudo. */
+	EAba Aba = EAba::Tudo;
 	/** Miudeza: só aparece na aba dela, nunca em Tudo. */
 	bool bDetalhe = false;
 	/** Só nas falas: de quem, o nome, por onde veio, e o começo da linha ("[Grupo] Fulano:"). */
@@ -60,7 +61,7 @@ struct FLinhaDoChat
 
 	bool Aparece(EAba Onde) const
 	{
-		return Onde == EAba::Tudo ? !bDetalhe : Onde == EAba::Conversa ? Aba == Onde || !Canal.IsEmpty() : Aba == Onde;
+		return Onde == EAba::Tudo ? !bDetalhe && Aba != EAba::Mundo : Onde == EAba::Conversa ? Aba == Onde || !Canal.IsEmpty() : Aba == Onde;
 	}
 };
 
@@ -299,6 +300,12 @@ public:
 	/** O nome da região em que você acabou de entrar. */
 	FString Letreiro, LetreiroMenor;
 	float LetreiroEm = -100.f;
+	/** A missão nova, no meio da tela: o nome, o que fazer e desde quando. */
+	FString MissaoNome, MissaoFazer;
+	float MissaoEm = -100.f;
+	static constexpr float MissaoFica = 4.6f;
+	/** Alguém está contra você, ou acabou de ferir. */
+	bool EmLuta() const;
 	const FRegiao* Regiao(const FString& Id) const;
 	/** Esta criatura conta para alguma missão que ainda não terminou? */
 	bool Procurada(const FString& Monstro) const;
@@ -420,12 +427,16 @@ private:
 	void Dicas(float DeltaSeconds);
 	void BuscarMapa();
 	void OndeVocePisa();
+	void AnunciarMissao();
+	int32 PassoAnunciado = -1;
+	float PassoMudouEm = -100.f;
+	bool bMissaoPorAnunciar = false;
 	FString RegiaoAtual;
 	TMap<FString, float> Anunciada;
 	float ProximoMapa = 0.f;
 
 	void Flutuar(const FString& Texto, const FVector& Onde, const FLinearColor& Cor, float Tamanho);
-	void Registrar(const FString& Texto, const FLinearColor& Cor, EAba Aba = EAba::Mundo, bool bDetalhe = false);
+	void Registrar(const FString& Texto, const FLinearColor& Cor, EAba Aba = EAba::Tudo, bool bDetalhe = false);
 	FString NomeDaHabilidade(const FString& Id) const;
 	void MostrarErro(const FString& Texto);
 	/** Verdadeiro enquanto a recusa de um pedido feito de dentro de uma janela é entregue: o erro vai para a caixa da janela, não para a linha solta. */
@@ -472,7 +483,7 @@ private:
 	double Inicio = 0.0;
 	float ProximoEnvio = 0.f, ProximoMundo = 0.f, ProximoGrupo = 0.f;
 	FString ConviteVisto;
-	int32 Desde = 0, Salto = 0, UltimaNoticia = -1;
+	int32 Desde = 0, Salto = 0, UltimaNoticia = -1, UltimoTremor = -1;
 	bool bEnviando = false, bOcupado = false;
 	int32 BatidasQueFaltam = 0;
 	float ProximaBatida = 0.f, ProximoBrilho = 0.f, ProximaCentelha = 0.f, DicaHa = 0.f, Caminhado = 0.f;

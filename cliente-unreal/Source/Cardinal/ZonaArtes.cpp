@@ -248,6 +248,7 @@ void ACardinalZona::TrocarDePersonagem()
 	if (bTrocando) return;
 	if (bAtivo) PedirComChave(TEXT("/api/zona/sair"), TEXT(",\"zona_viva\":") + Aspas(ZonaViva), [](const FObj&) {}, [](const FString&) {}, false);
 	bAtivo = false;
+	PassoAnunciado = -1;                                         // a missão de quem chega é outra, mesmo que o passo seja igual
 	Painel = EPainel::Nenhum;
 	Lugar = TEXT("campo_aberto");
 	EscolherCaminho();

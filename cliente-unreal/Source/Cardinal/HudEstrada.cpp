@@ -19,6 +19,18 @@ void ACardinalHud::MeuNivel(ACardinalZona* Z)
 	DrawRect(ChamaDaArvore, 40.f * S, 63.f * S, 288.f * S * FMath::Clamp(static_cast<float>(Num(E, TEXT("parte"))), 0.f, 1.f), 3.f * S);
 }
 
+bool ACardinalHud::ProximoPremio(ACardinalZona* Z, float Y, bool bSoVer)
+{
+	const FObj P = Sub(Z->Estrada, TEXT("proximo"));
+	if (!P.IsValid()) return false;
+	if (bSoVer) return true;
+	const int32 Nivel = Int(P, TEXT("nivel"));
+	// quando o nível já chegou, é uma escolha à espera: a linha diz onde se faz
+	const bool bEspera = Nivel <= Int(Z->Estrada, TEXT("nivel"));
+	Escrever((bEspera ? FString(TEXT("Árvores (T): ")) : FString::Printf(TEXT("Nível %d: "), Nivel)) + Txt(P, TEXT("nome")), 40.f * S, Y, 15.f, bEspera ? ChamaDaArvore : FLinearColor(0.80f, 0.74f, 0.62f));
+	return true;
+}
+
 float ACardinalHud::Arvore(const FString& Titulo, const TArray<TSharedPtr<FJsonObject>>& Nos, const FString& Vazia, float X, float Y, float L)
 {
 	Escrever(Titulo, X, Y, 22.f, ChamaDaArvore);

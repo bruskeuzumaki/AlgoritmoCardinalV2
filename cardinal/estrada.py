@@ -284,15 +284,35 @@ def escolher(e: dict[str, Any], caminho: str) -> dict[str, Any]:
     return {"titulo": f"{CAMINHOS[caminho].nome}, comum", "texto": ESTRADAS[caminho]["escolheu"], "aprendeu": [HABILIDADES[h].nome for d, n, h in ESTRADAS[caminho]["aprende"] if (d, n) == ("normal", 1)]}
 
 
+def proximo(e: dict[str, Any], caminho: str) -> Optional[dict[str, Any]]:
+    """O próximo prêmio da subida, para a pessoa saber por que lutar mais um pouco. Nada quando o degrau já deu tudo o que tinha.
+
+    O nível pode ser o de agora: é uma escolha que está à espera dela."""
+    if hib := e.get("hibrido"):
+        vem = [(n, HABILIDADES[h].nome) for n, h in HIBRIDOS[hib["id"]]["aprende"] if n > hib["nivel"]]
+    elif e["degrau"] == "aprendiz":
+        vem = [(n, HABILIDADES[h].nome) for h, n in FERRAMENTAS if n > e["nivel"]] + [(ESCOLHE, "Escolher a sua classe")]
+        if not e["prova"] and e["nivel"] <= PROVA:
+            vem.append((PROVA, "Provar um caminho"))
+    else:
+        vem = [(n, HABILIDADES[h].nome) for d, n, h in ESTRADAS.get(caminho, {"aprende": ()})["aprende"] if d == e["degrau"] and n > e["nivel"]]
+        if e["degrau"] == "normal" and caminho in ESTRADAS and not e.get("jeito"):
+            vem.append((JEITO_NO, "Escolher o seu jeito de lutar"))
+    if not vem:
+        return None
+    nivel, nome = min(vem, key=lambda x: x[0])
+    return {"nivel": nivel, "nome": nome}
+
+
 def resumo(e: dict[str, Any], caminho: str) -> dict[str, Any]:
     """Para a moldura da pessoa, a cada instante: pouco e barato."""
     if not e:
         return {}
     if hib := e.get("hibrido"):
         falta = CUSTO["rara"][hib["nivel"] - 1] if hib["nivel"] < NIVEIS["rara"] else 0.0
-        return {"degrau": HIBRIDOS[hib["id"]]["nome"], "nivel": hib["nivel"], "parte": round(hib["xp"] / falta, 3) if falta else 1.0}
+        return {"degrau": HIBRIDOS[hib["id"]]["nome"], "nivel": hib["nivel"], "parte": round(hib["xp"] / falta, 3) if falta else 1.0, "proximo": proximo(e, caminho)}
     custo = CUSTO[e["degrau"]][e["nivel"] - 1] if e["nivel"] < NIVEIS[e["degrau"]] else 0.0
-    return {"degrau": "Aprendiz" if e["degrau"] == "aprendiz" else f"{CAMINHOS[caminho].nome} {NOME_DO_DEGRAU[e['degrau']]}", "nivel": e["nivel"], "parte": round(e["xp"] / custo, 3) if custo else 1.0}
+    return {"degrau": "Aprendiz" if e["degrau"] == "aprendiz" else f"{CAMINHOS[caminho].nome} {NOME_DO_DEGRAU[e['degrau']]}", "nivel": e["nivel"], "parte": round(e["xp"] / custo, 3) if custo else 1.0, "proximo": proximo(e, caminho)}
 
 
 def _no(nome: str, degrau: str, situacao: str, nivel: int = 0, traz: Optional[list[str]] = None) -> dict[str, Any]:

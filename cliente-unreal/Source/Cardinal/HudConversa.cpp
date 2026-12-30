@@ -66,7 +66,7 @@ void ACardinalHud::Conversa(ACardinalZona* Z, float W, float H)
 		const FLinhaDoChat& F = Z->Linhas[i];
 		const float Some = FMath::Clamp((FicaDePassagem - (T - F.Nasceu)) / 1.5f, 0.f, 1.f);
 		if (Some < 0.02f) break;
-		if (F.bDetalhe || (!bRecolhido && (F.Aparece(Atual) || !(F.Aba == EAba::Combate || F.Aba == EAba::Grupo || F.Canal == TEXT("sussurro"))))) continue;
+		if (F.bDetalhe || F.Aba == EAba::Mundo || (!bRecolhido && (F.Aparece(Atual) || !(F.Aba == EAba::Combate || F.Aba == EAba::Grupo || F.Canal == TEXT("sussurro"))))) continue;
 		FLinearColor Cor = F.Cor;
 		Cor.A = Some;
 		const FString Inteira = F.Cabeca.IsEmpty() ? F.Texto : F.Cabeca + TEXT(" ") + F.Texto;

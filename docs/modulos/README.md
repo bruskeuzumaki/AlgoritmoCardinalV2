@@ -29,6 +29,7 @@ Cada parte do jogo tem um dono, um documento de regras e uma skill (o roteiro de
 6. **Segredos não vazam** por mensagem de erro, rota, rumor ou nome de campo.
 7. **Campo novo no protocolo só acrescenta.** Tirar ou mudar o sentido de um campo pede versão nova.
 8. **Conforto é requisito:** toda função nova diz como se descobre, como se desfaz e o que acontece se a pessoa sair no meio.
+9. **Quem joga sabe o que fazer e quer continuar** (premissas do autor, 29/12/2026). Toda etapa responde, antes do código: há sempre uma próxima missão? a tarefa se entende em um segundo? há um porquê? o esforço se sente? o próximo prêmio está à vista? o ofício serve para alguma coisa? o lugar fala sozinho? sobra algo para contar? A etapa só fecha quando o autor joga e diz que deu vontade de continuar, mesmo com todos os testes passando.
 
 ## Quando separar de verdade
 

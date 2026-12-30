@@ -103,18 +103,18 @@ void ACardinalHud::Janelas(ACardinalZona* Z, float W, float H)
 
 float ACardinalHud::ChamadosEmCurso(ACardinalZona* Z, float W, float Y)
 {
-	const float X = W - 300.f * S, L = 280.f * S;
+	const float X = W - (LarguraDaMissao + 20.f) * S, L = LarguraDaMissao * S;
 	for (const FObj& U : Z->Chamados)
 	{
 		const int32 Feitos = Int(U, TEXT("feitos")), Total = FMath::Max(1, Int(U, TEXT("total")));
 		Escrever(Txt(U, TEXT("titulo")), X, Y, 17.f, Chama);
 		const FString Id = Txt(U, TEXT("id"));
 		if (MouseEm(X, Y - 4.f * S, L, 62.f * S)) Botao(TEXT("largar"), X + L - 74.f * S, Y - 3.f * S, 74.f * S, 26.f * S, false, [Z, Id]() { Z->NaGuilda(TEXT("abandonar"), Id); });
-		Y += 24.f * S + Paragrafo(Txt(U, TEXT("objetivo")), X, Y + 24.f * S, L, 14.f, Papel) + 4.f * S;
+		Y += 24.f * S + Paragrafo(Txt(U, TEXT("objetivo")), X, Y + 24.f * S, L, 16.f, Papel) + 4.f * S;
 		if (Total > 1)
 		{
 			Medidor(X, Y, 200.f * S, 8.f * S, static_cast<float>(Feitos) / Total, Chama);
-			Escrever(FString::Printf(TEXT("%d de %d"), Feitos, Total), X + 212.f * S, Y - 5.f * S, 14.f, Palido);
+			Escrever(FString::Printf(TEXT("%d de %d"), Feitos, Total), X + 212.f * S, Y - 5.f * S, 15.f, Palido);
 			Y += 16.f * S;
 		}
 		Y += 12.f * S;

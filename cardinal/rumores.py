@@ -8,8 +8,11 @@ Nunca fala das condições da mutação: elas continuam secretas.
 from __future__ import annotations
 
 import random
+import re
 from dataclasses import dataclass, field
+from typing import Optional
 
+from .bestiario import BESTIARIO, FORMAS_EVOLUIDAS
 from .constituicao import CONSTITUICAO, Constituicao
 from .estouro import ALERTA, CALMA, ESTOURO, GestaoDeEstouro
 from .cacada_livre import MundoAberto
@@ -22,7 +25,7 @@ ENCHENDO = ("Caçadores comentam que há barulho demais vindo de {lugar}.",
             "Dizem que, perto de {lugar}, o chão tremeu à noite.",
             "Mercadores evitam a estrada de {lugar}: ouviram rugidos que não eram de lobo.")
 LOTADA = ("A Guilda murmura que falta pouco para {lugar} transbordar.",
-          "Ninguém quer voltar sozinho de {lugar}; as bestias parecem não caber mais lá dentro.")
+          "Ninguém quer voltar sozinho de {lugar}; as bestas parecem não caber mais lá dentro.")
 TRANSBORDOU = ("Monstros de {lugar} foram vistos nos campos, em fúria.",)
 ADAPTOU = ("Os monstros de {lugar} parecem aprender com quem os caça: estão mais ariscos.",)
 MUDOU = ("Quem esteve em {lugar} jura que o chefe de lá já não é o mesmo.",)
@@ -35,6 +38,31 @@ def _contrair(texto: str) -> str:
         artigo, resto = nome.split(" ", 1)
         texto = texto.replace(f"de {artigo} {resto}", f"d{artigo} {resto}").replace(f"em {artigo} {resto}", f"n{artigo} {resto}")
     return texto
+
+
+# --- a vitrine: o que da crônica chega à tela de quem joga ---------------------------------------------------------------
+VISITAVEIS = ("campo_aberto", "dungeon")                       # onde já se pode ir: notícia de outro lugar não serve a ninguém ainda
+_DE_LONGE = tuple(x for z, nome in NOMES.items() if z not in VISITAVEIS
+                  for x in (f"'{z}'", nome.split(" ", 1)[1], *(f for m in BESTIARIO if m.zona == z and m.chefe for f in (m.nome, *FORMAS_EVOLUIDAS.get(m.id, ())))))
+_PRIMEIRO = re.compile(r"Primeiro a derrotar ([^:]+): .+")
+_CAIU = re.compile(r"^(Rei Golem\b.*) foi derrotado")
+_CONTA = re.compile(r"^RUMOR \([^)]*\): ")
+
+
+def para_a_tela(texto: str) -> Optional[str]:
+    """A notícia como se conta a quem joga, ou nada se ela fala de um lugar aonde ainda não se vai.
+
+    A crônica, o livro e a simulação ficam como estão: isto só escolhe e veste o que sai."""
+    if any(x in texto for x in _DE_LONGE):
+        return None
+    texto = _CONTA.sub("", texto)
+    if m := _PRIMEIRO.fullmatch(texto):                          # os heróis da simulação não têm nome de gente
+        return f"Um grupo de aventureiros foi o primeiro a derrotar o {m[1]}."
+    texto = _CAIU.sub(r"O \1 foi derrotado", texto).replace("agora é Rei", "agora é o Rei")
+    texto = texto.replace("aventureiros de poder alto", "aventureiros experientes")
+    for z, nome in NOMES.items():
+        texto = texto.replace(f"a masmorra '{z}'", nome).replace(f"A masmorra '{z}'", nome[0].upper() + nome[1:]).replace(f"'{z}'", nome)
+    return _contrair(texto)
 
 
 ANTECEDENCIA_DA_BATIDA = 0.9   # fração da pressão do estouro a partir da qual o chão treme

@@ -74,8 +74,9 @@ void ACardinalZona::OndeVocePisa()
 		if (FVector::Dist2D(Aqui, R.Centro) < R.Raio * (R.Id == RegiaoAtual ? 1.15 : 1.0)) Esta = &R;       // folga na saída: na beirada o nome não pisca
 	const FString Nova = Esta ? Esta->Id : FString();
 	if (Nova == RegiaoAtual) return;
-	RegiaoAtual = Nova;
 	const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
+	if (T - MissaoEm < MissaoFica) return;                      // a missão nova está no meio da tela: o nome do lugar espera a vez
+	RegiaoAtual = Nova;
 	if (!Esta || (Anunciada.Contains(Nova) && T - Anunciada[Nova] < 90.f)) return;
 	Anunciada.Add(Nova, T);
 	Letreiro = Esta->Nome;

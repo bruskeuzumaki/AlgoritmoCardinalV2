@@ -20,7 +20,7 @@ void ACardinalHud::Aliados(ACardinalZona* Z)
 	if (!G.IsValid()) return;
 	const APawn* Meu = GetOwningPawn();
 	const float T = static_cast<float>(GetWorld()->GetTimeSeconds()), X = 24.f * S, L = 250.f * S;
-	float Y = (Z->Reserva.IsValid() ? 138.f : 122.f) * S;
+	float Y = SobVoce + 14.f * S;
 	for (const FObj& M : Lista(G, TEXT("membros")))
 	{
 		const FString Id = Txt(M, TEXT("id"));

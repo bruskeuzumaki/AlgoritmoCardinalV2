@@ -53,6 +53,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco, ErroDoMundo
+from .rumores import VISITAVEIS, para_a_tela
 from . import acervo, andar, caravana, casebre, chamados, conselho, conversa, divida as divida_, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
@@ -78,6 +79,8 @@ SEMANA = 7 * 86400.0
 PAGA_DA_CARAVANA = 36               # moedas, com a carga inteira, para quem andou junto
 FERRO_DA_CARAVANA = 16.0            # o que chega à vila por dia do mundo, se alguém acompanhou
 TIPOS_PUBLICOS = ("rumor", "estouro", "mare", "mutacao", "feito")
+UMA_NOTICIA_A_CADA = 60.0           # segundos: mais que isso e ninguém lê nenhuma
+PESO_DA_NOTICIA = {"estouro": 3, "feito": 2, "mare": 2, "mutacao": 1}      # quando várias esperam a mesma vez, fica a que pesa mais
 
 NOMES = {"campo_aberto": "Campo Aberto", "dungeon": "Dungeon do Rei Golem", "ruinas_antigas": "Ruínas Antigas",
          "abismo_da_forja": "Abismo da Forja", "coracao_da_forja": "Coração da Forja", "fundo": "Fundo da Pedreira"}
@@ -330,6 +333,10 @@ class Servico:
         self.conversa = conversa.Conversa()
         self.convites: dict[str, dict[str, dict[str, Any]]] = {}    # token convidado -> gid -> {"de", "expira"}
         self.eventos: list[dict[str, Any]] = []
+        self.vitrine: list[dict[str, Any]] = []                     # dos eventos, os que chegam à tela de quem joga; só na memória
+        self.tremores = 0                                           # quantas Batidas vieram de onde ainda não se vai
+        self._mare_contada = False                                  # a última notícia de maré foi a do começo?
+        self._vitrine_em, self._vitrine_espera = -math.inf, None    # quando saiu a última notícia, e a que espera a vez
         self.observatorio = observatorio.Observatorio()
         self.atalho_de_teste = False
         self.normal_de_teste: Optional[tuple[str, int]] = None     # (caminho, nível): quem nasce já é Normal; só em mundo de teste
@@ -372,6 +379,10 @@ class Servico:
         self.ciclo.mundo.veios = minerio.conferir(self.ciclo.mundo.veios)      # mundo de antes dos veios: todos nascem cheios
         if foto is not None:
             self._estrear_arquivo()
+        for e in self.eventos[-60:]:                                 # o que já tinha acontecido: quem chega lê a mais recente que lhe serve
+            if (texto := para_a_tela(e["texto"])) is not None:
+                self._por_na_vitrine({**e, "texto": texto, "batida": False})
+        self._vitrine_em = -math.inf
         self.ouvir_conselho()
 
     # --- a pedreira e o primeiro Guardião ----------------------------------------------------------
@@ -739,11 +750,50 @@ class Servico:
                                   "texto": e["texto"]})
             self._cronica_vista = len(self.ciclo.cronica)
             self.eventos += novos
+            for e in novos:
+                self._expor(e)
             self.mudou.notify_all()
             return novos
 
+    def _expor(self, e: dict[str, Any], ja: bool = False) -> None:
+        """Leva um evento à vitrine: só de onde se pode ir, com nome de gente e uma notícia por minuto. A crônica guarda todos."""
+        texto, batida = para_a_tela(e["texto"]), e_batida(e["texto"])
+        if texto is None:
+            self.tremores += batida                                  # a Batida de longe não vira notícia, mas o chão treme
+            return
+        if e["tipo"] == "mare" and not self._mare_que_serve("recua" not in texto):
+            return
+        pronta = {**e, "texto": texto, "batida": batida}
+        if ja or batida:
+            self._por_na_vitrine(pronta)
+        elif (espera := self._vitrine_espera) is None or PESO_DA_NOTICIA.get(e["tipo"], 0) >= PESO_DA_NOTICIA.get(espera["tipo"], 0):
+            self._vitrine_espera = pronta
+        self._soltar_noticia()
+
+    def _mare_que_serve(self, comeca: bool) -> bool:
+        """A notícia da maré não diz onde é: só sai a de um lugar que se visita, e o fim só depois de se ter contado o começo."""
+        if comeca:
+            return any(z in self.ciclo.aberto.mare for z in VISITAVEIS)
+        if (espera := self._vitrine_espera) is not None and espera["tipo"] == "mare":
+            self._vitrine_espera = None                              # acabou antes de alguém saber
+            return self._mare_contada and "recua" in espera["texto"]
+        return self._mare_contada
+
+    def _por_na_vitrine(self, e: dict[str, Any]) -> None:
+        ultimo = self.vitrine[-1]["id"] if self.vitrine else -1
+        self.vitrine = [*self.vitrine, {**e, "id": max(e["id"], ultimo + 1)}][-12:]      # o cliente só lê id maior que o último
+        self._vitrine_em = self.relogio()
+        if e["tipo"] == "mare":
+            self._mare_contada = "recua" not in e["texto"]
+
+    def _soltar_noticia(self) -> None:
+        if self._vitrine_espera is not None and self.relogio() - self._vitrine_em >= UMA_NOTICIA_A_CADA:
+            e, self._vitrine_espera = self._vitrine_espera, None
+            self._por_na_vitrine(e)
+
     def _registrar_evento(self, tipo: str, texto: str) -> None:
         self.eventos.append({"id": len(self.eventos), "dia": self.ciclo.dia, "tipo": tipo, "texto": texto, "batida": e_batida(texto)})
+        self._expor(self.eventos[-1], ja=True)                      # o que alguém fez não espera
         self.mudou.notify_all()
 
     def iniciar_relogio(self, segundos_por_dia: float) -> None:
@@ -761,6 +811,7 @@ class Servico:
 
     def mundo_publico(self) -> dict[str, Any]:
         with self.trava:
+            self._soltar_noticia()
             ab, c = self.ciclo.aberto, self.ciclo
             zonas = []
             for z in ZONAS:
@@ -773,7 +824,7 @@ class Servico:
                         "expira_em": p.expira_em, "tipo": p.tipo, "zona": (p.coleta or {}).get("zona", "")}
                        for p in c.guilda.abertos()[:6]]
             return {"dia": c.dia, "zonas": zonas, "marcos": c.imoveis.marcos_no_mapa(),
-                    "eventos": self.eventos[-12:], "pedidos": pedidos}
+                    "eventos": self.vitrine, "tremores": self.tremores, "pedidos": pedidos}
 
     def eventos_apos(self, ultimo: int, espera: float) -> list[dict[str, Any]]:
         with self.mudou:
@@ -2532,7 +2583,7 @@ class Servico:
         for e in r["eventos"]:
             e = {k: x for k, x in e.items() if k not in ("para", "fora")}
             for k in ("t", "fim", "ate"):
-                if k in e:
+                if k in e and not isinstance(e[k], bool):         # `fim` também é sim ou não, no evento da jornada
                     e[k] = rel(e[k])
             if evoff:
                 e["n"] += evoff
@@ -2570,7 +2621,7 @@ class Servico:
                     v.moedas += jornada.MOEDAS_NO_FIM
                 if not dela["dispensada"]:
                     viva._ev("jornada", para=v.pid, texto=jornada.ao_cumprir(dela), fim=fim, moedas=jornada.MOEDAS_NO_FIM if paga else 0)
-        return jornada.para_ver(dela, carroca.pos if carroca is not None else None)
+        return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0)
 
     # --- os chamados: a missão que aparece onde a pessoa está ---------------------------------------------
     def _chamado_de(self, token: str) -> dict[str, Any]:

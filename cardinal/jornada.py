@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Optional
 
 from . import andar, informante, mapa
-from .historia import JORNADA
+from .historia import FAZER, JORNADA
 
 MESTRA, OFICINA = (p for _, _, p in mapa.DA_VILA)
 PERTO_DA_MESTRA = 4.6
@@ -65,14 +65,24 @@ def andar_nela(dela: dict[str, Any], **vida: Any) -> int:
     return dela["passo"] - antes
 
 
-def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None) -> Optional[dict[str, Any]]:
+def _quanto(passo: str, abates: int, metros: float) -> tuple[int, int]:
+    """Quanto do passo já está feito, e de quanto. O que se cumpre de uma vez só vai de 0 a 1."""
+    if passo == "caca":
+        return min(abates, ABATES), ABATES
+    if passo == "caravana":
+        return min(int(metros), int(METROS_COM_A_CARAVANA)), int(METROS_COM_A_CARAVANA)
+    return 0, 1
+
+
+def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None, abates: int = 0, metros: float = 0.0) -> Optional[dict[str, Any]]:
     """O passo de agora, ou nada: ela acabou, ou a pessoa a dispensou."""
     n = dela["passo"]
     if dela["dispensada"] or n >= len(PASSOS):
         return None
     titulo, texto, _ = JORNADA[n]
     onde = (caravana, 0.0) if PASSOS[n] == "caravana" and caravana is not None else ONDE.get(PASSOS[n])
-    return {"passo": n + 1, "total": len(PASSOS), "titulo": titulo, "texto": texto,
+    feitos, de = _quanto(PASSOS[n], abates, metros)
+    return {"passo": n + 1, "total": len(PASSOS), "titulo": titulo, "texto": texto, "fazer": FAZER[n], "feitos": feitos, "total_do_passo": de,
             "marca": {"pos": [round(onde[0][0], 1), round(onde[0][1], 1)], "raio": onde[1]} if onde else None}
 
 

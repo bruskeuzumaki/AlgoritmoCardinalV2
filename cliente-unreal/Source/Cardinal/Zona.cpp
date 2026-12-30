@@ -300,7 +300,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	Receber(R);
 	ProximoMundo = ProximoGrupo = 0.f;
 	MeuGrupo.Reset();
-	UltimaNoticia = -1;
+	UltimaNoticia = UltimoTremor = -1;
 	NaGuilda(FString(), FString());
 	BuscarPerfil();
 	ConsentiuComo = -1;
@@ -793,6 +793,7 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		for (const FVestigio& V : Vestigios) if (!V.bVisto) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
 	}
 	if (bAtivo) Dicas(DeltaSeconds);
+	if (bAtivo) AnunciarMissao();
 	if (bAtivo) OndeVocePisa();
 	if (bAtivo && Terras && bTemSoleira) Terras->Morar(Soleira, Sim(Perfil, TEXT("casa")));
 	if (bAtivo && Eu)
@@ -1480,6 +1481,10 @@ void ACardinalZona::BuscarMundo()
 				if (Sim(Z, TEXT("mare"))) Selos += TEXT("Maré de monstros  ");
 				if (Sim(Z, TEXT("estouro"))) Selos += TEXT("Estouro!  ");
 			}
+			// a Batida que veio de longe não tem notícia: só o chão conta
+			const int32 Tremores = Int(M, TEXT("tremores"));
+			if (UltimoTremor >= 0 && Tremores > UltimoTremor) Bater(2);
+			UltimoTremor = Tremores;
 			// as notícias do mundo entram no registro; ao chegar, só a mais recente
 			const TArray<FObj> Noticias = Lista(M, TEXT("eventos"));
 			const int32 Antes = UltimaNoticia;
@@ -1488,7 +1493,8 @@ void ACardinalZona::BuscarMundo()
 				const int32 N = Int(Noticias[i], TEXT("id"));
 				if (N <= Antes) continue;
 				UltimaNoticia = FMath::Max(UltimaNoticia, N);
-				if (i >= Noticias.Num() - (Antes < 0 ? 1 : 3)) Registrar(Txt(Noticias[i], TEXT("texto")), Areia);
+				const FString Dita = Txt(Noticias[i], TEXT("texto"));
+				if (i >= Noticias.Num() - (Antes < 0 ? 1 : 3)) Registrar(Dita, Areia, EAba::Mundo);
 				if (Antes >= 0 && Sim(Noticias[i], TEXT("batida"))) Bater(2);       // o chão treme junto com a notícia
 			}
 		},

@@ -39,7 +39,7 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 		// Quem encostou no fim das terras (ou na borda de onde não se cruza em luta) ouve por quê: uma frase curta sobre o personagem e a inteira na caixa. O servidor só manda uma a cada 8 s.
 		const FLinearColor Chama(0.95f, 0.80f, 0.50f);
 		if (Eu) Flutuar(Txt(E, TEXT("curto")), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), Chama, 21.f);
-		Registrar(Txt(E, TEXT("texto")), Chama, EAba::Mundo);
+		Registrar(Txt(E, TEXT("texto")), Chama);
 		return true;
 	}
 	if (Tipo == TEXT("ladrilho"))
@@ -54,7 +54,7 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 		LerRegioes(Lista(E, TEXT("regioes")));
 		RegiaoAtual.Empty();
 		const FString Nome = Txt(E, TEXT("nome"));
-		if (!Nome.IsEmpty()) Registrar(FString::Printf(TEXT("Você chega a %s."), *Nome), FLinearColor(0.95f, 0.80f, 0.50f), EAba::Mundo);
+		if (!Nome.IsEmpty()) Registrar(FString::Printf(TEXT("Você chega a %s."), *Nome), FLinearColor(0.95f, 0.80f, 0.50f));
 		return true;
 	}
 	if (Tipo != TEXT("estrada")) return false;

@@ -56,7 +56,7 @@ void ACardinalHud::NaEstrada(ACardinalZona* Z, float W)
 	const FString Para = C->Destino == TEXT("vila") ? TEXT("para a vila") : TEXT("para o Pouso");
 	const FVector P = Project(C->Topo(), false);
 	const float X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
-	if (P.Z > 0.0 && !(X > W - 320.f * S && Y < 400.f * S))
+	if (P.Z > 0.0 && !(X > W - (LarguraDaMissao + 40.f) * S && Y < 354.f * S + AltoDaJornada))
 	{
 		Escrever(TEXT("Caravana ") + Para, X, Y - 24.f * S, 16.f, bAtacada ? Perigo : Madeira, true);
 		if (C->Carga < 0.99f) Medidor(X - 60.f * S, Y, 120.f * S, 7.f * S, C->Carga, bAtacada ? Perigo : Madeira);

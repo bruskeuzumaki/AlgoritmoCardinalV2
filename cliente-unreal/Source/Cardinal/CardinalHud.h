@@ -32,6 +32,8 @@ private:
 	void Escrever(const FString& Texto, float X, float Y, float Tamanho, const FLinearColor& Cor, bool bCentro = false);
 	/** Quebra em linhas; devolve a altura usada. */
 	float Paragrafo(const FString& Texto, float X, float Y, float Largura, float Tamanho, const FLinearColor& Cor, bool bSoMedir = false);
+	/** O mesmo, com cada linha centrada. */
+	float ParagrafoNoMeio(const FString& Texto, float Meio, float Y, float Largura, float Tamanho, const FLinearColor& Cor, bool bSoMedir = false);
 	void Caixa(float X, float Y, float L, float A);
 	void Medidor(float X, float Y, float L, float A, float Cheio, const FLinearColor& Cor);
 	void Imagem(FName Nome, float X, float Y, float L, float A, const FLinearColor& Cor = FLinearColor::White, float Giro = 0.f);
@@ -62,7 +64,16 @@ private:
 	void MeuNivel(ACardinalZona* Z);
 	/** O próximo prêmio da subida, em uma linha. Falso se não há nenhum a mostrar. */
 	bool ProximoPremio(ACardinalZona* Z, float Y, bool bSoVer);
+	// --- HudMestra.cpp ---
+	/** A janela da Mestra: a conversa, com poucas escolhas, ou a página dos contratos. */
+	void Guilda(ACardinalZona* Z, float W, float H);
+	void ConversaDaMestra(ACardinalZona* Z, float W, float H);
+	void QuadroDeContratos(ACardinalZona* Z, float W, float H);
+	/** Uma escolha da conversa: o que ela faz, à esquerda, e o que se ganha ou a tecla, à direita. */
+	void EscolhaDaConversa(const FString& Texto, const FString& Lado, float X, float Y, float L, bool bAcesa, TFunction<void()> Faz);
 	// --- HudConversa.cpp ---
+	/** Quanto o fundo da conversa aparece: quase nada em repouso, inteiro com o mouse em cima ou ao escrever. */
+	float FundoDaConversa = 0.f;
 	void Conversa(ACardinalZona* Z, float W, float H);
 	void Balao(const ACriatura* C);
 	// --- HudJanela.cpp ---
@@ -75,7 +86,6 @@ private:
 	FVector2D JanelaOnde = FVector2D::ZeroVector;
 	float JanelaVistaEm = -100.f;
 	void Personagem(ACardinalZona* Z, float H);
-	void Guilda(ACardinalZona* Z, float W, float H);
 	void Diario(ACardinalZona* Z, float H);
 	void Vestigio(ACardinalZona* Z, float W, float H);
 	void Opcoes(ACardinalZona* Z, float W, float H);

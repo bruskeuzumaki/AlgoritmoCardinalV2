@@ -31,11 +31,17 @@ class TestTarefa(unittest.TestCase):
         dela["passo"] = 0
         self.assertEqual(conta(abates=9), (0, 1))
 
+    def test_quem_ja_tinha_feito_ouve_tudo_o_que_contou(self):
+        dela = {**jornada.nova(), "passo": 2}
+        self.assertEqual(jornada.tarefa_cumprida(dela, 1), historia.FAZER[1])
+        self.assertEqual(jornada.tarefa_cumprida(dela, 2), f"{historia.FAZER[0]} · {historia.FAZER[1]}")
+        self.assertEqual(jornada.tarefa_cumprida({**dela, "passo": 5}, 5).count(" · "), 2)
+
     def test_no_retrato(self):
         g = Jogo()
         t, zid, v = g.novo("aprendiz")
         r = g.s.entradas_da_zona(zid, t, [], 0)
-        self.assertEqual((r["jornada"]["fazer"], r["jornada"]["feitos"], r["jornada"]["total_do_passo"]), (historia.FAZER[0], 0, 1))
+        self.assertEqual((r["jornada"]["fazer"], r["jornada"]["feitos"], r["jornada"]["total_do_passo"], r["jornada"]["qual"]), (historia.FAZER[0], 0, 1, "mestra"))
         self.assertEqual(r["estrada"]["proximo"], {"nivel": 2, "nome": "Guarda"})
 
     def test_so_o_ultimo_passo_diz_que_acabou_mesmo_com_o_campo_aberto_ha_tempo(self):
@@ -46,7 +52,7 @@ class TestTarefa(unittest.TestCase):
         jornada.viver(v.jornada, "mestra")
         g.s.entradas_da_zona(zid, t, [], 0)                       # aqui o passo se cumpre; o aviso vai no retrato seguinte
         e = [e for e in g.s.entradas_da_zona(zid, t, [], 0)["eventos"] if e["tipo"] == "jornada"]
-        self.assertEqual([x["fim"] for x in e], [False])
+        self.assertEqual([(x["fim"], x["tarefa"]) for x in e], [(False, historia.FAZER[0])])
 
 
 class TestProximoPremio(unittest.TestCase):

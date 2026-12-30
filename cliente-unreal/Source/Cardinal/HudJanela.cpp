@@ -13,7 +13,6 @@ using namespace Leitura;
 namespace
 {
 	const FLinearColor Papel(0.94f, 0.91f, 0.83f), Chama(1.f, 0.76f, 0.34f), Palido(0.66f, 0.64f, 0.60f), Verde(0.45f, 0.9f, 0.5f);
-	constexpr float CumpridaFica = 9.f;
 }
 
 void ACardinalHud::OndeFicaAJanela(const ACardinalZona* Z, float W, float H, float L, float A, float& X, float& Y)
@@ -71,7 +70,7 @@ void ACardinalHud::Janelas(ACardinalZona* Z, float W, float H)
 	float X = 0.f, Y = 0.f;
 
 	// o que se acabou de cumprir vem primeiro, e vai embora sozinho
-	if (const float Idade = T - Z->CumpridaEm; Idade < CumpridaFica)
+	if (const float Idade = T - Z->CumpridaEm; Idade < ACardinalZona::CumpridaFica)
 	{
 		const float A = 92.f * S + AlturaDe(Z->CumpridaTexto, 15.f) + (Z->CumpridaMoedas > 0 ? 30.f * S : 0.f);
 		OndeFicaAJanela(Z, W, H, L, A, X, Y);
@@ -79,7 +78,7 @@ void ACardinalHud::Janelas(ACardinalZona* Z, float W, float H)
 		Escrever(Z->CumpridaTitulo, X + M, Y + 44.f * S, 21.f, Papel);
 		const float Fim = Y + 76.f * S + Paragrafo(Z->CumpridaTexto, X + M, Y + 76.f * S, Largo, 15.f, Palido);
 		if (Z->CumpridaMoedas > 0) Escrever(FString::Printf(TEXT("+%d moedas"), Z->CumpridaMoedas), X + M, Fim + 8.f * S, 17.f, Chama);
-		DrawRect(FLinearColor(Verde.R, Verde.G, Verde.B, 0.6f), X, Y + A - 3.f * S, L * (1.f - Idade / CumpridaFica), 3.f * S);
+		DrawRect(FLinearColor(Verde.R, Verde.G, Verde.B, 0.6f), X, Y + A - 3.f * S, L * (1.f - Idade / ACardinalZona::CumpridaFica), 3.f * S);
 		return;
 	}
 	if (!Z->JanelaAberta()) return;

@@ -183,6 +183,27 @@ public:
 	FString CumpridaCabeca, CumpridaTitulo, CumpridaTexto;
 	int32 CumpridaMoedas = 0;
 	float CumpridaEm = -100.f;
+	static constexpr float CumpridaFica = 9.f;
+	/** A missão que se acabou de cumprir. Fica por dizer até a pessoa ver: na conversa com a Mestra, ou no meio da tela. */
+	struct FFeito
+	{
+		FString Tarefa, Dito;
+		int32 Moedas = 0;
+		bool bFim = false, bPorDizer = false;
+	};
+	FFeito Feito;
+	/** Uma janela ou uma bancada cobre o meio da tela. */
+	bool TelaOcupada() const;
+	// --- a conversa com a Mestra (HudMestra.cpp) ---
+	/** Dentro da janela da Guilda: a conversa, ou a página dos contratos. */
+	bool bNosContratos = false;
+	float GuildaEm = -100.f;
+	/** O passo da jornada pelo nome dele no servidor: "mestra", "venda"... */
+	bool NoPasso(const TCHAR* Qual) const;
+	/** E na conversa: segue adiante, volta da página dos contratos, ou se despede. */
+	void ContinuarNaMestra();
+	/** O passo acabou de mudar, ou vai mudar porque se falou com ela, e o que o mundo diz disso ainda está a caminho. */
+	bool RespostaVemAi() const;
 	TSharedPtr<FJsonObject> Achado;
 	TArray<FVestigio> Vestigios;
 	FString AvisoDaGuilda, Selos, Dica;
@@ -304,6 +325,9 @@ public:
 	FString MissaoNome, MissaoFazer;
 	float MissaoEm = -100.f;
 	static constexpr float MissaoFica = 4.6f;
+	/** Quando o anúncio começou: com missão cumprida a contar, ela vem primeiro, e a nova só em MissaoEm. */
+	float AnuncioEm = -100.f;
+	bool bAnunciaFeito = false, bAnunciaFim = false;
 	/** Alguém está contra você, ou acabou de ferir. */
 	bool EmLuta() const;
 	const FRegiao* Regiao(const FString& Id) const;

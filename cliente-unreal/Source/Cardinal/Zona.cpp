@@ -793,6 +793,7 @@ void ACardinalZona::Tick(float DeltaSeconds)
 		for (const FVestigio& V : Vestigios) if (!V.bVisto) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
 	}
 	if (bAtivo) Dicas(DeltaSeconds);
+	if (T - CumpridaEm < CumpridaFica && TelaOcupada()) CumpridaEm += DeltaSeconds;      // coberto por uma janela, o aviso espera
 	if (bAtivo) AnunciarMissao();
 	if (bAtivo) OndeVocePisa();
 	if (bAtivo && Terras && bTemSoleira) Terras->Morar(Soleira, Sim(Perfil, TEXT("casa")));
@@ -888,6 +889,7 @@ void ACardinalZona::Teclas()
 		// E serve para tudo: fecha o que está aberto ou fala com o que está perto
 		const FVestigio* V = VestigioAoAlcance();
 		if (AliadoCaido(400.f)) Reanimar();           // quem caiu vem antes de tudo
+		else if (Painel == EPainel::Guilda) ContinuarNaMestra();
 		else if (Painel != EPainel::Nenhum) Fechar();
 		else if (PertoDaMestra()) AbrirGuilda();
 		else if (PertoDaForja()) Forja->Abrir();
@@ -1057,6 +1059,8 @@ void ACardinalZona::AbrirPersonagem()
 void ACardinalZona::AbrirGuilda()
 {
 	Painel = EPainel::Guilda;
+	bNosContratos = false;
+	GuildaEm = static_cast<float>(GetWorld()->GetTimeSeconds());
 	AvisoDaGuilda.Empty();
 	if (Mestra) Mestra->Cumprimentar();
 	if (Efeitos) Efeitos->SomDaTela(TEXT("alvo"));

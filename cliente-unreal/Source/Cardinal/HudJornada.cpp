@@ -25,7 +25,7 @@ float ACardinalHud::PassoDaJornada(ACardinalZona* Z, float W, float Y)
 	}
 	const float X = W - (LarguraDaMissao + 20.f) * S, L = LarguraDaMissao * S, Comeco = Y;
 	// folhas e nomes de bicho passavam por trás do texto: o fundo tem a altura que ele ocupou no quadro anterior
-	if (AltoDaJornada > 0.f) DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.72f), X - 14.f * S, Y - 10.f * S, L + 24.f * S, AltoDaJornada + 8.f * S);
+	if (AltoDaJornada > 0.f) DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.50f), X - 14.f * S, Y - 10.f * S, L + 24.f * S, AltoDaJornada + 8.f * S);
 	// a missão acabou de descer do meio da tela: o painel brilha um instante, para o olho achar onde ela foi parar
 	const float Pousou = static_cast<float>(GetWorld()->GetTimeSeconds()) - Z->MissaoEm - ACardinalZona::MissaoFica;
 	if (Pousou > 0.f && Pousou < 1.5f) DrawRect(FLinearColor(Chama.R, Chama.G, Chama.B, 0.28f * (1.f - Pousou / 1.5f)), X - 14.f * S, Y - 10.f * S, L + 24.f * S, AltoDaJornada + 8.f * S);
@@ -63,12 +63,25 @@ float ACardinalHud::PassoDaJornada(ACardinalZona* Z, float W, float Y)
 
 void ACardinalHud::MissaoNova(ACardinalZona* Z, float W, float H)
 {
-	const float Idade = static_cast<float>(GetWorld()->GetTimeSeconds()) - Z->MissaoEm;
-	if (Idade < 0.f || Idade > ACardinalZona::MissaoFica || Z->Painel != EPainel::Nenhum || !Z->Jornada.IsValid() || Z->EmLuta()) return;
-	if (Z->LetreiroEm > Z->MissaoEm) return;                    // outro letreiro chegou por cima: o painel já tem a tarefa
+	const float T = static_cast<float>(GetWorld()->GetTimeSeconds()), Idade = T - Z->MissaoEm;
+	if (T < Z->AnuncioEm || Idade > ACardinalZona::MissaoFica || Z->Painel != EPainel::Nenhum || (!Z->Jornada.IsValid() && !Z->bAnunciaFim) || Z->EmLuta()) return;
+	if (Z->LetreiroEm > Z->AnuncioEm) return;                   // outro letreiro chegou por cima: o painel já tem a tarefa
+	if (Idade < 0.f)
+	{
+		// primeiro o que acabou, com o que o mundo diz disso
+		const float Desde = T - Z->AnuncioEm, Brilho = FMath::Clamp(FMath::Min(Desde / 0.4f, -Idade / 0.4f), 0.f, 1.f), Largura = 760.f * S, FY = H * 0.215f;
+		const float AltoDoDito = ParagrafoNoMeio(Z->Feito.Dito, 0.f, 0.f, Largura, 17.f, Papel, true);
+		const float AltoDaTarefa = ParagrafoNoMeio(Z->Feito.Tarefa, 0.f, 0.f, Largura, 26.f, Papel, true);
+		const float Largo = Largura + 60.f * S;
+		DrawRect(FLinearColor(0.010f, 0.020f, 0.013f, 0.62f * Brilho), W / 2.f - Largo / 2.f, FY - 14.f * S, Largo, 58.f * S + AltoDaTarefa + AltoDoDito);
+		Escrever(TEXT("Missão cumprida"), W / 2.f, FY, 19.f, FLinearColor(0.50f, 0.90f, 0.56f, Brilho), true);
+		ParagrafoNoMeio(Z->Feito.Tarefa, W / 2.f, FY + 26.f * S, Largura, 26.f, FLinearColor(0.70f, 0.96f, 0.72f, Brilho));
+		ParagrafoNoMeio(Z->Feito.Dito, W / 2.f, FY + 34.f * S + AltoDaTarefa, Largura, 17.f, FLinearColor(Papel.R, Papel.G, Papel.B, Brilho));
+		return;
+	}
 	constexpr float Desce = 0.6f;
-	const float Entra = FMath::Clamp(Idade / 0.5f, 0.f, 1.f), Vai = FMath::Clamp((Idade - ACardinalZona::MissaoFica + Desce) / Desce, 0.f, 1.f), Suave_ = Vai * Vai * (3.f - 2.f * Vai);
-	const float Meio = FMath::Lerp(W / 2.f, W - (LarguraDaMissao / 2.f + 20.f) * S, Suave_), Y = FMath::Lerp(H * 0.215f, TopoDoPainel * S, Suave_), Alfa = Entra * (1.f - 0.7f * Suave_);
+	const float Entra = FMath::Clamp(Idade / 0.5f, 0.f, 1.f), Vai = Z->bAnunciaFim ? 0.f : FMath::Clamp((Idade - ACardinalZona::MissaoFica + Desce) / Desce, 0.f, 1.f), Suave_ = Vai * Vai * (3.f - 2.f * Vai);
+	const float Meio = FMath::Lerp(W / 2.f, W - (LarguraDaMissao / 2.f + 20.f) * S, Suave_), Y = FMath::Lerp(H * 0.215f, TopoDoPainel * S, Suave_), Alfa = Entra * (1.f - 0.7f * Suave_) * (Z->bAnunciaFim ? FMath::Clamp((ACardinalZona::MissaoFica - Idade) / 0.8f, 0.f, 1.f) : 1.f);
 	const FString Tarefa = Z->MissaoFazer.IsEmpty() ? Z->MissaoNome : Z->MissaoFazer;
 	if (Vai <= 0.f)
 	{

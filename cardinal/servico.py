@@ -2620,7 +2620,7 @@ class Servico:
                     dela["fatos"].append("fim")
                     v.moedas += jornada.MOEDAS_NO_FIM
                 if not dela["dispensada"]:
-                    viva._ev("jornada", para=v.pid, texto=jornada.ao_cumprir(dela), fim=fim, moedas=jornada.MOEDAS_NO_FIM if paga else 0)
+                    viva._ev("jornada", para=v.pid, texto=jornada.ao_cumprir(dela), tarefa=jornada.tarefa_cumprida(dela, dela["passo"] - antes), fim=fim, moedas=jornada.MOEDAS_NO_FIM if paga else 0)
         return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0)
 
     # --- os chamados: a missão que aparece onde a pessoa está ---------------------------------------------

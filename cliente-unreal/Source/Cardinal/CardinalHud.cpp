@@ -107,6 +107,27 @@ float ACardinalHud::Paragrafo(const FString& Texto, float X, float Y, float Larg
 	return Usada;
 }
 
+float ACardinalHud::ParagrafoNoMeio(const FString& Texto, float Meio, float Y, float Largura, float Tamanho, const FLinearColor& Cor, bool bSoMedir)
+{
+	const int32 Cabem = FMath::Max(10, FMath::RoundToInt32(Largura / (Tamanho * S * 0.53f)));
+	const float Pulo = Tamanho * S * 1.32f;
+	float Usada = 0.f;
+	FString Resto = Texto;
+	while (!Resto.IsEmpty())
+	{
+		int32 Corte = Resto.Len();
+		if (Corte > Cabem)
+		{
+			const int32 Espaco = Resto.Left(Cabem + 1).Find(TEXT(" "), ESearchCase::CaseSensitive, ESearchDir::FromEnd);
+			Corte = Espaco > 0 ? Espaco : Cabem;
+		}
+		if (!bSoMedir) Escrever(Resto.Left(Corte), Meio, Y + Usada, Tamanho, Cor, true);
+		Usada += Pulo;
+		Resto = Resto.Mid(Corte).TrimStart();
+	}
+	return Usada;
+}
+
 void ACardinalHud::Caixa(float X, float Y, float L, float A)
 {
 	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.35f), X + 6.f * S, Y + 8.f * S, L, A);
@@ -422,80 +443,6 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float H)
 	const int32 Guardados = Lista(P, TEXT("inventario")).Num();
 	Botao(Guardados > 0 ? FString::Printf(TEXT("Abrir a bolsa: %d itens (B)"), Guardados) : FString(TEXT("Abrir a bolsa (B)")), X + M, C + 6.f * S, 300.f * S, 42.f * S, true, [Z]() { Z->AbrirBolsa(); });
 	Botao(TEXT("As suas árvores (T)"), X + M + 312.f * S, C + 6.f * S, 220.f * S, 42.f * S, true, [Z]() { Z->AbrirArvores(); });
-}
-
-void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
-{
-	const float L = 860.f * S, A = 860.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f - 10.f * S, M = 28.f * S;
-	Caixa(X, Y, L, A);
-	Escrever(TEXT("Guilda de Aventureiros"), X + M, Y + 18.f * S, 30.f, Dourado);
-	Botao(TEXT("Fechar (E)"), X + L - 140.f * S, Y + 20.f * S, 112.f * S, 34.f * S, false, [Z]() { Z->Fechar(); });
-	Botao(TEXT("Leilão e encomendas"), X + L - 400.f * S, Y + 20.f * S, 240.f * S, 34.f * S, true, [Z]() { Z->AbrirComercio(0); });
-	const FObj Q = Z->Quadro;
-	if (!Q.IsValid())
-	{
-		Escrever(TEXT("Consultando o quadro..."), X + M, Y + 80.f * S, 18.f, Suave);
-		return;
-	}
-	float C = Y + 62.f * S;
-	C += Paragrafo(TEXT("\"") + Txt(Q, TEXT("fala")) + TEXT("\""), X + M, C, L - 2.f * M, 17.f, FLinearColor(1.f, 0.8f, 0.52f)) + 12.f * S;
-	Imagem(TEXT("moeda"), X + M, C, 30.f * S, 30.f * S);
-	Escrever(FString::Printf(TEXT("%d moedas"), Int(Q, TEXT("moedas"))), X + M + 40.f * S, C + 4.f * S, 19.f, Claro);
-	Escrever(Z->AvisoDaGuilda, X + M + 210.f * S, C + 6.f * S, 15.f, FLinearColor(0.4f, 0.75f, 1.f));
-	C += 46.f * S;
-
-	const FObj Saque = Sub(Q, TEXT("saque"));
-	const int32 Itens = Int(Saque, TEXT("itens"));
-	Escrever(Itens > 0 ? FString::Printf(TEXT("Mochila: %d itens. A Guilda paga %d moedas."), Itens, Int(Saque, TEXT("valor"))) : FString(TEXT("Mochila: sem saque para vender.")), X + M, C + 6.f * S, 16.f, Claro);
-	if (Itens > 0) Botao(TEXT("Vender saque"), X + L - 178.f * S, C, 150.f * S, 34.f * S, true, [Z]() { Z->NaGuilda(TEXT("vender"), FString()); });
-	C += 48.f * S;
-
-	const auto Secao = [&](const TCHAR* Titulo)
-	{
-		DrawRect(FLinearColor(0.55f, 0.36f, 0.12f, 0.5f), X + M, C + 26.f * S, L - 2.f * M, 1.5f * S);
-		Escrever(Titulo, X + M, C, 19.f, Dourado);
-		C += 36.f * S;
-	};
-	const TArray<FObj> Meus = Lista(Q, TEXT("meus"));
-	Secao(TEXT("Seus pedidos"));
-	if (Meus.Num() == 0)
-	{
-		Escrever(TEXT("Nenhum ainda. Aceite um contrato abaixo."), X + M, C, 15.f, Suave);
-		C += 30.f * S;
-	}
-	for (const FObj& P : Meus)
-	{
-		const FString Id = Txt(P, TEXT("id"));
-		const bool bPronto = Sim(P, TEXT("pronto")), bCaca = Txt(P, TEXT("tipo")) == TEXT("caca");
-		Escrever(Txt(P, TEXT("titulo")), X + M, C, 16.f, Claro);
-		Escrever((bCaca ? FString::Printf(TEXT("%d de %d abatidos"), Int(P, TEXT("feitos")), Int(P, TEXT("total"))) : bPronto ? FString(TEXT("obra pronta para entregar"))
-			: FString::Printf(TEXT("forje com nota %d ou mais"), Int(P, TEXT("total")))) + FString::Printf(TEXT("  ·  %d moedas"), Int(P, TEXT("recompensa"))), X + M, C + 21.f * S, 14.f, bPronto ? FLinearColor(0.3f, 0.85f, 0.35f) : Suave);
-		if (bPronto) Botao(TEXT("Entregar"), X + L - 278.f * S, C + 3.f * S, 120.f * S, 34.f * S, true, [Z, Id]() { Z->NaGuilda(TEXT("entregar"), Id); });
-		Botao(TEXT("Abandonar"), X + L - 148.f * S, C + 3.f * S, 120.f * S, 34.f * S, false, [Z, Id]() { Z->NaGuilda(TEXT("abandonar"), Id); });
-		C += 50.f * S;
-	}
-	const auto Item = [&](const FObj& P, const FString& Titulo, const FString& Texto)
-	{
-		const FString Id = Txt(P, TEXT("id"));
-		const bool bMeu = Meus.ContainsByPredicate([&Id](const FObj& U) { return Txt(U, TEXT("id")) == Id; });
-		const bool bDa = Sim(P, TEXT("disponivel"));
-		Escrever(Titulo, X + M, C, 16.f, Claro);
-		Escrever(bDa ? Texto : Txt(P, TEXT("motivo")), X + M, C + 21.f * S, 13.f, Suave);
-		Escrever(FString::Printf(TEXT("%d moedas"), Int(P, TEXT("recompensa"))), X + L - 250.f * S, C + 9.f * S, 16.f, Dourado);
-		if (bMeu) Escrever(TEXT("aceito"), X + L - 88.f * S, C + 9.f * S, 15.f, Suave, true);
-		else if (bDa) Botao(TEXT("Aceitar"), X + L - 148.f * S, C + 3.f * S, 120.f * S, 34.f * S, true, [Z, Id]() { Z->NaGuilda(TEXT("aceitar"), Id); });
-		C += 50.f * S;
-	};
-	Secao(TEXT("Contratos de caça"));
-	for (const FObj& P : Lista(Q, TEXT("contratos"))) Item(P, Txt(P, TEXT("titulo")) + TEXT("  ·  ") + Txt(P, TEXT("requisito")), Txt(P, TEXT("texto")));
-	Secao(TEXT("Pedidos do mundo"));
-	const TArray<FObj> Pedidos = Lista(Q, TEXT("pedidos"));
-	if (Pedidos.Num() == 0) Escrever(TEXT("O quadro do mundo está vazio agora: os outros aventureiros atendem rápido."), X + M, C, 15.f, Suave);
-	for (const FObj& P : Pedidos)
-	{
-		if (C > Y + A - 52.f * S) break;
-		Item(P, Txt(P, TEXT("emissor")) + TEXT(": ") + Txt(P, TEXT("requisito")), Txt(P, TEXT("texto")).Left(88));
-	}
 }
 
 void ACardinalHud::Abas(ACardinalZona* Z, float X, float Y, float L)

@@ -29,8 +29,16 @@ void ACardinalHud::Conversa(ACardinalZona* Z, float W, float H)
 	const float Fim = H - Z->FundoDoChat * S, A = (bRecolhido ? 28.f : 276.f) * S, Y = Fim - A;
 	const EAba Atual = Z->AbaAtual();
 
-	DrawRect(DaMoldura, X - 2.f * S, Y - 2.f * S, L + 4.f * S, A + 4.f * S);
-	DrawRect(FLinearColor(0.012f, 0.013f, 0.02f, 0.72f), X, Y, L, A);
+	// em repouso é quase só o texto sobre o mundo; com o mouse em cima, ou ao escrever, a caixa aparece inteira
+	const float Quer = Z->Escrevendo() || MouseEm(X, Y, L, A) ? 1.f : 0.f;
+	FundoDaConversa = FMath::FInterpTo(FundoDaConversa, Quer, GetWorld()->GetDeltaSeconds(), 8.f);
+	const float Forte = FundoDaConversa;
+	const FLinearColor Beira(DaMoldura.R, DaMoldura.G, DaMoldura.B, DaMoldura.A * Forte);
+	DrawRect(Beira, X - 2.f * S, Y - 2.f * S, L + 4.f * S, 2.f * S);
+	DrawRect(Beira, X - 2.f * S, Fim, L + 4.f * S, 2.f * S);
+	DrawRect(Beira, X - 2.f * S, Y, 2.f * S, A);
+	DrawRect(Beira, X + L, Y, 2.f * S, A);
+	DrawRect(FLinearColor(0.012f, 0.013f, 0.02f, FMath::Lerp(0.34f, 0.80f, Forte)), X, Y, L, A);
 	Areas.Add({X, Y, L, A, nullptr});
 	bMouseNoChat = !bRecolhido && MouseEm(X, Y, L, A);
 
@@ -41,7 +49,7 @@ void ACardinalHud::Conversa(ACardinalZona* Z, float W, float H)
 	{
 		const float AX = X + i * LA;
 		const bool bEsta = static_cast<int32>(Atual) == i && !bRecolhido, bEmCima = MouseEm(AX, Y, LA, DaAba);
-		DrawRect(bEsta ? FLinearColor(0.20f, 0.12f, 0.06f, 0.95f) : bEmCima ? FLinearColor(0.15f, 0.10f, 0.06f, 0.9f) : FLinearColor(0.05f, 0.04f, 0.04f, 0.8f), AX, Y, LA - 1.5f * S, DaAba);
+		DrawRect(bEsta ? FLinearColor(0.20f, 0.12f, 0.06f, FMath::Lerp(0.40f, 0.95f, Forte)) : bEmCima ? FLinearColor(0.15f, 0.10f, 0.06f, 0.9f) : FLinearColor(0.05f, 0.04f, 0.04f, 0.8f * Forte), AX, Y, LA - 1.5f * S, DaAba);
 		if (bEsta) DrawRect(Dourada, AX, Y + DaAba - 2.5f * S, LA - 1.5f * S, 2.5f * S);
 		const int32 N = Z->NovasPorAba[i];
 		Escrever(NomesDasAbas[i], AX + LA / 2.f - (N > 0 ? 9.f * S : 0.f), Y + 5.f * S, 15.f, bEsta ? Papel : N > 0 ? Dourada : Palido, true);

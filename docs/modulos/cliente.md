@@ -43,9 +43,13 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 25. A missão manda na tela (29/12/2026, fatia Tela do MVP; o autor: "as mensagens da tela precisam ser muito claras e visivelmente nítidas"). `HudJornada.cpp` desenha quatro coisas com o que o servidor manda em `jornada`:
     - no painel, primeiro a tarefa (`fazer`, tamanho 22), depois a conta (`feitos` de `total_do_passo`), a distância e, por último, a história em 15;
     - a missão nova entra no meio da tela por 4,6 s e desce para o painel (`AnunciarMissao`, `MissaoNova`). Ela espera a vez: nunca sobre luta (`EmLuta`), janela aberta, bancada ou outro letreiro;
+    - antes da missão nova vem a cumprida (`Feito`, de 4 a 8 s, conforme o texto), nas mesmas palavras em que foi pedida e com o que o mundo diz dela. **Nenhuma missão se cumpre calada** (29/12/2026; o autor: "se não ler a atividade da direita, ele não sabe o que foi feito"): `Feito.bPorDizer` fica de pé até a pessoa ver, no meio da tela ou na conversa com a Mestra, e o que foi cortado por luta, janela ou outro letreiro se conta de novo. O aviso do chamado cumprido também para o relógio enquanto uma janela o cobre;
     - a marca sobre o lugar, com os metros; fora da vista, uma seta ao redor do meio da tela (para cima é em frente, para baixo é atrás);
     - sob a vida, o próximo prêmio (`estrada.proximo`). Nível que já chegou é escolha à espera, e a linha diz a tecla.
     Texto que a pessoa precisa ler para agir nunca é menor que 15. O que fica sob a moldura da pessoa se empilha por `SobVoce`, e não por altura escrita à mão: antes, a plaquinha de socorros e o grupo se cobriam na luta de chefe.
+
+26. Falar com alguém abre uma conversa, não um quadro (29/12/2026; o autor: "tem muitas opções dentro de uma mesma janela"). A da Mestra (`HudMestra.cpp`) tem o que ela diz e no máximo quatro escolhas; contratos e leilão são páginas à parte, e E volta ou se despede. A escolha que cumpre a missão de agora vem primeiro e acesa, pelo nome do passo (`jornada.qual`). Se há missão cumprida por dizer, ela vem antes de tudo, com a próxima embaixo.
+27. Em repouso, a conversa e o painel da missão são quase só texto sobre o mundo (o autor, com a tela do World of Warcraft como referência: "vê como a interface é mais limpa?"). O fundo da conversa volta inteiro com o mouse em cima ou ao escrever.
 
 ## Como acrescentar
 

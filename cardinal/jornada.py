@@ -82,8 +82,13 @@ def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None, abate
     titulo, texto, _ = JORNADA[n]
     onde = (caravana, 0.0) if PASSOS[n] == "caravana" and caravana is not None else ONDE.get(PASSOS[n])
     feitos, de = _quanto(PASSOS[n], abates, metros)
-    return {"passo": n + 1, "total": len(PASSOS), "titulo": titulo, "texto": texto, "fazer": FAZER[n], "feitos": feitos, "total_do_passo": de,
+    return {"passo": n + 1, "qual": PASSOS[n], "total": len(PASSOS), "titulo": titulo, "texto": texto, "fazer": FAZER[n], "feitos": feitos, "total_do_passo": de,
             "marca": {"pos": [round(onde[0][0], 1), round(onde[0][1], 1)], "raio": onde[1]} if onde else None}
+
+
+def tarefa_cumprida(dela: dict[str, Any], quantos: int = 1) -> str:
+    """O que se acabou de fazer, nas mesmas palavras em que foi pedido. Quem já tinha feito vários passos ouve os três últimos."""
+    return " · ".join(FAZER[max(0, dela["passo"] - min(quantos, 3)):dela["passo"]])
 
 
 def ao_cumprir(dela: dict[str, Any]) -> str:

@@ -241,8 +241,8 @@ Três denúncias de pessoas sem grupo em comum, em uma hora, descansam a voz por
 ## A jornada
 
 Implementação: `cardinal/jornada.py`. No Campo Aberto, o retrato traz `jornada`: `{passo, total, titulo, texto, marca: {pos, raio} | null}`, ou nulo se ela acabou ou foi dispensada. `raio` zero é um ponto; maior, um campo.
-Traz também `fazer` (a tarefa em uma linha), `feitos` e `total_do_passo` (de 0 a 1 no que se cumpre de uma vez; na caravana são metros). São campos novos: quem não os lê continua funcionando.
-Cumprir um passo gera o evento privado `jornada {texto, fim, moedas}`. `POST /api/jornada {token, seguir}` dispensa (`false`) ou chama de volta (`true`), e devolve `seguindo` e `acabou`.
+Traz também `qual` (o nome do passo: `mestra`, `caca`, `venda`...), `fazer` (a tarefa em uma linha), `feitos` e `total_do_passo` (de 0 a 1 no que se cumpre de uma vez; na caravana são metros). São campos novos: quem não os lê continua funcionando.
+Cumprir um passo gera o evento privado `jornada {texto, tarefa, fim, moedas}` (`tarefa` é o que se acabou de cumprir). `POST /api/jornada {token, seguir}` dispensa (`false`) ou chama de volta (`true`), e devolve `seguindo` e `acabou`.
 `abateu` e `aggro` trazem `dito`: a frase do registro, já na voz do mundo. O número fica em `xp` e `drops`.
 
 ## Os chamados

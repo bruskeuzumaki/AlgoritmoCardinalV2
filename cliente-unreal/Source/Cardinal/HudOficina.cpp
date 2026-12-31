@@ -25,10 +25,17 @@ namespace
 		return Id == TEXT("aco") ? FLinearColor(0.78f, 0.90f, 1.f) : Id == TEXT("ferro_refinado") ? FLinearColor(0.60f, 0.64f, 0.68f) : FLinearColor(0.42f, 0.32f, 0.26f);
 	}
 
-	const TCHAR* NomeDoGrupo(const FString& Id)
+	// as abas da lista, na ordem da tela; "simples" é o que não é arma e qualquer caminho faz
+	struct FAba
 	{
-		return Id == TEXT("sua") ? TEXT("Do seu caminho") : Id == TEXT("outra") ? TEXT("Armas de outros caminhos") : TEXT("Peças simples");
-	}
+		const TCHAR* Grupo;
+		const TCHAR* Nome;
+		const TCHAR* Dito;
+	};
+	const FAba AbasDaLista[] = {
+		{TEXT("sua"), TEXT("Para você"), TEXT("As armas que o seu caminho equipa.")},
+		{TEXT("simples"), TEXT("Utilidades"), TEXT("Peças que todo caminho pode fazer.")},
+		{TEXT("outra"), TEXT("Para outros"), TEXT("Armas que você não equipa. São para dar, vender ou cumprir encomendas.")}};
 
 	FString DitoDaRaridade(const FString& Id)
 	{
@@ -101,33 +108,30 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 	// ---------------------------------------------------------------- o que forjar
 	FObj Qual = Receitas[0];
 	for (const FObj& R : Receitas) if (Txt(R, TEXT("id")) == F->QualReceita) Qual = R;
-	// duas abas: o que a pessoa equipa, e o que ela só faz para os outros. A aba é a da peça escolhida
-	const bool bParaMim = Txt(Qual, TEXT("grupo")) == TEXT("sua");
+	// três abas; a que está aberta é a da peça escolhida
+	const FString DaAba = Txt(Qual, TEXT("grupo"));
+	const bool bParaMim = DaAba == TEXT("sua");
 	float C = Topo + 14.f * S;
-	const float AbaL = (L1 - 34.f * S) / 2.f;
-	for (const bool bMinha : {true, false})
+	const float AbaL = (L1 - 36.f * S) / 3.f;
+	float AbaX = X1 + 12.f * S;
+	for (const FAba& Aba : AbasDaLista)
 	{
+		const bool bAberta = DaAba == Aba.Grupo;
 		FString Primeira;
 		for (const FObj& R : Receitas)
-			if ((Txt(R, TEXT("grupo")) == TEXT("sua")) == bMinha) { Primeira = Txt(R, TEXT("id")); break; }
-		const float AbaX = X1 + 12.f * S + (bMinha ? 0.f : AbaL + 10.f * S);
-		Cartao(AbaX, C, AbaL, 42.f * S, bMinha == bParaMim, [F, Primeira, bMinha, bParaMim]() { if (bMinha != bParaMim && !Primeira.IsEmpty()) F->Escolher(Primeira, FString()); });
-		Escrever(bMinha ? TEXT("Para você") : TEXT("Para outros"), AbaX + AbaL / 2.f, C + 11.f * S, 16.f, bMinha == bParaMim ? OfTitulo : OfTexto, true);
+			if (Txt(R, TEXT("grupo")) == Aba.Grupo) { Primeira = Txt(R, TEXT("id")); break; }
+		Cartao(AbaX, C, AbaL, 42.f * S, bAberta, [F, Primeira, bAberta]() { if (!bAberta && !Primeira.IsEmpty()) F->Escolher(Primeira, FString()); });
+		Escrever(Aba.Nome, AbaX + AbaL / 2.f, C + 12.f * S, 14.f, bAberta ? OfTitulo : OfTexto, true);
+		AbaX += AbaL + 6.f * S;
 	}
 	C += 56.f * S;
-	if (!bParaMim) C += Paragrafo(TEXT("Você não equipa estas peças. São para dar, vender ou cumprir encomendas."), X1 + M, C, L1 - 2.f * M, 14.f, OfFraco) + 6.f * S;
-	FString Ultimo;
+	for (const FAba& Aba : AbasDaLista)
+		if (DaAba == Aba.Grupo) C += Paragrafo(Aba.Dito, X1 + M, C, L1 - 2.f * M, 14.f, OfFraco) + 10.f * S;
 	for (const FObj& R : Receitas)
 	{
-		const FString Id = Txt(R, TEXT("id")), Dele = Txt(R, TEXT("grupo"));
-		if ((Dele == TEXT("sua")) != bParaMim) continue;
+		if (Txt(R, TEXT("grupo")) != DaAba) continue;
+		const FString Id = Txt(R, TEXT("id"));
 		const bool bDa = Sim(R, TEXT("da"));
-		if (Dele != Ultimo)
-		{
-			Ultimo = Dele;
-			Escrever(NomeDoGrupo(Ultimo), X1 + M, C + 6.f * S, 16.f, OfTitulo);
-			C += 34.f * S;
-		}
 		Cartao(X1 + 12.f * S, C, L1 - 24.f * S, 50.f * S, Id == F->QualReceita, [F, Id]() { F->Escolher(Id, FString()); });
 		IconeDaReceita(Id, CorDoMetal(TEXT("aco")), X1 + 18.f * S, C + 5.f * S, 40.f * S);
 		Escrever(Txt(R, TEXT("titulo")), X1 + 66.f * S, C + (bDa ? 14.f : 5.f) * S, 18.f, OfTexto);
@@ -267,7 +271,7 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 	else
 	{
 		const FString DeQuem = Txt(Qual, TEXT("de_quem"));
-		Escrever(TEXT("Não é para você"), X3 + M, C, 23.f, OfTexto);
+		Escrever(DaAba == TEXT("simples") ? TEXT("Utilidade") : TEXT("Não é para você"), X3 + M, C, 23.f, OfTexto);
 		C += 42.f * S;
 		if (!DeQuem.IsEmpty())
 		{

@@ -107,13 +107,13 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
-| **O Cinzal deixou de ser uma caçada** | Os lobos de lá rondam alguma coisa, e agora dá para descobrir o quê. Há o que examinar, alguém à espera no meio da cinza, e uma escolha que o campo não esquece. | Vista no jogo pelo autor; o contorno sob o cursor, ainda não |
+| **O Cinzal deixou de ser uma caçada** | Os lobos de lá rondam alguma coisa, e agora dá para descobrir o quê. Há o que examinar, alguém à espera no meio da cinza, e uma escolha que o campo não esquece. | Vista no jogo pelo autor |
 
 ### 29 de dezembro de 2026
 
 | | O que mudou | Situação |
 |---|---|---|
-| **O caminho do ferreiro** | Depois de Ória, a história continua: catorze missões que refazem os passos de quem desceu antes de você, dos fogos do sul até a porta do Depósito. Quem oferece espera a sua resposta, e recusar não custa nada. | Servidor testado; a tela ainda não foi compilada |
+| **O caminho do ferreiro** | Depois de Ória, a história continua: catorze missões que refazem os passos de quem desceu antes de você, dos fogos do sul até a porta do Depósito. Quem oferece espera a sua resposta, e recusar não custa nada. | Vista no jogo pelo autor |
 | **A missão em letra grande** | O que fazer agora aparece no meio da tela, desce para o painel com a conta do que falta, e uma marca no mundo mostra para onde ir. Toda missão cumprida responde: no meio da tela, ou na boca da Mestra. Sob a vida, o próximo prêmio da subida. | Vista no jogo |
 | **Falar com a Mestra virou conversa** | O que ela diz e poucas escolhas, com a da missão acesa. Contratos e leilão têm cada um a sua página. | Vista no jogo |
 | **O mundo fala menos e melhor** | As notícias são só de lugares que já se visitam, com nome de gente, e uma por minuto no máximo (o que um jogador faz sai na hora). Elas moram na aba Mundo; a aba Tudo ficou com a conversa, o grupo e o que acontece com você. | Vista no jogo |

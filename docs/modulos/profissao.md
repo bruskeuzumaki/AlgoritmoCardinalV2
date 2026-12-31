@@ -12,9 +12,14 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 6. Repetição cansa: na mão do jogador cada golpe molda 1,6 vez e a lixa rende 3 vezes a conta dos artesãos simulados.
 7. Sair no meio não perde a peça.
 8. Cada obra é única: guarda quem fez, do que é feita e um número de nascença. A aparência nasce disso, no cliente.
-9. Aparência, núcleo, raridade da peça e palavras não dão poder nenhum. Só a nota dá, e pouco: até 8%, porque técnica tem de valer alguma coisa (decisão do autor).
+9. **A peça forjada muda o golpe, e nunca a pessoa** (decisão do autor, 31/12/2026; antes, só a nota valia, e até 8%). `obras.fio`: ferro bruto +25%, ferro refinado +60%, aço +100%; a nota soma de 0 a 30%, e cada degrau de raridade acima da normal, 10%. Quem apanha continua apanhando igual. Três coisas são conferidas em teste: peça mal feita ainda é melhor que a arma da estrada; nenhum capricho faz de um metal o metal seguinte; desgastada, ela ainda ajuda.
+    - Medido com `estudos/lamina.py` (Aprendiz, só o ataque comum). Lobo de nível 3: 10 golpes com a espada da estrada, 7 com ferro bruto mediano, 6 com refinado, 5 com aço. Golem de Minério no nível 8: só cai para refinado e aço.
+    - Aparência e palavras não dão nada. O núcleo só conta se subir a raridade da peça.
+    - A luta do Guardião da Pedreira e a do Cavaleiro da Dívida usam a regra velha (`ganho_da_nota`), porque a vida deles foi medida com ela.
+    - Cada caminho tem a sua arma e a sua receita (`obras.ARMA_DE`): faca e espada curta, cajado (Mago), arco (Caçador), sino (Sacerdotisa). As armas são receitas irmãs: quem aprendeu uma não recomeça do zero na outra. Caminho novo com outra arma pede a sua receita, e um teste cobra.
+    - Um complemento por arma (`obras.COMPLEMENTOS`): material que só vem uma vez, preso na peça, e que sai inteiro quando a pessoa quiser. O primeiro é o Couro da Loba, que faz a queda gastar metade. Arma com complemento não se vende, não se leiloa, não se entrega e não vira elo: tira-se antes.
 10. Palavra aparece pelo que a lâmina viveu. O jogo não diz o motivo nem o sentido, e nunca a traduz.
-11. A queda gasta a lâmina da mão, e o desgaste só encolhe o pequeno ganho da nota: a peça nunca quebra nem deixa de servir. Quem a forjou a devolve inteira; a de outra mão volta só até certo ponto.
+11. A queda gasta a lâmina da mão, e o desgaste só encolhe o que ela soma ao golpe, até um piso: a peça nunca quebra nem deixa de servir. Quem a forjou a devolve inteira; a de outra mão volta só até certo ponto.
 
 ### Alquimia (a segunda profissão: `alquimia/`, núcleo comum em `oficio.py`)
 

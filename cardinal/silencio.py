@@ -179,6 +179,12 @@ class Silencio(ZonaViva):
     def _forca(self, c: Criatura) -> float:
         return FORCA * (1.0 + IMPACIENCIA * max(0.0, self.t - self.acordou_em) / 60.0)
 
+    def _poder(self, j: Jogador, de_antes: bool) -> float:
+        return super()._poder(j, True)              # a vida dele foi medida com a regra velha da lâmina. Mudar isto pede medir a luta inteira
+
+    def _fio(self, j: Jogador, c: Criatura) -> float:
+        return 1.0
+
     def _limpar(self) -> None:
         self.abrigos = [True] * len(ABRIGOS)
         self.acordou_em = self.t

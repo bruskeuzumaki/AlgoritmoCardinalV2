@@ -74,18 +74,33 @@ class TestNaMao(unittest.TestCase):
             with self.assertRaises(ErroDoServico):
                 self.s.empunhar(self.a, ruim)
 
-    def test_so_a_tecnica_da_poder_e_pouco(self):
-        antes = self.s.visitantes[self.a].combatente.poder
-        com = self.s.empunhar(self.a, 1) and self.v.combatente.poder
-        self.assertAlmostEqual(com / antes, 1.0 + obras.GANHO_MAXIMO * 40 / 60)
-        self.v.inventario.append(("nucleo_de_brasa", "rara"))
-        self.s.engastar(self.a, 1, "nucleo_de_brasa", "rara")
-        self.assertEqual(self.v.combatente.poder, com)                  # o núcleo é só beleza
-        self.v.obras[0]["nota"] = 12.0
+    def test_a_peca_muda_o_golpe_e_nunca_a_pessoa(self):
+        cb = self.v.combatente
+        antes = cb.poder
+        self.assertEqual(cb.fio, 1.0)
         self.s.empunhar(self.a, 1)
-        self.assertEqual(self.v.combatente.poder, antes)                # nota baixa não atrapalha
+        self.assertAlmostEqual(cb.fio, 1.0 + obras.METAL["aco"] + obras.NOTA * 0.8 + obras.RARIDADE)
+        self.assertAlmostEqual(cb.tecnica, obras.GANHO_MAXIMO * 40 / 60)
+        self.v.inventario.append(("nucleo_de_brasa", "incomum"))
+        com = cb.fio
+        self.s.engastar(self.a, 1, "nucleo_de_brasa", "incomum")
+        self.assertEqual(cb.fio, com)                                   # o núcleo da mesma raridade é só beleza
+        self.assertEqual(cb.poder, antes)
+        self.v.obras[0]["nota"] = 0.0
+        self.s.empunhar(self.a, 1)
+        self.assertLess(cb.fio, com)
+        self.assertGreater(cb.fio, 1.0)                                 # nota baixa não atrapalha
         self.s.empunhar(self.a, 0)
-        self.assertEqual(self.v.combatente.poder, antes)
+        self.assertEqual((cb.fio, cb.tecnica, cb.poder), (1.0, 0.0, antes))
+
+    def test_metal_nota_e_desgaste_na_ordem_certa(self):
+        def f(metal, nota, dura=1.0):
+            return obras.fio({**obras.completar(crua(material=metal, nota=nota), "normal"), "durabilidade": dura})
+        self.assertLess(1.0, f("ferro_bruto", 0))
+        self.assertLess(f("ferro_bruto", 100), f("ferro_refinado", 0) + 1e-9)      # nenhum capricho faz do ferro bruto um metal melhor
+        self.assertLess(f("ferro_refinado", 100), f("aco", 0))
+        self.assertLess(1.0, f("aco", 80, 0.0))
+        self.assertLess(f("aco", 80, 0.0), f("aco", 80))
 
     def test_engastar_gasta_o_nucleo_so_se_der_certo(self):
         self.v.inventario += [("presa_afiada", "normal"), ("presa_afiada", "incomum")]

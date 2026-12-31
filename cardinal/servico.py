@@ -49,7 +49,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
-                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
+                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco, ErroDoMundo
@@ -147,7 +147,7 @@ TRAVA_LENTA = 0.5                                   # segundos: se o salvamento 
 PEDIDO_LENTO = 1.5                                  # segundos: acima disso o servidor avisa no terminal
 
 
-NA_MAO_DITA = {"cajado": "o cajado", "arco": "o arco", "sino": "o sino"}
+NA_MAO_DITA = {"espada": "a espada", "cajado": "o cajado", "arco": "o arco", "sino": "o sino"}
 
 class ErroDoServico(Exception):
     def __init__(self, mensagem: str, status: int = 400) -> None:
@@ -1034,26 +1034,26 @@ class Servico:
 
     # --- a lâmina na mão ------------------------------------------------------------------
     @staticmethod
-    def _porque_nao_empunha(v: Visitante) -> str:
-        """Vazio se o caminho luta com espada. Senão, o motivo, dito sem rodeio: a lâmina não é a arma dele."""
-        arma = CAMINHOS[v.preset].na_mao
-        if arma == "espada":
+    def _porque_nao_empunha(v: Visitante, obra: dict[str, Any]) -> str:
+        """Vazio se a peça é a arma do caminho dela. Senão, o motivo, dito sem rodeio."""
+        minha, desta = CAMINHOS[v.preset].na_mao, obras.ARMA_DE.get(obra["receita"], "espada")
+        if minha == desta:
             return ""
-        return f"O seu caminho luta com {NA_MAO_DITA[arma]}, e a lâmina não vale nele. Guarde-a, venda-a ou dê a quem luta com espada."
+        return f"O seu caminho luta com {NA_MAO_DITA[minha]}, e esta peça não vale nele. Guarde-a, venda-a ou dê a quem luta com {NA_MAO_DITA[desta]}."
 
     def _na_mao(self, v: Visitante) -> Optional[dict[str, Any]]:
-        if self._porque_nao_empunha(v):
-            return None
-        return next((o for o in v.obras if o["id"] == v.empunhada and obras.pode_empunhar(o)), None)
+        o = next((o for o in v.obras if o["id"] == v.empunhada and obras.pode_empunhar(o)), None)
+        return None if o is None or self._porque_nao_empunha(v, o) else o
 
     def _armas(self, v: Visitante) -> list[dict[str, Any]]:
         """As lâminas que dá para empunhar: a da mão sempre, e as mais novas."""
         boas = [o for o in v.obras if obras.pode_empunhar(o)]
-        nao = self._porque_nao_empunha(v)
+        naos = {o["id"]: self._porque_nao_empunha(v, o) for o in boas}
         soltas, de_lote = [o for o in boas if not o.get("em_serie")], [o for o in boas if o.get("em_serie")]
         mostra = [o for o in boas if o["id"] == v.empunhada or o in soltas[-9:] or o in de_lote[-9:]]      # as de lote têm cota própria: senão as antigas nunca chegam à venda
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
-                | {"na_mao": o["id"] == v.empunhada and not nao, "porque_nao": nao, "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": 0.0 if nao else round(100 * obras.ganho_da_nota(o), 1), "vista": obras.vista(o), **self._desgaste(v, o),
+                | {"na_mao": o["id"] == v.empunhada and not naos[o["id"]], "porque_nao": naos[o["id"]], "arma": obras.ARMA_DE[o["receita"]], "fio": round(obras.fio(o), 2),
+                   "complemento": COMPLEMENTO_NOME.get(o.get("complemento"), ""), "complemento_faz": COMPLEMENTO_FAZ.get(o.get("complemento"), ""), "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": 0.0 if naos[o["id"]] else round(100 * (obras.fio(o) - 1.0), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
 
     @staticmethod
@@ -1098,7 +1098,8 @@ class Servico:
                 cb.arma = replace(cb.arma, forjada_por_si=True)
         else:
             cb.poder = poder_base(p["classe"], p["arma"], p["nivel"])
-        cb.poder *= 1.0 + obras.ganho_da_nota(self._na_mao(v))
+        na_mao = self._na_mao(v)
+        cb.fio, cb.tecnica = obras.fio(na_mao), obras.ganho_da_nota(na_mao)
 
     @staticmethod
     def _teto(v: Visitante) -> str:
@@ -1157,7 +1158,8 @@ class Servico:
         for zc in self.zonas_compartilhadas.values():
             j = zc["viva"].jogadores.get(v.pid)
             if j is not None:
-                j.arma = obras.vista(self._na_mao(v))
+                o = self._na_mao(v)
+                j.arma = obras.vista(o) if o is not None and obras.ARMA_DE[o["receita"]] == "espada" else ""      # cajado, arco e sino o jogo já desenha pelo caminho
                 j.postura = v.preset
 
     def _a_lamina_viu(self, v: Visitante, feito: str, viva: zv.ZonaViva) -> None:
@@ -1173,11 +1175,37 @@ class Servico:
             v = self._visitante(token)
             if isinstance(obra_id, bool) or not isinstance(obra_id, int):
                 raise ErroDoServico("obra inválida")
-            if obra_id and not any(o["id"] == obra_id and obras.pode_empunhar(o) for o in v.obras):
+            obra = next((o for o in v.obras if o["id"] == obra_id and obras.pode_empunhar(o)), None)
+            if obra_id and obra is None:
                 raise ErroDoServico("essa peça não serve para empunhar")
-            if obra_id and (nao := self._porque_nao_empunha(v)):
+            if obra is not None and (nao := self._porque_nao_empunha(v, obra)):
                 raise ErroDoServico(nao)
             v.empunhada = obra_id
+            self._mostrar_arma(v)
+            return self.perfil(token)
+
+    def prender(self, token: Any, obra_id: Any, material: Any) -> dict[str, Any]:
+        """Prende um complemento na arma, ou o tira (material vazio). O que sai volta para a bolsa, mesmo cheia: não há segunda vez."""
+        with self.trava:
+            v = self._visitante(token)
+            obra = next((o for o in v.obras if type(obra_id) is int and o["id"] == obra_id), None)
+            if obra is None or obra.get("entregue"):
+                raise ErroDoServico("obra desconhecida")
+            if material == "":
+                antes, obra["complemento"] = obra.get("complemento"), None
+                if antes is None:
+                    raise ErroDoServico("não há nada preso nesta arma")
+            else:
+                tem = next((i for i in v.inventario if i[0] == material), None) if isinstance(material, str) else None
+                if tem is None:
+                    raise ErroDoServico("isso não está na sua mochila")
+                try:
+                    antes = obras.prender(obra, material)
+                except obras.ErroDaObra as e:
+                    raise ErroDoServico(str(e)) from None
+                v.inventario.remove(tem)
+            if antes:
+                v.inventario.append((antes, "incomum"))
             self._mostrar_arma(v)
             return self.perfil(token)
 
@@ -1580,6 +1608,8 @@ class Servico:
                 raise ErroDoServico("a Guilda só compra peças de lote: obra de assinatura é para encomenda ou para você")
             if v.empunhada == o["id"]:
                 raise ErroDoServico("guarde essa lâmina antes de vendê-la")
+            if o.get("complemento"):
+                raise ErroDoServico("tire antes o que está preso nela")
             if o.get("encanto") or o.get("palavras"):
                 raise ErroDoServico("essa lâmina tem núcleo ou palavras: a Guilda não leva o que já tem história")
             base = self.ciclo.armazem.preco_de_compra(raridade_.minima(o["raridade"], "incomum")) * minerio.CUSTO_DA_PECA.get(o["receita"], 1)
@@ -1727,6 +1757,8 @@ class Servico:
                 raise ErroDoServico("só quem fez a peça a leiloa")
             if v.empunhada == o["id"]:
                 raise ErroDoServico("guarde essa lâmina antes de leiloá-la")
+            if o.get("complemento"):
+                raise ErroDoServico("tire antes o que está preso nela")
             try:
                 l = leilao.anunciar(self._leilao(), v.pid, self._peca_para_leilao(o), self.ciclo.dia, dias, compre_ja is True)
             except leilao.ErroDoLeilao as e:
@@ -2971,7 +3003,7 @@ class Servico:
         ganhou palavra nunca vão embora por engano."""
         servem = [o for o in v.obras if o["receita"] == a["receita"] and not o.get("entregue")
                   and not o.get("trincou") and o["nota"] >= a["total"]]
-        return servem, [o for o in servem if o["id"] != v.empunhada and not o.get("encanto") and not o.get("palavras")]
+        return servem, [o for o in servem if o["id"] != v.empunhada and not o.get("encanto") and not o.get("palavras") and not o.get("complemento")]
 
     def entregar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
         with self.trava:
@@ -3680,6 +3712,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.pedreira(d.get("token"), d.get("zona_viva"), d.get("acao", "ver"), d.get("obra")))
                 if r == "/api/casebre":
                     return self._json(servico.casebre(d.get("token"), d.get("zona_viva"), d.get("acao", "ver"), d.get("material"), d.get("raridade"), d.get("quantos", 1)))
+                if r == "/api/arma/complemento":
+                    return self._json(servico.prender(d.get("token"), d.get("obra"), d.get("material", "")))
                 if r == "/api/arma/engastar":
                     return self._json(servico.engastar(d.get("token"), d.get("obra"), d.get("material"), d.get("raridade")))
                 if r == "/api/forja/concluir":

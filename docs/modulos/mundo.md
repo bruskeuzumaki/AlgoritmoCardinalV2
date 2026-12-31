@@ -39,7 +39,7 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
     - Só existe para quem está no passo `cinzal`. Quem recusou a história, quem já passou dele e quem anda com a pessoa não veem nada; o campo continua o de todos, e os lobos que se deitam ainda se defendem.
     - A luta não pega ninguém lendo: ela espera, e começa quando a pessoa chega perto ou bate. Cair não custa nada (nem o fio da lâmina), acorda-se na beira do campo, e ela volta inteira.
     - Força medida com um Aprendiz de nível 5 simulado, em quatro jeitos de jogar e com quatro lâminas: quem usa o Passo para o Lado e o Golpe Firme vence sempre, em uns 30 s, com 58 a 69 de vida em 100; quem só bate, desvia e usa o Fôlego vence com 25 a 51; quem só bate e desvia, sem mais nada, cai por um fio; quem reage tarde, com 32 a 58; quem fica parado e ignora os avisos cai sempre. Boneco simulado não erra a tecla nem se assusta: gente de verdade vai achar mais difícil.
-    - `couro_da_loba` só vem uma vez (`casebre.DE_UMA_VEZ`): a Mestra não o compra e a bolsa cheia não o troca. O uso dele chega com a fatia Lâmina.
+    - `couro_da_loba` só vem uma vez (`casebre.DE_UMA_VEZ`): a Mestra não o compra e a bolsa cheia não o troca. Ele se prende no cabo de uma arma (profissao, regra 9). A vida da loba subiu de 2,0 para 2,8 com a regra nova da lâmina (31/12/2026): com ferro bruto mediano a luta continua em cerca de 33 s.
 
 ## Como acrescentar
 

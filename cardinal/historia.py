@@ -186,7 +186,14 @@ TEXTO_DA_LEMBRANCA = "Pesa menos do que deveria. Às vezes, contra a luz, dá pa
 PALAVRA_DADA = "Vocês deram a palavra. Enquanto ela valer, um levanta o outro na metade do tempo."
 PALAVRA_QUEBRADA = "A palavra entre vocês se quebrou. O frio dela fica na mão por um bom tempo."
 
+COMPLEMENTO_NOME = {"couro_da_loba": "Cabo de Couro da Loba"}
+COMPLEMENTO_FAZ = {"couro_da_loba": "O fio se gasta a metade quando você cai."}
 LAMINA_PALAVRA = "Uma palavra apareceu na sua lâmina. Você não a gravou."
+
+
+def nome_da_arma(nascenca: int, titulo: str) -> str:
+    """O cajado, o arco e o sino têm nome de batismo da mesma lista das lâminas: "Sino da Casa Vazia"."""
+    return f"{titulo} {LAMINA_DE[nascenca // len(LAMINA_COISA) % len(LAMINA_DE)]}"
 
 
 def nome_da_lamina(nascenca: int) -> str:

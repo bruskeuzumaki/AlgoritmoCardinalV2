@@ -179,6 +179,8 @@ class Combatente:
     calor: float = 0.0
     caminho: str = ""                 # caminhos.CAMINHOS: só a luta no mundo olha
     heranca: tuple[str, ...] = ()     # o que um híbrido guarda das duas árvores (estrada.HIBRIDOS)
+    fio: float = 1.0                  # o que a peça forjada soma ao golpe (obras.fio)
+    tecnica: float = 0.0              # o ganho pequeno de antes, só para o Guardião da Pedreira e o Cavaleiro
 
 
 @dataclass

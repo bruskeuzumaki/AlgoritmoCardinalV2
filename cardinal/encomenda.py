@@ -136,7 +136,7 @@ def serve(e: dict[str, Any], obra: dict[str, Any], pid: str) -> bool:
     """A obra atende? Feita por quem entrega, da receita, na nota e na raridade pedidas, inteira de história e de uso."""
     return (obra.get("receita") == e["receita"] and obra.get("autor") == pid and not obra.get("entregue") and not obra.get("trincou")
             and not obra.get("em_serie") and isinstance(obra.get("durabilidade"), (int, float)) and obra["durabilidade"] >= DURABILIDADE_MINIMA
-            and not obra.get("encanto") and not obra.get("palavras") and isinstance(obra.get("nota"), (int, float)) and obra["nota"] >= e["nota_min"]
+            and not obra.get("encanto") and not obra.get("palavras") and not obra.get("complemento") and isinstance(obra.get("nota"), (int, float)) and obra["nota"] >= e["nota_min"]
             and obra.get("raridade") in RARIDADES and indice(obra["raridade"]) >= indice(e["raridade_min"]))
 
 

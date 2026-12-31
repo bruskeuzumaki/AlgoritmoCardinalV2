@@ -308,12 +308,14 @@ Nos `eventos` de `/api/mundo`, `batida: true` marca a notícia em que o chão tr
 
 ## Obras e a lâmina na mão
 Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um número que nunca muda), `nome`, `raridade`,
-`encanto` (o núcleo que recebeu), `vividos` e `palavras`. Só a nota pesa na luta: de 0 a 8% de poder, da nota 40 à 100 (`ganho`, em %). O resto é aparência.
+`encanto` (o núcleo que recebeu), `complemento` (o id do que está preso nela, ou nulo), `vividos` e `palavras`. O metal, a nota e a raridade mudam o golpe
+(`armas[].ganho`, em %, já com o desgaste, e `armas[].fio`, o multiplicador). O resto é aparência.
 
 | rota | corpo | resposta |
 |---|---|---|
-| `POST /api/arma/empunhar` | `{token, obra}` (0 = guardar) | o perfil. Só facas e espadas inteiras e não entregues, e só para quem luta com espada: com cajado, arco ou sino o servidor recusa com o motivo, e `armas[].porque_nao` vem preenchido (vazio para quem empunha), com `ganho` 0 e `na_mao` falso. |
+| `POST /api/arma/empunhar` | `{token, obra}` (0 = guardar) | o perfil. Só armas inteiras e não entregues, e só a do caminho da pessoa (`armas[].arma`: `espada`, `cajado`, `arco` ou `sino`): com outra o servidor recusa com o motivo, e `armas[].porque_nao` vem preenchido (vazio para quem empunha), com `ganho` 0 e `na_mao` falso. |
 | `POST /api/arma/engastar` | `{token, obra, material, raridade}` | o perfil. Gasta o item da mochila; o núcleo anterior se perde. |
+| `POST /api/arma/complemento` | `{token, obra, material}` (`material` vazio = tirar) | o perfil. Prende na arma um item da mochila que só serve para isso (hoje `couro_da_loba`); o que já estava preso volta para a mochila. `armas[].complemento` e `complemento_faz` são os textos. Arma com complemento é recusada na venda, no leilão, na encomenda e na corrente da Pedreira. |
 | `POST /api/arma/consertar` | `{token, obra}` | o perfil e `texto`. Custa `armas[].conserto` moedas e devolve o fio até `volta_ate`. |
 
 O perfil traz `armas` (as que dá para empunhar, com `vista`, `na_mao`, `em_serie` (peça de lote: vai à Guilda, não ao leilão), `minha` (feita por você) e `com_historia` (núcleo ou palavras); as que vieram da história trazem também `icone`, `unica` e `historia`), `empunhada` e, em cada item da mochila, `engasta` e `valor` (o que a Guilda paga).
@@ -328,7 +330,7 @@ O perfil traz `cabe_na_bolsa`, `casa` e, em cada arma, `durabilidade` de 0 a 1, 
 `/api/mapa` desenha o ladrilho em que a pessoa está (o vale, se não está em campo; A3.3): 128 por 128 células de 8 m, no `canto` e `lado` que a resposta traz. A resposta diz também `ladrilho` `[ti, tj]` (contado a partir da origem, com sinal), a `zona` e o `nome` do lugar; `fartura` e `lugares` são os dele. A informante só conta do vale. O cliente não pede ladrilho: o servidor sabe onde a pessoa está. O mapa de cada pessoa se guarda como `a2:ti,tj=hex;...`, um item por ladrilho em que ela já viu algo (no pior caso uns 4 KB por ladrilho). Os formatos `a1:` e o da grade só do vale são convertidos na leitura para o ladrilho de origem.
 `jogador.postura` e `outros[].postura` trazem o caminho da pessoa (`aprendiz`, `guerreiro`, `ferreiro`, `guardiao`); é só aparência, para o jogo escolher a guarda.
 No retrato da zona, `jogador.arma` e `outros[].arma` são a **vista**: `receita|material|nota|raridade|nascença|encanto|PALAVRAS`,
-de onde todo cliente tira a mesma aparência (`Lamina.cpp`). Vazia = a espada comum.
+de onde todo cliente tira a mesma aparência (`Lamina.cpp`). Vazia = a arma comum do caminho; cajado, arco e sino forjados também vêm vazios aqui, porque o cliente os desenha pelo caminho.
 O evento `lamina` (`nome`, `palavra`, `texto`) avisa que uma palavra apareceu. `/api/forja/concluir` devolve `obra`, `nome` e
 `de_empunhar`. A Guilda nunca leva a lâmina da mão, a que tem núcleo ou a que ganhou palavra.
 

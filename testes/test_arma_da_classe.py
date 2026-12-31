@@ -1,8 +1,15 @@
-"""A lâmina forjada é arma de quem luta com espada: o Mago segura o cajado, o Caçador o arco e a Sacerdotisa o sino."""
+"""Cada caminho empunha a sua arma: lâmina para quem luta com espada, cajado para o Mago, arco para o Caçador, sino para a Sacerdotisa."""
+import random
 import unittest
+from types import SimpleNamespace
 
-from cardinal import obras
+from cardinal import guardiao, jornada, minerio, obras
+from cardinal.caminhos import CAMINHOS
+from cardinal.combate_gestos import Combatente
+from cardinal.ferraria import MESTRE, RECEITAS, forjar
 from cardinal.servico import ErroDoServico, Servico
+from cardinal.silencio import Silencio
+from cardinal.zona_viva import ZonaViva
 from testes.test_obras import crua
 
 
@@ -42,13 +49,111 @@ class TestArmaDaClasse(unittest.TestCase):
         antes = v.combatente.poder
         v.empunhada = 1                                              # salvo de antes da regra
         self.s._mostrar_arma(v)
-        self.assertEqual(v.combatente.poder, antes)
+        self.assertEqual((v.combatente.poder, v.combatente.fio), (antes, 1.0))
         self.assertIsNone(self.s._na_mao(v))
         self.assertFalse(self.s.perfil(t)["armas"][0]["na_mao"])
+
+    def test_cada_caminho_empunha_a_sua_e_so_ela(self):
+        for preset, receita in (("mago", "cajado"), ("cacador", "arco"), ("sacerdotisa", "sino")):
+            t = self.s.novo_visitante(preset)["token"]
+            v = self.s.visitantes[t]
+            v.obras.append(obras.completar({**crua(receita=receita), "titulo": RECEITAS[receita]["titulo"]}, "rara"))
+            p = self.s.empunhar(t, 1)
+            self.assertTrue(p["armas"][0]["na_mao"], preset)
+            self.assertTrue(p["armas"][0]["nome"].startswith(RECEITAS[receita]["titulo"] + " d"), p["armas"][0]["nome"])
+            self.assertGreater(v.combatente.fio, 2.0)
+            g = self.s.novo_visitante("guerreiro")["token"]
+            self.s.visitantes[g].obras.append(dict(v.obras[0]))
+            with self.assertRaisesRegex(ErroDoServico, "luta com a espada"):
+                self.s.empunhar(g, 1)
+
+    def test_so_a_lamina_aparece_na_mao_por_ora(self):
+        t = self.s.novo_visitante("mago")["token"]
+        v = self.s.visitantes[t]
+        v.obras.append(obras.completar({**crua(receita="cajado"), "titulo": "Cajado"}, "rara"))
+        e = self.s.entrar_na_zona(t, "campo_aberto")
+        self.s.empunhar(t, 1)
+        self.assertEqual(self.s.zonas_compartilhadas["campo_aberto"]["viva"].jogadores[v.pid].arma, "")
+        self.assertTrue(e["zona_viva"])
+
+    def test_a_forja_faz_as_tres_e_cobra_ferro(self):
+        for r in ("cajado", "arco", "sino"):
+            self.assertIn(r, minerio.CUSTO_DA_PECA)
+            self.assertIn(r, jornada.LAMINAS)
+            self.assertGreaterEqual(forjar(RECEITAS[r], "aco", MESTRE, random.Random(1))[0].score, 85.0)
+        self.assertEqual({CAMINHOS[c].na_mao for c in CAMINHOS} - set(obras.ARMA_DE.values()), set())       # caminho novo pede a sua receita
 
     def test_guardar_continua_valendo_para_todos(self):
         t, v = self._com_lamina("mago")
         self.assertIsNotNone(self.s.empunhar(t, 0))
+
+
+class TestComplemento(unittest.TestCase):
+    def setUp(self):
+        self.s = Servico(semente=3, dias=3, n_jogadores=12, relogio=lambda: 0.0)
+        self.t = self.s.novo_visitante("guerreiro")["token"]
+        self.v = self.s.visitantes[self.t]
+        self.o = obras.completar(crua(), "normal")
+        self.v.obras.append(self.o)
+
+    def test_prende_gasta_metade_e_sai_inteiro(self):
+        with self.assertRaises(ErroDoServico):
+            self.s.prender(self.t, 1, "couro_da_loba")                        # não está na mochila
+        self.v.inventario.append(("couro_da_loba", "incomum"))
+        self.assertTrue(self.s.prender(self.t, 1, "couro_da_loba")["armas"][0]["complemento"])
+        self.assertEqual(self.v.inventario, [])
+        obras.desgastar(self.o)
+        com = 1.0 - self.o["durabilidade"]
+        self.s.prender(self.t, 1, "")
+        self.assertEqual(self.v.inventario, [("couro_da_loba", "incomum")])
+        self.o["durabilidade"] = 1.0
+        obras.desgastar(self.o)
+        self.assertAlmostEqual(com, (1.0 - self.o["durabilidade"]) / 2, places=3)
+        with self.assertRaises(ErroDoServico):
+            self.s.prender(self.t, 1, "")
+
+    def test_entrada_torta_nao_mexe_em_nada(self):
+        self.v.inventario += [("pele_de_lobo", "normal"), ("couro_da_loba", "incomum")]
+        antes = list(self.v.inventario)
+        for obra, material in ((1, "pele_de_lobo"), (9, "couro_da_loba"), (True, "couro_da_loba"), ("1", "couro_da_loba"), (1, None), (1, ["x"]), (1, 3)):
+            with self.assertRaises(ErroDoServico):
+                self.s.prender(self.t, obra, material)
+        self.o["trincou"] = True
+        with self.assertRaises(ErroDoServico):
+            self.s.prender(self.t, 1, "couro_da_loba")
+        self.assertEqual((self.v.inventario, self.o["complemento"]), (antes, None))
+
+    def test_prender_de_novo_devolve_o_que_estava(self):
+        self.v.inventario += [("couro_da_loba", "incomum")] * 2
+        self.s.prender(self.t, 1, "couro_da_loba")
+        self.s.prender(self.t, 1, "couro_da_loba")
+        self.assertEqual(self.v.inventario, [("couro_da_loba", "incomum")])
+
+    def test_nao_se_leiloa_nem_vira_elo_com_o_complemento_preso(self):
+        self.v.inventario.append(("couro_da_loba", "incomum"))
+        self.o["autor"] = self.v.pid
+        self.s.prender(self.t, 1, "couro_da_loba")
+        with self.assertRaisesRegex(ErroDoServico, "tire antes"):
+            self.s.leilao_anunciar(self.t, 1, 1)
+        with self.assertRaisesRegex(guardiao.ErroDaPedreira, "tire antes"):
+            guardiao.por_elo(guardiao.novo(), self.v.pid, self.o, 0)
+
+    def test_obra_antiga_sem_o_campo_continua_valendo(self):
+        velha = obras.completar(crua(id=2), "normal")
+        velha.pop("complemento")
+        self.assertEqual(obras.parte_do_desgaste(velha), 1.0)
+        self.assertIsNone(obras.completar(velha, "normal")["complemento"])
+
+
+class TestLutasDaRegraVelha(unittest.TestCase):
+    def test_guardiao_e_cavaleiro_nao_sentem_o_fio(self):
+        j = SimpleNamespace(cb=Combatente("x", 2.0, fio=2.3, tecnica=0.05))
+        bicho, cavaleiro = SimpleNamespace(cobra=False), SimpleNamespace(cobra=True)
+        z, s = ZonaViva.__new__(ZonaViva), Silencio.__new__(Silencio)
+        self.assertEqual((z._poder(j, False), z._fio(j, bicho)), (2.0, 2.3))
+        for viva, c in ((z, cavaleiro), (s, bicho)):
+            self.assertAlmostEqual(viva._poder(j, c.cobra), 2.1)
+            self.assertEqual(viva._fio(j, c), 1.0)
 
 
 if __name__ == "__main__":

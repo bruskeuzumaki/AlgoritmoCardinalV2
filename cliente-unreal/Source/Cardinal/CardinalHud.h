@@ -94,8 +94,8 @@ private:
 	// --- HudCinzal.cpp ---
 	void EscolhaNoCinzal(ACardinalZona* Z, float W, float H);
 	void SinaisDoCinzal(ACardinalZona* Z);
-	/** Contorno tracejado em volta do que a missão manda examinar. `bRoda`: os pontos já dão a volta no chão. */
-	void Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto);
+	/** Contorno tracejado do que a missão manda examinar, só com o cursor em cima. `bRoda`: os pontos já dão a volta no chão. `bNoNome`: o cursor está no nome, e vale igual. */
+	void Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto, bool bNoNome);
 	/** Um trecho do tracejado. `Andado` é o quanto já se traçou, para o traço continuar na quina. */
 	void Tracejar(const FVector2D& De, const FVector2D& Ate, const FLinearColor& Cor, float Grossura, float& Andado);
 	/** "Você sabe" e "Falta saber". Devolve a altura; nada, se o servidor não mandou. */

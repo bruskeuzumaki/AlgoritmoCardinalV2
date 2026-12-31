@@ -66,11 +66,19 @@ namespace
 		}
 		return R;
 	}
+
+	bool Dentro(const TArray<FVector2D>& P, const FVector2D& Q)
+	{
+		bool bDentro = false;
+		for (int32 i = 0, k = P.Num() - 1; i < P.Num(); k = i++)
+			if ((P[i].Y > Q.Y) != (P[k].Y > Q.Y) && Q.X < (P[k].X - P[i].X) * (Q.Y - P[i].Y) / (P[k].Y - P[i].Y) + P[i].X) bDentro = !bDentro;
+		return bDentro;
+	}
 }
 
 void ACardinalHud::Tracejar(const FVector2D& De, const FVector2D& Ate, const FLinearColor& Cor, float Grossura, float& Andado)
 {
-	const float Traco = 12.f * S, Volta = 19.f * S, Tudo = static_cast<float>(FVector2D::Distance(De, Ate));
+	const float Traco = 8.f * S, Volta = 13.f * S, Tudo = static_cast<float>(FVector2D::Distance(De, Ate));
 	if (Tudo < 0.01f || Tudo > 4000.f) return;                    // perto demais da câmera a conta estoura
 	const FVector2D Rumo = (Ate - De) / Tudo;
 	float Aqui = 0.f;
@@ -87,9 +95,10 @@ void ACardinalHud::Tracejar(const FVector2D& De, const FVector2D& Ate, const FLi
 	}
 }
 
-void ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto)
+void ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto, bool bNoNome)
 {
-	TArray<FVector2D> Tela;
+	const FVector2D Cursor(MouseX, MouseY);
+	TArray<FVector2D> Tela, Area;
 	TArray<bool> Vale;
 	for (const FVector& Um : Pontos)
 	{
@@ -107,20 +116,24 @@ void ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPe
 		Meio /= static_cast<double>(Tela.Num());
 		double Maior = 1.0;
 		for (const FVector2D& P : Tela) Maior = FMath::Max(Maior, FVector2D::Distance(P, Meio));
-		// folga em volta, e um tamanho mínimo: de longe, uma tira de couro teria três pontos
-		const double Escala = FMath::Max((Maior + 9.0 * S) / Maior, 22.0 * S / Maior);
+		// o cursor pega um pouco além do que se vê: acertar uma tira de couro não pode ser um teste de mira
+		const double Folga = FMath::Max((Maior + 14.0 * S) / Maior, 20.0 * S / Maior), Escala = (Maior + 5.0 * S) / Maior;
+		for (const FVector2D& P : Tela) Area.Add(Meio + (P - Meio) * Folga);
 		for (FVector2D& P : Tela) P = Meio + (P - Meio) * Escala;
 		Vale.Init(true, Tela.Num());
 	}
+	else
+		for (int32 i = 0; i < Tela.Num(); ++i) if (Vale[i]) Area.Add(Tela[i]);
+	if (!bNoNome && !Dentro(Area, Cursor)) return;
 	const FLinearColor Ouro = bPerto ? FLinearColor(1.f, 0.95f, 0.55f) : FLinearColor(1.f, 0.80f, 0.16f), Sombra(0.f, 0.f, 0.f, 0.55f);
-	const float Comeca = static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds() * 12.0, 19.0)) * S;      // o traço anda devagar em volta
+	const float Comeca = static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds() * 8.0, 13.0)) * S;      // o traço anda devagar em volta
 	for (int32 Mao = 0; Mao < 2; ++Mao)                           // uma sombra por baixo, para aparecer na cinza clara e na sombra
 	{
-		float Andado = 19.f * S - Comeca;
+		float Andado = 13.f * S - Comeca;
 		for (int32 i = 0; i < Tela.Num(); ++i)
 		{
 			const int32 k = (i + 1) % Tela.Num();
-			if (Vale[i] && Vale[k]) Tracejar(Tela[i], Tela[k], Mao == 0 ? Sombra : Ouro, (Mao == 0 ? 5.5f : bPerto ? 3.4f : 2.6f) * S, Andado);
+			if (Vale[i] && Vale[k]) Tracejar(Tela[i], Tela[k], Mao == 0 ? Sombra : Ouro, (Mao == 0 ? 3.2f : 1.8f) * S, Andado);
 		}
 	}
 }
@@ -134,11 +147,13 @@ void ACardinalHud::SinaisDoCinzal(ACardinalZona* Z)
 	for (const FVestigio& Um : Z->Vestigios)
 	{
 		if (Um.bVisto || !ACardinalZona::EhDoCinzal(Um) || FVector::Dist2D(Um.Onde, Eu->GetActorLocation()) > 4500.0) continue;
-		bool bRoda = false;
-		if (const TArray<FVector>* Pontos = Z->ContornoDoCinzal(Um, bRoda)) Contornar(*Pontos, bRoda, Um.bAoAlcance);
 		const FVector P = Project(Um.Onde + FVector(0.0, 0.0, 50.0), false);
-		if (P.Z <= 0.0) continue;
 		const float X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
+		const bool bNoNome = P.Z > 0.0 && FMath::Abs(MouseX - X) < Um.Nome.Len() * 5.5f * S && MouseY > Y - 16.f * S && MouseY < Y + 14.f * S;
+		bool bRoda = false;
+		if (FVector::Dist2D(Um.Onde, Eu->GetActorLocation()) < 1800.0)      // de mais longe, a seta e o nome bastam
+			if (const TArray<FVector>* Pontos = Z->ContornoDoCinzal(Um, bRoda)) Contornar(*Pontos, bRoda, Um.bAoAlcance, bNoNome);
+		if (P.Z <= 0.0) continue;
 		Escrever(Um.Nome, X, Y - 12.f * S, 18.f, Azul, true);
 		if (Um.bAoAlcance) Escrever(TEXT("E   examinar"), X, Y + 12.f * S, 20.f, Tecla, true);
 	}

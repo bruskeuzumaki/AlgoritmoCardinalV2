@@ -89,7 +89,7 @@ void ACinzal::Medir(const FString& Id, USceneComponent* G)
 		for (int32 i = 0; i < Voltas; ++i)
 		{
 			const double A = 2.0 * PI * i / Voltas;
-			Pontos.Add(Mundo::NoChao(GetWorld(), Meio + FVector(310.0 * FMath::Cos(A), 310.0 * FMath::Sin(A), 0.0)) + FVector(0.0, 0.0, 4.0));
+			Pontos.Add(Mundo::NoChao(GetWorld(), Meio + FVector(285.0 * FMath::Cos(A), 285.0 * FMath::Sin(A), 0.0)) + FVector(0.0, 0.0, 4.0));
 		}
 		return;
 	}

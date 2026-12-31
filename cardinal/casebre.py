@@ -19,6 +19,7 @@ from .raridade import indice
 EU = "eu"
 ABERTOS = 1                    # até que nível quem joga pode ter; os maiores ainda são só do mundo simulado
 Item = tuple[str, str]         # (material, raridade)
+DE_UMA_VEZ = ("couro_da_loba",)      # o que só se ganha uma vez: a Mestra não compra, e a bolsa cheia não o troca por nada
 
 
 class ErroDaCasa(ValueError):
@@ -109,8 +110,8 @@ def recolher(bolsa: list[Item], achados: list[Item], c: Constituicao = CONSTITUI
     for item in sorted(achados, key=lambda i: -indice(i[1])):
         if len(bolsa) >= c.bolsa_max:
             ficou += 1
-            pior = min(bolsa, key=lambda i: indice(i[1]))
-            if indice(pior[1]) >= indice(item[1]):
+            pior = min((i for i in bolsa if i[0] not in DE_UMA_VEZ), key=lambda i: indice(i[1]), default=None)
+            if pior is None or indice(pior[1]) >= indice(item[1]):
                 continue
             bolsa.remove(pior)
         bolsa.append(item)

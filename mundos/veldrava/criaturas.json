@@ -1,5 +1,5 @@
 {
- "materiais": {"pele_de_lobo": "comum", "presa_afiada": "comum", "gordura_de_coelho": "comum", "fel_de_lobo": "comum", "cerda_de_ferro": "comum", "ferro_bruto": "comum", "nucleo_de_ferro_selvagem": "nucleo", "nucleo_de_minerio": "nucleo", "nucleo_de_brasa": "nucleo", "nucleo_de_runa": "nucleo", "nucleo_do_abismo": "nucleo", "nucleo_primordial": "nucleo", "lasca_do_silencio": "nucleo"},
+ "materiais": {"pele_de_lobo": "comum", "presa_afiada": "comum", "gordura_de_coelho": "comum", "fel_de_lobo": "comum", "couro_da_loba": "comum", "cerda_de_ferro": "comum", "ferro_bruto": "comum", "nucleo_de_ferro_selvagem": "nucleo", "nucleo_de_minerio": "nucleo", "nucleo_de_brasa": "nucleo", "nucleo_de_runa": "nucleo", "nucleo_do_abismo": "nucleo", "nucleo_primordial": "nucleo", "lasca_do_silencio": "nucleo"},
  "criaturas": [
   {"id": "coelho_chifrudo", "nome": "Coelho Chifrudo", "zona": "campo_aberto", "perigo": 0.0, "patamar": 1.0, "raridade_max": "normal", "chefe": false, "solta": {"pele_de_lobo": 0.3, "gordura_de_coelho": 0.35}, "plural": "Coelhos Chifrudos"},
   {"id": "lobo_cinzento", "nome": "Lobo Cinzento", "zona": "campo_aberto", "perigo": 0.2, "patamar": 1.0, "raridade_max": "incomum", "chefe": false, "solta": {"pele_de_lobo": 0.6, "presa_afiada": 0.3, "fel_de_lobo": 0.35}, "plural": "Lobos Cinzentos"},

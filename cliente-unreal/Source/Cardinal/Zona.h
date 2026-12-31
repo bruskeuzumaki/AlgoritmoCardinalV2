@@ -12,6 +12,7 @@ class ACriatura;
 class UFigura;
 class AEfeitos;
 class ACavaleiro;
+class ACinzal;
 class AForja;
 class AAlquimia;
 class AFundo;
@@ -65,7 +66,7 @@ struct FLinhaDoChat
 	}
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio, Escolha };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -187,21 +188,29 @@ public:
 	/** A missão que se acabou de cumprir. Fica por dizer até a pessoa ver: na conversa com a Mestra, ou no meio da tela. */
 	struct FFeito
 	{
-		FString Tarefa, Dito;
+		FString Tarefa, Dito, Sabe, Falta, Letreiro, LetreiroMenor;
 		int32 Moedas = 0;
 		bool bFim = false, bPorDizer = false;
 	};
 	FFeito Feito;
 	/** Uma janela ou uma bancada cobre o meio da tela. */
 	bool TelaOcupada() const;
-	// --- a conversa com a Mestra (HudMestra.cpp) ---
+	// --- a conversa com quem dá missão: a Mestra e Ória (HudMestra.cpp) ---
+	/** A guia está ligada: há passo ou oferta, e a pessoa não a recusou. */
+	bool TemJornada() const;
+	/** O que esta pessoa ("mestra" ou "oria") está oferecendo; vazio se nada. `bRecusada`: já ouviu um não, e só volta ao assunto se lhe perguntarem. */
+	TSharedPtr<FJsonObject> OfertaDe(const TCHAR* Quem, bool& bRecusada) const;
+	void ResponderOferta(bool bAceitar);
+	/** Perguntaram de novo pela oferta recusada; e o que se ouve de quem acabou de levar um não. */
+	bool bQuerOferta = false, bRespondendo = false;
+	FString DitoDaRecusa;
 	/** Dentro da janela da Guilda: a conversa, ou a página dos contratos. */
 	bool bNosContratos = false;
 	float GuildaEm = -100.f;
 	/** O passo da jornada pelo nome dele no servidor: "mestra", "venda"... */
 	bool NoPasso(const TCHAR* Qual) const;
 	/** E na conversa: segue adiante, volta da página dos contratos, ou se despede. */
-	void ContinuarNaMestra();
+	void ContinuarNaConversa();
 	/** O passo acabou de mudar, ou vai mudar porque se falou com ela, e o que o mundo diz disso ainda está a caminho. */
 	bool RespostaVemAi() const;
 	TSharedPtr<FJsonObject> Achado;
@@ -307,6 +316,21 @@ public:
 	/** Uma fala ou um acontecimento, por alguns segundos, embaixo da tela. */
 	FString Fala;
 	float FalaEm = -100.f;
+	// --- o Cinzal (ZonaCinzal.cpp) ---
+	/** O que a pessoa responde à loba: poupar ou terminar. */
+	void Decidir(const FString& Oque);
+	/** O rastro do Cinzal mais perto que ainda não se examinou; falso se não falta nenhum à vista. */
+	bool RastroQueFalta(FVector& Onde) const;
+	bool LutandoNoCinzal() const;
+	/** Verdadeiro se é um dos rastros da missão, e não um vestígio que se descobre sozinho. */
+	static bool EhDoCinzal(const FVestigio& Um);
+	const TArray<FVector>* ContornoDoCinzal(const FVestigio& Um, bool& bRoda) const;
+	FString EscolhaDito, EscolhaSabe, EscolhaFalta;
+	/** Quem caiu diante da loba acorda na beira do campo, e não na vila. */
+	bool bAcordaPerto = false;
+	float EscolhaEm = -100.f;
+	/** s: as respostas demoram a aparecer, para um clique da luta não decidir. */
+	static constexpr float EscolhaEspera = 1.2f;
 	// --- a lâmina ---
 	void AbrirArmas();
 	void AbrirBolsa();
@@ -327,7 +351,7 @@ public:
 	static constexpr float MissaoFica = 4.6f;
 	/** Quando o anúncio começou: com missão cumprida a contar, ela vem primeiro, e a nova só em MissaoEm. */
 	float AnuncioEm = -100.f;
-	bool bAnunciaFeito = false, bAnunciaFim = false;
+	bool bAnunciaFeito = false, bAnunciaFim = false, bAnunciaNova = false;
 	/** Alguém está contra você, ou acabou de ferir. */
 	bool EmLuta() const;
 	const FRegiao* Regiao(const FString& Id) const;
@@ -428,6 +452,16 @@ private:
 	/** Troca os campos de caça pelos da lista do servidor (na entrada e ao cruzar para outro ladrilho). */
 	void LerRegioes(const TArray<TSharedPtr<FJsonObject>>& Novas);
 	bool EventoDoCavaleiro(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	void ReceberCinzal(const TSharedPtr<FJsonObject>& R);
+	void AbrirEscolha();
+	/** Verdadeiro se o que se quer examinar é do Cinzal. */
+	bool ExaminarNoCinzal(const FString& Id);
+	bool EventoDoCinzal(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
+	/** Alguma criatura está para saltar em cima de você. */
+	bool VaiSaltar() const;
+	bool bEscolhaVista = false;
+	/** O que se ouve assim que a tela ficar livre. */
+	FString FalaGuardada;
 	/** E diante do cavaleiro. Verdadeiro se a tecla era para ele. */
 	bool TeclasDoCavaleiro(const APlayerController* C);
 	void Falar(const FString& Texto);
@@ -452,7 +486,9 @@ private:
 	void BuscarMapa();
 	void OndeVocePisa();
 	void AnunciarMissao();
-	int32 PassoAnunciado = -1;
+	FString PassoAnunciado;
+	/** O passo de agora, pelo nome; a oferta, pela parte. */
+	FString NomeDoPasso() const;
 	float PassoMudouEm = -100.f;
 	bool bMissaoPorAnunciar = false;
 	FString RegiaoAtual;
@@ -481,6 +517,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AMasmorra> Masmorra;
 	UPROPERTY(Transient) TObjectPtr<AFundo> Salao;
 	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;
+	UPROPERTY(Transient) TObjectPtr<ACinzal> DoCinzal;
 	UPROPERTY(Transient) TObjectPtr<ATerras> Terras;
 	UPROPERTY(Transient) TObjectPtr<ACaravana> Caravana;
 	bool bViajando = false;

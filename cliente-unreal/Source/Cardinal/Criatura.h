@@ -45,6 +45,10 @@ public:
 	FString Id, Monstro, Nome, AlvoDe;
 	float Vida = 1.f, GolpePesado = 0.f, DuracaoDoPesado = 1.5f;
 	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false, bLevantavel = true, bMarcada = false, bPresa = false, bLenta = false;
+	/** Sumida na cinza; deitada; agachada para saltar. */
+	bool bOculta = false, bDeitada = false, bRendida = false, bVaiSaltar = false;
+	/** Não dá para escolhê-la agora: ninguém a vê, ou ela já não luta. */
+	bool ForaDeAlcance() const { return bOculta || bRendida; }
 	/** O que disse por último, e quando. */
 	FString Fala;
 	float FalaEm = -100.f;
@@ -56,7 +60,13 @@ public:
 private:
 	FVector Destino = FVector::ZeroVector;
 	FVector Impulso = FVector::ZeroVector;          // cm/s no chão: o passo é contínuo mesmo com notícias aos saltos
+	void Enfaixar();
 	bool bDormindo = false;
+	/** A loba velha: maior, clara, e manca de uma pata. */
+	bool bManca = false;
+	float Deitou = 0.f, Agachou = 0.f;
+	/** As patas estendidas e o curativo, que só se veem com ela deitada. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Curativo;
 	float Largura = 1.f;
 	float Altura = 1.f, MorteHa = -1.f, BoteAte = 0.f, Balanco = 0.f;
 };

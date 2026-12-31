@@ -68,6 +68,8 @@ private:
 	/** A janela da Mestra: a conversa, com poucas escolhas, ou a página dos contratos. */
 	void Guilda(ACardinalZona* Z, float W, float H);
 	void ConversaDaMestra(ACardinalZona* Z, float W, float H);
+	/** Missão cumprida, próxima missão, oferta e recusa: o que vem antes de qualquer outro assunto. Falso se não há nada disso a dizer. */
+	bool ConversaDaMissao(ACardinalZona* Z, float W, float H, const TCHAR* Quem, const FString& Nome, bool bSemResposta);
 	void QuadroDeContratos(ACardinalZona* Z, float W, float H);
 	/** Uma escolha da conversa: o que ela faz, à esquerda, e o que se ganha ou a tecla, à direita. */
 	void EscolhaDaConversa(const FString& Texto, const FString& Lado, float X, float Y, float L, bool bAcesa, TFunction<void()> Faz);
@@ -89,6 +91,15 @@ private:
 	void Diario(ACardinalZona* Z, float H);
 	void Vestigio(ACardinalZona* Z, float W, float H);
 	void Opcoes(ACardinalZona* Z, float W, float H);
+	// --- HudCinzal.cpp ---
+	void EscolhaNoCinzal(ACardinalZona* Z, float W, float H);
+	void SinaisDoCinzal(ACardinalZona* Z);
+	/** Contorno tracejado do que a missão manda examinar, só com o cursor em cima. `bRoda`: os pontos já dão a volta no chão. `bNoNome`: o cursor está no nome, e vale igual. */
+	void Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto, bool bNoNome);
+	/** Um trecho do tracejado. `Andado` é o quanto já se traçou, para o traço continuar na quina. */
+	void Tracejar(const FVector2D& De, const FVector2D& Ate, const FLinearColor& Cor, float Grossura, float& Andado);
+	/** "Você sabe" e "Falta saber". Devolve a altura; nada, se o servidor não mandou. */
+	float SabeEFalta(const FString& Sabe, const FString& Falta, float X, float Y, float Largura, bool bSoMedir = false);
 	// --- HudCavaleiro.cpp ---
 	void Divida(ACardinalZona* Z, float W, float H);
 	// --- HudMapa.cpp ---

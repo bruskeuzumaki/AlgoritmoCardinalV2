@@ -31,55 +31,78 @@ void ACardinalHud::Guilda(ACardinalZona* Z, float W, float H)
 	else ConversaDaMestra(Z, W, H);
 }
 
+bool ACardinalHud::ConversaDaMissao(ACardinalZona* Z, float W, float H, const TCHAR* Quem, const FString& Nome, bool bSemResposta)
+{
+	const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
+	const float L = 620.f * S, M = 28.f * S, Largo = L - 2.f * M, X = (W - L) / 2.f;
+	bool bRecusada = false;
+	const FObj Oferta = Z->OfertaDe(Quem, bRecusada);
+	const bool bFeito = Z->Feito.bPorDizer, bRecusou = !bFeito && !Z->DitoDaRecusa.IsEmpty();
+	// falar com ela cumpre o passo, e a resposta leva um instante: sem isto as escolhas piscariam antes dela
+	const bool bEspera = !bFeito && !bRecusou && (bSemResposta || Z->RespostaVemAi());
+	const bool bOferece = !bFeito && !bRecusou && !bEspera && Oferta.IsValid() && (!bRecusada || Z->bQuerOferta);
+	if (!bFeito && !bRecusou && !bEspera && !bOferece) return false;
+
+	const FString Dito = bFeito ? Z->Feito.Dito : bRecusou ? Z->DitoDaRecusa : bEspera ? FString(TEXT("...")) : Txt(Oferta, TEXT("texto"));
+	const FString Titulo = Txt(Z->Jornada, TEXT("titulo")), Fazer = Txt(Z->Jornada, TEXT("fazer")), Proxima = Fazer.IsEmpty() ? Titulo : Fazer;
+	// a próxima é a que ela mesma vai oferecer: isso se conta na página seguinte, e não aqui
+	const bool bTemProxima = bFeito && !Proxima.IsEmpty() && !(Oferta.IsValid() && !bRecusada);
+	const FString Ganho = bFeito && Z->Feito.Moedas > 0 ? FString::Printf(TEXT("+%d moedas"), Z->Feito.Moedas) : FString();
+	const float AltoDoDito = Paragrafo(Dito, 0.f, 0.f, Largo, 18.f, Fala, true);
+	const float AltoFeito = 40.f * S + Paragrafo(Z->Feito.Tarefa, 0.f, 0.f, Largo - 28.f * S, 18.f, Verde, true);
+	const float AltoProxima = 42.f * S + Paragrafo(Proxima, 0.f, 0.f, Largo - 28.f * S, 23.f, Chama, true);
+	// o que se ganhou na venda, ou por que o quadro não veio
+	const float AltoDoAviso = Z->AvisoDaGuilda.IsEmpty() || bOferece || bRecusou ? 0.f : Paragrafo(Z->AvisoDaGuilda, 0.f, 0.f, Largo, 17.f, Azul, true) + 10.f * S;
+	const float A = 74.f * S + AltoDoDito + AltoDoAviso + (bFeito ? 16.f * S + AltoFeito : 0.f) + (bTemProxima ? 12.f * S + AltoProxima : 0.f) + (bOferece ? 178.f : 86.f) * S, Y = (H - A) / 2.f - 30.f * S;
+	Caixa(X, Y, L, A);
+	Escrever(Nome, X + M, Y + 18.f * S, 26.f, Dourado);
+	float C = Y + 62.f * S;
+	if (bOferece)
+	{
+		Escrever(Txt(Oferta, TEXT("titulo")), X + M, C - 2.f * S, 20.f, Chama);
+		C += 34.f * S;
+	}
+	C += Paragrafo(Dito, X + M, C, Largo, 18.f, Fala) + 16.f * S;
+	if (AltoDoAviso > 0.f)
+	{
+		Paragrafo(Z->AvisoDaGuilda, X + M, C, Largo, 17.f, Azul);
+		C += AltoDoAviso;
+	}
+	if (bFeito)
+	{
+		DrawRect(FLinearColor(0.03f, 0.10f, 0.045f, 0.9f), X + M, C, Largo, AltoFeito);
+		DrawRect(Verde, X + M, C, 4.f * S, AltoFeito);
+		Escrever(TEXT("Missão cumprida"), X + M + 16.f * S, C + 8.f * S, 15.f, Suave);
+		if (!Ganho.IsEmpty()) Escrever(Ganho, X + M + Largo - (Ganho.Len() * 9.6f + 12.f) * S, C + 7.f * S, 17.f, Chama);
+		Paragrafo(Z->Feito.Tarefa, X + M + 16.f * S, C + 29.f * S, Largo - 28.f * S, 18.f, Verde);
+		C += AltoFeito + 12.f * S;
+	}
+	if (bTemProxima)
+	{
+		DrawRect(FLinearColor(0.10f, 0.06f, 0.015f, 0.9f), X + M, C, Largo, AltoProxima);
+		DrawRect(Chama, X + M, C, 4.f * S, AltoProxima);
+		Escrever(TEXT("Próxima missão"), X + M + 16.f * S, C + 8.f * S, 15.f, Suave);
+		Paragrafo(Proxima, X + M + 16.f * S, C + 30.f * S, Largo - 28.f * S, 23.f, Chama);
+	}
+	if (bOferece)
+	{
+		EscolhaDaConversa(Txt(Oferta, TEXT("aceitar")), TEXT("aceitar"), X + M, Y + A - 122.f * S, Largo, true, [Z]() { Z->ResponderOferta(true); });
+		EscolhaDaConversa(Txt(Oferta, TEXT("recusar")), TEXT("a oferta espera"), X + M, Y + A - 68.f * S, Largo, false, [Z]() { Z->ResponderOferta(false); });
+	}
+	else if (bFeito || bRecusou) EscolhaDaConversa(TEXT("Continuar"), TEXT("E"), X + M, Y + A - 68.f * S, Largo, true, [Z]() { Z->ContinuarNaConversa(); });
+	else if (T - Z->GuildaEm > 1.5f) EscolhaDaConversa(TEXT("Até logo"), TEXT("E"), X + M, Y + A - 68.f * S, Largo, false, [Z]() { Z->ContinuarNaConversa(); });
+	return true;
+}
+
 void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 {
 	const FObj Q = Z->Quadro;
-	const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
+	if (ConversaDaMissao(Z, W, H, TEXT("mestra"), TEXT("Mestra da Guilda"), !Q.IsValid())) return;
 	const float L = 620.f * S, M = 28.f * S, Largo = L - 2.f * M, X = (W - L) / 2.f;
-	const bool bFeito = Z->Feito.bPorDizer;
-	// falar com ela cumpre o primeiro passo, e a resposta leva um instante: sem isto as escolhas piscariam antes dela
-	const bool bEspera = !bFeito && (!Q.IsValid() || Z->RespostaVemAi());
-	const FString Dito = bFeito ? Z->Feito.Dito : bEspera ? FString(TEXT("...")) : TEXT("\"") + Txt(Q, TEXT("fala")) + TEXT("\"");
+	bool bRecusada = false;
+	const bool bTemAssunto = Z->OfertaDe(TEXT("mestra"), bRecusada).IsValid();
+	const FString Dito = TEXT("\"") + Txt(Q, TEXT("fala")) + TEXT("\"");
 	const float AltoDoDito = Paragrafo(Dito, 0.f, 0.f, Largo, 18.f, Fala, true);
-
-	if (bFeito || bEspera)
-	{
-		const FString Titulo = Txt(Z->Jornada, TEXT("titulo")), Fazer = Txt(Z->Jornada, TEXT("fazer")), Proxima = Fazer.IsEmpty() ? Titulo : Fazer;
-		const float AltoFeito = 40.f * S + Paragrafo(Z->Feito.Tarefa, 0.f, 0.f, Largo - 28.f * S, 18.f, Verde, true);
-		const float AltoProxima = 42.f * S + Paragrafo(Proxima, 0.f, 0.f, Largo - 28.f * S, 23.f, Chama, true);
-		const bool bTemProxima = bFeito && !Proxima.IsEmpty();
-		// o que se ganhou na venda, ou por que o quadro não veio
-		const float AltoDoAviso = Z->AvisoDaGuilda.IsEmpty() ? 0.f : Paragrafo(Z->AvisoDaGuilda, 0.f, 0.f, Largo, 17.f, Azul, true) + 10.f * S;
-		const float A = 74.f * S + AltoDoDito + AltoDoAviso + (bFeito ? 16.f * S + AltoFeito : 0.f) + (bTemProxima ? 12.f * S + AltoProxima : 0.f) + 86.f * S, Y = (H - A) / 2.f - 30.f * S;
-		Caixa(X, Y, L, A);
-		Escrever(TEXT("Mestra da Guilda"), X + M, Y + 18.f * S, 26.f, Dourado);
-		float C = Y + 62.f * S;
-		C += Paragrafo(Dito, X + M, C, Largo, 18.f, Fala) + 16.f * S;
-		if (AltoDoAviso > 0.f)
-		{
-			Paragrafo(Z->AvisoDaGuilda, X + M, C, Largo, 17.f, Azul);
-			C += AltoDoAviso;
-		}
-		if (bFeito)
-		{
-			DrawRect(FLinearColor(0.03f, 0.10f, 0.045f, 0.9f), X + M, C, Largo, AltoFeito);
-			DrawRect(Verde, X + M, C, 4.f * S, AltoFeito);
-			Escrever(TEXT("Missão cumprida"), X + M + 16.f * S, C + 8.f * S, 15.f, Suave);
-			Paragrafo(Z->Feito.Tarefa, X + M + 16.f * S, C + 29.f * S, Largo - 28.f * S, 18.f, Verde);
-			C += AltoFeito + 12.f * S;
-		}
-		if (bTemProxima)
-		{
-			DrawRect(FLinearColor(0.10f, 0.06f, 0.015f, 0.9f), X + M, C, Largo, AltoProxima);
-			DrawRect(Chama, X + M, C, 4.f * S, AltoProxima);
-			Escrever(TEXT("Próxima missão"), X + M + 16.f * S, C + 8.f * S, 15.f, Suave);
-			Paragrafo(Proxima, X + M + 16.f * S, C + 30.f * S, Largo - 28.f * S, 23.f, Chama);
-		}
-		if (bFeito) EscolhaDaConversa(TEXT("Continuar"), TEXT("E"), X + M, Y + A - 68.f * S, Largo, true, [Z]() { Z->ContinuarNaMestra(); });
-		else if (T - Z->GuildaEm > 1.5f) EscolhaDaConversa(TEXT("Até logo"), TEXT("E"), X + M, Y + A - 68.f * S, Largo, false, [Z]() { Z->ContinuarNaMestra(); });
-		return;
-	}
-
 	const FObj Saque = Sub(Q, TEXT("saque"));
 	const int32 Itens = Int(Saque, TEXT("itens"));
 	const bool bVende = Z->NoPasso(TEXT("venda"));
@@ -88,7 +111,7 @@ void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 	const int32 NoQuadro = Lista(Q, TEXT("contratos")).Num() + Lista(Q, TEXT("pedidos")).Num();
 	const FString Recado = !Z->AvisoDaGuilda.IsEmpty() ? Z->AvisoDaGuilda : Itens == 0 && bVende ? FString(TEXT("A mochila está vazia. A caça da Baixada Mansa serve.")) : FString();
 	const float AltoDoRecado = Recado.IsEmpty() ? 0.f : Paragrafo(Recado, 0.f, 0.f, Largo, 16.f, Azul, true) + 10.f * S;
-	const int32 Linhas = Itens > 0 ? 4 : 3;
+	const int32 Linhas = 3 + (Itens > 0 ? 1 : 0) + (bTemAssunto ? 1 : 0);
 	const float A = 78.f * S + AltoDoDito + AltoDoRecado + static_cast<float>(Linhas) * 54.f * S + 16.f * S, Y = (H - A) / 2.f - 30.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Mestra da Guilda"), X + M, Y + 18.f * S, 26.f, Dourado);
@@ -113,9 +136,14 @@ void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 	EscolhaDaConversa(TEXT("Ver os contratos"), Prontos > 0 ? FString::Printf(TEXT("%d para entregar"), Prontos) : FString::Printf(TEXT("%d no quadro"), NoQuadro), X + M, C, Largo, Prontos > 0 && !bVende,
 		[Z]() { Z->bNosContratos = true; Z->AvisoDaGuilda.Empty(); });
 	C += 54.f * S;
+	if (bTemAssunto)
+	{
+		EscolhaDaConversa(TEXT("Sobre o ferreiro velho"), FString(), X + M, C, Largo, false, [Z]() { Z->bQuerOferta = true; });
+		C += 54.f * S;
+	}
 	EscolhaDaConversa(TEXT("Leilão e encomendas"), FString(), X + M, C, Largo, false, [Z]() { Z->AbrirComercio(0); });
 	C += 54.f * S;
-	EscolhaDaConversa(TEXT("Até logo"), TEXT("E"), X + M, C, Largo, false, [Z]() { Z->ContinuarNaMestra(); });
+	EscolhaDaConversa(TEXT("Até logo"), TEXT("E"), X + M, C, Largo, false, [Z]() { Z->ContinuarNaConversa(); });
 }
 
 void ACardinalHud::QuadroDeContratos(ACardinalZona* Z, float W, float H)
@@ -127,7 +155,7 @@ void ACardinalHud::QuadroDeContratos(ACardinalZona* Z, float W, float H)
 	const float A = FMath::Min(230.f + static_cast<float>(Linhas) * 50.f, 860.f) * S + AltoDoAviso, Y = (H - A) / 2.f - 10.f * S;      // a janela tem o tamanho do que há nela
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Contratos"), X + M, Y + 18.f * S, 28.f, Dourado);
-	Botao(TEXT("Voltar (E)"), X + L - 140.f * S, Y + 20.f * S, 112.f * S, 34.f * S, false, [Z]() { Z->ContinuarNaMestra(); });
+	Botao(TEXT("Voltar (E)"), X + L - 140.f * S, Y + 20.f * S, 112.f * S, 34.f * S, false, [Z]() { Z->ContinuarNaConversa(); });
 	if (AltoDoAviso > 0.f) Paragrafo(Z->AvisoDaGuilda, X + M, Y + 66.f * S, L - 2.f * M, 16.f, Azul);
 	float C = Y + 72.f * S + AltoDoAviso;
 

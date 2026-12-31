@@ -190,7 +190,7 @@ bool ACardinalHud::Cobre(float X, float Y) const
 
 void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo, bool bProcurada)
 {
-	if (!C || C->Morta()) return;
+	if (!C || C->Morta() || C->bOculta) return;
 	const FVector P = Project(C->Topo(), false);
 	if (P.Z <= 0.0) return;
 	const APawn* Meu = GetOwningPawn();
@@ -331,7 +331,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 		const float Lado = Tamanho * S;
 		Imagem(TEXT("ponto"), CX + static_cast<float>(D.X) / Metros * R - Lado / 2.f, CY + static_cast<float>(D.Y) / Metros * R - Lado / 2.f, Lado, Lado, Cor);
 	};
-	for (const auto& Par : Z->Todas()) if (Par.Value && !Par.Value->Morta()) Marcar(Par.Value->GetActorLocation(), CorDe(Par.Value), Par.Key == Z->Alvo ? 19.f : 14.f, Par.Key == Z->Alvo);
+	for (const auto& Par : Z->Todas()) if (Par.Value && !Par.Value->Morta() && !Par.Value->bOculta) Marcar(Par.Value->GetActorLocation(), CorDe(Par.Value), Par.Key == Z->Alvo ? 19.f : 14.f, Par.Key == Z->Alvo);
 	for (const auto& Par : Z->Outros()) if (Par.Value) Marcar(Par.Value->GetActorLocation(), Par.Value->bCaido && Par.Value->bDoGrupo ? FLinearColor(1.f, 0.2f, 0.1f) : Par.Value->bDoGrupo ? Verdinho : Celeste, 16.f, Par.Value->bDoGrupo);
 	if (const AMestra* M = Z->QuemAtende()) Marcar(M->GetActorLocation(), FLinearColor(1.f, 0.75f, 0.08f), 18.f, true);
 	if (const AForja* F = Z->Oficina()) Marcar(F->Bigorna(), FLinearColor(1.f, 0.28f, 0.05f), 16.f, false);
@@ -501,11 +501,11 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 {
 	const FObj V = Z->Achado;
 	const FString Inscricao = Txt(V, TEXT("inscricao")), Revelacao = Txt(V, TEXT("revelacao"));
-	const float L = 780.f * S, A = (Revelacao.IsEmpty() ? (Txt(V, TEXT("momento")) == TEXT("paz") ? 440.f : Inscricao.IsEmpty() ? 320.f : 400.f) : 560.f) * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 40.f * S;
+	const float L = 780.f * S, A = (Revelacao.IsEmpty() ? (Txt(V, TEXT("momento")) == TEXT("paz") ? 440.f : !Txt(V, TEXT("sabe")).IsEmpty() ? 450.f : Inscricao.IsEmpty() ? 320.f : 400.f) : 560.f) * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 40.f * S;
 	Caixa(X, Y, L, A);
 	const bool bDaMasmorra = !Txt(V, TEXT("tipo")).IsEmpty();        // o fim da masmorra usa a mesma página, mas não vai para o diário
 	const FString Momento = Txt(V, TEXT("momento"));
-	Escrever(Momento == TEXT("paz") ? FString(TEXT("A dívida está paga")) : Momento == TEXT("venceu") ? FString(TEXT("A conta se fechou")) : Txt(V, TEXT("tipo")) == TEXT("guardiao_vencido") ? FString(Sim(V, TEXT("eco")) ? TEXT("O salão se lembra") : TEXT("O caminho para baixo")) : bDaMasmorra ? FString(TEXT("O depósito se cala")) : Txt(V, TEXT("nome")), W / 2.f, Y + 28.f * S, 30.f, Dourado, true);
+	Escrever(Momento == TEXT("paz") ? FString(TEXT("A dívida está paga")) : Momento == TEXT("venceu") ? FString(TEXT("A conta se fechou")) : Txt(V, TEXT("tipo")) == TEXT("guardiao_vencido") ? FString(Sim(V, TEXT("eco")) ? TEXT("O salão se lembra") : TEXT("O caminho para baixo")) : Momento == TEXT("rastro") ? Txt(V, TEXT("titulo")) : bDaMasmorra ? FString(TEXT("O depósito se cala")) : Txt(V, TEXT("nome")), W / 2.f, Y + 28.f * S, 30.f, Dourado, true);
 	float C = Y + 84.f * S;
 	C += Paragrafo(Txt(V, TEXT("texto")), X + M, C, L - 2.f * M, 19.f, Claro) + 22.f * S;
 	if (!Inscricao.IsEmpty())
@@ -517,6 +517,8 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 	}
 	if (!Revelacao.IsEmpty()) Paragrafo(Revelacao, X + M, C, L - 2.f * M, 19.f, FLinearColor(1.f, 0.8f, 0.52f));
 	if (!bDaMasmorra) Escrever(TEXT("Está no seu diário (J)"), X + M, Y + A - 44.f * S, 14.f, Suave);
+	SabeEFalta(Txt(V, TEXT("sabe")), Txt(V, TEXT("falta")), X + M, C, L - 2.f * M);
+	if (Momento == TEXT("rastro")) Paragrafo(Txt(V, TEXT("agora")), X + M, Y + A - 50.f * S, L - 2.f * M - 140.f * S, 18.f, Dourado);      // o que fazer agora, sem adivinhar
 	Botao(TEXT("Fechar (E)"), X + L - M - 120.f * S, Y + A - 54.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
 }
 
@@ -648,6 +650,7 @@ void ACardinalHud::DrawHUD()
 	LetreiroDaAlquimia(Z);
 	PlacaDaInformante(Z);
 	RumoDaMissao(Z, W, H);
+	SinaisDoCinzal(Z);
 
 	for (const FFlutuante& F : Z->Flutuantes)
 	{
@@ -702,7 +705,7 @@ void ACardinalHud::DrawHUD()
 		if (A->GolpePesado > 0.f)
 		{
 			Medidor(X + 16.f * S, 104.f * S, 348.f * S, 18.f * S, 1.f - A->GolpePesado / Z->DuracaoDoPesado, FLinearColor(0.95f, 0.45f, 0.05f));
-			Escrever(TEXT("Golpe pesado: interrompa!"), W / 2.f, 103.f * S, 15.f, FLinearColor::White, true);
+			Escrever(A->bVaiSaltar ? TEXT("Vai saltar: saia da frente!") : TEXT("Golpe pesado: interrompa!"), W / 2.f, 103.f * S, 15.f, FLinearColor::White, true);
 		}
 	}
 
@@ -740,6 +743,7 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Diario) Diario(Z, H);
 	else if (Z->Painel == EPainel::Guilda) Guilda(Z, W, H);
 	else if (Z->Painel == EPainel::Vestigio) Vestigio(Z, W, H);
+	else if (Z->Painel == EPainel::Escolha) EscolhaNoCinzal(Z, W, H);
 	else if (Z->Painel == EPainel::Opcoes) Opcoes(Z, W, H);
 	else if (Z->Painel == EPainel::Grupo) Grupo(Z, W, H);
 	else if (Z->Painel == EPainel::Armas) Armas(Z, H);

@@ -1,4 +1,4 @@
-"""A jornada: oito passos, um de cada vez, cumpridos pelo que se faz. E o registro que fala como o mundo."""
+"""A jornada: um passo de cada vez, cumpridos pelo que se faz. E o registro que fala como o mundo."""
 import re
 import unittest
 
@@ -59,12 +59,11 @@ class TestJornada(unittest.TestCase):
         antes = v.moedas
         g.por(v, informante.POSTO)
         g.s.informante(t, zid)
-        self.assertIsNone(passo(g, t, zid))
-        self.assertEqual(v.moedas, antes + jornada.MOEDAS_NO_FIM)
-        self.assertIsNone(passo(g, t, zid))
-        self.assertEqual(v.moedas, antes + jornada.MOEDAS_NO_FIM)           # uma vez só
+        for _ in range(2):                                                    # o tutorial acaba, e a tela não: alguém tem algo a oferecer
+            self.assertEqual(g.s.entradas_da_zona(zid, t, [], 0)["jornada"]["qual"], "oferta")
+            self.assertEqual(v.moedas, antes + jornada.MOEDAS_NO_FIM)         # uma vez só
         fins = [e for e in g.s.zonas_compartilhadas["campo_aberto"]["viva"].eventos if e["tipo"] == "jornada"]
-        self.assertEqual([e["fim"] for e in fins], [False] * 8 + [True])
+        self.assertEqual([(e["fim"], e["moedas"]) for e in fins], [(False, 0)] * 8 + [(False, jornada.MOEDAS_NO_FIM)])
 
     def test_quem_ja_fez_nao_faz_de_novo(self):
         g = Jogo()
@@ -96,7 +95,7 @@ class TestJornada(unittest.TestCase):
 
     def test_as_marcas_ficam_onde_o_texto_diz(self):
         for p in jornada.PASSOS:
-            if p != "caravana":
+            if p not in ("caravana", "prova", "classe"):              # as árvores se abrem em qualquer lugar
                 self.assertIn(p, jornada.ONDE)
         self.assertGreater(jornada.ONDE["caca"][0][1], 0)         # ao norte da vila
         self.assertLess(jornada.ONDE["fornalha"][0][1], -100)     # ao sul

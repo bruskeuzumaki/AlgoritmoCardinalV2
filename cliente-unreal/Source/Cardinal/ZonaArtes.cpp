@@ -250,7 +250,7 @@ void ACardinalZona::TrocarDePersonagem()
 	bAtivo = false;
 	Feito = FFeito();
 	AnuncioEm = MissaoEm = CumpridaEm = -100.f;
-	PassoAnunciado = -1;                                         // a missão de quem chega é outra, mesmo que o passo seja igual
+	PassoAnunciado.Empty();                                         // a missão de quem chega é outra, mesmo que o passo seja igual
 	Painel = EPainel::Nenhum;
 	Lugar = TEXT("campo_aberto");
 	EscolherCaminho();

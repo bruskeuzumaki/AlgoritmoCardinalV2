@@ -240,10 +240,16 @@ Três denúncias de pessoas sem grupo em comum, em uma hora, descansam a voz por
 
 ## A jornada
 
-Implementação: `cardinal/jornada.py`. No Campo Aberto, o retrato traz `jornada`: `{passo, total, titulo, texto, marca: {pos, raio} | null}`, ou nulo se ela acabou ou foi dispensada. `raio` zero é um ponto; maior, um campo.
-Traz também `qual` (o nome do passo: `mestra`, `caca`, `venda`...), `fazer` (a tarefa em uma linha), `feitos` e `total_do_passo` (de 0 a 1 no que se cumpre de uma vez; na caravana são metros). São campos novos: quem não os lê continua funcionando.
-Cumprir um passo gera o evento privado `jornada {texto, tarefa, fim, moedas}` (`tarefa` é o que se acabou de cumprir). `POST /api/jornada {token, seguir}` dispensa (`false`) ou chama de volta (`true`), e devolve `seguindo` e `acabou`.
+Implementação: `cardinal/jornada.py`. No Campo Aberto, o retrato traz `jornada`: `{passo, total, titulo, texto, marca: {pos, raio} | null}`, ou nulo se foi dispensada no tutorial ou depois do fim. `pergunta`, quando há, é o que a pessoa ainda não sabe. `raio` zero é um ponto; maior, um campo.
+Traz também `qual` (o nome do passo: `mestra`, `caca`, `venda`...; `oferta` quando alguém espera resposta; `depois` quando o capítulo acabou), `fazer` (a tarefa em uma linha), `feitos` e `total_do_passo` (de 0 a 1 no que se cumpre de uma vez; na caravana são metros). São campos novos: quem não os lê continua funcionando.
+Cumprir um passo gera o evento privado `jornada {texto, tarefa, fim, moedas, treme}` (`tarefa` é o que se acabou de cumprir; com `treme`, o chão bate junto; `sabe` e `falta`, quando há, são o que se descobriu e a pergunta que fica; no fim do capítulo vêm também `letreiro` e `letreiro_menor`). `POST /api/jornada {token, seguir}` dispensa (`false`) ou chama de volta (`true`), e devolve `seguindo` e `acabou`.
 `abateu` e `aggro` trazem `dito`: a frase do registro, já na voz do mundo. O número fica em `xp` e `drops`.
+
+### O Cinzal
+
+Implementação: `cardinal/cinzal.py`. Só para quem está no passo `cinzal` (e, por um instante, mais tarde), o retrato do Campo Aberto traz `cinzal`: `rastros` (`{id, nome, pos, visto}`, os de até 70 m), `couro` (posição, ou nulo), `avental` (verdadeiro se já dá para examiná-lo), `pode` (vazio, o `id` de um rastro ao alcance, `decidir` ou `avental`) e `longe` (`{pos, olha}` ou nulo).
+Quem joga responde com `usar {id}`: um rastro (`pegadas`, `coelho`, `tira`), `poupar`, `terminar` ou `avental`. O evento privado `cinzal {momento, texto, titulo?, agora?, sabe?, falta?}` (`agora`: o que fazer em seguida, em `rastro`; `sabe` e `falta`: o que se descobriu e a pergunta que fica, em `rastro` e `parou`) conta o que houve: `rastro`, `ergueu`, `sumiu`, `errou`, `cedeu`, `parou`, `poupou`, `terminou`, `longe`.
+Campos novos de criatura no retrato: `oculta` (sumida: não se desenha) e `deitada`; estado novo `mancando` e `deitada`. O aviso do salto é `monstro_conjurando` com `nome: "Salto"`, e a ferida vem com `golpe: "salto"`. Em `jogador`, `acorda_perto` diz que a queda não leva à vila.
 
 ## Os chamados
 
@@ -294,6 +300,11 @@ só dos que estão a até 16 m; examina-se a até 3,6 m.
 O perfil traz `diario`: `vestigios` já examinados, `palavras` (`palavra`, `palpite`, `onde`) e `completo`. O servidor
 nunca traduz uma inscrição; guarda os palpites do personagem, e quem junta é o jogador.
 Nos `eventos` de `/api/mundo`, `batida: true` marca a notícia em que o chão treme. Essa lista é a vitrine: só lugares que já se visitam, com nome de gente, e no máximo uma notícia da simulação por minuto (o que um jogador fez sai na hora). `tremores` é quantas Batidas vieram de lugares que ainda não se visitam, desde que o servidor ligou: quando cresce, o chão treme sem notícia nenhuma. `/api/eventos` continua cru, com tudo.
+
+### As partes que se aceitam
+
+`passo` e `total` contam dentro da parte: tutorial, `ferreiro` (Ória) e `volta` (Mestra). Entre elas, `jornada` traz `oferta {parte, quem, titulo, texto, aceitar, recusar, recusou}` e `quieta`, verdadeiro se a pessoa já recusou: a tela não mostra o painel, e a oferta fica com `quem` (`oria` ou `mestra`). `recusou` é o que se ouve de quem levou um não.
+`POST /api/jornada/oferta {token, parte, aceitar}` responde, e devolve `{aceita, parte}`; 409 se ninguém está oferecendo aquilo agora. Fora do tutorial, `POST /api/jornada` com `seguir: false` devolve a oferta sem perder o que se fez, e com `true` a aceita.
 
 ## Obras e a lâmina na mão
 Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um número que nunca muda), `nome`, `raridade`,

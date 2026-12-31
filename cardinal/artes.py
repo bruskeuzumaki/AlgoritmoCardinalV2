@@ -399,7 +399,7 @@ class Artes:
         if mostrar:
             self._ev("curou", jogador=o.pid, por=j.pid, fonte=fonte, valor=round(de_fato, 1))
         for c in self.criaturas:
-            if c.estado == "combate" and o.pid in c.ameaca:
+            if c.estado == "combate" and o.pid in c.ameaca and c.dono in (None, j.pid):      # a que é só dela não repara em mais ninguém
                 c.participantes.add(j.pid)
                 c.ameaca[j.pid] = c.ameaca.get(j.pid, 0.0) + ATENCAO_DA_CURA * self._golpe(j, c) * de_fato / 20.0
 

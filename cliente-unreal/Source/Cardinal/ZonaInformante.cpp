@@ -4,6 +4,7 @@
 #include "Leitura.h"
 #include "Mundo.h"
 #include "Terras.h"
+#include "Engine/World.h"
 
 using namespace Leitura;
 
@@ -28,6 +29,13 @@ void ACardinalZona::NaInformante(const FString& Acao, const FString& Sobre)
 			const bool bAbriu = Painel != EPainel::Informante;
 			Conversa = R;
 			Painel = EPainel::Informante;
+			if (bAbriu)
+			{
+				bQuerOferta = false;
+				DitoDaRecusa.Empty();
+				AvisoDaGuilda.Empty();
+				GuildaEm = static_cast<float>(GetWorld()->GetTimeSeconds());
+			}
 			if (Terras) Terras->OuvinteFala();
 			if (bAbriu) SomDaTela(TEXT("pagina"), 0.7f);
 			else SomDaTela(Acao == TEXT("contar") ? TEXT("abate") : TEXT("alvo"), Acao == TEXT("contar") ? 1.25f : 0.9f);

@@ -18,7 +18,7 @@ namespace
 
 float ACardinalHud::PassoDaJornada(ACardinalZona* Z, float W, float Y)
 {
-	if (!Z->Jornada.IsValid())
+	if (!Z->TemJornada())
 	{
 		AltoDaJornada = 0.f;
 		return Y;
@@ -55,6 +55,8 @@ float ACardinalHud::PassoDaJornada(ACardinalZona* Z, float W, float Y)
 		Escrever(Metros < 6.0 ? FString(Raio > 0.f ? TEXT("É aqui") : TEXT("Bem perto")) : FString::Printf(TEXT("%d m, %s"), FMath::RoundToInt32(Metros), Lados[Lado]), X, Y, 16.f, Papel);
 		Y += 26.f * S;
 	}
+	// a pergunta em aberto: é por ela que se segue adiante
+	if (const FString Pergunta = Txt(Z->Jornada, TEXT("pergunta")); !Pergunta.IsEmpty()) Y += SabeEFalta(FString(), Pergunta, X, Y, L);
 	// com um chamado aberto no canto, a história cede o lugar para os contratos não ficarem atrás da janela
 	if (!Z->JanelaAberta()) Y += Paragrafo(Txt(Z->Jornada, TEXT("texto")), X, Y, L, 15.f, Palido) + 4.f * S;
 	AltoDaJornada = Y - Comeco;
@@ -72,13 +74,20 @@ void ACardinalHud::MissaoNova(ACardinalZona* Z, float W, float H)
 		const float Desde = T - Z->AnuncioEm, Brilho = FMath::Clamp(FMath::Min(Desde / 0.4f, -Idade / 0.4f), 0.f, 1.f), Largura = 760.f * S, FY = H * 0.215f;
 		const float AltoDoDito = ParagrafoNoMeio(Z->Feito.Dito, 0.f, 0.f, Largura, 17.f, Papel, true);
 		const float AltoDaTarefa = ParagrafoNoMeio(Z->Feito.Tarefa, 0.f, 0.f, Largura, 26.f, Papel, true);
+		const FString Sabe = Z->Feito.Sabe.IsEmpty() ? FString() : TEXT("Você sabe: ") + Z->Feito.Sabe, Falta = Z->Feito.Falta.IsEmpty() ? FString() : TEXT("Falta saber: ") + Z->Feito.Falta;
+		const float AltoDoSabe = Sabe.IsEmpty() ? 0.f : ParagrafoNoMeio(Sabe, 0.f, 0.f, Largura, 19.f, Papel, true) + 8.f * S;
+		const float AltoDoFalta = Falta.IsEmpty() ? 0.f : ParagrafoNoMeio(Falta, 0.f, 0.f, Largura, 21.f, Papel, true) + 6.f * S;
 		const float Largo = Largura + 60.f * S;
-		DrawRect(FLinearColor(0.010f, 0.020f, 0.013f, 0.62f * Brilho), W / 2.f - Largo / 2.f, FY - 14.f * S, Largo, 58.f * S + AltoDaTarefa + AltoDoDito);
-		Escrever(TEXT("Missão cumprida"), W / 2.f, FY, 19.f, FLinearColor(0.50f, 0.90f, 0.56f, Brilho), true);
+		DrawRect(FLinearColor(0.010f, 0.020f, 0.013f, 0.62f * Brilho), W / 2.f - Largo / 2.f, FY - 14.f * S, Largo, 58.f * S + AltoDaTarefa + AltoDoDito + AltoDoSabe + AltoDoFalta);
+		Escrever(Z->Feito.Moedas > 0 ? FString::Printf(TEXT("Missão cumprida  ·  +%d moedas"), Z->Feito.Moedas) : FString(TEXT("Missão cumprida")), W / 2.f, FY, 19.f, FLinearColor(0.50f, 0.90f, 0.56f, Brilho), true);
 		ParagrafoNoMeio(Z->Feito.Tarefa, W / 2.f, FY + 26.f * S, Largura, 26.f, FLinearColor(0.70f, 0.96f, 0.72f, Brilho));
 		ParagrafoNoMeio(Z->Feito.Dito, W / 2.f, FY + 34.f * S + AltoDaTarefa, Largura, 17.f, FLinearColor(Papel.R, Papel.G, Papel.B, Brilho));
+		const float SabeY = FY + 42.f * S + AltoDaTarefa + AltoDoDito;
+		if (!Sabe.IsEmpty()) ParagrafoNoMeio(Sabe, W / 2.f, SabeY, Largura, 19.f, FLinearColor(0.70f, 0.96f, 0.72f, Brilho));
+		if (!Falta.IsEmpty()) ParagrafoNoMeio(Falta, W / 2.f, SabeY + AltoDoSabe, Largura, 21.f, FLinearColor(0.45f, 0.78f, 1.f, Brilho));
 		return;
 	}
+	if (!Z->bAnunciaNova) return;                               // cumpriu, e a próxima parte já tinha sido recusada
 	constexpr float Desce = 0.6f;
 	const float Entra = FMath::Clamp(Idade / 0.5f, 0.f, 1.f), Vai = Z->bAnunciaFim ? 0.f : FMath::Clamp((Idade - ACardinalZona::MissaoFica + Desce) / Desce, 0.f, 1.f), Suave_ = Vai * Vai * (3.f - 2.f * Vai);
 	const float Meio = FMath::Lerp(W / 2.f, W - (LarguraDaMissao / 2.f + 20.f) * S, Suave_), Y = FMath::Lerp(H * 0.215f, TopoDoPainel * S, Suave_), Alfa = Entra * (1.f - 0.7f * Suave_) * (Z->bAnunciaFim ? FMath::Clamp((ACardinalZona::MissaoFica - Idade) / 0.8f, 0.f, 1.f) : 1.f);
@@ -99,7 +108,10 @@ void ACardinalHud::RumoDaMissao(ACardinalZona* Z, float W, float H)
 	float Raio = 0.f;
 	const AJogador* Eu = Z->Voce();
 	const APlayerController* C = GetOwningPlayerController();
-	if (!Eu || !C || !C->PlayerCameraManager || Z->Painel != EPainel::Nenhum || Z->bCaido || !Z->TemMarcaDaJornada(Onde, Raio)) return;
+	if (!Eu || !C || !C->PlayerCameraManager || Z->Painel != EPainel::Nenhum || Z->bCaido || !Z->TemJornada() || !Z->TemMarcaDaJornada(Onde, Raio)) return;
+	if (Z->LutandoNoCinzal()) return;                              // a seta apontaria o meio do campo, e não a loba
+	// dentro do campo a marca larga já não ajuda: a seta passa a apontar o rastro mais perto que falta
+	if (FVector::Dist2D(Onde, Eu->GetActorLocation()) <= Raio && Z->RastroQueFalta(Onde)) Raio = 0.f;
 	const FVector Falta = Onde - Eu->GetActorLocation();
 	const double Metros = FMath::Max(0.0, Falta.Size2D() - Raio) / 100.0;
 	if (Metros < (Raio > 0.f ? 1.0 : 2.5)) return;              // já chegou: daqui em diante os olhos servem melhor

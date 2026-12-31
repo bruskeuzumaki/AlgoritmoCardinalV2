@@ -1452,7 +1452,7 @@ void ACardinalZona::PrenderNaArma(int32 Obra, const FString& Material)
 		{
 			Perfil = P;
 			SomDaTela(TEXT("alvo"));
-			Registrar(bTirar ? TEXT("Você desfez o nó. Está inteiro, na mochila.") : TEXT("O nó ficou firme."), FLinearColor(1.f, 0.72f, 0.3f));
+			Registrar(bTirar ? TEXT("Complemento removido. Ele voltou inteiro para a mochila.") : TEXT("Complemento equipado na arma."), FLinearColor(1.f, 0.72f, 0.3f));
 		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); });
 }

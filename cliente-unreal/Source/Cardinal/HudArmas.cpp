@@ -72,9 +72,9 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 	if (!Preso.IsEmpty())
 	{
 		// o ícone da arma ocupa a direita desta faixa: tudo aqui fica à esquerda dele
-		Botao(TEXT("Tirar"), X + M, C, 72.f * S, 32.f * S, false, [Z, Id]() { Z->PrenderNaArma(Id, FString()); });
-		Escrever(Preso, X + M + 84.f * S, C - 1.f * S, 15.f, Texto);
-		Escrever(Txt(Vista, TEXT("complemento_faz")), X + M + 84.f * S, C + 17.f * S, 14.f, Fraco);
+		Botao(TEXT("Remover"), X + M, C, 88.f * S, 32.f * S, false, [Z, Id]() { Z->PrenderNaArma(Id, FString()); });
+		Escrever(TEXT("Complemento: ") + Preso, X + M + 100.f * S, C - 1.f * S, 15.f, Texto);
+		Escrever(Txt(Vista, TEXT("complemento_faz")), X + M + 100.f * S, C + 17.f * S, 14.f, Fraco);
 		C += 42.f * S;
 	}
 	else
@@ -82,7 +82,7 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 		{
 			if (!Sim(I, TEXT("prende"))) continue;
 			const FString Material = Txt(I, TEXT("material"));
-			Botao(TEXT("Prender nela: ") + Txt(I, TEXT("nome")), X + M, C - 2.f * S, 300.f * S, 30.f * S, false, [Z, Id, Material]() { Z->PrenderNaArma(Id, Material); });
+			Botao(TEXT("Equipar complemento: ") + Txt(I, TEXT("nome")), X + M, C - 2.f * S, 350.f * S, 30.f * S, false, [Z, Id, Material]() { Z->PrenderNaArma(Id, Material); });
 			C += 38.f * S;
 			break;
 		}

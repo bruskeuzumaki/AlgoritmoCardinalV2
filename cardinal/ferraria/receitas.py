@@ -17,7 +17,7 @@ RECEITAS = {
         "tempo_acabamento": 15.0, "valor_base": 30,
     },
     "faca": {
-        "id": "faca", "titulo": "Faca de cozinha", "nivel": "intermediario",
+        "id": "faca", "titulo": "Faca de caça", "nivel": "intermediario",
         "massa_kg": 0.4,
         "perfil_alvo": [0.60, 0.55, 0.50, 0.45, 0.40, 0.35, 0.28, 0.18],
         "requer_tempera": True,

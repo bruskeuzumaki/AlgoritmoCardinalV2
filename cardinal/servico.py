@@ -49,7 +49,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
-                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, OFICINA, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_METAL, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
+                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco, ErroDoMundo
@@ -1201,7 +1201,7 @@ class Servico:
             if material == "":
                 antes, obra["complemento"] = obra.get("complemento"), None
                 if antes is None:
-                    raise ErroDoServico("não há nada preso nesta arma")
+                    raise ErroDoServico("esta arma não tem complemento")
             else:
                 tem = next((i for i in v.inventario if i[0] == material), None) if isinstance(material, str) else None
                 if tem is None:
@@ -1328,6 +1328,14 @@ class Servico:
                 "materiais": [{"id": m.nome, "qualidade": m.qualidade} for m in MATERIAIS.values()],
                 "regras": forja_ao_vivo.regras_publicas()}
 
+    @staticmethod
+    def _conselho(receita: str, material: str) -> tuple[str, str]:
+        """O banho certo para esta peça neste metal, e o que fazer depois dele. A bancada repete os dois na hora."""
+        if not RECEITAS[receita]["requer_tempera"]:
+            return OFICINA_SEM_BANHO, ""
+        cor = OFICINA_COR.get(receita, "palha")
+        return OFICINA_BANHO.get(material, ""), OFICINA_REAQUECER.replace("{cor}", cor) if material == "aco" else OFICINA_NO_PONTO
+
     def oficina(self, token: Any) -> dict[str, Any]:
         """A tela da forja antes do fogo: o que dá para fazer, o que falta e onde buscar, e o que muda na luta com cada metal."""
         with self.trava:
@@ -1340,9 +1348,7 @@ class Servico:
             def conta(p: previsao.Previsao) -> int:
                 return p.golpes if p.vence or de_longe else 0
 
-            def lutas(receita: str, metal: str) -> list[dict[str, Any]]:
-                pior, melhor = (obras.fio(obras.completar({"receita": receita, "titulo": "", "material": metal, "nota": n, "trincou": False, "autor": "", "nascenca": 0}, teto))
-                                for n in NOTAS_DA_OFICINA)
+            def lutas(pior: float, melhor: float) -> list[dict[str, Any]]:
                 saida = []
                 for m in bichos:
                     a, ruim, boa = antes[m.id], previsao.luta(cb, pior, m), previsao.luta(cb, melhor, m)
@@ -1361,8 +1367,14 @@ class Servico:
                         falta += f"A fornalha só o dá a quem já forjou {minerio.PECAS_PARA_FUNDIR[qual]} peças. Você forjou {pecas}."
                     else:
                         falta += "Funda mais, na aba Fundição da Guilda."
-                return {"id": qual, "nome": nome, "dito": dito, "pede": pede, "tem": tem, "falta": falta,
-                        "lutas": lutas(receita, qual) if obras.ARMA_DE.get(receita) == minha else []}
+                saida = {"id": qual, "nome": nome, "dito": dito, "pede": pede, "tem": tem, "falta": falta, "conselho": self._conselho(receita, qual)[0], "lutas": []}
+                if obras.ARMA_DE.get(receita) != minha:
+                    return saida
+                pior, melhor = (obras.fio(obras.completar({"receita": receita, "titulo": "", "material": qual, "nota": n, "trincou": False, "autor": "", "nascenca": 0}, teto))
+                                for n in NOTAS_DA_OFICINA)
+                como = "sim" if pior > cb.fio + 1e-9 else "talvez" if melhor > cb.fio + 1e-9 else "nao"
+                return saida | {"lutas": lutas(pior, melhor), "ganho_de": round(100 * (pior - 1.0)), "ganho_ate": round(100 * (melhor - 1.0)),
+                                "compara": como, "veredito": OFICINA_VEREDITO[como]}
 
             receitas = []
             for rid, r in RECEITAS.items():
@@ -1375,7 +1387,10 @@ class Servico:
                                  "texto": texto, "cuidado": cuidado, "da": any(not m["falta"] for m in metais), "metais": metais,
                                  "fora": "" if arma == minha else OFICINA_DE_OUTRO if arma else OFICINA_DE_NINGUEM})
             receitas.sort(key=lambda x: ("sua", "outra", "simples").index(x["grupo"]))
-            return {"receitas": receitas, "com": (self._na_mao(v) or {}).get("nome", ""),
+            da_mao = self._na_mao(v)
+            atual = {"nome": ARMA_COMUM[minha], "detalhe": "A que todos recebem", "ganho": 0} if da_mao is None else {
+                "nome": da_mao["nome"], "detalhe": f"{da_mao['titulo']} de {OFICINA_METAL[da_mao['material']][0].lower()}, nota {round(da_mao['nota'])}", "ganho": round(100 * (cb.fio - 1.0))}
+            return {"receitas": receitas, "com": (da_mao or {}).get("nome", ""), "atual": atual,
                     "complementos": [{"id": m, "nome": descrever(m)["nome"], "faz": COMPLEMENTO_FAZ[m], "tem": minerio.quantos(v.inventario, m)}
                                      for m in obras.COMPLEMENTOS if minerio.quantos(v.inventario, m) > 0]}
 
@@ -1396,6 +1411,7 @@ class Servico:
             r = RECEITAS[receita]
             return {"forja": f.id, "receita": {"id": r["id"], "titulo": r["titulo"], "perfil_alvo": r["perfil_alvo"],
                                                "requer_tempera": r["requer_tempera"]},
+                    "conselho": dict(zip(("banho", "depois"), self._conselho(receita, material))),
                     "material": material, "regras": forja_ao_vivo.regras_publicas(),
                     "retrato": self._retrato_da_forja(f, 0.0, [])}
 
@@ -1674,7 +1690,7 @@ class Servico:
             if v.empunhada == o["id"]:
                 raise ErroDoServico("guarde essa arma antes de vendê-la")
             if o.get("complemento"):
-                raise ErroDoServico("tire antes o que está preso nela")
+                raise ErroDoServico("remova antes o complemento desta arma")
             if o.get("encanto") or o.get("palavras"):
                 raise ErroDoServico("essa arma tem núcleo ou palavras: a Guilda não leva o que já tem história")
             base = self.ciclo.armazem.preco_de_compra(raridade_.minima(o["raridade"], "incomum")) * minerio.CUSTO_DA_PECA.get(o["receita"], 1)
@@ -1823,7 +1839,7 @@ class Servico:
             if v.empunhada == o["id"]:
                 raise ErroDoServico("guarde essa arma antes de leiloá-la")
             if o.get("complemento"):
-                raise ErroDoServico("tire antes o que está preso nela")
+                raise ErroDoServico("remova antes o complemento desta arma")
             try:
                 l = leilao.anunciar(self._leilao(), v.pid, self._peca_para_leilao(o), self.ciclo.dia, dias, compre_ja is True)
             except leilao.ErroDoLeilao as e:
@@ -2050,7 +2066,7 @@ class Servico:
             if v.empunhada == o["id"]:
                 raise ErroDoServico("guarde essa arma antes de entregá-la")
             if o.get("complemento"):
-                raise ErroDoServico("tire antes o que está preso nela")
+                raise ErroDoServico("remova antes o complemento desta arma")
             try:
                 r = encomenda.entregar(self._encomendas(), eid, v.pid, o, self.ciclo.dia)
             except encomenda.ErroDaEncomenda as x:
@@ -3089,7 +3105,7 @@ class Servico:
                     raise ErroDoServico("nenhuma obra sua atende à encomenda (receita e nota)")
                 if not boas:
                     if any(o.get("complemento") and o["id"] != v.empunhada and not o.get("encanto") and not o.get("palavras") for o in servem):
-                        raise ErroDoServico("tire antes o que está preso nela")
+                        raise ErroDoServico("remova antes o complemento desta arma")
                     raise ErroDoServico("a única que serve é a sua arma, e essa a Guilda não leva: forje outra")
                 obra = max(boas, key=lambda o: o["nota"])
                 obra["entregue"] = True

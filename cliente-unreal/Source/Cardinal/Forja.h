@@ -12,6 +12,8 @@ class UPointLightComponent;
 class UStaticMeshComponent;
 
 enum class EForja : uint8 { Fechada, Escolha, Bancada, Fim };
+/** Que janela de materiais está aberta sobre a oficina. */
+enum class ESeletor : uint8 { Nenhum, Metal, Complemento };
 
 /** Um instante do martelo (ou da lixa): x ao longo da peça, y acima dela, t no relógio da forja. */
 struct FInstante
@@ -46,8 +48,9 @@ public:
 	void Abrir();
 	void Fechar();
 	void Escolher(const FString& Receita, const FString& Material);
-	/** Prende na peça que vai nascer, ou deixa fora. */
-	void AlternarComplemento(const FString& Material);
+	/** O complemento da peça que vai nascer; vazio = nenhum. */
+	void EscolherComplemento(const FString& Material);
+	void AbrirSeletor(ESeletor Qual);
 	/** Pede ao servidor o que dá para fazer com o que está na mochila. */
 	void BuscarOficina();
 	/** Outra pessoa vai usar a bancada: nada da anterior fica. */
@@ -81,6 +84,8 @@ public:
 	static constexpr float PCurso = 330.f;
 
 	EForja Estado = EForja::Fechada;
+	ESeletor Seletor = ESeletor::Nenhum;
+	int32 PaginaDoSeletor = 0;
 	FString QualReceita, QualMaterial, QualComplemento, Titulo, Problema;
 	TSharedPtr<FJsonObject> Catalogo, Inicio, Retrato, Resultado;
 	TArray<float> Alvo, Perfil;

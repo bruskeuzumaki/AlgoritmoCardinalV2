@@ -110,6 +110,7 @@ void AForja::Abrir()
 	bNoMeio = false;
 	Problema.Empty();
 	CursorPreso(false);
+	Seletor = ESeletor::Nenhum;
 	if (Estado != EForja::Escolha) return;
 	Catalogo.Reset();                                    // a mochila mudou desde a última vez: melhor esperar que mostrar a de antes
 	BuscarOficina();
@@ -181,10 +182,17 @@ void AForja::AcertarEscolha(bool bTrocarMetal)
 	if (!bTem || Txt(Minha, TEXT("arma")).IsEmpty()) QualComplemento.Empty();
 }
 
-void AForja::AlternarComplemento(const FString& Material)
+void AForja::EscolherComplemento(const FString& Material)
 {
-	QualComplemento = QualComplemento == Material ? FString() : Material;
+	QualComplemento = Material;
 	Problema.Empty();
+	AbrirSeletor(ESeletor::Nenhum);
+}
+
+void AForja::AbrirSeletor(ESeletor Qual)
+{
+	Seletor = Qual;
+	PaginaDoSeletor = 0;
 	if (Zona.IsValid()) Zona->SomDaTela(TEXT("alvo"));
 }
 
@@ -203,6 +211,7 @@ void AForja::Escolher(const FString& Receita, const FString& Material)
 {
 	if (!Receita.IsEmpty()) QualReceita = Receita;
 	if (!Material.IsEmpty()) QualMaterial = Material;
+	Seletor = ESeletor::Nenhum;
 	Problema.Empty();
 	AcertarEscolha(Material.IsEmpty());
 	if (Zona.IsValid()) Zona->SomDaTela(TEXT("alvo"));
@@ -308,10 +317,11 @@ void AForja::Teclado()
 	if (!C || GFrameCounter == MudouNoQuadro) return;
 	if (C->WasInputKeyJustPressed(EKeys::E))
 	{
-		Fechar();
+		if (Estado == EForja::Escolha && Seletor != ESeletor::Nenhum) AbrirSeletor(ESeletor::Nenhum);      // um passo de cada vez
+		else Fechar();
 		return;
 	}
-	if (Estado == EForja::Escolha && C->WasInputKeyJustPressed(EKeys::Enter)) Acender();
+	if (Estado == EForja::Escolha && Seletor == ESeletor::Nenhum && C->WasInputKeyJustPressed(EKeys::Enter)) Acender();
 	if (Estado != EForja::Bancada) return;
 	if (C->WasInputKeyJustPressed(EKeys::Enter) && Int(Retrato, TEXT("golpes")) > 0) Concluir();      // o Enter que acendeu a forja, apertado duas vezes, não termina a peça crua
 	if (C->WasInputKeyJustPressed(EKeys::F)) AlternarFogo();
@@ -598,11 +608,16 @@ FString AForja::Guia() const
 		float Folga = 0.f;
 		for (int32 i = 0; i < FMath::Min(Perfil.Num(), Alvo.Num()); ++i) Folga = FMath::Max(Folga, Perfil[i] - Alvo[i]);
 		if (Folga < 0.03f)
-			return Sim(Sub(Inicio, TEXT("receita")), TEXT("requer_tempera")) ? FString(TEXT("A forma está pronta! Aqueça até vermelho claro e mergulhe: óleo (X) perdoa mais que água (C)."))
-				: FString(TEXT("A forma está pronta! Normalize (N) e termine (Enter)."));
+		{
+			if (!Sim(Sub(Inicio, TEXT("receita")), TEXT("requer_tempera"))) return TEXT("A forma está pronta! Normalize (N) e termine (Enter).");
+			const FString Banho = Txt(Sub(Inicio, TEXT("conselho")), TEXT("banho"));
+			return TEXT("A forma está pronta! Aqueça até vermelho claro. ") + (Banho.IsEmpty() ? FString(TEXT("Depois mergulhe: óleo (X) perdoa mais que água (C).")) : Banho);
+		}
 		if (!bQuente) return TEXT("A peça está ") + Cor + TEXT(": martelar agora só tensiona e trinca. Volte ao fogo (F).");
 		return TEXT("Mire com o mouse onde o metal passa da linha dourada, segure Espaço e solte para bater.");
 	}
+	const FString Depois = Txt(Sub(Inicio, TEXT("conselho")), TEXT("depois"));
+	if (PodeRevenir() && !Depois.IsEmpty()) return Depois;
 	if (PodeRevenir()) return TEXT("Temperada, e quebradiça. Segure R e solte na cor: de palha a marrom para uma lâmina.");
 	return TEXT("Lixe: segure o botão e passe de um lado ao outro da peça (ou alterne ← →). Enter termina.");
 }

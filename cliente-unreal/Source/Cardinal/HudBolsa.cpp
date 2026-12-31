@@ -249,7 +249,7 @@ void ACardinalHud::Bolsa(ACardinalZona* Z, float H)
 	{
 		Escrever(FString::Printf(TEXT("A Guilda paga %d por um"), Apontado.Valor), FX + FM, D, 14.f, Titulo);
 		D += 24.f * S;
-		Escrever(Apontado.bPrende ? TEXT("Prende-se numa arma, na janela Armas (K)") : Apontado.bEngasta ? TEXT("Pode ser engastado numa arma, na oficina") : TEXT("Apagado demais para uma arma"), FX + FM, D, 14.f, Apontado.bPrende || Apontado.bEngasta ? Gravado : Fraco);
+		Escrever(Apontado.bPrende ? TEXT("Complemento de arma: equipe na janela Armas (K)") : Apontado.bEngasta ? TEXT("Pode ser engastado numa arma, na oficina") : TEXT("Apagado demais para uma arma"), FX + FM, D, 14.f, Apontado.bPrende || Apontado.bEngasta ? Gravado : Fraco);
 	}
 	else if (Apontado.Tipo == EItem::Lamina) Escrever(Apontado.bNaMao ? TEXT("Clique para guardar") : TEXT("Clique para empunhar"), FX + FM, D, 14.f, Titulo);
 }

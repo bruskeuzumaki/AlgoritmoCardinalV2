@@ -134,9 +134,9 @@ class TestComplemento(unittest.TestCase):
         self.v.inventario.append(("couro_da_loba", "incomum"))
         self.o["autor"] = self.v.pid
         self.s.prender(self.t, 1, "couro_da_loba")
-        with self.assertRaisesRegex(ErroDoServico, "tire antes"):
+        with self.assertRaisesRegex(ErroDoServico, "remova antes"):
             self.s.leilao_anunciar(self.t, 1, 1)
-        with self.assertRaisesRegex(guardiao.ErroDaPedreira, "tire antes"):
+        with self.assertRaisesRegex(guardiao.ErroDaPedreira, "remova antes"):
             self.assertEqual(guardiao.servem_de_elo([self.o], 0), [])
             guardiao.por_elo(guardiao.novo(), self.v.pid, self.o, 0)
 

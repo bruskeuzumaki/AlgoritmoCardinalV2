@@ -50,7 +50,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 
 ### Na bancada da forja
 
-Antes do fogo, a tela da oficina mostra a lista de peças, os metais e o que muda na luta: escolha com o mouse, e **Enter** acende a forja.
+Antes do fogo, a tela da oficina mostra a lista de peças, os materiais e a comparação com a sua arma. Clique num material para abrir a janela de escolha (**E** volta), e **Enter** acende a forja.
 
 A linha no alto da tela diz o próximo passo. Os botões embaixo fazem o mesmo que as teclas.
 
@@ -123,6 +123,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Figura`, `BonecoAnim` | corpo, espada e animações |
 | `Efeitos` | sons, faíscas e clarões |
 | `Forja`, `HudForja`, `HudOficina` | a bancada, e a tela em que se escolhe o que forjar |
+| `HudMateriais` | o espaço de material e a janela de escolha, para qualquer ofício |
 | `Alquimia`, `HudAlquimia` | a bancada do alquimista e a fila de lotes |
 | `HudMestra` | a conversa com a Mestra e a página dos contratos |
 | `ZonaComercio`, `HudComercio` | leilão, encomendas e fundição (botão "Leilão e encomendas" no painel da Guilda) |

@@ -109,18 +109,27 @@ MESTRA_DIAS = (
     "Se for às ruínas, leia o que está no alto do arco. Se entender, finja que não entendeu até chegar aqui.",
 )
 
-# --- a lista da oficina: o que é cada peça e onde ela costuma dar errado ------------------------------------------
-OFICINA = {
-    "faca": ("Curta e barata. Ajuda menos que a espada.", "A têmpera. Depois do balde, revenir, ou ela trinca."),
-    "espada_curta": ("A arma de quem luta de perto. Longa, pede mão firme do começo ao fim.", "A têmpera. O comprimento castiga quem esfria um lado antes do outro."),
-    "cajado": ("Você forja a ponteira, grossa no meio, onde a brasa mora.", "O meio da peça. Fino demais, ele não segura o calor."),
-    "arco": ("Duas lâminas que vergam. As pontas são finas e iguais.", "Dureza demais. O arco que não verga, parte."),
-    "sino": ("A boca larga e a borda fina. Este não vai ao balde.", "A água. Ferro temperado não canta."),
-    "ferradura": ("Só forma. Boa para aprender a bater.", "Bater frio. Volte ao fogo antes que a cor apague."),
+# --- a tela da oficina: aqui se explica, não se faz mistério (o autor, 31/12/2026: "alguns textos não estão condizentes") ----
+OFICINA = {      # receita: (o que é, onde a forma costuma dar errado)
+    "faca": ("Gasta metade do metal. Ajuda menos que a espada.", "Bata leve perto do fim: metal tirado não volta."),
+    "espada_curta": ("Mais forte que a faca, e gasta o dobro do metal.", "É longa: confira a espessura de ponta a ponta antes do banho."),
+    "cajado": ("A arma do Mago. Você forja a ponteira, grossa no meio.", "Não afine o meio: metal tirado não volta."),
+    "arco": ("A arma do Caçador. Você forja as duas lâminas do arco.", "As duas pontas têm de ficar finas e iguais."),
+    "sino": ("A arma da Sacerdotisa. A boca é larga e a borda é fina.", "Um lado fica grosso e o outro fino: siga a marca de cada trecho."),
+    "ferradura": ("Não é arma. Boa para aprender a bater e para as encomendas.", "Não bata no ferro frio: volte ao fogo antes que a cor apague."),
 }
-OFICINA_METAL = {"ferro_bruto": ("Ferro bruto", "Barato e teimoso."), "ferro_refinado": ("Ferro refinado", "Obedece melhor."), "aco": ("Aço", "Fica duro. Não perdoa erro.")}
-OFICINA_DE_OUTRO = "Na sua mão ela não vale. Dê a um amigo que lute com ela, venda ou guarde para uma encomenda."
-OFICINA_DE_NINGUEM = "Serve para treinar a mão e para as encomendas da Guilda."
+OFICINA_METAL = {"ferro_bruto": ("Ferro bruto", "O mais fácil de achar, e o mais fraco."), "ferro_refinado": ("Ferro refinado", "Mais forte que o ferro bruto."), "aco": ("Aço", "O mais forte.")}
+# os conselhos valem pela conta da forja (testes/test_oficina.py os confere): o ferro pede água e já sai no ponto; o aço pede óleo e reaquecimento
+OFICINA_SEM_BANHO = "Não mergulhe esta peça: deixe esfriar devagar (N)."
+OFICINA_BANHO = {"ferro_bruto": "Mergulhe na água (C). No óleo, este ferro fica mole.", "ferro_refinado": "Mergulhe na água (C). No óleo, este ferro fica mole.",
+                 "aco": "Mergulhe no óleo (X). Na água, o aço pode trincar."}
+OFICINA_COR = {"faca": "palha", "espada_curta": "púrpura", "cajado": "azul-claro", "arco": "azul"}
+OFICINA_REAQUECER = "Agora ela está dura e quebradiça. Segure R e solte na cor {cor}."
+OFICINA_NO_PONTO = "Ela já está no ponto: não reaqueça. Lixe de um lado ao outro, e Enter termina."
+OFICINA_DE_OUTRO = "O seu caminho não equipa esta arma. Dê a um amigo que use uma, venda ou guarde para uma encomenda."
+OFICINA_DE_NINGUEM = "Serve para treinar e para as encomendas da Guilda."
+OFICINA_VEREDITO = {"sim": "Melhor que a sua, mesmo se sair mal.", "talvez": "Só fica melhor que a sua se sair boa.", "nao": "A sua já é melhor."}
+ARMA_COMUM = {"espada": "Espada comum", "cajado": "Cajado comum", "arco": "Arco comum", "sino": "Sino comum"}
 
 # --- o que fica no ar quando a peça sai da bigorna -----------------------------------------------------------
 FORJA_TRINCOU = (
@@ -199,8 +208,8 @@ TEXTO_DA_LEMBRANCA = "Pesa menos do que deveria. Às vezes, contra a luz, dá pa
 PALAVRA_DADA = "Vocês deram a palavra. Enquanto ela valer, um levanta o outro na metade do tempo."
 PALAVRA_QUEBRADA = "A palavra entre vocês se quebrou. O frio dela fica na mão por um bom tempo."
 
-COMPLEMENTO_NOME = {"couro_da_loba": "Couro da Loba, amarrado"}
-COMPLEMENTO_FAZ = {"couro_da_loba": "O fio gasta só a metade quando você cai."}
+COMPLEMENTO_NOME = {"couro_da_loba": "Couro da Loba"}
+COMPLEMENTO_FAZ = {"couro_da_loba": "Nas quedas, a arma se gasta só a metade."}
 LAMINA_PALAVRA = "Uma palavra apareceu na sua arma. Você não a gravou."
 
 

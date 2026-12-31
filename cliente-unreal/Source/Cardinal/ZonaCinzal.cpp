@@ -27,6 +27,13 @@ bool ACardinalZona::EhDoCinzal(const FVestigio& Um)
 	return Um.Id.StartsWith(Prefixo);
 }
 
+const TArray<FVector>* ACardinalZona::ContornoDoCinzal(const FVestigio& Um, bool& bRoda) const
+{
+	if (!DoCinzal || !EhDoCinzal(Um)) return nullptr;
+	const FString Id = Um.Id.RightChop(FCString::Strlen(Prefixo));
+	return DoCinzal->Contorno(Id == TEXT("avental") ? FString(TEXT("couro")) : Id, bRoda);
+}
+
 bool ACardinalZona::RastroQueFalta(FVector& Onde) const
 {
 	if (!Eu) return false;

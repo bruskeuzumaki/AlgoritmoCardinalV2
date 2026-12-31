@@ -807,9 +807,9 @@ void ACardinalZona::Tick(float DeltaSeconds)
 	}
 	if (Efeitos && T >= ProximoBrilho)
 	{
-		// o que ainda não foi examinado solta um brilho azul de vez em quando
+		// o que ainda não foi examinado solta um brilho azul de vez em quando; o que uma missão manda examinar tem contorno (HudCinzal.cpp)
 		ProximoBrilho = T + 0.55f;
-		for (const FVestigio& V : Vestigios) if (!V.bVisto) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
+		for (const FVestigio& V : Vestigios) if (!V.bVisto && !EhDoCinzal(V)) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
 	}
 	if (bAtivo) Dicas(DeltaSeconds);
 	if (T - CumpridaEm < CumpridaFica && TelaOcupada()) CumpridaEm += DeltaSeconds;      // coberto por uma janela, o aviso espera
@@ -1224,7 +1224,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	const int32 V = O.DicasVistas;
 	const FVestigio* Vestigio = VestigioAoAlcance();
 	bool bAlgoBrilha = false;
-	for (const FVestigio& Um : Vestigios) bAlgoBrilha |= !Um.bVisto;
+	for (const FVestigio& Um : Vestigios) bAlgoBrilha |= !Um.bVisto && !EhDoCinzal(Um);
 	Dica.Empty();
 	if (const ACriatura* Caido = AliadoCaido(400.f))
 	{

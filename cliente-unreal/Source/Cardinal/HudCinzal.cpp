@@ -43,6 +43,88 @@ float ACardinalHud::SabeEFalta(const FString& Sabe, const FString& Falta, float 
 	return C - Y;
 }
 
+namespace
+{
+	double Giro(const FVector2D& O, const FVector2D& A, const FVector2D& B) { return (A.X - O.X) * (B.Y - O.Y) - (A.Y - O.Y) * (B.X - O.X); }
+
+	/** O menor laço que fecha todos os pontos, em ordem. */
+	TArray<FVector2D> Laco(TArray<FVector2D> P)
+	{
+		if (P.Num() < 3) return P;
+		P.Sort([](const FVector2D& A, const FVector2D& B) { return A.X < B.X || (A.X == B.X && A.Y < B.Y); });
+		TArray<FVector2D> R;
+		for (int32 Lado = 0; Lado < 2; ++Lado)
+		{
+			const int32 Base = R.Num();
+			for (int32 i = 0; i < P.Num(); ++i)
+			{
+				const FVector2D& Q = Lado == 0 ? P[i] : P[P.Num() - 1 - i];
+				while (R.Num() >= Base + 2 && Giro(R[R.Num() - 2], R[R.Num() - 1], Q) <= 0.0) R.RemoveAt(R.Num() - 1);
+				R.Add(Q);
+			}
+			R.RemoveAt(R.Num() - 1);                              // a ponta é a primeira do outro lado
+		}
+		return R;
+	}
+}
+
+void ACardinalHud::Tracejar(const FVector2D& De, const FVector2D& Ate, const FLinearColor& Cor, float Grossura, float& Andado)
+{
+	const float Traco = 12.f * S, Volta = 19.f * S, Tudo = static_cast<float>(FVector2D::Distance(De, Ate));
+	if (Tudo < 0.01f || Tudo > 4000.f) return;                    // perto demais da câmera a conta estoura
+	const FVector2D Rumo = (Ate - De) / Tudo;
+	float Aqui = 0.f;
+	while (Aqui < Tudo)
+	{
+		const float Fase = FMath::Fmod(Andado, Volta), Passo = FMath::Min(FMath::Max((Fase < Traco ? Traco : Volta) - Fase, 0.5f), Tudo - Aqui);
+		if (Fase < Traco)
+		{
+			const FVector2D A = De + Rumo * Aqui, B = De + Rumo * (Aqui + Passo);
+			DrawLine(static_cast<float>(A.X), static_cast<float>(A.Y), static_cast<float>(B.X), static_cast<float>(B.Y), Cor, Grossura);
+		}
+		Aqui += Passo;
+		Andado += Passo;
+	}
+}
+
+void ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto)
+{
+	TArray<FVector2D> Tela;
+	TArray<bool> Vale;
+	for (const FVector& Um : Pontos)
+	{
+		const FVector P = Project(Um, false);
+		if (P.Z <= 0.0 && !bRoda) return;                          // metade atrás da câmera: não há contorno que preste
+		Tela.Add(FVector2D(P.X, P.Y));
+		Vale.Add(P.Z > 0.0);
+	}
+	if (!bRoda)
+	{
+		Tela = Laco(Tela);
+		if (Tela.Num() < 3) return;
+		FVector2D Meio = FVector2D::ZeroVector;
+		for (const FVector2D& P : Tela) Meio += P;
+		Meio /= static_cast<double>(Tela.Num());
+		double Maior = 1.0;
+		for (const FVector2D& P : Tela) Maior = FMath::Max(Maior, FVector2D::Distance(P, Meio));
+		// folga em volta, e um tamanho mínimo: de longe, uma tira de couro teria três pontos
+		const double Escala = FMath::Max((Maior + 9.0 * S) / Maior, 22.0 * S / Maior);
+		for (FVector2D& P : Tela) P = Meio + (P - Meio) * Escala;
+		Vale.Init(true, Tela.Num());
+	}
+	const FLinearColor Ouro = bPerto ? FLinearColor(1.f, 0.95f, 0.55f) : FLinearColor(1.f, 0.80f, 0.16f), Sombra(0.f, 0.f, 0.f, 0.55f);
+	const float Comeca = static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds() * 12.0, 19.0)) * S;      // o traço anda devagar em volta
+	for (int32 Mao = 0; Mao < 2; ++Mao)                           // uma sombra por baixo, para aparecer na cinza clara e na sombra
+	{
+		float Andado = 19.f * S - Comeca;
+		for (int32 i = 0; i < Tela.Num(); ++i)
+		{
+			const int32 k = (i + 1) % Tela.Num();
+			if (Vale[i] && Vale[k]) Tracejar(Tela[i], Tela[k], Mao == 0 ? Sombra : Ouro, (Mao == 0 ? 5.5f : bPerto ? 3.4f : 2.6f) * S, Andado);
+		}
+	}
+}
+
 void ACardinalHud::SinaisDoCinzal(ACardinalZona* Z)
 {
 	// o que a missão manda examinar tem nome na cena; de perto, diz a tecla
@@ -52,6 +134,8 @@ void ACardinalHud::SinaisDoCinzal(ACardinalZona* Z)
 	for (const FVestigio& Um : Z->Vestigios)
 	{
 		if (Um.bVisto || !ACardinalZona::EhDoCinzal(Um) || FVector::Dist2D(Um.Onde, Eu->GetActorLocation()) > 4500.0) continue;
+		bool bRoda = false;
+		if (const TArray<FVector>* Pontos = Z->ContornoDoCinzal(Um, bRoda)) Contornar(*Pontos, bRoda, Um.bAoAlcance);
 		const FVector P = Project(Um.Onde + FVector(0.0, 0.0, 50.0), false);
 		if (P.Z <= 0.0) continue;
 		const float X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);

@@ -75,7 +75,47 @@ USceneComponent* ACinzal::Grupo(const FString& Id, const FVector& Onde)
 	G->SetWorldLocation(Mundo::NoChao(GetWorld(), Onde));
 	Grupos.Add(Id, G);
 	Montar(Id, G);
+	Medir(Id, G);
 	return G;
+}
+
+void ACinzal::Medir(const FString& Id, USceneComponent* G)
+{
+	TArray<FVector>& Pontos = Contornos.Add(Id);
+	const FVector Meio = G->GetComponentLocation();
+	if (Id == TEXT("pegadas"))
+	{
+		constexpr int32 Voltas = 48;
+		for (int32 i = 0; i < Voltas; ++i)
+		{
+			const double A = 2.0 * PI * i / Voltas;
+			Pontos.Add(Mundo::NoChao(GetWorld(), Meio + FVector(310.0 * FMath::Cos(A), 310.0 * FMath::Sin(A), 0.0)) + FVector(0.0, 0.0, 4.0));
+		}
+		return;
+	}
+	for (USceneComponent* Filho : G->GetAttachChildren())
+	{
+		const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(Filho);
+		if (!C || !C->GetStaticMesh()) continue;
+		const FBox Caixa = C->GetStaticMesh()->GetBoundingBox();
+		const FVector Centro = Caixa.GetCenter(), Meia = Caixa.GetExtent();
+		const bool bQuina = C->GetStaticMesh()->GetName() == TEXT("Cube");      // o que não é cubo ganha um contorno arredondado
+		for (int32 X = -1; X <= 1; ++X)
+			for (int32 Y = -1; Y <= 1; ++Y)
+				for (int32 Z = -1; Z <= 1; ++Z)
+				{
+					if (bQuina ? X * Y * Z == 0 : X == 0 && Y == 0 && Z == 0) continue;
+					FVector Lado(X, Y, Z);
+					if (!bQuina) Lado.Normalize();
+					Pontos.Add(C->GetComponentTransform().TransformPosition(Centro + Lado * Meia));
+				}
+	}
+}
+
+const TArray<FVector>* ACinzal::Contorno(const FString& Id, bool& bRoda) const
+{
+	bRoda = Id == TEXT("pegadas");
+	return Contornos.Find(Id);
 }
 
 void ACinzal::Montar(const FString& Id, USceneComponent* G)

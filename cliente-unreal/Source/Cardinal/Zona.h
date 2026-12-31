@@ -324,6 +324,7 @@ public:
 	bool LutandoNoCinzal() const;
 	/** Verdadeiro se é um dos rastros da missão, e não um vestígio que se descobre sozinho. */
 	static bool EhDoCinzal(const FVestigio& Um);
+	const TArray<FVector>* ContornoDoCinzal(const FVestigio& Um, bool& bRoda) const;
 	FString EscolhaDito, EscolhaSabe, EscolhaFalta;
 	/** Quem caiu diante da loba acorda na beira do campo, e não na vila. */
 	bool bAcordaPerto = false;

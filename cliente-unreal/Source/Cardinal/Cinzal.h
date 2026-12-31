@@ -35,6 +35,9 @@ public:
 	/** Uma forma simples do motor, com a cor do pano. Medidas em cm. */
 	static UStaticMeshComponent* Peca(AActor* Dono, USceneComponent* Pai, const TCHAR* Forma, const FLinearColor& Cor, const FVector& Onde, const FRotator& Giro, const FVector& Medida);
 
+	/** Pontos na cena em volta de uma destas coisas, para o HUD traçar o contorno. `bRoda`: já vêm em ordem, numa volta pelo chão. Nulo se ela ainda não está na cena. */
+	const TArray<FVector>* Contorno(const FString& Id, bool& bRoda) const;
+
 	// o que o HUD e as teclas leem
 	FString Pode;
 	TArray<FRastroDoCinzal> Rastros;
@@ -49,6 +52,7 @@ private:
 	};
 	USceneComponent* Grupo(const FString& Id, const FVector& Onde);
 	void Montar(const FString& Id, USceneComponent* G);
+	void Medir(const FString& Id, USceneComponent* G);
 	void VerDeLonge(const TSharedPtr<FJsonObject>& Longe);
 
 	UPROPERTY(Transient) TObjectPtr<USceneComponent> Raiz;
@@ -57,5 +61,6 @@ private:
 	UPROPERTY(Transient) TObjectPtr<USceneComponent> PeDaLoba;
 	UPROPERTY(Transient) TObjectPtr<UFigura> LobaLonge;
 	TArray<FSopro> Sopros;
+	TMap<FString, TArray<FVector>> Contornos;
 	int32 ProximoSopro = 0;
 };

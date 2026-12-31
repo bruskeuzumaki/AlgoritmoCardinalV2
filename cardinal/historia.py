@@ -186,9 +186,9 @@ TEXTO_DA_LEMBRANCA = "Pesa menos do que deveria. Às vezes, contra a luz, dá pa
 PALAVRA_DADA = "Vocês deram a palavra. Enquanto ela valer, um levanta o outro na metade do tempo."
 PALAVRA_QUEBRADA = "A palavra entre vocês se quebrou. O frio dela fica na mão por um bom tempo."
 
-COMPLEMENTO_NOME = {"couro_da_loba": "Cabo de Couro da Loba"}
-COMPLEMENTO_FAZ = {"couro_da_loba": "O fio se gasta a metade quando você cai."}
-LAMINA_PALAVRA = "Uma palavra apareceu na sua lâmina. Você não a gravou."
+COMPLEMENTO_NOME = {"couro_da_loba": "Couro da Loba, amarrado"}
+COMPLEMENTO_FAZ = {"couro_da_loba": "O fio gasta só a metade quando você cai."}
+LAMINA_PALAVRA = "Uma palavra apareceu na sua arma. Você não a gravou."
 
 
 def nome_da_arma(nascenca: int, titulo: str) -> str:
@@ -272,7 +272,7 @@ CASEBRE_NOTAS = (
     "Tudo quieto. É a primeira vez em muito tempo que quieto parece bom.")
 BOLSA_CHEIA = "A bolsa não fecha mais. O que era comum ficou no chão, para os corvos."
 LAMINA_GASTA = {"inteira": "O fio está como no dia em que nasceu.", "marcada": "Há dentes miúdos no fio. Ela ainda sabe o que faz.",
-                "gasta": "O fio cansou. Ela corta, mas reclama.", "cega": "Mais ferro do que espada. Ainda é sua, e ainda dá para salvar."}
+                "gasta": "O fio cansou. Ela corta, mas reclama.", "cega": "Mais ferro do que arma. Ainda é sua, e ainda dá para salvar."}
 LAMINA_CAIU = "{nome} bateu na pedra quando você caiu. O fio sentiu."
 CONSERTO_DA_SUA_MAO = "A mão que a fez conhece cada defeito dela. Ficou inteira."
 CONSERTO_DE_OUTRA_MAO = "O ferreiro faz o que pode. Quem a forjou sabia alguma coisa que ele não sabe, e ele é o primeiro a dizer."

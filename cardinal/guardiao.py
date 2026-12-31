@@ -127,7 +127,7 @@ def por_elo(g: dict[str, Any], pid: str, obra: Optional[dict[str, Any]], empunha
 
 def servem_de_elo(as_obras: list[dict[str, Any]], empunhada: int) -> list[dict[str, Any]]:
     """As que podem virar elo, da mais simples à melhor, para ninguém dar a lâmina boa sem querer."""
-    boas = [o for o in as_obras if not o.get("entregue") and not o["trincou"] and o["nota"] >= NOTA_DO_ELO and o["id"] != empunhada and o["autor"] != "cavaleiro"]
+    boas = [o for o in as_obras if not o.get("entregue") and not o["trincou"] and o["nota"] >= NOTA_DO_ELO and o["id"] != empunhada and o["autor"] != "cavaleiro" and not o.get("complemento")]
     return sorted(boas, key=lambda o: (bool(o["nome"]), o["nota"]))[:5]
 
 

@@ -1099,7 +1099,8 @@ class Servico:
         else:
             cb.poder = poder_base(p["classe"], p["arma"], p["nivel"])
         na_mao = self._na_mao(v)
-        cb.fio, cb.tecnica = obras.fio(na_mao), obras.ganho_da_nota(na_mao)
+        cb.fio = obras.fio(na_mao)
+        cb.tecnica = obras.ganho_da_nota(na_mao) if na_mao is not None and obras.ARMA_DE[na_mao["receita"]] == "espada" else 0.0       # as lutas da regra velha nunca viram um cajado forjado
 
     @staticmethod
     def _teto(v: Visitante) -> str:
@@ -1607,11 +1608,11 @@ class Servico:
             if not o.get("em_serie"):
                 raise ErroDoServico("a Guilda só compra peças de lote: obra de assinatura é para encomenda ou para você")
             if v.empunhada == o["id"]:
-                raise ErroDoServico("guarde essa lâmina antes de vendê-la")
+                raise ErroDoServico("guarde essa arma antes de vendê-la")
             if o.get("complemento"):
                 raise ErroDoServico("tire antes o que está preso nela")
             if o.get("encanto") or o.get("palavras"):
-                raise ErroDoServico("essa lâmina tem núcleo ou palavras: a Guilda não leva o que já tem história")
+                raise ErroDoServico("essa arma tem núcleo ou palavras: a Guilda não leva o que já tem história")
             base = self.ciclo.armazem.preco_de_compra(raridade_.minima(o["raridade"], "incomum")) * minerio.CUSTO_DA_PECA.get(o["receita"], 1)
             moedas = minerio.preco_da_peca(base, float(o["nota"]), float(o["durabilidade"]))
             L = self._leilao()
@@ -1756,7 +1757,7 @@ class Servico:
             if not tem_historia and o["autor"] != v.pid:
                 raise ErroDoServico("só quem fez a peça a leiloa")
             if v.empunhada == o["id"]:
-                raise ErroDoServico("guarde essa lâmina antes de leiloá-la")
+                raise ErroDoServico("guarde essa arma antes de leiloá-la")
             if o.get("complemento"):
                 raise ErroDoServico("tire antes o que está preso nela")
             try:
@@ -1983,7 +1984,9 @@ class Servico:
             if o is None:
                 raise ErroDoServico("essa obra não está na sua lista")
             if v.empunhada == o["id"]:
-                raise ErroDoServico("guarde essa lâmina antes de entregá-la")
+                raise ErroDoServico("guarde essa arma antes de entregá-la")
+            if o.get("complemento"):
+                raise ErroDoServico("tire antes o que está preso nela")
             try:
                 r = encomenda.entregar(self._encomendas(), eid, v.pid, o, self.ciclo.dia)
             except encomenda.ErroDaEncomenda as x:
@@ -2017,7 +2020,7 @@ class Servico:
             if obra.get("entregue"):
                 raise ErroDoServico("essa obra já saiu das suas mãos")
             if not obras.reparar(obra, v.pid, alquimia.quanto_repara(float(f["nota"]), bool(f["queimou"]), raridade_.indice(f.get("raridade", "normal")))):
-                raise ErroDoServico("essa lâmina já está inteira: o frasco fica para depois")
+                raise ErroDoServico("essa arma já está inteira: o frasco fica para depois")
             v.frascos.remove(f)
             self._mostrar_arma(v)
             return self.perfil(token)
@@ -3021,7 +3024,9 @@ class Servico:
                 if not servem:
                     raise ErroDoServico("nenhuma obra sua atende à encomenda (receita e nota)")
                 if not boas:
-                    raise ErroDoServico("a única que serve é a sua lâmina, e essa a Guilda não leva: forje outra")
+                    if any(o.get("complemento") and o["id"] != v.empunhada and not o.get("encanto") and not o.get("palavras") for o in servem):
+                        raise ErroDoServico("tire antes o que está preso nela")
+                    raise ErroDoServico("a única que serve é a sua arma, e essa a Guilda não leva: forje outra")
                 obra = max(boas, key=lambda o: o["nota"])
                 obra["entregue"] = True
             del v.aceitos[pid]

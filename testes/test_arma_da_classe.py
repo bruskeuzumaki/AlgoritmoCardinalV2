@@ -62,6 +62,7 @@ class TestArmaDaClasse(unittest.TestCase):
             self.assertTrue(p["armas"][0]["na_mao"], preset)
             self.assertTrue(p["armas"][0]["nome"].startswith(RECEITAS[receita]["titulo"] + " d"), p["armas"][0]["nome"])
             self.assertGreater(v.combatente.fio, 2.0)
+            self.assertEqual(v.combatente.tecnica, 0.0)                    # nas lutas da regra velha, nada mudou para eles
             g = self.s.novo_visitante("guerreiro")["token"]
             self.s.visitantes[g].obras.append(dict(v.obras[0]))
             with self.assertRaisesRegex(ErroDoServico, "luta com a espada"):
@@ -136,6 +137,7 @@ class TestComplemento(unittest.TestCase):
         with self.assertRaisesRegex(ErroDoServico, "tire antes"):
             self.s.leilao_anunciar(self.t, 1, 1)
         with self.assertRaisesRegex(guardiao.ErroDaPedreira, "tire antes"):
+            self.assertEqual(guardiao.servem_de_elo([self.o], 0), [])
             guardiao.por_elo(guardiao.novo(), self.v.pid, self.o, 0)
 
     def test_obra_antiga_sem_o_campo_continua_valendo(self):

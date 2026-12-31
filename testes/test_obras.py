@@ -99,6 +99,9 @@ class TestNaMao(unittest.TestCase):
         self.assertLess(1.0, f("ferro_bruto", 0))
         self.assertLess(f("ferro_bruto", 100), f("ferro_refinado", 0) + 1e-9)      # nenhum capricho faz do ferro bruto um metal melhor
         self.assertLess(f("ferro_refinado", 100), f("aco", 0))
+        for de, para in (("ferro_bruto", "ferro_refinado"), ("ferro_refinado", "aco")):
+            self.assertLess(obras.fio({**obras.completar(crua(material=de, nota=100), "normal"), "raridade": "lendaria"}), f(para, 0))
+        self.assertLess(obras.fio(obras.completar(crua(receita="faca"), "normal")), f("aco", 80))
         self.assertLess(1.0, f("aco", 80, 0.0))
         self.assertLess(f("aco", 80, 0.0), f("aco", 80))
 

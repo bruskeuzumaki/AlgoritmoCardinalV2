@@ -27,6 +27,7 @@ DE_EMPUNHAR = tuple(ARMA_DE)
 METAL = {"ferro_bruto": 0.25, "ferro_refinado": 0.60, "aco": 1.0}
 NOTA = 0.30                      # da nota 0 à 100
 RARIDADE = 0.10                  # por degrau acima da normal
+TAMANHO = {"faca": 0.75}         # a faca gasta metade do metal: ajuda menos que a espada, senão ninguém forjaria a espada
 # o que se prende na arma, um por vez: material -> (efeito, quanto). Sai inteiro quando a pessoa quiser
 COMPLEMENTOS = {"couro_da_loba": ("desgaste", 0.5)}
 # material da caça -> de que jeito a lâmina brilha (o cliente desenha)
@@ -77,7 +78,7 @@ def fio(obra: Optional[dict[str, Any]]) -> float:
         return 1.0
     cheio = METAL.get(obra["material"], METAL["ferro_bruto"]) + NOTA * max(0.0, min(100.0, obra["nota"])) / 100.0 + RARIDADE * indice(obra["raridade"])
     piso = CONSTITUICAO.durabilidade_piso
-    return 1.0 + cheio * (piso + (1.0 - piso) * obra.get("durabilidade", 1.0))
+    return 1.0 + cheio * TAMANHO.get(obra["receita"], 1.0) * (piso + (1.0 - piso) * obra.get("durabilidade", 1.0))
 
 
 def parte_do_desgaste(obra: dict[str, Any]) -> float:

@@ -104,10 +104,12 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: passou nos testes automáticos, e ainda falta ver no jogo.
 
 ### 31 de dezembro de 2026
-- **A arma forjada passou a decidir a luta.** Antes a melhor lâmina do jogo poupava um golpe. Agora cada metal conta: um lobo cai com 10 golpes da espada da estrada, 7 de ferro bruto, 6 de ferro refinado e 5 de aço.
-- **Cada caminho forja a sua arma:** cajado para o Mago, arco para o Caçador e sino para a Sacerdotisa, cada um com a sua receita e o seu jeito de sair errado.
-- **Complementos:** uma arma leva um material raro preso nela, e ele sai inteiro quando a pessoa quiser.
-- A tela da forja ainda mostra só as três receitas antigas. A tela nova é o próximo passo.
+
+| | O que mudou | Situação |
+|---|---|---|
+| **A arma que você forjou decide a luta** | Antes, a melhor lâmina do mundo poupava um golpe. Agora o metal conta: contra um lobo são 10 golpes com a espada da estrada, 7 com ferro bruto, 6 com ferro refinado e 5 com aço. | Na bancada |
+| **Cada caminho forja a sua arma** | O Mago faz o cajado, o Caçador faz o arco e a Sacerdotisa faz o sino, cada um com o seu jeito de sair errado. A tela da forja ainda não os mostra: ela é o próximo passo. | Na bancada |
+| **O que se prende na arma** | Certos achados cabem no cabo de uma arma, um por vez, e saem inteiros quando você quiser. | Na bancada |
 
 ### 30 de dezembro de 2026
 

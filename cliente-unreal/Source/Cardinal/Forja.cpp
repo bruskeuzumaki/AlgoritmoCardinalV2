@@ -110,6 +110,82 @@ void AForja::Abrir()
 	bNoMeio = false;
 	Problema.Empty();
 	CursorPreso(false);
+	if (Estado != EForja::Escolha) return;
+	Catalogo.Reset();                                    // a mochila mudou desde a última vez: melhor esperar que mostrar a de antes
+	BuscarOficina();
+}
+
+void AForja::Esquecer()
+{
+	Catalogo.Reset();
+	QualReceita.Empty();
+	QualMaterial.Empty();
+	QualComplemento.Empty();
+	bNoMeio = false;
+}
+
+void AForja::BuscarOficina()
+{
+	if (!Zona.IsValid() || bProcurando) return;
+	bProcurando = true;
+	const TWeakObjectPtr<AForja> Eu(this);
+	Zona->PedirComChave(TEXT("/api/forja/oficina"), FString(),
+		[Eu](const FObj& R)
+		{
+			AForja* F = Eu.Get();
+			if (!F) return;
+			F->bProcurando = false;
+			F->Problema.Empty();
+			F->Catalogo = R;
+			F->AcertarEscolha(true);
+		},
+		[Eu](const FString& Motivo)
+		{
+			AForja* F = Eu.Get();
+			if (!F) return;
+			F->bProcurando = false;
+			F->Problema = Motivo.Contains(TEXT("encontrad")) ? FString(TEXT("O servidor é mais antigo que o jogo. Feche-o, atualize e abra de novo.")) : ACardinalZona::FraseDaJanela(Motivo);
+		});
+}
+
+void AForja::AcertarEscolha(bool bTrocarMetal)
+{
+	const TArray<FObj> Receitas = Lista(Catalogo, TEXT("receitas"));
+	if (Receitas.Num() == 0) return;
+	FObj Minha;
+	for (const FObj& R : Receitas) if (Txt(R, TEXT("id")) == QualReceita) Minha = R;
+	if (!Minha.IsValid())
+	{
+		// a primeira vez: a arma da pessoa que já dá para fazer; a lista vem com as dela na frente
+		Minha = Receitas[0];
+		for (const FObj& R : Receitas)
+			if (Txt(R, TEXT("grupo")) == TEXT("sua") && Sim(R, TEXT("da"))) { Minha = R; break; }
+		QualReceita = Txt(Minha, TEXT("id"));
+	}
+	bool bBasta = false, bExiste = false;
+	const TArray<FObj> Metais = Lista(Minha, TEXT("metais"));
+	for (const FObj& M : Metais)
+		if (Txt(M, TEXT("id")) == QualMaterial)
+		{
+			bExiste = true;
+			bBasta = Txt(M, TEXT("falta")).IsEmpty();
+		}
+	if (Metais.Num() > 0 && (!bExiste || (bTrocarMetal && !bBasta)))
+	{
+		if (!bExiste) QualMaterial = Txt(Metais[0], TEXT("id"));
+		for (const FObj& M : Metais)
+			if (Txt(M, TEXT("falta")).IsEmpty()) { QualMaterial = Txt(M, TEXT("id")); break; }
+	}
+	bool bTem = false;
+	for (const FObj& U : Lista(Catalogo, TEXT("complementos"))) bTem |= Txt(U, TEXT("id")) == QualComplemento;
+	if (!bTem || Txt(Minha, TEXT("arma")).IsEmpty()) QualComplemento.Empty();
+}
+
+void AForja::AlternarComplemento(const FString& Material)
+{
+	QualComplemento = QualComplemento == Material ? FString() : Material;
+	Problema.Empty();
+	if (Zona.IsValid()) Zona->SomDaTela(TEXT("alvo"));
 }
 
 void AForja::Fechar()
@@ -127,16 +203,18 @@ void AForja::Escolher(const FString& Receita, const FString& Material)
 {
 	if (!Receita.IsEmpty()) QualReceita = Receita;
 	if (!Material.IsEmpty()) QualMaterial = Material;
+	Problema.Empty();
+	AcertarEscolha(Material.IsEmpty());
 	if (Zona.IsValid()) Zona->SomDaTela(TEXT("alvo"));
 }
 
 void AForja::Acender()
 {
-	if (!Zona.IsValid() || bPedindo) return;
+	if (!Zona.IsValid() || bPedindo || bProcurando || !Catalogo.IsValid()) return;
 	bPedindo = true;
 	Problema = TEXT("Acendendo...");
 	const TWeakObjectPtr<AForja> Eu(this);
-	Zona->PedirComChave(TEXT("/api/forja/iniciar"), FString::Printf(TEXT(",\"receita\":\"%s\",\"material\":\"%s\",\"dispositivo\":\"mouse\""), *QualReceita, *QualMaterial),
+	Zona->PedirComChave(TEXT("/api/forja/iniciar"), FString::Printf(TEXT(",\"receita\":\"%s\",\"material\":\"%s\",\"dispositivo\":\"mouse\",\"complemento\":\"%s\""), *QualReceita, *QualMaterial, *QualComplemento),
 		[Eu](const FObj& I)
 		{
 			AForja* F = Eu.Get();
@@ -233,8 +311,9 @@ void AForja::Teclado()
 		Fechar();
 		return;
 	}
+	if (Estado == EForja::Escolha && C->WasInputKeyJustPressed(EKeys::Enter)) Acender();
 	if (Estado != EForja::Bancada) return;
-	if (C->WasInputKeyJustPressed(EKeys::Enter)) Concluir();
+	if (C->WasInputKeyJustPressed(EKeys::Enter) && Int(Retrato, TEXT("golpes")) > 0) Concluir();      // o Enter que acendeu a forja, apertado duas vezes, não termina a peça crua
 	if (C->WasInputKeyJustPressed(EKeys::F)) AlternarFogo();
 	if (C->WasInputKeyJustPressed(EKeys::One)) Fole(0.3f);
 	if (C->WasInputKeyJustPressed(EKeys::Two)) Fole(0.6f);

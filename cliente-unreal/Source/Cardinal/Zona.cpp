@@ -1444,6 +1444,19 @@ void ACardinalZona::Engastar(int32 Obra, const FString& Material, const FString&
 		[this](const FString& Motivo) { MostrarErro(Motivo); });
 }
 
+void ACardinalZona::PrenderNaArma(int32 Obra, const FString& Material)
+{
+	const bool bTirar = Material.IsEmpty();
+	PedirComChave(TEXT("/api/arma/complemento"), FString::Printf(TEXT(",\"obra\":%d,\"material\":"), Obra) + Aspas(Material),
+		[this, bTirar](const FObj& P)
+		{
+			Perfil = P;
+			SomDaTela(TEXT("alvo"));
+			Registrar(bTirar ? TEXT("Você desfez o nó. Está inteiro, na mochila.") : TEXT("O nó ficou firme."), FLinearColor(1.f, 0.72f, 0.3f));
+		},
+		[this](const FString& Motivo) { MostrarErro(Motivo); });
+}
+
 void ACardinalZona::BuscarPerfil()
 {
 	Pedir(TEXT("/api/perfil"), TEXT("{\"token\":") + Aspas(Chave) + TEXT("}"),

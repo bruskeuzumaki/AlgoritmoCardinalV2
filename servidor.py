@@ -34,6 +34,7 @@ ap.add_argument("--guardiao", type=int, default=None, choices=(1, 2, 3), metavar
 ap.add_argument("--gente", type=int, default=0, metavar="N", help="com --guardiao: fixar a luta na medida de N pessoas (sem isto, ela segue quem descer, de 10 a 40)")
 ap.add_argument("--aprendiz", type=int, default=1, choices=range(1, 9), metavar="NIVEL", help="só para testar: em que nível acorda quem é criado agora (no 8 já se escolhe a classe)")
 ap.add_argument("--passo", default="", metavar="PASSO", help="só para testar: em que passo da jornada acorda quem é criado agora, ex.: cinzal")
+ap.add_argument("--mochila", action="store_true", help="só para testar a forja: quem é criado agora acorda com os três metais e o Couro da Loba na mochila")
 ap.add_argument("--normal", default=None, metavar="CLASSE:NIVEL", help="só para testar: quem é criado agora já acorda no degrau Normal desta classe, neste nível (1 a 8), ex.: guerreiro:7")
 ap.add_argument("--leiloeiros", type=int, default=10, metavar="N", help="quantos aventureiros simulados vendem e compram na casa de leilões (0: nenhum). Só vale para mundo novo: um mundo já salvo mantém os leiloeiros que tem")
 ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
@@ -51,6 +52,8 @@ if a.oficial and a.normal:
 if a.oficial and a.aprendiz > 1:
     ap.error("no mundo oficial todos começam do começo")
 if a.oficial and a.passo:
+    ap.error("no mundo oficial todos começam do começo")
+if a.oficial and a.mochila:
     ap.error("no mundo oficial todos começam do começo")
 if a.passo and a.passo not in PASSOS:
     ap.error("--passo pede um destes: " + ", ".join(PASSOS))
@@ -82,7 +85,7 @@ except ErroDoMundo as e:
           "Volte à versão anterior do código, ou veja as cópias com --copias.")
     sys.exit(1)
 print(f"Mundo: {s.situacao_do_mundo}")
-s.nivel_de_teste, s.passo_de_teste = a.aprendiz, a.passo
+s.nivel_de_teste, s.passo_de_teste, s.mochila_de_teste = a.aprendiz, a.passo, a.mochila
 if a.normal:
     try:
         classe, nivel = a.normal.split(":")

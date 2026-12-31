@@ -147,6 +147,86 @@ class TestComplemento(unittest.TestCase):
         self.assertIsNone(obras.completar(velha, "normal")["complemento"])
 
 
+class TestOficina(unittest.TestCase):
+    """A tela da forja antes do fogo (31/12/2026)."""
+    def setUp(self):
+        self.agora = 0.0
+        self.s = Servico(semente=3, dias=3, n_jogadores=12, relogio=lambda: self.agora)
+
+    def _de(self, preset, ferro=4):
+        t = self.s.novo_visitante(preset)["token"]
+        v = self.s.visitantes[t]
+        v.inventario += [("ferro_bruto", "normal")] * ferro
+        return t, v
+
+    def test_a_arma_da_pessoa_vem_primeiro_e_so_ela_tem_conta_de_luta(self):
+        for preset, suas in (("guerreiro", ["faca", "espada_curta"]), ("mago", ["cajado"]), ("cacador", ["arco"]), ("sacerdotisa", ["sino"])):
+            t, _ = self._de(preset)
+            r = self.s.oficina(t)["receitas"]
+            self.assertEqual([x["id"] for x in r if x["grupo"] == "sua"], suas)
+            self.assertEqual([x["id"] for x in r[:len(suas)]], suas)
+            self.assertEqual({x["id"] for x in r}, set(minerio.CUSTO_DA_PECA))
+            for x in r:
+                self.assertEqual([bool(m["lutas"]) for m in x["metais"]], [x["grupo"] == "sua"] * 3, x["id"])
+                self.assertEqual(bool(x["fora"]), x["grupo"] != "sua")
+                self.assertTrue(x["texto"] and x["cuidado"])
+
+    def test_o_que_falta_diz_onde_buscar(self):
+        t, v = self._de("guerreiro", 3)
+        espada = next(x for x in self.s.oficina(t)["receitas"] if x["id"] == "espada_curta")
+        bruto, refinado, _ = espada["metais"]
+        self.assertFalse(espada["da"])
+        self.assertEqual((bruto["pede"], bruto["tem"]), (4, 3))
+        self.assertIn("veio", bruto["falta"])
+        self.assertIn("já forjou 3 peças", refinado["falta"])
+        v.obras += [obras.completar(crua(id=i), "normal") | {"autor": v.pid} for i in range(1, 4)]
+        espada = next(x for x in self.s.oficina(t)["receitas"] if x["id"] == "espada_curta")
+        self.assertIn("Fundição", espada["metais"][1]["falta"])
+        v.inventario.append(("ferro_bruto", "normal"))
+        self.assertTrue(next(x for x in self.s.oficina(t)["receitas"] if x["id"] == "espada_curta")["da"])
+
+    def test_metal_melhor_nunca_pede_mais_golpes_e_a_da_mao_entra_na_conta(self):
+        t, v = self._de("aprendiz")
+        def lutas(rid="espada_curta"):
+            return [m["lutas"] for m in next(x for x in self.s.oficina(t)["receitas"] if x["id"] == rid)["metais"]]
+        nua = lutas()
+        for a, b in zip(nua, nua[1:]):
+            for x, y in zip(a, b):
+                self.assertLessEqual(y["de"] or 99, x["de"] or 99)
+        v.obras.append(obras.completar(crua(nota=90), "normal"))
+        self.s.empunhar(t, 1)
+        armada = lutas()
+        self.assertLess(armada[0][0]["antes"], nua[0][0]["antes"])
+        self.assertEqual([x["de"] for x in armada[0]], [x["de"] for x in nua[0]])
+        self.assertTrue(self.s.oficina(t)["com"])
+
+    def test_a_mochila_de_teste_traz_os_tres_metais(self):
+        self.s.mochila_de_teste = True
+        t, v = self._de("aprendiz", 0)
+        self.assertTrue(all(not m["falta"] for x in self.s.oficina(t)["receitas"] for m in x["metais"]))
+        self.assertTrue(self.s.oficina(t)["complementos"])
+
+    def test_o_couro_escolhido_na_forja_sai_preso_na_peca(self):
+        t, v = self._de("guerreiro")
+        for ruim in ("pele_de_lobo", 3, ["couro_da_loba"], "couro_da_loba"):              # o último: não está na mochila
+            with self.assertRaises(ErroDoServico):
+                self.s.iniciar_forja(t, "faca", "ferro_bruto", complemento=ruim)
+        v.inventario.append(("couro_da_loba", "incomum"))
+        self.assertEqual([c["id"] for c in self.s.oficina(t)["complementos"]], ["couro_da_loba"])
+        with self.assertRaises(ErroDoServico):
+            self.s.iniciar_forja(t, "ferradura", "ferro_bruto", complemento="couro_da_loba")
+        f = self.s.iniciar_forja(t, "faca", "ferro_bruto", complemento="couro_da_loba")
+        self.assertIn(("couro_da_loba", "incomum"), v.inventario)                          # só começar não gasta
+        self.agora += 5.0
+        fim = self.s.concluir_forja(f["forja"], t)
+        o = v.obras[-1]
+        self.assertEqual(o["complemento"], None if o["trincou"] else "couro_da_loba")
+        self.assertEqual(("couro_da_loba", "incomum") in v.inventario, o["trincou"])
+        self.assertEqual(bool(fim["complemento"]), not o["trincou"])
+        if not o["trincou"]:
+            self.assertTrue(obras.vista(o).endswith("|couro_da_loba"))
+
+
 class TestLutasDaRegraVelha(unittest.TestCase):
     def test_guardiao_e_cavaleiro_nao_sentem_o_fio(self):
         j = SimpleNamespace(cb=Combatente("x", 2.0, fio=2.3, tecnica=0.05))

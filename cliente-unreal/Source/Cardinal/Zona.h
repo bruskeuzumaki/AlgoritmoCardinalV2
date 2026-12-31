@@ -362,6 +362,8 @@ public:
 	/** 0 guarda a lâmina e volta à espada comum. */
 	void Empunhar(int32 Obra);
 	void Engastar(int32 Obra, const FString& Material, const FString& Raridade);
+	/** Prende um achado na arma; material vazio tira o que está nela. */
+	void PrenderNaArma(int32 Obra, const FString& Material);
 	/** Qual lâmina o painel mostra de perto; 0 = a da mão, ou a mais nova. */
 	int32 ObraEscolhida = 0;
 	// --- grupo (ZonaGrupo.cpp) ---

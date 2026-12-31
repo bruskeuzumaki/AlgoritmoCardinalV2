@@ -29,12 +29,13 @@ bool FLamina::Ler(const FString& Vista, FLamina& Saida)
 {
 	TArray<FString> Partes;
 	Vista.ParseIntoArray(Partes, TEXT("|"), false);
-	if (Partes.Num() != 7) return false;
+	if (Partes.Num() < 7) return false;
 	Saida = FLamina();
 	Saida.Receita = Partes[0];
 	Saida.Nota = FMath::Clamp(FCString::Atoi(*Partes[2]), 0, 100);
 	Saida.Raridade = QualRaridade(Partes[3]);
 	Saida.Encanto = Partes[5];
+	if (Partes.Num() > 7) Saida.Complemento = Partes[7];
 	Partes[6].ParseIntoArray(Saida.Palavras, TEXT(","), true);
 
 	// o número de nascença escolhe as peças; cada divisão usa um pedaço diferente dele

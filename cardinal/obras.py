@@ -136,7 +136,7 @@ def vista(obra: Optional[dict[str, Any]]) -> str:
         return ""
     e = obra["encanto"]
     return "|".join((obra["receita"], obra["material"], str(int(round(obra["nota"]))), obra["raridade"], str(obra["nascenca"]),
-                     ENCANTOS[e["material"]] if e else "", ",".join(obra["palavras"])))
+                     ENCANTOS[e["material"]] if e else "", ",".join(obra["palavras"]), *([obra["complemento"]] if obra.get("complemento") else [])))
 
 
 def engastar(obra: dict[str, Any], material: str, raridade: str, teto: str) -> None:

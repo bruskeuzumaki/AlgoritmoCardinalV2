@@ -46,6 +46,13 @@ public:
 	void Abrir();
 	void Fechar();
 	void Escolher(const FString& Receita, const FString& Material);
+	/** Prende na peça que vai nascer, ou deixa fora. */
+	void AlternarComplemento(const FString& Material);
+	/** Pede ao servidor o que dá para fazer com o que está na mochila. */
+	void BuscarOficina();
+	/** Outra pessoa vai usar a bancada: nada da anterior fica. */
+	void Esquecer();
+	bool Procurando() const { return bProcurando; }
 	void Acender();
 	void AlternarFogo();
 	void Fole(float Nivel);
@@ -74,8 +81,8 @@ public:
 	static constexpr float PCurso = 330.f;
 
 	EForja Estado = EForja::Fechada;
-	FString QualReceita = TEXT("ferradura"), QualMaterial = TEXT("ferro_refinado"), Titulo, Problema;
-	TSharedPtr<FJsonObject> Inicio, Retrato, Resultado;
+	FString QualReceita, QualMaterial, QualComplemento, Titulo, Problema;
+	TSharedPtr<FJsonObject> Catalogo, Inicio, Retrato, Resultado;
 	TArray<float> Alvo, Perfil;
 	TArray<FRecado> Recados;
 	TArray<FFagulha> Fagulhas;
@@ -107,13 +114,15 @@ private:
 	void EncerrarToques();
 	void Pedir_Fim();
 	void CursorPreso(bool bPreso);
+	/** A escolha tem de existir na lista; e, sem metal para ela, passa ao primeiro que baste. */
+	void AcertarEscolha(bool bTrocarMetal);
 
 	TArray<FString> Fila, Toques;
 	TArray<FInstante> Traco, Lixa;
 	FString IdDaForja, Pelicula;
 	double Zero = 0.0;
 	float ProximoEnvio = 0.f, CargaDesde = -1.f, RevenirDesde = -1.f, UltimoToque = 0.f, UltimaLixa = -1.f;
-	bool bEnviando = false, bConcluindo = false, bTrazendo = false, bLixando = false, bPedindo = false;
+	bool bProcurando = false, bEnviando = false, bConcluindo = false, bTrazendo = false, bLixando = false, bPedindo = false;
 	float MouseAntes = -1.f;                // a mira segue o mouse quando ele se mexe; parado, valem as setas
 	bool bNoMeio = false;                   // saiu com a peça no fogo: ao voltar, ela continua lá
 };

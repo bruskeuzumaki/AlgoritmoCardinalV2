@@ -134,6 +134,7 @@ private:
 	bool Espaco(float X, float Y, float Lado, const FString& Raridade, bool bUnica, TFunction<void()> Desenho);
 	/** O ícone de uma lâmina, montado com as mesmas peças que aparecem na mão; ou o desenho próprio das que vieram da história. */
 	void IconeDaLamina(const FString& Vista, const FString& Proprio, float X, float Y, float Lado);
+	void IconeDaReceita(const FString& Receita, const FLinearColor& Metal, float X, float Y, float Lado);
 	// --- HudArmas.cpp ---
 	void Armas(ACardinalZona* Z, float H);
 	// --- HudGrupo.cpp ---

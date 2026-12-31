@@ -109,6 +109,19 @@ MESTRA_DIAS = (
     "Se for às ruínas, leia o que está no alto do arco. Se entender, finja que não entendeu até chegar aqui.",
 )
 
+# --- a lista da oficina: o que é cada peça e onde ela costuma dar errado ------------------------------------------
+OFICINA = {
+    "faca": ("Curta e barata. Ajuda menos que a espada.", "A têmpera. Depois do balde, revenir, ou ela trinca."),
+    "espada_curta": ("A arma de quem luta de perto. Longa, pede mão firme do começo ao fim.", "A têmpera. O comprimento castiga quem esfria um lado antes do outro."),
+    "cajado": ("Você forja a ponteira, grossa no meio, onde a brasa mora.", "O meio da peça. Fino demais, ele não segura o calor."),
+    "arco": ("Duas lâminas que vergam. As pontas são finas e iguais.", "Dureza demais. O arco que não verga, parte."),
+    "sino": ("A boca larga e a borda fina. Este não vai ao balde.", "A água. Ferro temperado não canta."),
+    "ferradura": ("Só forma. Boa para aprender a bater.", "Bater frio. Volte ao fogo antes que a cor apague."),
+}
+OFICINA_METAL = {"ferro_bruto": ("Ferro bruto", "Barato e teimoso."), "ferro_refinado": ("Ferro refinado", "Obedece melhor."), "aco": ("Aço", "Fica duro. Não perdoa erro.")}
+OFICINA_DE_OUTRO = "Na sua mão ela não vale. Dê a um amigo que lute com ela, venda ou guarde para uma encomenda."
+OFICINA_DE_NINGUEM = "Serve para treinar a mão e para as encomendas da Guilda."
+
 # --- o que fica no ar quando a peça sai da bigorna -----------------------------------------------------------
 FORJA_TRINCOU = (
     "O ferro estalou e calou. Os velhos guardam os cacos num balde: dizem que metal que grita merece descanso.",

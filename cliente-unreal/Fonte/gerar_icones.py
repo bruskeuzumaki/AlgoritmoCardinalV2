@@ -1,6 +1,6 @@
 """Desenha os ícones da interface em Origem/Icones. Tudo original, feito por código.
 
-Uso: python3 gerar_icones.py [--folha folha.png]     (precisa de: pip install cairocffi)
+Uso: python3 gerar_icones.py [--folha folha.png] [--so nome nome...]     (precisa de: pip install cairocffi)
 """
 import math
 import sys
@@ -494,6 +494,43 @@ def _pessoa(c, x, y, e, *cores):
     c.new_path(); c.move_to(-46, 62); c.curve_to(-46, -10, -30, -22, 0, -22); c.curve_to(30, -22, 46, -10, 46, 62); c.close_path(); pintar(c, -22, 62, *cores, contorno=8); c.restore()
 
 
+# ---------------------------------------------------------------- o que sai da forja e não é lâmina (tela da oficina, 31/12/2026)
+MADEIRA = ((.80, .52, .28), (.42, .24, .11))
+
+
+def ic_cajado(c):
+    """A ponteira de ferro na ponta da madeira, com a brasa no meio dela."""
+    _linha(c, [(46, 226), (158, 94)], 20, MADEIRA[0]); _linha(c, [(52, 219), (150, 103)], 5, MADEIRA[1], contorno=0)
+    forma(c, [(132, 104), (124, 70), (150, 32), (206, 22), (232, 52), (222, 104), (186, 130), (152, 122)], (1, 1, 1), ACO, (.42, .48, .58), contorno=8)
+    c.new_path(); c.arc(180, 76, 24, 0, math.tau); pintar(c, 52, 100, (1, .93, .55), (1, .50, .12), (.72, .16, .04), contorno=6)
+
+
+def ic_arco(c):
+    """Duas lâminas que vergam, a empunhadura e a corda."""
+    c.new_path(); c.move_to(62, 28); c.line_to(228, 194); c.set_line_width(9); c.set_source_rgb(*ESCURO); c.stroke_preserve(); c.set_line_width(4); c.set_source_rgb(1, .96, .84); c.stroke()
+    for larg, cor in ((38, ESCURO), (22, (.80, .86, .93))):
+        c.new_path(); c.move_to(62, 28); c.curve_to(34, 116, 140, 222, 228, 194); c.set_line_width(larg); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgb(*cor); c.stroke()
+    _linha(c, [(82, 132), (124, 174)], 28, MADEIRA[0]); _linha(c, [(92, 142), (114, 164)], 6, MADEIRA[1], contorno=0)
+
+
+def ic_sino(c): _sino(c, 128, 132, 1.36, (1, 1, 1), ACO, (.46, .52, .62))
+
+
+def ic_barra(c):
+    """Um lingote claro: o jogo o tinge com a cor de cada metal."""
+    forma(c, [(66, 92), (196, 92), (236, 186), (24, 186)], (.88, .88, .88), (.52, .52, .52)); forma(c, [(76, 92), (188, 92), (176, 116), (90, 116)], (1, 1, 1), (.90, .90, .90), contorno=0)
+
+
+def couro_da_loba(c):
+    """A tira de couro com o nó de quem cuidou dela."""
+    _linha(c, [(40, 196), (104, 138), (152, 118), (216, 60)], 34, (.70, .68, .66)); _linha(c, [(44, 192), (106, 136), (152, 116), (212, 64)], 5, (.42, .40, .40), contorno=0)
+    _linha(c, [(128, 128), (96, 214)], 20, (.62, .60, .58)); _linha(c, [(128, 128), (176, 208)], 20, (.62, .60, .58))
+    c.new_path(); c.arc(128, 128, 32, 0, math.tau); pintar(c, 96, 160, (.88, .86, .84), (.48, .46, .46))
+
+
+BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, couro_da_loba)})
+
+
 def dardo_de_brasa(c):
     fundo(c, (.92, .42, .12), (.28, .05, .03)); c.save(); c.translate(148, 108); c.rotate(.78)
     for x, e, cor in ((0, 1.30, ((1, .50, .10), (.80, .12, .04))), (0, .82, ((1, .92, .55), (1, .55, .10)))): chama(c, x, 30, e, *cor)
@@ -712,6 +749,10 @@ PECAS = (moldura_mapa, ponto, seta, moeda, brilho, martelo)
 
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
+    if "--so" in sys.argv:                              # só estes, para um ícone novo não reescrever os outros cem
+        for nome in sys.argv[sys.argv.index("--so") + 1:]:
+            s = cairo.ImageSurface(cairo.FORMAT_ARGB32, N, N); BOLSA[nome](cairo.Context(s)); s.write_to_png(str(SAIDA / f"{nome}.png"))
+        sys.exit()
     folha = cairo.ImageSurface(cairo.FORMAT_ARGB32, (N + 16) * 6, (N + 16) * math.ceil((len(HABILIDADES) + len(PECAS)) / 6))
     f = cairo.Context(folha); f.set_source_rgb(.25, .32, .22); f.paint()
     for i, d in enumerate(HABILIDADES + PECAS):

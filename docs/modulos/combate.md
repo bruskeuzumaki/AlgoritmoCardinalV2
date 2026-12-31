@@ -30,6 +30,8 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 23. **Criatura com trato próprio** (30/12/2026): `Criatura.trato` cuida do passo e do golpe especial dela no lugar da zona (`cinzal.py`). `piso` é a vida de que ela não passa para baixo; nos estados `mancando` e `deitada` (`RENDIDAS`) não é alvo e não leva dano; em `oculta_ate`, também não.
 24. O **salto** da loba se escapa sempre com o Passo para o Lado, a qualquer hora do aviso, e só volta quando a recarga dele já pode ter voltado (`SALTA_CADA`). Com o salto a cada três golpes, quem jogava certo ainda levava um em cada três: ferramenta que acabou de ser ensinada tem de responder. Correr de lado também escapa. Depois de errar, ela fica 2 s sem reação.
 
+- **A previsão da tela da forja** (`previsao.py`, 31/12/2026) é a conta de `zona_viva` sem sorteio e sem habilidade, só com o ataque comum. `testes/test_previsao.py` a compara com a luta de verdade, golpe a golpe: quem mudar o ataque comum, a vida ou o golpe do monstro muda as duas, senão a tela promete o que a luta não cumpre.
+
 ## Como acrescentar
 
 - Habilidade nova: `habilidades.py` e a técnica em `combate_classico.py`; ícone e som no cliente; teste de alcance, recarga e interrupção.

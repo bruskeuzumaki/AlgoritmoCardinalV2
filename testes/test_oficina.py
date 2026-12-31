@@ -1,7 +1,7 @@
 """O que a tela da oficina aconselha tem de ser o melhor caminho na conta da forja: conselho errado custa metal de verdade."""
 import unittest
 
-from cardinal import minerio, obras
+from cardinal import minerio, obras, previsao
 from cardinal.ferraria import RECEITAS
 from cardinal.ferraria import fisica as F
 from cardinal.ferraria.sessao import SessaoDeForja
@@ -46,20 +46,20 @@ class TestComparacao(unittest.TestCase):
 
     def test_compara_com_a_arma_equipada(self):
         a = self.s.oficina(self.t)["atual"]
-        self.assertEqual((a["nome"], a["ganho"]), ("Espada comum", 0))
+        self.assertEqual((a["nome"], a["complemento"]), ("Espada comum", ""))
         self.assertEqual([m["compara"] for m in self._metais()], ["sim"] * 3)
         self.v.obras.append(obras.completar(crua(material="ferro_refinado", nota=60), "normal"))
         self.s.empunhar(self.t, 1)
         a = self.s.oficina(self.t)["atual"]
-        self.assertEqual((a["nome"], a["ganho"]), (self.v.obras[0]["nome"], round(100 * (self.v.combatente.fio - 1))))
+        self.assertEqual((a["nome"], a["dano"]), (self.v.obras[0]["nome"], round(previsao.dano(self.v.combatente, self.v.combatente.fio))))
         self.assertIn("ferro refinado, nota 60", a["detalhe"])
         metais = self._metais()
         self.assertEqual([m["compara"] for m in metais], ["nao", "talvez", "sim"])
         for m in metais:
             self.assertEqual(m["veredito"], OFICINA_VEREDITO[m["compara"]])
-            self.assertLess(m["ganho_de"], m["ganho_ate"])
+            self.assertLess(m["dano_de"], m["dano_ate"])
         self.s.empunhar(self.t, 0)
-        self.assertEqual(self.s.oficina(self.t)["atual"]["ganho"], 0)
+        self.assertLess(self.s.oficina(self.t)["atual"]["dano"], a["dano"])
 
     def test_a_bancada_recebe_o_conselho(self):
         self.v.inventario += [("aco", "normal")] * 2

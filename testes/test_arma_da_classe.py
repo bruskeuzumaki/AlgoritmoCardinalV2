@@ -167,11 +167,9 @@ class TestOficina(unittest.TestCase):
             self.assertEqual([x["id"] for x in r[:len(suas)]], suas)
             self.assertEqual({x["id"] for x in r}, set(minerio.CUSTO_DA_PECA))
             for x in r:
-                self.assertEqual([bool(m["lutas"]) for m in x["metais"]], [x["grupo"] == "sua"] * 3, x["id"])
+                self.assertEqual(["dano_de" in m for m in x["metais"]], [x["grupo"] == "sua"] * 3, x["id"])
                 self.assertEqual(bool(x["fora"]), x["grupo"] != "sua")
                 self.assertTrue(x["texto"] and x["cuidado"])
-            if preset != "guerreiro":                                    # de longe se vence com habilidade: a tela não diz que ele cai
-                self.assertTrue(all(l["antes"] and l["de"] and l["ate"] for x in r for m in x["metais"] for l in m["lutas"]), preset)
 
     def test_o_que_falta_diz_onde_buscar(self):
         t, v = self._de("guerreiro", 3)
@@ -187,20 +185,24 @@ class TestOficina(unittest.TestCase):
         v.inventario.append(("ferro_bruto", "normal"))
         self.assertTrue(next(x for x in self.s.oficina(t)["receitas"] if x["id"] == "espada_curta")["da"])
 
-    def test_metal_melhor_nunca_pede_mais_golpes_e_a_da_mao_entra_na_conta(self):
+    def test_metal_melhor_da_mais_dano_e_a_equipada_entra_na_conta(self):
         t, v = self._de("aprendiz")
-        def lutas(rid="espada_curta"):
-            return [m["lutas"] for m in next(x for x in self.s.oficina(t)["receitas"] if x["id"] == rid)["metais"]]
-        nua = lutas()
-        for a, b in zip(nua, nua[1:]):
-            for x, y in zip(a, b):
-                self.assertLessEqual(y["de"] or 99, x["de"] or 99)
+        def metais():
+            return next(x for x in self.s.oficina(t)["receitas"] if x["id"] == "espada_curta")["metais"]
+        nua = metais()
+        self.assertEqual(sorted(m["dano_de"] for m in nua), [m["dano_de"] for m in nua])
+        self.assertTrue(all(0 < m["mais_de"] <= m["mais_ate"] for m in nua))
         v.obras.append(obras.completar(crua(nota=90), "normal"))
         self.s.empunhar(t, 1)
-        armada = lutas()
-        self.assertLess(armada[0][0]["antes"], nua[0][0]["antes"])
-        self.assertEqual([x["de"] for x in armada[0]], [x["de"] for x in nua[0]])
-        self.assertTrue(self.s.oficina(t)["com"])
+        r, armada = self.s.oficina(t), metais()
+        self.assertEqual([m["dano_de"] for m in armada], [m["dano_de"] for m in nua])      # a peça nova é a mesma; o que muda é a comparação
+        self.assertLess(armada[0]["mais_ate"], 0)
+        self.assertEqual(armada[0]["dano_de"] - r["atual"]["dano"], armada[0]["mais_de"])
+        self.assertEqual(self.s.perfil(t)["armas"][0]["dano"], r["atual"]["dano"])
+
+    def test_a_tela_nao_diz_quantos_golpes_o_bicho_aguenta(self):
+        t, _ = self._de("guerreiro")
+        self.assertNotRegex(str(self.s.oficina(t)).lower(), r"lobo|javali|golem|golpes")
 
     def test_a_mochila_de_teste_traz_os_tres_metais(self):
         self.s.mochila_de_teste = True

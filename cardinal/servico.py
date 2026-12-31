@@ -49,7 +49,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
-                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
+                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco, ErroDoMundo
@@ -1059,7 +1059,7 @@ class Servico:
         mostra = [o for o in boas if o["id"] == v.empunhada or o in soltas[-9:] or o in de_lote[-9:]]      # as de lote têm cota própria: senão as antigas nunca chegam à venda
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
                 | {"na_mao": o["id"] == v.empunhada and not naos[o["id"]], "porque_nao": naos[o["id"]], "arma": obras.ARMA_DE[o["receita"]], "fio": round(obras.fio(o), 2),
-                   "complemento": COMPLEMENTO_NOME.get(o.get("complemento"), ""), "complemento_faz": COMPLEMENTO_FAZ.get(o.get("complemento"), ""), "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": 0.0 if naos[o["id"]] else round(100 * (obras.fio(o) - 1.0), 1), "vista": obras.vista(o), **self._desgaste(v, o),
+                   "dano": 0 if naos[o["id"]] else round(previsao.dano(v.combatente, obras.fio(o))), "complemento": COMPLEMENTO_NOME.get(o.get("complemento"), ""), "complemento_faz": COMPLEMENTO_FAZ.get(o.get("complemento"), ""), "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": 0.0 if naos[o["id"]] else round(100 * (obras.fio(o) - 1.0), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
 
     @staticmethod
@@ -1341,19 +1341,7 @@ class Servico:
         with self.trava:
             v = self._visitante(token)
             minha, cb, teto, pecas = CAMINHOS[v.preset].na_mao, v.combatente, self._teto(v), self._pecas_forjadas(v)
-            bichos = [m for m in BESTIARIO if m.id in BICHOS_DA_OFICINA]
-            antes = {m.id: previsao.luta(cb, cb.fio, m) for m in bichos}
-            de_longe = CAMINHOS[v.preset].toque is not None        # quem luta de longe vence com habilidade e distância: dizer que cai seria mentira
-
-            def conta(p: previsao.Previsao) -> int:
-                return p.golpes if p.vence or de_longe else 0
-
-            def lutas(pior: float, melhor: float) -> list[dict[str, Any]]:
-                saida = []
-                for m in bichos:
-                    a, ruim, boa = antes[m.id], previsao.luta(cb, pior, m), previsao.luta(cb, melhor, m)
-                    saida.append({"nome": m.nome, "antes": conta(a), "de": conta(boa), "ate": conta(ruim)})
-                return saida
+            hoje = round(previsao.dano(cb, cb.fio))
 
             def metal(receita: str, qual: str) -> dict[str, Any]:
                 pede, tem = minerio.custo_no_metal(receita, qual), minerio.quantos(v.inventario, qual)
@@ -1367,13 +1355,15 @@ class Servico:
                         falta += f"A fornalha só o dá a quem já forjou {minerio.PECAS_PARA_FUNDIR[qual]} peças. Você forjou {pecas}."
                     else:
                         falta += "Funda mais, na aba Fundição da Guilda."
-                saida = {"id": qual, "nome": nome, "dito": dito, "pede": pede, "tem": tem, "falta": falta, "conselho": self._conselho(receita, qual)[0], "lutas": []}
+                saida = {"id": qual, "nome": nome, "dito": dito, "pede": pede, "tem": tem, "falta": falta, "conselho": self._conselho(receita, qual)[0]}
                 if obras.ARMA_DE.get(receita) != minha:
                     return saida
-                pior, melhor = (obras.fio(obras.completar({"receita": receita, "titulo": "", "material": qual, "nota": n, "trincou": False, "autor": "", "nascenca": 0}, teto))
-                                for n in NOTAS_DA_OFICINA)
-                como = "sim" if pior > cb.fio + 1e-9 else "talvez" if melhor > cb.fio + 1e-9 else "nao"
-                return saida | {"lutas": lutas(pior, melhor), "ganho_de": round(100 * (pior - 1.0)), "ganho_ate": round(100 * (melhor - 1.0)),
+                pecas_ = [obras.completar({"receita": receita, "titulo": "", "material": qual, "nota": n, "trincou": False, "autor": "", "nascenca": 0}, teto)
+                          for n in NOTAS_DA_OFICINA]
+                pior, melhor = (obras.fio(o) for o in pecas_)
+                de, ate = (round(previsao.dano(cb, x)) for x in (pior, melhor))
+                como = "sim" if de > hoje else "talvez" if ate > hoje else "igual" if ate == hoje else "nao"      # pelos números que a pessoa vê
+                return saida | {"dano_de": de, "dano_ate": ate, "mais_de": de - hoje, "mais_ate": ate - hoje, "raridade": pecas_[0]["raridade"],
                                 "compara": como, "veredito": OFICINA_VEREDITO[como]}
 
             receitas = []
@@ -1383,13 +1373,14 @@ class Servico:
                 arma = obras.ARMA_DE.get(rid, "")
                 texto, cuidado = OFICINA[rid]
                 metais = [metal(rid, m) for m in minerio.METAIS]
-                receitas.append({"id": rid, "titulo": r["titulo"], "arma": arma, "grupo": "sua" if arma == minha else "outra" if arma else "simples",
+                receitas.append({"id": rid, "titulo": r["titulo"], "arma": arma, "grupo": "sua" if arma == minha else "outra" if arma else "simples", "de_quem": OFICINA_DE_QUEM.get(arma, ""),
                                  "texto": texto, "cuidado": cuidado, "da": any(not m["falta"] for m in metais), "metais": metais,
                                  "fora": "" if arma == minha else OFICINA_DE_OUTRO if arma else OFICINA_DE_NINGUEM})
             receitas.sort(key=lambda x: ("sua", "outra", "simples").index(x["grupo"]))
             da_mao = self._na_mao(v)
-            atual = {"nome": ARMA_COMUM[minha], "detalhe": "A que todos recebem", "ganho": 0} if da_mao is None else {
-                "nome": da_mao["nome"], "detalhe": f"{da_mao['titulo']} de {OFICINA_METAL[da_mao['material']][0].lower()}, nota {round(da_mao['nota'])}", "ganho": round(100 * (cb.fio - 1.0))}
+            atual = {"nome": ARMA_COMUM[minha], "detalhe": "A que todos recebem", "dano": hoje, "raridade": "normal", "complemento": ""} if da_mao is None else {
+                "nome": da_mao["nome"], "detalhe": f"{da_mao['titulo']} de {OFICINA_METAL[da_mao['material']][0].lower()}, nota {round(da_mao['nota'])}", "dano": hoje,
+                "raridade": da_mao["raridade"], "complemento": COMPLEMENTO_NOME.get(da_mao.get("complemento"), "")}
             return {"receitas": receitas, "com": (da_mao or {}).get("nome", ""), "atual": atual,
                     "complementos": [{"id": m, "nome": descrever(m)["nome"], "faz": COMPLEMENTO_FAZ[m], "tem": minerio.quantos(v.inventario, m)}
                                      for m in obras.COMPLEMENTOS if minerio.quantos(v.inventario, m) > 0]}
@@ -1525,6 +1516,10 @@ class Servico:
                 jornada.viver(v.jornada, "lamina")
                 jornada.forjou(v.jornada, item.score, self._nota_da_primeira(v))
             self._notar(v, "forja", f"{f.receita}:{f.material}", item.score)
+            if obras.pode_empunhar(obra) and not self._porque_nao_empunha(v, obra):
+                for m in BESTIARIO:                                    # para calibrar, e nunca para a tela: que metal deixa que bicho fácil demais
+                    if m.id in BICHOS_DA_OFICINA:
+                        self._notar(v, "golpes", f"{m.id}:{f.receita}:{f.material}", previsao.luta(v.combatente, obras.fio(obra), m).golpes)
             self._viver(v, 0.0, estrada.forjou(v.estrada, item.score, item.trincou))
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]

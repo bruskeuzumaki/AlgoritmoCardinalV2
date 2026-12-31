@@ -1,5 +1,5 @@
-// A oficina antes do fogo: o que forjar, com que metal, o que prender no cabo e o que isso muda na luta.
-// Tudo vem pronto do servidor (/api/forja/oficina): custo, o que falta, onde buscar e a conta dos golpes.
+// A oficina antes do fogo: o que forjar, com que materiais, e a peça nova ao lado da equipada.
+// Tudo vem pronto do servidor (/api/forja/oficina): custo, o que falta, onde buscar e o dano. Quantos golpes um bicho aguenta não se mostra a quem joga (o autor, 31/12/2026).
 #include "CardinalHud.h"
 #include "Forja.h"
 #include "Lamina.h"
@@ -27,16 +27,20 @@ namespace
 
 	const TCHAR* NomeDoGrupo(const FString& Id)
 	{
-		return Id == TEXT("sua") ? TEXT("Armas do seu caminho") : Id == TEXT("outra") ? TEXT("Armas de outros caminhos") : TEXT("Peças simples");
+		return Id == TEXT("sua") ? TEXT("Do seu caminho") : Id == TEXT("outra") ? TEXT("Armas de outros caminhos") : TEXT("Peças simples");
 	}
 
-	/** O que dizer da troca. Zero golpes quer dizer que a pessoa cai antes do bicho. */
-	FString DitoDaTroca(int32 Antes, int32 De, int32 Ate)
+	FString DitoDaRaridade(const FString& Id)
 	{
-		const FString Hoje = Antes > 0 ? FString::Printf(TEXT("Hoje: %d golpes."), Antes) : FString(TEXT("Hoje: você cai antes."));
-		if (De <= 0) return Hoje + (Antes > 0 ? TEXT(" Com esta: você cai antes.") : TEXT(" Com esta: também."));
-		if (Ate <= 0) return Hoje + FString::Printf(TEXT(" Com esta: %d, se sair boa."), De);
-		return Hoje + (De == Ate ? FString::Printf(TEXT(" Com esta: %d."), De) : FString::Printf(TEXT(" Com esta: %d a %d."), De, Ate));
+		return Id == TEXT("epica") ? FString(TEXT("épica")) : Id == TEXT("lendaria") ? FString(TEXT("lendária")) : Id;
+	}
+
+	FString ComSinal(int32 N) { return (N > 0 ? TEXT("+") : TEXT("")) + FString::FromInt(N); }
+
+	/** "17 a 19", ou "17" se dá no mesmo. */
+	FString Faixa(int32 De, int32 Ate)
+	{
+		return De == Ate ? FString::FromInt(De) : FString::Printf(TEXT("%d a %d"), De, Ate);
 	}
 }
 
@@ -96,20 +100,35 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 
 	// ---------------------------------------------------------------- o que forjar
 	FObj Qual = Receitas[0];
-	float C = Topo + 12.f * S;
+	for (const FObj& R : Receitas) if (Txt(R, TEXT("id")) == F->QualReceita) Qual = R;
+	// duas abas: o que a pessoa equipa, e o que ela só faz para os outros. A aba é a da peça escolhida
+	const bool bParaMim = Txt(Qual, TEXT("grupo")) == TEXT("sua");
+	float C = Topo + 14.f * S;
+	const float AbaL = (L1 - 34.f * S) / 2.f;
+	for (const bool bMinha : {true, false})
+	{
+		FString Primeira;
+		for (const FObj& R : Receitas)
+			if ((Txt(R, TEXT("grupo")) == TEXT("sua")) == bMinha) { Primeira = Txt(R, TEXT("id")); break; }
+		const float AbaX = X1 + 12.f * S + (bMinha ? 0.f : AbaL + 10.f * S);
+		Cartao(AbaX, C, AbaL, 42.f * S, bMinha == bParaMim, [F, Primeira, bMinha, bParaMim]() { if (bMinha != bParaMim && !Primeira.IsEmpty()) F->Escolher(Primeira, FString()); });
+		Escrever(bMinha ? TEXT("Para você") : TEXT("Para outros"), AbaX + AbaL / 2.f, C + 11.f * S, 16.f, bMinha == bParaMim ? OfTitulo : OfTexto, true);
+	}
+	C += 56.f * S;
+	if (!bParaMim) C += Paragrafo(TEXT("Você não equipa estas peças. São para dar, vender ou cumprir encomendas."), X1 + M, C, L1 - 2.f * M, 14.f, OfFraco) + 6.f * S;
 	FString Ultimo;
 	for (const FObj& R : Receitas)
 	{
 		const FString Id = Txt(R, TEXT("id")), Dele = Txt(R, TEXT("grupo"));
-		const bool bEscolhida = Id == F->QualReceita, bDa = Sim(R, TEXT("da"));
-		if (bEscolhida) Qual = R;
+		if ((Dele == TEXT("sua")) != bParaMim) continue;
+		const bool bDa = Sim(R, TEXT("da"));
 		if (Dele != Ultimo)
 		{
 			Ultimo = Dele;
 			Escrever(NomeDoGrupo(Ultimo), X1 + M, C + 6.f * S, 16.f, OfTitulo);
 			C += 34.f * S;
 		}
-		Cartao(X1 + 12.f * S, C, L1 - 24.f * S, 50.f * S, bEscolhida, [F, Id]() { F->Escolher(Id, FString()); });
+		Cartao(X1 + 12.f * S, C, L1 - 24.f * S, 50.f * S, Id == F->QualReceita, [F, Id]() { F->Escolher(Id, FString()); });
 		IconeDaReceita(Id, CorDoMetal(TEXT("aco")), X1 + 18.f * S, C + 5.f * S, 40.f * S);
 		Escrever(Txt(R, TEXT("titulo")), X1 + 66.f * S, C + (bDa ? 14.f : 5.f) * S, 18.f, OfTexto);
 		if (!bDa) Escrever(TEXT("falta metal"), X1 + 66.f * S, C + 28.f * S, 14.f, OfFalta);
@@ -141,7 +160,7 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 		O.Nome = Txt(U, TEXT("nome"));
 		O.bBasta = Txt(U, TEXT("falta")).IsEmpty();
 		O.Linha = FString::Printf(TEXT("precisa de %d, %s %d"), Int(U, TEXT("pede")), O.bBasta ? TEXT("você tem") : TEXT("só tem"), Int(U, TEXT("tem")));
-		O.Detalhe = Int(U, TEXT("ganho_ate")) > 0 ? FString::Printf(TEXT("golpe +%d a %d%%"), Int(U, TEXT("ganho_de")), Int(U, TEXT("ganho_ate"))) : Txt(U, TEXT("dito"));
+		O.Detalhe = Int(U, TEXT("dano_ate")) > 0 ? TEXT("dano ") + Faixa(Int(U, TEXT("dano_de")), Int(U, TEXT("dano_ate"))) : Txt(U, TEXT("dito"));
 		O.Icone = TEXT("ic_barra");
 		O.Tinta = CorDoMetal(O.Id);
 		return O;
@@ -184,64 +203,79 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 	Escrever(TEXT("Para sair boa"), X2 + M, C - 26.f * S, 16.f, OfTitulo);
 	Paragrafo(Dica, X2 + M, C, Largo, 16.f, OfTexto);
 
-	// ---------------------------------------------------------------- o que muda na luta
-	const TArray<FObj> Lutas = Lista(Metal, TEXT("lutas"));
+	// ---------------------------------------------------------------- a peça nova ao lado da equipada
 	const float Dentro = L3 - 2.f * M;
 	C = Topo + M;
-	if (Lutas.Num() > 0)
+	if (bParaMim)
 	{
-		// lado a lado: a arma equipada agora e a que vai sair daqui
 		Escrever(TEXT("Comparada com a sua arma"), X3 + M, C, 23.f, OfTexto);
 		C += 38.f * S;
 		const FObj Atual = Sub(F->Catalogo, TEXT("atual"));
-		const float Meia = (Dentro - 10.f * S) / 2.f, CaixaAlta = 142.f * S;
-		const auto Quadro = [&](float CX, const TCHAR* Rotulo, const FString& Nome, const FString& Detalhe, const FString& Ganho, bool bNova)
+		const float Meia = (Dentro - 10.f * S) / 2.f, CaixaAlta = 116.f * S;
+		const auto Quadro = [&](float CX, const TCHAR* Rotulo, const FString& Nome, const FString& Detalhe, bool bNova)
 		{
 			DrawRect(bNova ? OfTitulo : OfBorda, CX - 1.5f * S, C - 1.5f * S, Meia + 3.f * S, CaixaAlta + 3.f * S);
 			DrawRect(FLinearColor(0.012f, 0.009f, 0.008f), CX, C, Meia, CaixaAlta);
 			Escrever(Rotulo, CX + 10.f * S, C + 7.f * S, 13.f, OfTitulo);
 			const float Usado = Paragrafo(Nome, CX + 10.f * S, C + 26.f * S, Meia - 16.f * S, 16.f, OfTexto);
 			Paragrafo(Detalhe, CX + 10.f * S, C + 28.f * S + Usado, Meia - 16.f * S, 13.f, OfFraco);
-			Escrever(Ganho, CX + 10.f * S, C + CaixaAlta - 26.f * S, 15.f, bNova ? OfTitulo : OfTexto);
 		};
-		const int32 GanhoAtual = Int(Atual, TEXT("ganho"));
-		Quadro(X3 + M, TEXT("Equipada agora"), Txt(Atual, TEXT("nome")), Txt(Atual, TEXT("detalhe")),
-			GanhoAtual > 0 ? FString::Printf(TEXT("golpe +%d%%"), GanhoAtual) : FString(TEXT("golpe sem bônus")), false);
-		Quadro(X3 + M + Meia + 10.f * S, TEXT("Esta peça"), Txt(Qual, TEXT("titulo")), TEXT("De ") + Txt(Metal, TEXT("nome")).ToLower(),
-			FString::Printf(TEXT("golpe +%d a %d%%"), Int(Metal, TEXT("ganho_de")), Int(Metal, TEXT("ganho_ate"))), true);
-		C += CaixaAlta + 12.f * S;
-		const FString Compara = Txt(Metal, TEXT("compara"));
-		Escrever(Txt(Metal, TEXT("veredito")), X3 + M, C, 17.f, Compara == TEXT("sim") ? OfBom : Compara == TEXT("talvez") ? OfTitulo : OfFalta);
-		C += 36.f * S;
-		Escrever(TEXT("Golpes até o bicho cair"), X3 + M, C, 16.f, OfTitulo);
-		C += 28.f * S;
-		for (const FObj& U : Lutas)
+		Quadro(X3 + M, TEXT("Equipada agora"), Txt(Atual, TEXT("nome")), Txt(Atual, TEXT("detalhe")), false);
+		Quadro(X3 + M + Meia + 10.f * S, TEXT("Esta peça"), Txt(Qual, TEXT("titulo")), TEXT("De ") + Txt(Metal, TEXT("nome")).ToLower(), true);
+		C += CaixaAlta + 20.f * S;
+
+		const int32 Hoje = Int(Atual, TEXT("dano")), De = Int(Metal, TEXT("dano_de")), Ate = Int(Metal, TEXT("dano_ate"));
+		const int32 MaisDe = Int(Metal, TEXT("mais_de")), MaisAte = Int(Metal, TEXT("mais_ate"));
+		const float Cheia = Dentro - 156.f * S, Por = Cheia / static_cast<float>(FMath::Max3(1, Hoje, Ate));
+		Escrever(TEXT("Dano do ataque comum"), X3 + M, C, 16.f, OfTitulo);
+		C += 30.f * S;
+		const auto BarraDeDano = [&](const TCHAR* Rotulo, int32 Certo, int32 Talvez, const FLinearColor& Cor)
 		{
-			const int32 Antes = Int(U, TEXT("antes")), De = Int(U, TEXT("de")), Ate = Int(U, TEXT("ate"));
-			const bool bPior = Antes > 0 && (De <= 0 || De > Antes);
-			Escrever(Txt(U, TEXT("nome")), X3 + M, C, 19.f, OfTexto);
-			Escrever(DitoDaTroca(Antes, De, Ate), X3 + M, C + 23.f * S, 15.f, De <= 0 || bPior ? OfFalta : OfTitulo);
-			// um quadrado por golpe: cheio é o que ela ainda leva, apagado é o que você deixa de dar
-			const int32 Maior = FMath::Max(FMath::Max3(Antes, De, Ate), De > 0 ? 1 : 12), Total = FMath::Min(Maior, 24);      // luta comprida: cada quadrado vale mais de um golpe
-			const auto Quadros = [Maior, Total](int32 Golpes) { return Maior <= Total ? Golpes : FMath::RoundToInt32(static_cast<float>(Golpes * Total) / static_cast<float>(Maior)); };
-			const int32 Cheios = Quadros(De), Talvez = Quadros(Ate);
-			const float Cada = Dentro / static_cast<float>(Total);
-			for (int32 i = 0; i < Total; ++i)
-			{
-				const bool bCheio = i < Cheios, bTalvez = !bCheio && De > 0 && i < Talvez;
-				const float QX = X3 + M + static_cast<float>(i) * Cada;
-				DrawRect(De <= 0 ? FLinearColor(0.35f, 0.10f, 0.07f) : OfBorda, QX, C + 46.f * S, Cada - 4.f * S, 14.f * S);
-				DrawRect(De <= 0 ? FLinearColor(0.12f, 0.035f, 0.025f) : bCheio ? OfTitulo : bTalvez ? FLinearColor(0.38f, 0.24f, 0.07f) : FLinearColor(0.012f, 0.009f, 0.008f),
-					QX + 1.5f * S, C + 47.5f * S, Cada - 7.f * S, 11.f * S);
-			}
-			C += 76.f * S;
-		}
-		C += Paragrafo(TEXT("Conta só o ataque comum: com habilidades a luta é mais curta. O número menor é o da peça bem forjada."), X3 + M, C, Dentro, 15.f, OfFraco);
+			Escrever(Rotulo, X3 + M, C, 16.f, OfTexto);
+			const float BX = X3 + M + 74.f * S;
+			DrawRect(OfBorda, BX, C + 3.f * S, Cheia, 14.f * S);
+			DrawRect(FLinearColor(0.38f * Cor.R, 0.38f * Cor.G, 0.38f * Cor.B), BX, C + 3.f * S, static_cast<float>(Talvez) * Por, 14.f * S);
+			DrawRect(Cor, BX, C + 3.f * S, static_cast<float>(Certo) * Por, 14.f * S);
+			Escrever(Faixa(Certo, Talvez), BX + Cheia + 12.f * S, C - 1.f * S, 18.f, OfTexto);
+			C += 32.f * S;
+		};
+		BarraDeDano(TEXT("Agora"), Hoje, Hoje, OfFraco);
+		BarraDeDano(TEXT("Esta"), De, Ate, OfTitulo);
+		const FString Compara = Txt(Metal, TEXT("compara"));
+		const FLinearColor CorDaTroca = Compara == TEXT("sim") ? OfBom : Compara == TEXT("nao") ? OfFalta : OfTitulo;
+		Escrever((MaisDe == MaisAte ? ComSinal(MaisDe) : ComSinal(MaisDe) + TEXT(" a ") + ComSinal(MaisAte)) + TEXT(" de dano"), X3 + M, C + 4.f * S, 26.f, CorDaTroca);
+		C += 40.f * S;
+		Escrever(Txt(Metal, TEXT("veredito")), X3 + M, C, 16.f, CorDaTroca);
+		C += 40.f * S;
+
+		const auto LinhaDaTabela = [&](const TCHAR* Rotulo, const FString& Agora, const FString& Nova)
+		{
+			DrawRect(OfBorda, X3 + M, C - 6.f * S, Dentro, 1.f * S);
+			Escrever(Rotulo, X3 + M, C, 15.f, OfFraco);
+			Escrever(Agora, X3 + M + 116.f * S, C, 15.f, OfTexto);
+			Escrever(Nova, X3 + M + 250.f * S, C, 15.f, OfTexto);
+			C += 32.f * S;
+		};
+		FString NomeDoPreso = TEXT("nenhum");
+		for (const FMaterialNaTela& O : Presos) if (!O.Id.IsEmpty() && O.Id == F->QualComplemento) NomeDoPreso = O.Nome;
+		LinhaDaTabela(TEXT(""), TEXT("agora"), TEXT("esta"));
+		LinhaDaTabela(TEXT("Raridade"), DitoDaRaridade(Txt(Atual, TEXT("raridade"))), DitoDaRaridade(Txt(Metal, TEXT("raridade"))));
+		LinhaDaTabela(TEXT("Complemento"), Txt(Atual, TEXT("complemento")).IsEmpty() ? FString(TEXT("nenhum")) : Txt(Atual, TEXT("complemento")), NomeDoPreso);
+		C += 8.f * S;
+		Paragrafo(TEXT("Quanto melhor você forjar, mais perto do dano maior."), X3 + M, C, Dentro, 15.f, OfFraco);
 	}
 	else
 	{
-		Escrever(Txt(Qual, TEXT("arma")).IsEmpty() ? TEXT("Não é uma arma") : TEXT("Arma de outro caminho"), X3 + M, C, 25.f, OfTexto);
-		Paragrafo(Txt(Qual, TEXT("fora")), X3 + M, C + 44.f * S, Dentro, 18.f, OfTexto);
+		const FString DeQuem = Txt(Qual, TEXT("de_quem"));
+		Escrever(TEXT("Não é para você"), X3 + M, C, 23.f, OfTexto);
+		C += 42.f * S;
+		if (!DeQuem.IsEmpty())
+		{
+			Escrever(TEXT("Quem equipa"), X3 + M, C, 15.f, OfTitulo);
+			Escrever(DeQuem, X3 + M, C + 22.f * S, 19.f, OfTexto);
+			C += 62.f * S;
+		}
+		Paragrafo(Txt(Qual, TEXT("fora")), X3 + M, C, Dentro, 17.f, OfTexto);
 	}
 
 	// ---------------------------------------------------------------- acender
@@ -256,7 +290,7 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 	}
 	if (!F->Problema.IsEmpty()) AvisoDaBancada(F->Problema, X, Y + A, L - BL - 30.f * S);
 	else if (Falta.IsEmpty())
-		Paragrafo(FString::Printf(TEXT("Gasta %d de %s, e só quando a peça fica pronta. Se você sair no meio, ela espera por você."), Int(Metal, TEXT("pede")), *Txt(Metal, TEXT("nome")).ToLower()), X, BY + 6.f * S, L - BL - 40.f * S, 17.f, OfTexto);
+		Paragrafo((bParaMim || Txt(Qual, TEXT("arma")).IsEmpty() ? FString() : FString(TEXT("Você não poderá equipar esta arma. "))) + FString::Printf(TEXT("Gasta %d de %s, e só quando a peça fica pronta. Se você sair no meio, ela espera por você."), Int(Metal, TEXT("pede")), *Txt(Metal, TEXT("nome")).ToLower()), X, BY + 6.f * S, L - BL - 40.f * S, 17.f, OfTexto);
 	else Paragrafo(Falta, X, BY + 6.f * S, L - BL - 40.f * S, 18.f, OfFalta);
 	if (F->Seletor == ESeletor::Metal)
 	{

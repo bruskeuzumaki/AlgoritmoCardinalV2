@@ -18,6 +18,15 @@ class TestPrevisao(unittest.TestCase):
                 if venceu:
                     self.assertEqual(p.golpes, venceu[0][0], (metal, nota, bicho, p, venceu))
 
+    def test_o_dano_da_tela_e_o_que_sai_na_luta(self):
+        g = Jogo()
+        for metal, nota in ((None, 0), ("ferro_bruto", 60), ("aco", 90)):
+            cb, fio = self._quem(g, 5, metal, nota)
+            g.s.nivel_de_teste = 5
+            golpes = lutar(g, "coelho_chifrudo", 5, metal, nota, True)[0]
+            self.assertEqual(golpes, previsao.luta(cb, fio, BICHO["coelho_chifrudo"]).golpes)
+            self.assertAlmostEqual(previsao.dano(cb, fio) / previsao.dano(cb, 1.0), fio)
+
     @staticmethod
     def _quem(g, nivel, metal, nota):
         from cardinal import obras

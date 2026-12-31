@@ -54,6 +54,7 @@ Ele cala muito, quase sempre por falta de gente, e assim deve ser. O que a prova
 
 - Sinal novo: entra agregado na telemetria, nunca por jogador.
 - Pergunta nova do norte: uma linha em `norte.PERGUNTAS` e a conta em `norte.py`, na raiz. Conta que não vier é erro, não zero.
+- O tema `golpes` (31/12/2026) soma, a cada arma forjada que serve a quem a fez, quantos ataques comuns o lobo, o javali e o golem aguentariam. Serve para uma decisão: que metal ou receita deixou um bicho fácil ou duro demais.
 - Contagem nova: um `_notar` em `servico.py` e o tema em `observatorio.TEMAS`. Pergunte antes o que se faria de diferente com a resposta; se nada, não conte.
 - Proposta nova: diff, evidência, impacto estimado, risco e como medir depois.
 

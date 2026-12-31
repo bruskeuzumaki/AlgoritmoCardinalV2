@@ -109,7 +109,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 |---|---|---|
 | **A arma que você forjou decide a luta** | Antes, a melhor lâmina do mundo poupava um golpe. Agora o metal conta: contra um lobo são 10 golpes com a espada da estrada, 7 com ferro bruto, 6 com ferro refinado e 5 com aço. | Na bancada |
 | **Cada caminho forja a sua arma** | O Mago faz o cajado, o Caçador faz o arco e a Sacerdotisa faz o sino, cada um com o seu jeito de sair errado. | Na bancada |
-| **A tela da forja é outra** | Você escolhe a peça numa lista, vê o que cada metal pede e o que falta, e já sabe quantos golpes vai poupar antes de acender o fogo. | Na bancada |
+| **A tela da forja é outra** | Você escolhe a peça numa lista, vê o que cada metal pede e o que falta, e compara o dano dela com o da arma que está usando, antes de acender o fogo. | Na bancada |
 | **O que se prende na arma** | Certos achados cabem no cabo de uma arma, um por vez, e saem inteiros quando você quiser. | Na bancada |
 
 ### 30 de dezembro de 2026

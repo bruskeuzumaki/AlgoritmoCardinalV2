@@ -126,9 +126,10 @@ OFICINA_BANHO = {"ferro_bruto": "Mergulhe na água (C). No óleo, este ferro fic
 OFICINA_COR = {"faca": "palha", "espada_curta": "púrpura", "cajado": "azul-claro", "arco": "azul"}
 OFICINA_REAQUECER = "Agora ela está dura e quebradiça. Segure R e solte na cor {cor}."
 OFICINA_NO_PONTO = "Ela já está no ponto: não reaqueça. Lixe de um lado ao outro, e Enter termina."
-OFICINA_DE_OUTRO = "O seu caminho não equipa esta arma. Dê a um amigo que use uma, venda ou guarde para uma encomenda."
-OFICINA_DE_NINGUEM = "Serve para treinar e para as encomendas da Guilda."
-OFICINA_VEREDITO = {"sim": "Melhor que a sua, mesmo se sair mal.", "talvez": "Só fica melhor que a sua se sair boa.", "nao": "A sua já é melhor."}
+OFICINA_DE_OUTRO = "Você não pode equipar esta arma. Forje-a para dar a alguém do seu grupo, vender no leilão ou cumprir uma encomenda."
+OFICINA_DE_QUEM = {"espada": "Guerreiro e Guardião do aço", "cajado": "Mago", "arco": "Caçador", "sino": "Sacerdotisa"}
+OFICINA_DE_NINGUEM = "Não se equipa. Serve para treinar a mão e cumprir encomendas."
+OFICINA_VEREDITO = {"sim": "Melhor que a sua, mesmo se sair mal.", "talvez": "Só fica melhor que a sua se sair boa.", "igual": "Quase igual à sua.", "nao": "A sua já é melhor."}
 ARMA_COMUM = {"espada": "Espada comum", "cajado": "Cajado comum", "arco": "Arco comum", "sino": "Sino comum"}
 
 # --- o que fica no ar quando a peça sai da bigorna -----------------------------------------------------------

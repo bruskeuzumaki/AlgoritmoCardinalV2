@@ -101,7 +101,7 @@ void ACardinalHud::Bolsa(ACardinalZona* Z, float H)
 		I.Vista = Txt(U, TEXT("vista"));
 		I.Historia = Txt(U, TEXT("historia"));
 		I.Linha = Txt(U, TEXT("titulo")) + TEXT(" de ") + Dito(Txt(U, TEXT("material"))) + FString::Printf(TEXT("  ·  nota %d"), FMath::RoundToInt32(Num(U, TEXT("nota"))));
-		if (Num(U, TEXT("ganho")) > 0.0) I.Linha += FString::Printf(TEXT("  ·  +%.0f%% no golpe"), Num(U, TEXT("ganho")));
+		if (Int(U, TEXT("dano")) > 0) I.Linha += FString::Printf(TEXT("  ·  dano %d"), Int(U, TEXT("dano")));
 		if (Int(U, TEXT("conserto")) > 0) I.Linha += TEXT("  ·  ") + Txt(U, TEXT("estado"));
 		FLamina Lida;
 		if (FLamina::Ler(I.Vista, Lida)) I.Palavras = Lida.Palavras;

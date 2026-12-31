@@ -104,7 +104,7 @@ void ACardinalZona::AnunciarMissao()
 	MissaoFazer = bAnunciaFim ? Feito.LetreiroMenor : Txt(Jornada, TEXT("fazer"));
 	AnuncioEm = T;
 	// o tempo de ler o que o mundo diz, e não um tempo igual para todos os textos
-	MissaoEm = bAnunciaFeito ? T + FMath::Clamp(2.f + Feito.Dito.Len() * 0.04f, 4.f, 12.f) : T;
+	MissaoEm = bAnunciaFeito ? T + FMath::Clamp(2.f + (Feito.Dito.Len() + Feito.Sabe.Len() + Feito.Falta.Len()) * 0.04f, 4.f, 12.f) : T;
 }
 
 bool ACardinalZona::RespostaVemAi() const
@@ -151,6 +151,8 @@ bool ACardinalZona::EventoDaJornada(const FString& Tipo, const FObj& E)
 	const FString Tarefa = Txt(E, TEXT("tarefa"));
 	Feito.Tarefa = Tarefa.IsEmpty() ? FString(TEXT("Mais um passo")) : Tarefa;
 	Feito.Dito = Txt(E, TEXT("texto"));
+	Feito.Sabe = Txt(E, TEXT("sabe"));
+	Feito.Falta = Txt(E, TEXT("falta"));
 	Feito.Moedas = Int(E, TEXT("moedas"));
 	Feito.bFim = Sim(E, TEXT("fim"));
 	Feito.Letreiro = Txt(E, TEXT("letreiro"));
@@ -163,6 +165,7 @@ bool ACardinalZona::EventoDaJornada(const FString& Tipo, const FObj& E)
 	Feito.bPorDizer = true;
 	if (Sim(E, TEXT("treme"))) Bater(1);                         // o que se conta fala do chão que bate, e ele bate
 	Registrar(TEXT("Missão cumprida: ") + Feito.Tarefa + TEXT(". ") + Feito.Dito, FLinearColor(0.55f, 0.92f, 0.60f));
+	if (!Feito.Falta.IsEmpty()) Registrar(TEXT("Falta saber: ") + Feito.Falta, FLinearColor(0.45f, 0.78f, 1.f));
 	if (FOpcoes::Minhas().Janelas == 2) Falar(Feito.Dito);
 	SomDaTela(TEXT("pagina"), Feito.bFim ? 0.8f : 1.1f);
 	if (Feito.bFim || Feito.Moedas > 0) BuscarPerfil();

@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional
 
 from . import jornada, mapa, masmorra
 from .bestiario import BESTIARIO, Monstro
-from .historia import CINZAL_FALTAM, CINZAL_RASTROS, LOBA_ERGUEU, LOBA_LONGE, LOBA_PAROU, LOBA_POUPADA, LOBA_TERMINADA
+from .historia import CINZAL_FALTAM, CINZAL_RASTROS, CINZAL_SABE, LOBA_ERGUEU, LOBA_LONGE, LOBA_PAROU, LOBA_POUPADA, LOBA_TERMINADA
 from .zona_viva import Criatura, Jogador, ZonaViva, _dist, _rumo
 
 CAMPO = "cinzal"
@@ -58,6 +58,10 @@ VISTA_LONGE, SOME_PERTO, OLHA_POR = 42.0, 14.0, 45.0
 
 def nova() -> dict[str, Any]:
     return {"rastros": [], "rendeu": False, "fim": "", "porta": False}
+
+
+def _sabe(qual: str) -> dict[str, str]:
+    return dict(zip(("sabe", "falta"), CINZAL_SABE[qual]))
 
 
 class Encontro:
@@ -105,7 +109,7 @@ class Encontro:
                 self._render(viva, j, c)
         elif self.fase == "recolhe" and c.estado == "deitada":
             self.fase = "rendida"
-            self._dizer(viva, "parou", LOBA_PAROU)
+            self._dizer(viva, "parou", LOBA_PAROU, **_sabe("escolha"))
         elif self.fase in ("indo", "morta") and t >= self.ate:
             self._tirar(viva)
         if self.nao_antes == math.inf and not j.caido(t):      # quem foi levantado por alguém ali mesmo tem tempo de sair de perto
@@ -145,7 +149,7 @@ class Encontro:
                 if oque not in self.d["rastros"]:
                     self.d["rastros"].append(oque)
                 titulo, texto = CINZAL_RASTROS[oque]
-                self._dizer(viva, "rastro", texto, titulo=titulo, agora=CINZAL_FALTAM[len(RASTROS) - len(self.d["rastros"])])
+                self._dizer(viva, "rastro", texto, titulo=titulo, agora=CINZAL_FALTAM[len(RASTROS) - len(self.d["rastros"])], **_sabe(oque))
                 return None
             c = self._loba(viva)
             if oque in ("poupar", "terminar") and self.fase == "rendida" and c is not None and _dist(j.pos, c.pos) <= DECIDE_A:
@@ -190,7 +194,7 @@ class Encontro:
                 viva._escolher_alvo(x)
         if self.d["rendeu"]:                    # a conexão caiu, ou a pessoa foi embora, antes de decidir
             c.vida, c.estado, self.fase = c.piso, "deitada", "rendida"
-            self._dizer(viva, "parou", LOBA_PAROU)
+            self._dizer(viva, "parou", LOBA_PAROU, **_sabe("escolha"))
             return
         self.fase, self.saltou_em = "espera", -99.0
         self._dizer(viva, "ergueu", "" if self.disse else LOBA_ERGUEU)

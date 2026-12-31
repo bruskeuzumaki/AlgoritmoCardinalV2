@@ -188,7 +188,7 @@ public:
 	/** A missão que se acabou de cumprir. Fica por dizer até a pessoa ver: na conversa com a Mestra, ou no meio da tela. */
 	struct FFeito
 	{
-		FString Tarefa, Dito, Letreiro, LetreiroMenor;
+		FString Tarefa, Dito, Sabe, Falta, Letreiro, LetreiroMenor;
 		int32 Moedas = 0;
 		bool bFim = false, bPorDizer = false;
 	};
@@ -324,7 +324,7 @@ public:
 	bool LutandoNoCinzal() const;
 	/** Verdadeiro se é um dos rastros da missão, e não um vestígio que se descobre sozinho. */
 	static bool EhDoCinzal(const FVestigio& Um);
-	FString EscolhaDito;
+	FString EscolhaDito, EscolhaSabe, EscolhaFalta;
 	/** Quem caiu diante da loba acorda na beira do campo, e não na vila. */
 	bool bAcordaPerto = false;
 	float EscolhaEm = -100.f;

@@ -453,6 +453,14 @@ CINZAL_RASTROS = {
     "coelho": ("O coelho inteiro", "Um coelho morto, sem uma mordida. Alguém o trouxe até aqui e o deixou, como se deixa um prato do lado de fora de uma porta."),
     "tira": ("A tira de couro", "Uma tira fina de couro, com um nó bem dado. Lobo não dá nó. Há sangue seco de um lado só."),
 }
+# O que a pessoa sabe agora, e a pergunta que fica com ela até a próxima resposta. O texto do mundo pode ser subjetivo; isto, não.
+CINZAL_SABE = {
+    "pegadas": ("Os lobos guardam alguém.", "Quem está no meio da cinza?"),
+    "coelho": ("Eles levam comida a quem não sai do lugar.", "Por que ela não sai?"),
+    "tira": ("Uma pessoa esteve aqui e deu este nó.", "Quem ajudaria um lobo?"),
+    "escolha": ("O curativo e a tira são do mesmo couro.", "De onde veio esse couro?"),
+    "avental": ("O couro foi cortado daqui, e quem o usava contava alguma coisa.", "O que os riscos contam? Siga o vento, até o lago."),
+}
 LOBA_ERGUEU = "Os outros se deitam, todos ao mesmo tempo. No meio da cinza, uma loba velha se levanta. Ela não rosna. Ela conta os seus passos."
 LOBA_PAROU = "Ela não corre. Volta mancando até onde estava e se deita sobre um pedaço de couro. Na pata há um curativo, amarrado com o mesmo nó."
 LOBA_POUPADA = ("Ela espera o golpe. Quando ele não vem, cheira a sua mão, devagar, como quem confere se é a mão certa. Não é. "

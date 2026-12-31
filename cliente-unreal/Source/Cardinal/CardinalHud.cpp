@@ -501,7 +501,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 {
 	const FObj V = Z->Achado;
 	const FString Inscricao = Txt(V, TEXT("inscricao")), Revelacao = Txt(V, TEXT("revelacao"));
-	const float L = 780.f * S, A = (Revelacao.IsEmpty() ? (Txt(V, TEXT("momento")) == TEXT("paz") ? 440.f : Inscricao.IsEmpty() ? 320.f : 400.f) : 560.f) * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 40.f * S;
+	const float L = 780.f * S, A = (Revelacao.IsEmpty() ? (Txt(V, TEXT("momento")) == TEXT("paz") ? 440.f : !Txt(V, TEXT("sabe")).IsEmpty() ? 450.f : Inscricao.IsEmpty() ? 320.f : 400.f) : 560.f) * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 40.f * S;
 	Caixa(X, Y, L, A);
 	const bool bDaMasmorra = !Txt(V, TEXT("tipo")).IsEmpty();        // o fim da masmorra usa a mesma página, mas não vai para o diário
 	const FString Momento = Txt(V, TEXT("momento"));
@@ -517,6 +517,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 	}
 	if (!Revelacao.IsEmpty()) Paragrafo(Revelacao, X + M, C, L - 2.f * M, 19.f, FLinearColor(1.f, 0.8f, 0.52f));
 	if (!bDaMasmorra) Escrever(TEXT("Está no seu diário (J)"), X + M, Y + A - 44.f * S, 14.f, Suave);
+	SabeEFalta(Txt(V, TEXT("sabe")), Txt(V, TEXT("falta")), X + M, C, L - 2.f * M);
 	if (Momento == TEXT("rastro")) Paragrafo(Txt(V, TEXT("agora")), X + M, Y + A - 50.f * S, L - 2.f * M - 140.f * S, 18.f, Dourado);      // o que fazer agora, sem adivinhar
 	Botao(TEXT("Fechar (E)"), X + L - M - 120.f * S, Y + A - 54.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
 }

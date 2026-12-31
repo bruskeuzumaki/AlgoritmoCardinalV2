@@ -94,6 +94,8 @@ private:
 	// --- HudCinzal.cpp ---
 	void EscolhaNoCinzal(ACardinalZona* Z, float W, float H);
 	void SinaisDoCinzal(ACardinalZona* Z);
+	/** "Você sabe" e "Falta saber". Devolve a altura; nada, se o servidor não mandou. */
+	float SabeEFalta(const FString& Sabe, const FString& Falta, float X, float Y, float Largura, bool bSoMedir = false);
 	// --- HudCavaleiro.cpp ---
 	void Divida(ACardinalZona* Z, float W, float H);
 	// --- HudMapa.cpp ---

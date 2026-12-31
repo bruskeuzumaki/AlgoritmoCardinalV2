@@ -61,7 +61,7 @@ def pronta(**k):
 class TestTextos(unittest.TestCase):
     def test_sem_numero_nem_segredo(self):
         textos = [v for k, v in vars(historia).items() if k.startswith("LOBA_") or k == "MESTRA_E_O_NO"]
-        textos += [x for par in historia.CINZAL_RASTROS.values() for x in par] + list(historia.FAZER_NO_CINZAL) + list(historia.CINZAL_FALTAM) + list(historia.MATERIAIS["couro_da_loba"])
+        textos += [x for par in historia.CINZAL_RASTROS.values() for x in par] + list(historia.FAZER_NO_CINZAL) + list(historia.CINZAL_FALTAM) + [x for par in historia.CINZAL_SABE.values() for x in par] + list(historia.MATERIAIS["couro_da_loba"])
         self.assertGreater(len(textos), 14)
         for x in textos:
             self.assertIsNone(re.search(r"[\d{}_]", x), x)
@@ -439,6 +439,32 @@ class TestAtalho(unittest.TestCase):
         self.assertEqual((g.qual(), g.v.estrada["nivel"]), ("cinzal", 5))
         self.assertIn("passo_para_o_lado", [h.id for h in g.v.combatente.habilidades])
         self.assertIn("pouso", g.v.fornalhas)
+
+
+class TestPergunta(unittest.TestCase):
+    def test_a_pergunta_anda_com_o_que_se_descobre_e_leva_ao_lago(self):
+        g = Cena()
+        S = historia.CINZAL_SABE
+        self.assertNotIn("pergunta", g.ver())
+        for k in ("coelho", "tira", "pegadas"):
+            g.por(g.v, cinzal.RASTROS[k])
+            g.usa(k)
+            ultimo = [e for e in g.vistos if e.get("momento") == "rastro"][-1]
+            self.assertEqual((ultimo["sabe"], ultimo["falta"]), S[k])
+            self.assertEqual(g.ver()["pergunta"], S[k][1])
+        g.v.jornada["cinzal"]["rendeu"] = True
+        self.assertEqual(g.ver()["pergunta"], S["escolha"][1])
+        g.v.jornada["cinzal"]["fim"] = "poupou"
+        g.cena._tirar(g.viva)
+        g.por(g.v, cinzal.CENTRO)
+        g.usa("avental")
+        self.assertEqual((g.fins()[-1]["sabe"], g.fins()[-1]["falta"]), S["avental"])
+        self.assertEqual((g.qual(), g.ver()["pergunta"]), ("fogo_lago", S["avental"][1]))
+        g.v.jornada["passo"] += 1
+        self.assertNotIn("pergunta", g.ver())
+
+    def test_quem_passou_por_la_antes_desta_missao_nao_recebe_pergunta(self):
+        self.assertNotIn("pergunta", Cena(jornada.PASSOS.index("fogo_lago")).ver())
 
 
 class TestDepois(unittest.TestCase):

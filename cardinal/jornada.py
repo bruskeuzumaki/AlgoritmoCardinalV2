@@ -15,7 +15,7 @@ import math
 from typing import Any, Iterable, Optional
 
 from . import andar, estrada, informante, mapa, masmorra
-from .historia import DEPOIS_DO_CAPITULO, FALTA_NIVEL, FAZER, FAZER_NO_CINZAL, FIM_DO_CAPITULO, JORNADA, MESTRA_E_O_NO, OFERTAS, PROCURE
+from .historia import CINZAL_SABE, DEPOIS_DO_CAPITULO, FALTA_NIVEL, FAZER, FAZER_NO_CINZAL, FIM_DO_CAPITULO, JORNADA, MESTRA_E_O_NO, OFERTAS, PROCURE
 
 MESTRA, OFICINA = (p for _, _, p in mapa.DA_VILA)
 PERTO_DA_MESTRA = 4.6
@@ -183,6 +183,16 @@ def _no_cinzal(dela: dict[str, Any]) -> Optional[str]:
     return FAZER_NO_CINZAL[2] if d["fim"] else FAZER_NO_CINZAL[1] if d["rendeu"] else FAZER_NO_CINZAL[0] if len(d["rastros"]) >= 3 else None
 
 
+def _pergunta(dela: dict[str, Any], passo: str) -> str:
+    """O que a pessoa ainda não sabe: fica no painel até a próxima descoberta, e a do Cinzal a leva até o lago."""
+    d = _cinzal(dela)
+    if passo == "fogo_lago" and d["fim"]:
+        return CINZAL_SABE["avental"][1]
+    if passo != "cinzal":
+        return ""
+    return CINZAL_SABE["escolha"][1] if d["rendeu"] else CINZAL_SABE[d["rastros"][-1]][1] if d["rastros"] else ""
+
+
 NIVEL = {"prova": estrada.PROVA, "classe": estrada.ESCOLHE}
 
 
@@ -209,7 +219,8 @@ def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None, abate
     onde = (caravana, 0.0) if passo == "caravana" and caravana is not None else ONDE.get(passo)
     if passo == "cinzal" and (pede := _no_cinzal(dela)) is not None:
         fazer, onde = pede, (ONDE[passo][0], 0.0)                # o meio da cinza, que ela já viu: não é segredo
-    return _ver(passo, n - de + 1, ate - de, titulo, texto, fazer, _quanto(passo, dela, abates, metros, nivel, fornalhas), onde)
+    pergunta = _pergunta(dela, passo)
+    return {**_ver(passo, n - de + 1, ate - de, titulo, texto, fazer, _quanto(passo, dela, abates, metros, nivel, fornalhas), onde), **({"pergunta": pergunta} if pergunta else {})}
 
 
 def _ver(qual: str, passo: int, total: int, titulo: str, texto: str, fazer: str, quanto: tuple[int, int], onde: Optional[tuple[andar.Ponto, float]]) -> dict[str, Any]:
@@ -241,4 +252,5 @@ def cumpriu(dela: dict[str, Any], quantos: int) -> dict[str, Any]:
         moedas += MOEDAS_NO_FIM
     fim = n >= len(PASSOS)
     return {"texto": ao_cumprir(dela, quantos), "tarefa": tarefa_cumprida(dela, quantos), "fim": fim, "moedas": moedas, "treme": any(p in TREMEM for p in feitos),
+            **(dict(zip(("sabe", "falta"), CINZAL_SABE["avental"])) if feitos and feitos[-1] == "cinzal" and _cinzal(dela)["fim"] else {}),
             **({"letreiro": FIM_DO_CAPITULO[0], "letreiro_menor": FIM_DO_CAPITULO[1]} if fim else {})}

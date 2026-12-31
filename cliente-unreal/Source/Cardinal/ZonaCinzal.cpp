@@ -112,6 +112,7 @@ bool ACardinalZona::EventoDoCinzal(const FString& Tipo, const FObj& E)
 		Painel = EPainel::Vestigio;
 		SomDaTela(TEXT("pagina"));
 		Registrar(Txt(E, TEXT("titulo")) + TEXT(". ") + Texto, Osso);
+		if (const FString Falta = Txt(E, TEXT("falta")); !Falta.IsEmpty()) Registrar(TEXT("Falta saber: ") + Falta, FLinearColor(0.45f, 0.78f, 1.f));
 		return true;
 	}
 	if (Momento == TEXT("ergueu"))
@@ -139,6 +140,8 @@ bool ACardinalZona::EventoDoCinzal(const FString& Tipo, const FObj& E)
 	}
 	else if (Momento == TEXT("parou"))
 	{
+		EscolhaSabe = Txt(E, TEXT("sabe"));
+		EscolhaFalta = Txt(E, TEXT("falta"));
 		EscolhaDito = Texto;                                     // a janela conta isto quando a pessoa chega perto
 		Registrar(Texto, Osso);
 	}

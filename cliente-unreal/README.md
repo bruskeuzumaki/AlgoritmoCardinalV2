@@ -34,7 +34,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | M | mapa: o que você já viu, as regiões de caça e as suas missões. Botões Perto, Longe e Tudo. Clique para pôr uma bandeira |
 | C | personagem e obras |
 | B | bolsa: equipamento, obras e materiais. Clique numa lâmina para empunhar |
-| K | suas lâminas: empunhar, guardar, engastar um núcleo e, perto da bigorna, consertar |
+| K | suas armas: empunhar, guardar, prender ou tirar um achado, engastar um núcleo e, perto da bigorna, consertar |
 | J | diário |
 | X | guarda e saca a espada |
 | Ctrl esquerdo (segurar) ou V (ligar) | passo leve: anda devagar e sem barulho |
@@ -49,6 +49,8 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | Esc | sai do Play (é do Unreal) |
 
 ### Na bancada da forja
+
+Antes do fogo, a tela da oficina mostra a lista de peças, os materiais e a comparação com a sua arma. Clique num material para abrir a janela de escolha (**E** volta), e **Enter** acende a forja.
 
 A linha no alto da tela diz o próximo passo. Os botões embaixo fazem o mesmo que as teclas.
 
@@ -68,7 +70,7 @@ A linha no alto da tela diz o próximo passo. Os botões embaixo fazem o mesmo q
 
 Há três veios fora da vila: a encruzilhada, o posto da vigia e a pedreira. Cada um aparece como uma rocha com um brilho azulado (a luz diz o quanto resta: apagada é seca, mais forte é cheia) e uma marca azul no minimapa. Perto dele (uns 4 m), **E** dá um golpe de picareta: saem 1 ou 2 pedaços de ferro bruto para a mochila e a picareta treme por 3 s. O veio se esvazia e volta com os dias do mundo; a pedreira rende mais e mais rara. O ferro também cai de javalis de ferro e golens de minério.
 
-Com ferro na mochila, a tela de lotes da bancada do alquimista também lista ferradura, faca e espada curta (custo em ferro bruto por peça); a peça ao vivo continua sendo na bigorna.
+Com ferro na mochila, a tela de lotes da bancada do alquimista também lista as peças da forja (custo em ferro bruto por peça); a peça ao vivo continua sendo na bigorna.
 
 ### Na bancada do alquimista
 
@@ -120,7 +122,8 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Mestra` | a Mestra da Guilda e o quadro de avisos |
 | `Figura`, `BonecoAnim` | corpo, espada e animações |
 | `Efeitos` | sons, faíscas e clarões |
-| `Forja`, `HudForja` | a oficina e a bancada |
+| `Forja`, `HudForja`, `HudOficina` | a bancada, e a tela em que se escolhe o que forjar |
+| `HudMateriais` | o espaço de material e a janela de escolha, para qualquer ofício |
 | `Alquimia`, `HudAlquimia` | a bancada do alquimista e a fila de lotes |
 | `HudMestra` | a conversa com a Mestra e a página dos contratos |
 | `ZonaComercio`, `HudComercio` | leilão, encomendas e fundição (botão "Leilão e encomendas" no painel da Guilda) |

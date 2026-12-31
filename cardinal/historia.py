@@ -109,6 +109,29 @@ MESTRA_DIAS = (
     "Se for às ruínas, leia o que está no alto do arco. Se entender, finja que não entendeu até chegar aqui.",
 )
 
+# --- a tela da oficina: aqui se explica, não se faz mistério (o autor, 31/12/2026: "alguns textos não estão condizentes") ----
+OFICINA = {      # receita: (o que é, onde a forma costuma dar errado)
+    "faca": ("Gasta metade do metal. Ajuda menos que a espada.", "Bata leve perto do fim: metal tirado não volta."),
+    "espada_curta": ("Mais forte que a faca, e gasta o dobro do metal.", "É longa: confira a espessura de ponta a ponta antes do banho."),
+    "cajado": ("A arma do Mago. Você forja a ponteira, grossa no meio.", "Não afine o meio: metal tirado não volta."),
+    "arco": ("A arma do Caçador. Você forja as duas lâminas do arco.", "As duas pontas têm de ficar finas e iguais."),
+    "sino": ("A arma da Sacerdotisa. A boca é larga e a borda é fina.", "Um lado fica grosso e o outro fino: siga a marca de cada trecho."),
+    "ferradura": ("Não é arma. Boa para aprender a bater e para as encomendas.", "Não bata no ferro frio: volte ao fogo antes que a cor apague."),
+}
+OFICINA_METAL = {"ferro_bruto": ("Ferro bruto", "O mais fácil de achar, e o mais fraco."), "ferro_refinado": ("Ferro refinado", "Mais forte que o ferro bruto."), "aco": ("Aço", "O mais forte.")}
+# os conselhos valem pela conta da forja (testes/test_oficina.py os confere): o ferro pede água e já sai no ponto; o aço pede óleo e reaquecimento
+OFICINA_SEM_BANHO = "Não mergulhe esta peça: deixe esfriar devagar (N)."
+OFICINA_BANHO = {"ferro_bruto": "Mergulhe na água (C). No óleo, este ferro fica mole.", "ferro_refinado": "Mergulhe na água (C). No óleo, este ferro fica mole.",
+                 "aco": "Mergulhe no óleo (X). Na água, o aço pode trincar."}
+OFICINA_COR = {"faca": "palha", "espada_curta": "púrpura", "cajado": "azul-claro", "arco": "azul"}
+OFICINA_REAQUECER = "Agora ela está dura e quebradiça. Segure R e solte na cor {cor}."
+OFICINA_NO_PONTO = "Ela já está no ponto: não reaqueça. Lixe de um lado ao outro, e Enter termina."
+OFICINA_DE_OUTRO = "Você não pode equipar esta arma. Forje-a para dar a alguém do seu grupo, vender no leilão ou cumprir uma encomenda."
+OFICINA_DE_QUEM = {"espada": "Guerreiro e Guardião do aço", "cajado": "Mago", "arco": "Caçador", "sino": "Sacerdotisa"}
+OFICINA_DE_NINGUEM = "Não se equipa. Serve para treinar a mão e cumprir encomendas."
+OFICINA_VEREDITO = {"sim": "Melhor que a sua, mesmo se sair mal.", "talvez": "Só fica melhor que a sua se sair boa.", "igual": "Quase igual à sua.", "nao": "A sua já é melhor."}
+ARMA_COMUM = {"espada": "Espada comum", "cajado": "Cajado comum", "arco": "Arco comum", "sino": "Sino comum"}
+
 # --- o que fica no ar quando a peça sai da bigorna -----------------------------------------------------------
 FORJA_TRINCOU = (
     "O ferro estalou e calou. Os velhos guardam os cacos num balde: dizem que metal que grita merece descanso.",
@@ -186,7 +209,14 @@ TEXTO_DA_LEMBRANCA = "Pesa menos do que deveria. Às vezes, contra a luz, dá pa
 PALAVRA_DADA = "Vocês deram a palavra. Enquanto ela valer, um levanta o outro na metade do tempo."
 PALAVRA_QUEBRADA = "A palavra entre vocês se quebrou. O frio dela fica na mão por um bom tempo."
 
-LAMINA_PALAVRA = "Uma palavra apareceu na sua lâmina. Você não a gravou."
+COMPLEMENTO_NOME = {"couro_da_loba": "Couro da Loba"}
+COMPLEMENTO_FAZ = {"couro_da_loba": "Nas quedas, a arma se gasta só a metade."}
+LAMINA_PALAVRA = "Uma palavra apareceu na sua arma. Você não a gravou."
+
+
+def nome_da_arma(nascenca: int, titulo: str) -> str:
+    """O cajado, o arco e o sino têm nome de batismo da mesma lista das lâminas: "Sino da Casa Vazia"."""
+    return f"{titulo} {LAMINA_DE[nascenca // len(LAMINA_COISA) % len(LAMINA_DE)]}"
 
 
 def nome_da_lamina(nascenca: int) -> str:
@@ -265,7 +295,7 @@ CASEBRE_NOTAS = (
     "Tudo quieto. É a primeira vez em muito tempo que quieto parece bom.")
 BOLSA_CHEIA = "A bolsa não fecha mais. O que era comum ficou no chão, para os corvos."
 LAMINA_GASTA = {"inteira": "O fio está como no dia em que nasceu.", "marcada": "Há dentes miúdos no fio. Ela ainda sabe o que faz.",
-                "gasta": "O fio cansou. Ela corta, mas reclama.", "cega": "Mais ferro do que espada. Ainda é sua, e ainda dá para salvar."}
+                "gasta": "O fio cansou. Ela corta, mas reclama.", "cega": "Mais ferro do que arma. Ainda é sua, e ainda dá para salvar."}
 LAMINA_CAIU = "{nome} bateu na pedra quando você caiu. O fio sentiu."
 CONSERTO_DA_SUA_MAO = "A mão que a fez conhece cada defeito dela. Ficou inteira."
 CONSERTO_DE_OUTRA_MAO = "O ferreiro faz o que pode. Quem a forjou sabia alguma coisa que ele não sabe, e ele é o primeiro a dizer."

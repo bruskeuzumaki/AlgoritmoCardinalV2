@@ -427,7 +427,15 @@ class ZonaViva(Artes):
 
     def _golpe(self, j: Jogador, c: Criatura) -> float:
         M = self._M(c)
-        return DANO_DO_JOGADOR * j.cb.poder * min(1.0, 1.2 * (j.cb.poder / M) ** 0.7) * (1.0 + c.marcada_em if self.t < c.marcada_ate else 1.0) * self._tonto(j, c) * j.jeito.get("dano", 1.0)
+        return DANO_DO_JOGADOR * (p := self._poder(j, c.cobra)) * min(1.0, 1.2 * (p / M) ** 0.7) * (1.0 + c.marcada_em if self.t < c.marcada_ate else 1.0) * self._tonto(j, c) * j.jeito.get("dano", 1.0) * self._fio(j, c)
+
+    def _poder(self, j: Jogador, de_antes: bool) -> float:
+        """`de_antes`: lutas medidas com a regra velha da lâmina, de até 8% pela nota (o Guardião da Pedreira e o Cavaleiro da Dívida)."""
+        return j.cb.poder * (1.0 + j.cb.tecnica) if de_antes else j.cb.poder
+
+    def _fio(self, j: Jogador, c: Criatura) -> float:
+        """O que a peça da mão soma ao golpe (obras.fio). Só ao golpe: quem apanha continua apanhando igual."""
+        return 1.0 if c.cobra else j.cb.fio
 
     def _tonto(self, j: Jogador, c: Criatura) -> float:
         """O bicho que a investida do Guerreiro deixou tonto apanha mais de quem não foi o Guerreiro."""
@@ -978,7 +986,7 @@ class ZonaViva(Artes):
         return max(1.2, 2.8 - 1.0 * m.perigo + self.rng.uniform(-0.3, 0.3)) + j.ritmo.espaco_extra
 
     def _acertar(self, c: Criatura, j: Jogador, fator: float, tipo: str) -> None:
-        dano = (DANO_DO_MONSTRO * self._M(c) / math.sqrt(max(0.5, j.cb.poder)) * j.ritmo.dano
+        dano = (DANO_DO_MONSTRO * self._M(c) / math.sqrt(max(0.5, self._poder(j, c.cobra))) * j.ritmo.dano
                 * FATOR_DE_DANO_DO_MONSTRO * fator * self._forca(c) * self.caminho(j).fere)
         if self.t < c.fraca_ate:
             dano *= 1.0 - c.fraca_em                                   # esfriada, bate menos

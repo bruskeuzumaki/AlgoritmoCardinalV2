@@ -218,7 +218,7 @@ class Encontro:
             ponto = (perto_de[0] + 4.0, perto_de[1])
             if viva.terreno is not None:
                 ponto = viva.terreno.livre_perto(ponto) or perto_de
-        poder = j.cb.poder * (FORCA_MINIMA + FORCA_DO_GOLPE * self.d["forca"]) * castigo
+        poder = viva._poder(j, True) * (FORCA_MINIMA + FORCA_DO_GOLPE * self.d["forca"]) * castigo
         m = Monstro(MONSTRO, "O Cavaleiro da Dívida", viva.zona, PERIGO, (), "normal", True, 1.0)
         c = Criatura(ID, ponto, dono=j.pid, cobra=True, mao=MAO)
         viva.criaturas.append(c)

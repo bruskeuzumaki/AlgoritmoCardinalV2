@@ -6,6 +6,7 @@
 #include "Efeitos.h"
 #include "Figura.h"
 #include "Jogador.h"
+#include "Forja.h"
 #include "Leitura.h"
 #include "Mundo.h"
 #include "Opcoes.h"
@@ -251,6 +252,7 @@ void ACardinalZona::TrocarDePersonagem()
 	Feito = FFeito();
 	AnuncioEm = MissaoEm = CumpridaEm = -100.f;
 	PassoAnunciado.Empty();                                         // a missão de quem chega é outra, mesmo que o passo seja igual
+	if (Forja) Forja->Esquecer();
 	Painel = EPainel::Nenhum;
 	Lugar = TEXT("campo_aberto");
 	EscolherCaminho();

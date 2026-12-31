@@ -134,6 +134,20 @@ private:
 	bool Espaco(float X, float Y, float Lado, const FString& Raridade, bool bUnica, TFunction<void()> Desenho);
 	/** O ícone de uma lâmina, montado com as mesmas peças que aparecem na mão; ou o desenho próprio das que vieram da história. */
 	void IconeDaLamina(const FString& Vista, const FString& Proprio, float X, float Y, float Lado);
+	// --- HudMateriais.cpp: serve a qualquer ofício ---
+	/** Um material na tela: o que está no espaço, ou uma opção da janela de escolha. */
+	struct FMaterialNaTela
+	{
+		FString Id, Nome, Linha, Detalhe;
+		FName Icone;
+		FLinearColor Tinta = FLinearColor::White;
+		bool bBasta = true;                 // há o suficiente para usar agora
+		bool bApagada = false;              // a linha não é boa nem má notícia
+	};
+	void EspacoDeMaterial(const FString& Rotulo, const FMaterialNaTela& O, float X, float Y, float L, const FString& Acao, TFunction<void()> Faz);
+	void EscolherMaterial(const FString& Titulo, const TArray<FMaterialNaTela>& Escolhas, const FString& Escolhido, int32 Pagina, float W, float H,
+		TFunction<void(const FString&)> Pegar, TFunction<void(int32)> Virar, TFunction<void()> Voltar);
+	void IconeDaReceita(const FString& Receita, const FLinearColor& Metal, float X, float Y, float Lado);
 	// --- HudArmas.cpp ---
 	void Armas(ACardinalZona* Z, float H);
 	// --- HudGrupo.cpp ---

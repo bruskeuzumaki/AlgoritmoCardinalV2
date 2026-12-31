@@ -165,7 +165,7 @@ def reproduzir(cb: Combatente, perigo: float, semente: int, log: list[dict[str, 
     pj, desejado, pm = INICIO_DO_JOGADOR, INICIO_DO_JOGADOR, INICIO_DO_MONSTRO
     rng = random.Random(semente * 2654435761 % (2 ** 32) + 17)
     penetracao = min(1.0, 1.2 * (cb.poder / M) ** 0.7)
-    golpe = DANO_DO_JOGADOR * cb.poder * penetracao
+    golpe = DANO_DO_JOGADOR * cb.poder * penetracao * cb.fio
     passivo = sum(h.potencia for h in cb.habilidades if not h.ativa and _aplicavel(h, cb.arma, cb.calor))
     teto = 1.0 + 3.0 * (c.habilidade_potencia_max - 1.0)
     aggro, prox_auto, prox_monstro = False, 0.0, 0.0

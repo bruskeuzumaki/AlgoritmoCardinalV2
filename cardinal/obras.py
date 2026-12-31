@@ -3,8 +3,8 @@
 Uma obra guarda o que ela É (receita, metal, nota, quem fez, número de nascença), o núcleo que recebeu e o que VIVEU na
 mão de quem a empunha. O cliente transforma isso em forma, cor, brilho e inscrições, sempre as mesmas para todos.
 
-A aparência, o núcleo e as palavras não dão poder. Só a TÉCNICA dá, e pouco: a nota acima de 40 soma até 8% ao poder de quem
-empunha, para a mão do ferreiro valer sem obrigar ninguém a forjar. A raridade segue a regra do equipamento: o metal e o núcleo a elevam, e a classe de quem forja é o
+A peça muda o GOLPE, e não a pessoa (`fio`): o metal pesa mais, a nota e a raridade somam. Quem apanha continua apanhando igual.
+A aparência, o núcleo e as palavras não dão nada. A raridade segue a regra do equipamento: o metal e o núcleo a elevam, e a classe de quem forja é o
 teto. Peça normal não brilha.
 
 As palavras: uma lâmina vivida ganha inscrições que ninguém gravou. Cada uma nasce de um jeito de viver (lutar, lutar
@@ -18,10 +18,19 @@ from typing import Any, Optional
 from .combate import Arma, custo_do_reparo
 from .constituicao import CONSTITUICAO, Constituicao
 from .equipamento import raridade_possivel
-from .historia import nome_da_lamina
+from .historia import nome_da_arma, nome_da_lamina
 from .raridade import indice
 
-DE_EMPUNHAR = ("faca", "espada_curta")
+ARMA_DE = {"faca": "espada", "espada_curta": "espada", "cajado": "cajado", "arco": "arco", "sino": "sino"}      # receita -> o que se leva na mão (caminhos.NAS_MAOS)
+DE_EMPUNHAR = tuple(ARMA_DE)
+# o fio (31/12/2026, medido por estudos/lamina.py): quanto a peça soma ao golpe
+METAL = {"ferro_bruto": 0.25, "ferro_refinado": 0.60, "aco": 1.0}
+NOTA = 0.30                      # da nota 0 à 100
+RARIDADE = 0.10                  # por degrau acima da normal
+CAPRICHO = {"ferro_bruto": 0.34, "ferro_refinado": 0.39}      # nota e raridade juntas param aqui: nenhum capricho alcança o metal seguinte
+TAMANHO = {"faca": 0.75}         # a faca gasta metade do metal: ajuda menos que a espada, senão ninguém forjaria a espada
+# o que se prende na arma, um por vez: material -> (efeito, quanto). Sai inteiro quando a pessoa quiser
+COMPLEMENTOS = {"couro_da_loba": ("desgaste", 0.5)}
 # material da caça -> de que jeito a lâmina brilha (o cliente desenha)
 ENCANTOS = {"presa_afiada": "uivo", "nucleo_de_ferro_selvagem": "furia", "nucleo_de_minerio": "terra", "nucleo_de_brasa": "brasa",
             "nucleo_de_runa": "runa", "nucleo_do_abismo": "abismo", "nucleo_primordial": "primordial",
@@ -33,6 +42,16 @@ GANHO_MAXIMO = 0.08
 FEITOS = tuple(f for f, _ in PALAVRAS.values())
 
 
+def prender(obra: dict[str, Any], material: str) -> Optional[str]:
+    """Põe um complemento na arma. Devolve o que estava lá, que volta inteiro para a bolsa."""
+    if not pode_empunhar(obra):
+        raise ErroDaObra("só uma arma inteira recebe isso")
+    if material not in COMPLEMENTOS:
+        raise ErroDaObra("isso não se prende numa arma")
+    antes, obra["complemento"] = obra.get("complemento"), material
+    return antes
+
+
 class ErroDaObra(ValueError):
     """A obra não pode receber isso. A mensagem é para o jogador."""
 
@@ -40,9 +59,9 @@ class ErroDaObra(ValueError):
 def completar(obra: dict[str, Any], teto: str) -> dict[str, Any]:
     """Campos que faltam numa obra (nova, ou de antes de existirem). Nunca troca o que ela já tem."""
     lamina = obra["receita"] in DE_EMPUNHAR and not obra["trincou"]
-    padrao = {"encanto": None, "vividos": {f: 0 for f in FEITOS}, "palavras": [], "durabilidade": 1.0,
+    padrao = {"encanto": None, "complemento": None, "vividos": {f: 0 for f in FEITOS}, "palavras": [], "durabilidade": 1.0,
               "raridade": "normal" if obra["trincou"] else raridade_possivel(obra["material"], teto),
-              "nome": nome_da_lamina(obra["nascenca"]) if lamina else ""}
+              "nome": (nome_da_lamina(obra["nascenca"]) if ARMA_DE[obra["receita"]] == "espada" else nome_da_arma(obra["nascenca"], obra["titulo"])) if lamina else ""}
     return {**padrao, **obra}
 
 
@@ -54,8 +73,24 @@ def serve_de_nucleo(material: str, raridade: str) -> bool:
     return material in ENCANTOS and indice(raridade) >= 1
 
 
+def fio(obra: Optional[dict[str, Any]]) -> float:
+    """O que multiplica o golpe de quem a empunha. Peça mal feita ainda é melhor que a da estrada, e o desgaste só encolhe a diferença."""
+    if obra is None:
+        return 1.0
+    metal = obra["material"] if obra["material"] in METAL else "ferro_bruto"
+    capricho = NOTA * max(0.0, min(100.0, obra["nota"])) / 100.0 + RARIDADE * indice(obra["raridade"])
+    cheio = METAL[metal] + min(capricho, CAPRICHO.get(metal, 1.0))
+    piso = CONSTITUICAO.durabilidade_piso
+    return 1.0 + cheio * TAMANHO.get(obra["receita"], 1.0) * (piso + (1.0 - piso) * obra.get("durabilidade", 1.0))
+
+
+def parte_do_desgaste(obra: dict[str, Any]) -> float:
+    efeito, quanto = COMPLEMENTOS.get(obra.get("complemento"), ("", 1.0))
+    return quanto if efeito == "desgaste" else 1.0
+
+
 def ganho_da_nota(obra: Optional[dict[str, Any]]) -> float:
-    """Fração somada ao poder de quem empunha. Nota baixa nunca atrapalha, e o desgaste só encolhe este ganho, até o piso."""
+    """A regra de antes de 31/12/2026: até 8%, só pela nota. Vale ainda na luta do Guardião da Pedreira, cuja vida foi medida com ela."""
     if obra is None:
         return 0.0
     cheio = GANHO_MAXIMO * max(0.0, min(100.0, obra["nota"]) - NOTA_QUE_PESA) / (100.0 - NOTA_QUE_PESA)
@@ -65,7 +100,7 @@ def ganho_da_nota(obra: Optional[dict[str, Any]]) -> float:
 
 # --- desgaste e conserto: as mesmas regras das armas do mundo simulado (combate.py) -------------------------
 def desgastar(obra: dict[str, Any], c: Constituicao = CONSTITUICAO, parte: float = 1.0) -> None:
-    obra["durabilidade"] = round(max(0.0, obra.get("durabilidade", 1.0) - c.desgaste_por_derrota * parte), 3)
+    obra["durabilidade"] = round(max(0.0, obra.get("durabilidade", 1.0) - c.desgaste_por_derrota * parte * parte_do_desgaste(obra)), 3)
 
 
 def reparar(obra: dict[str, Any], dono: str, quanto: float, c: Constituicao = CONSTITUICAO) -> bool:
@@ -101,13 +136,13 @@ def vista(obra: Optional[dict[str, Any]]) -> str:
         return ""
     e = obra["encanto"]
     return "|".join((obra["receita"], obra["material"], str(int(round(obra["nota"]))), obra["raridade"], str(obra["nascenca"]),
-                     ENCANTOS[e["material"]] if e else "", ",".join(obra["palavras"])))
+                     ENCANTOS[e["material"]] if e else "", ",".join(obra["palavras"]), *([obra["complemento"]] if obra.get("complemento") else [])))
 
 
 def engastar(obra: dict[str, Any], material: str, raridade: str, teto: str) -> None:
     """Põe um núcleo na lâmina. O anterior, se havia, se desfaz no fogo."""
     if not pode_empunhar(obra):
-        raise ErroDaObra("só uma lâmina inteira recebe um núcleo")
+        raise ErroDaObra("só uma arma inteira recebe um núcleo")
     if material not in ENCANTOS:
         raise ErroDaObra("isso só faria fumaça")
     if indice(raridade) < 1:

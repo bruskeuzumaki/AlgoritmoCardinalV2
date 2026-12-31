@@ -110,6 +110,90 @@ void AForja::Abrir()
 	bNoMeio = false;
 	Problema.Empty();
 	CursorPreso(false);
+	Seletor = ESeletor::Nenhum;
+	if (Estado != EForja::Escolha) return;
+	Catalogo.Reset();                                    // a mochila mudou desde a última vez: melhor esperar que mostrar a de antes
+	BuscarOficina();
+}
+
+void AForja::Esquecer()
+{
+	Catalogo.Reset();
+	QualReceita.Empty();
+	QualMaterial.Empty();
+	QualComplemento.Empty();
+	bNoMeio = false;
+}
+
+void AForja::BuscarOficina()
+{
+	if (!Zona.IsValid() || bProcurando) return;
+	bProcurando = true;
+	const TWeakObjectPtr<AForja> Eu(this);
+	Zona->PedirComChave(TEXT("/api/forja/oficina"), FString(),
+		[Eu](const FObj& R)
+		{
+			AForja* F = Eu.Get();
+			if (!F) return;
+			F->bProcurando = false;
+			F->Problema.Empty();
+			F->Catalogo = R;
+			F->AcertarEscolha(true);
+		},
+		[Eu](const FString& Motivo)
+		{
+			AForja* F = Eu.Get();
+			if (!F) return;
+			F->bProcurando = false;
+			F->Problema = Motivo.Contains(TEXT("encontrad")) ? FString(TEXT("O servidor é mais antigo que o jogo. Feche-o, atualize e abra de novo.")) : ACardinalZona::FraseDaJanela(Motivo);
+		});
+}
+
+void AForja::AcertarEscolha(bool bTrocarMetal)
+{
+	const TArray<FObj> Receitas = Lista(Catalogo, TEXT("receitas"));
+	if (Receitas.Num() == 0) return;
+	FObj Minha;
+	for (const FObj& R : Receitas) if (Txt(R, TEXT("id")) == QualReceita) Minha = R;
+	if (!Minha.IsValid())
+	{
+		// a primeira vez: a arma da pessoa que já dá para fazer; a lista vem com as dela na frente
+		Minha = Receitas[0];
+		for (const FObj& R : Receitas)
+			if (Txt(R, TEXT("grupo")) == TEXT("sua") && Sim(R, TEXT("da"))) { Minha = R; break; }
+		QualReceita = Txt(Minha, TEXT("id"));
+	}
+	bool bBasta = false, bExiste = false;
+	const TArray<FObj> Metais = Lista(Minha, TEXT("metais"));
+	for (const FObj& M : Metais)
+		if (Txt(M, TEXT("id")) == QualMaterial)
+		{
+			bExiste = true;
+			bBasta = Txt(M, TEXT("falta")).IsEmpty();
+		}
+	if (Metais.Num() > 0 && (!bExiste || (bTrocarMetal && !bBasta)))
+	{
+		if (!bExiste) QualMaterial = Txt(Metais[0], TEXT("id"));
+		for (const FObj& M : Metais)
+			if (Txt(M, TEXT("falta")).IsEmpty()) { QualMaterial = Txt(M, TEXT("id")); break; }
+	}
+	bool bTem = false;
+	for (const FObj& U : Lista(Catalogo, TEXT("complementos"))) bTem |= Txt(U, TEXT("id")) == QualComplemento;
+	if (!bTem || Txt(Minha, TEXT("arma")).IsEmpty()) QualComplemento.Empty();
+}
+
+void AForja::EscolherComplemento(const FString& Material)
+{
+	QualComplemento = Material;
+	Problema.Empty();
+	AbrirSeletor(ESeletor::Nenhum);
+}
+
+void AForja::AbrirSeletor(ESeletor Qual)
+{
+	Seletor = Qual;
+	PaginaDoSeletor = 0;
+	if (Zona.IsValid()) Zona->SomDaTela(TEXT("alvo"));
 }
 
 void AForja::Fechar()
@@ -127,16 +211,19 @@ void AForja::Escolher(const FString& Receita, const FString& Material)
 {
 	if (!Receita.IsEmpty()) QualReceita = Receita;
 	if (!Material.IsEmpty()) QualMaterial = Material;
+	Seletor = ESeletor::Nenhum;
+	Problema.Empty();
+	AcertarEscolha(Material.IsEmpty());
 	if (Zona.IsValid()) Zona->SomDaTela(TEXT("alvo"));
 }
 
 void AForja::Acender()
 {
-	if (!Zona.IsValid() || bPedindo) return;
+	if (!Zona.IsValid() || bPedindo || bProcurando || !Catalogo.IsValid()) return;
 	bPedindo = true;
 	Problema = TEXT("Acendendo...");
 	const TWeakObjectPtr<AForja> Eu(this);
-	Zona->PedirComChave(TEXT("/api/forja/iniciar"), FString::Printf(TEXT(",\"receita\":\"%s\",\"material\":\"%s\",\"dispositivo\":\"mouse\""), *QualReceita, *QualMaterial),
+	Zona->PedirComChave(TEXT("/api/forja/iniciar"), FString::Printf(TEXT(",\"receita\":\"%s\",\"material\":\"%s\",\"dispositivo\":\"mouse\",\"complemento\":\"%s\""), *QualReceita, *QualMaterial, *QualComplemento),
 		[Eu](const FObj& I)
 		{
 			AForja* F = Eu.Get();
@@ -230,11 +317,13 @@ void AForja::Teclado()
 	if (!C || GFrameCounter == MudouNoQuadro) return;
 	if (C->WasInputKeyJustPressed(EKeys::E))
 	{
-		Fechar();
+		if (Estado == EForja::Escolha && Seletor != ESeletor::Nenhum) AbrirSeletor(ESeletor::Nenhum);      // um passo de cada vez
+		else Fechar();
 		return;
 	}
+	if (Estado == EForja::Escolha && Seletor == ESeletor::Nenhum && C->WasInputKeyJustPressed(EKeys::Enter)) Acender();
 	if (Estado != EForja::Bancada) return;
-	if (C->WasInputKeyJustPressed(EKeys::Enter)) Concluir();
+	if (C->WasInputKeyJustPressed(EKeys::Enter) && Int(Retrato, TEXT("golpes")) > 0) Concluir();      // o Enter que acendeu a forja, apertado duas vezes, não termina a peça crua
 	if (C->WasInputKeyJustPressed(EKeys::F)) AlternarFogo();
 	if (C->WasInputKeyJustPressed(EKeys::One)) Fole(0.3f);
 	if (C->WasInputKeyJustPressed(EKeys::Two)) Fole(0.6f);
@@ -519,11 +608,16 @@ FString AForja::Guia() const
 		float Folga = 0.f;
 		for (int32 i = 0; i < FMath::Min(Perfil.Num(), Alvo.Num()); ++i) Folga = FMath::Max(Folga, Perfil[i] - Alvo[i]);
 		if (Folga < 0.03f)
-			return Sim(Sub(Inicio, TEXT("receita")), TEXT("requer_tempera")) ? FString(TEXT("A forma está pronta! Aqueça até vermelho claro e mergulhe: óleo (X) perdoa mais que água (C)."))
-				: FString(TEXT("A forma está pronta! Normalize (N) e termine (Enter)."));
+		{
+			if (!Sim(Sub(Inicio, TEXT("receita")), TEXT("requer_tempera"))) return TEXT("A forma está pronta! Normalize (N) e termine (Enter).");
+			const FString Banho = Txt(Sub(Inicio, TEXT("conselho")), TEXT("banho"));
+			return TEXT("A forma está pronta! Aqueça até vermelho claro. ") + (Banho.IsEmpty() ? FString(TEXT("Depois mergulhe: óleo (X) perdoa mais que água (C).")) : Banho);
+		}
 		if (!bQuente) return TEXT("A peça está ") + Cor + TEXT(": martelar agora só tensiona e trinca. Volte ao fogo (F).");
 		return TEXT("Mire com o mouse onde o metal passa da linha dourada, segure Espaço e solte para bater.");
 	}
+	const FString Depois = Txt(Sub(Inicio, TEXT("conselho")), TEXT("depois"));
+	if (PodeRevenir() && !Depois.IsEmpty()) return Depois;
 	if (PodeRevenir()) return TEXT("Temperada, e quebradiça. Segure R e solte na cor: de palha a marrom para uma lâmina.");
 	return TEXT("Lixe: segure o botão e passe de um lado ao outro da peça (ou alterne ← →). Enter termina.");
 }

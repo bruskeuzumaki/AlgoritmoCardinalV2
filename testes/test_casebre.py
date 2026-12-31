@@ -30,14 +30,13 @@ class TestConserto(unittest.TestCase):
     def test_a_queda_gasta_so_o_ganho_da_lamina(self):
         g = Jogo()
         t, _, v = com_lamina(g)
-        cheio, (o,) = v.combatente.poder, v.obras
-        nua = cheio / (1 + obras.ganho_da_nota(o))
+        cheio, (o,) = v.combatente.fio, v.obras
         self.assertEqual(len(cair(g, v)), 1)
-        self.assertLess(v.combatente.poder, cheio)
+        self.assertLess(v.combatente.fio, cheio)
         for _ in range(10):
             cair(g, v)
         self.assertEqual((o["durabilidade"], obras.estado(o)), (0.0, "cega"))
-        self.assertAlmostEqual(v.combatente.poder, nua * (1 + 0.08 * C.durabilidade_piso))      # nunca menos que isto
+        self.assertAlmostEqual(v.combatente.fio, 1 + (cheio - 1) * C.durabilidade_piso)      # nunca menos que isto
         self.assertTrue(obras.pode_empunhar(o))
 
     def test_sem_lamina_propria_nada_se_gasta(self):

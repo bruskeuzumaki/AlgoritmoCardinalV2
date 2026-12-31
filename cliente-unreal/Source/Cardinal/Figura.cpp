@@ -1,5 +1,6 @@
 #include "Figura.h"
 #include "BonecoAnim.h"
+#include "Cinzal.h"
 #include "ProceduralMeshComponent.h"
 #include "Opcoes.h"
 #include "Animation/AnimSequence.h"
@@ -271,6 +272,13 @@ void UFigura::Empunhar(const FString& Vista)
 		if (UMaterialInstanceDynamic* T = Tinta(G, 0, TEXT("M_guarnicao"))) T->SetVectorParameterValue("Cor", Lamina.Metal);
 	}
 	if (UMaterialInstanceDynamic* T = Tinta(Peca(Punhos[Lamina.Punho], Guarda, 1.f), 1, TEXT("M_guarnicao"))) T->SetVectorParameterValue("Cor", Lamina.Metal);
+	if (Lamina.Complemento == TEXT("couro_da_loba"))
+	{
+		// a tira enrolada no meio do cabo, com o nó para fora
+		const FLinearColor Couro(0.23f, 0.12f, 0.055f);
+		Pecas.Add(ACinzal::Peca(GetOwner(), Eixo, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), Couro, Guarda + FVector(0.0, 0.0, -11.0), FRotator::ZeroRotator, FVector(7.0, 7.0, 6.0)));
+		Pecas.Add(ACinzal::Peca(GetOwner(), Eixo, TEXT("/Engine/BasicShapes/Sphere.Sphere"), Couro, Guarda + FVector(3.6, 0.0, -11.0), FRotator::ZeroRotator, FVector(4.0, 4.0, 4.0)));
+	}
 	float Altura = 12.f;
 	for (const FString& Palavra : Lamina.Palavras)
 	{

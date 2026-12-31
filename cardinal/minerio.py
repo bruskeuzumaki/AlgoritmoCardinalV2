@@ -20,9 +20,10 @@ MATERIAL = "ferro_bruto"
 ESPERA_ENTRE_GOLPES = 3.0       # s: uma mão só, ninguém esvazia um veio em um minuto
 POR_GOLPE = (1, 2)              # quantos pedaços saem de um golpe, de tanto a tanto (com reserva)
 # quanto ferro cada peça de um lote gasta (provisório: sem custo o lote de arma não tinha freio)
-CUSTO_DA_PECA = {"ferradura": 2, "faca": 2, "espada_curta": 4}
+CUSTO_DA_PECA = {"ferradura": 2, "faca": 2, "espada_curta": 4, "cajado": 4, "arco": 4, "sino": 4}
 # receitas do mesmo jeito de fazer, para a maestria de uma ajudar a outra um pouco
-FAMILIA = {"ferradura": (), "faca": ("espada_curta",), "espada_curta": ("faca",)}
+_ARMAS = ("faca", "espada_curta", "cajado", "arco", "sino")       # quem aprendeu com espadas não recomeça do zero ao escolher outro caminho
+FAMILIA = {"ferradura": (), **{a: tuple(b for b in _ARMAS if b != a) for a in _ARMAS}}
 
 NIVEIS = ("seco", "quase seco", "pela metade", "cheio")
 

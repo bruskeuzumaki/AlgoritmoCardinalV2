@@ -1,4 +1,4 @@
-// A bancada da forja na tela: escolher a peça, trabalhar o metal e ouvir o que o mestre ferreiro achou.
+// A bancada da forja na tela: trabalhar o metal e ouvir o que o mestre ferreiro achou. A escolha da peça fica em HudOficina.cpp.
 #include "CardinalHud.h"
 #include "Forja.h"
 #include "Leitura.h"
@@ -24,44 +24,6 @@ void ACardinalHud::Forja(AForja* F, ACardinalZona* Z, float W, float H)
 	else if (F->Estado == EForja::Bancada) ForjaBancada(F, W, H);
 	else ForjaFim(F, W, H);
 	S = AntesS;
-}
-
-void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
-{
-	const float L = 900.f * S, A = 640.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 32.f * S;
-	Caixa(X, Y, L, A);
-	Escrever(TEXT("A oficina da vila"), X + M, Y + 22.f * S, 32.f, CorTitulo);
-	Botao(TEXT("Sair (E)"), X + L - 140.f * S, Y + 24.f * S, 110.f * S, 34.f * S, false, [F]() { F->Fechar(); });
-	float C = Y + 74.f * S;
-	C += Paragrafo(TEXT("O fogo nunca apaga de todo aqui. Escolha a peça e o metal: você sopra o fole, bate e decide a hora do balde. A obra fica com você e pode atender encomendas da Guilda. Se precisar sair no meio, a peça espera por você, esfriando."), X + M, C, L - 2.f * M, 16.f, CorTexto);
-	for (const FObj& P : Lista(Z->Quadro, TEXT("meus")))
-		if (Txt(P, TEXT("tipo")) == TEXT("encomenda"))
-			C += Paragrafo(TEXT("Encomenda: ") + Txt(P, TEXT("titulo")) + FString::Printf(TEXT(" (nota %d ou mais)"), Int(P, TEXT("total"))), X + M, C, L - 2.f * M, 15.f, FLinearColor(0.4f, 0.75f, 1.f));
-	struct FEscolha { const TCHAR* Id; const TCHAR* Nome; const TCHAR* Nota; };
-	const FEscolha Pecas[] = {{TEXT("ferradura"), TEXT("Ferradura"), TEXT("Só forma. Boa para começar.")}, {TEXT("faca"), TEXT("Faca"), TEXT("Pede têmpera e revenido.")}, {TEXT("espada_curta"), TEXT("Espada curta"), TEXT("Longa, e trinca fácil.")}};
-	const FEscolha Metais[] = {{TEXT("ferro_bruto"), TEXT("Ferro bruto"), TEXT("Barato e teimoso.")}, {TEXT("ferro_refinado"), TEXT("Ferro refinado"), TEXT("Obedece melhor.")}, {TEXT("aco"), TEXT("Aço"), TEXT("Fica duro. Não perdoa.")}};
-	const float Cada = (L - 2.f * M - 24.f * S) / 3.f;
-	C = Y + 196.f * S;
-	Escrever(TEXT("Peça"), X + M, C, 18.f, CorTitulo);
-	for (int32 i = 0; i < 3; ++i)
-	{
-		const float BX = X + M + i * (Cada + 12.f * S);
-		const FString Id = Pecas[i].Id;
-		Botao(Pecas[i].Nome, BX, C + 28.f * S, Cada, 44.f * S, F->QualReceita == Id, [F, Id]() { F->Escolher(Id, FString()); });
-		Escrever(Pecas[i].Nota, BX + Cada / 2.f, C + 78.f * S, 13.f, CorFraca, true);
-	}
-	C += 118.f * S;
-	Escrever(TEXT("Metal"), X + M, C, 18.f, CorTitulo);
-	for (int32 i = 0; i < 3; ++i)
-	{
-		const float BX = X + M + i * (Cada + 12.f * S);
-		const FString Id = Metais[i].Id;
-		Botao(Metais[i].Nome, BX, C + 28.f * S, Cada, 44.f * S, F->QualMaterial == Id, [F, Id]() { F->Escolher(FString(), Id); });
-		Escrever(Metais[i].Nota, BX + Cada / 2.f, C + 78.f * S, 13.f, CorFraca, true);
-	}
-	Botao(TEXT("Acender a forja"), X + L - M - 240.f * S, Y + A - 74.f * S, 240.f * S, 48.f * S, true, [F]() { F->Acender(); });
-	AvisoDaBancada(F->Problema, X + M, Y + A - 86.f * S, L - 2.f * M);
-	if (F->Pedindo()) EsperaDaBancada(TEXT("A forja"), X, Y + 70.f * S, L, A - 70.f * S);
 }
 
 void ACardinalHud::ForjaBancada(AForja* F, float W, float H)
@@ -193,7 +155,8 @@ void ACardinalHud::ForjaFim(AForja* F, float W, float H)
 	Escrever(bTrincou ? FString(TEXT("A peça trincou")) : FString::Printf(TEXT("%s  ·  nota %d"), *Txt(I, TEXT("qualidade")), FMath::RoundToInt32(Num(I, TEXT("nota")))), W / 2.f, Y + 26.f * S, 36.f, CorTitulo, true);
 	const FString NomeDaObra = Txt(R, TEXT("nome"));
 	Escrever(NomeDaObra.IsEmpty() ? F->Titulo : NomeDaObra + TEXT("   ·   ") + F->Titulo, W / 2.f, Y + 76.f * S, 17.f, CorFraca, true);
-	float C = Y + 122.f * S;
+	if (!Txt(R, TEXT("complemento")).IsEmpty()) Escrever(TEXT("Complemento equipado: ") + Txt(R, TEXT("complemento")), W / 2.f, Y + 98.f * S, 15.f, CorTexto, true);
+	float C = Y + 126.f * S;
 	C += Paragrafo(Txt(R, TEXT("eco")), X + M, C, L - 2.f * M, 19.f, FLinearColor(1.f, 0.8f, 0.52f)) + 18.f * S;
 	const TCHAR* Nomes[] = {TEXT("Forma"), TEXT("Dureza"), TEXT("Resistência"), TEXT("Acabamento")};
 	const double Valores[] = {Num(I, TEXT("forma")), FMath::Clamp(Num(I, TEXT("dureza")) / 65.0, 0.0, 1.0), Num(I, TEXT("tenacidade")), Num(I, TEXT("acabamento"))};

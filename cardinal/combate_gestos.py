@@ -179,6 +179,8 @@ class Combatente:
     calor: float = 0.0
     caminho: str = ""                 # caminhos.CAMINHOS: só a luta no mundo olha
     heranca: tuple[str, ...] = ()     # o que um híbrido guarda das duas árvores (estrada.HIBRIDOS)
+    fio: float = 1.0                  # o que a peça forjada soma ao golpe (obras.fio)
+    tecnica: float = 0.0              # o ganho pequeno de antes, só para o Guardião da Pedreira e o Cavaleiro
 
 
 @dataclass
@@ -326,7 +328,7 @@ def reproduzir(combatentes: list[Combatente], perigo: float, semente: int, log: 
         folego[q] -= custo
         # arma fraca demais para o monstro raspa na pele dele: o gesto perfeito não compensa tudo
         penetracao = min(1.0, 1.2 * (combatentes[q].poder / M) ** 0.7)
-        golpe_cheio = DANO_DO_JOGADOR * combatentes[q].poder * penetracao
+        golpe_cheio = DANO_DO_JOGADOR * combatentes[q].poder * penetracao * combatentes[q].fio
         if a == "golpear":
             causado = golpe_cheio * _fator_golpe(e["vel"], e["mira"]) * (1.0 + passivo[q])
             vida_m -= causado

@@ -19,7 +19,7 @@ namespace
 		FString Nome, Raridade, Icone, Vista, Historia, Linha, Material;
 		TArray<FString> Palavras;
 		int32 Id = 0, Quantos = 1, Valor = 0, Peso = 0;
-		bool bNaMao = false, bUnica = false, bEngasta = false;
+		bool bNaMao = false, bUnica = false, bEngasta = false, bPrende = false;
 	};
 
 	FString Dito(const FString& Nome)
@@ -43,6 +43,13 @@ void ACardinalHud::IconeDaLamina(const FString& Vista, const FString& Proprio, f
 	}
 	FLamina L;
 	if (!FLamina::Ler(Vista, L)) return;
+	if (L.Receita == TEXT("cajado") || L.Receita == TEXT("arco") || L.Receita == TEXT("sino"))
+	{
+		if (!L.Encanto.IsEmpty()) Imagem(TEXT("brilho"), X, Y, Lado, Lado, FLinearColor(L.Brilho.R, L.Brilho.G, L.Brilho.B, 0.75f));
+		Imagem(FName(*(TEXT("ic_") + L.Receita)), X, Y, Lado, Lado, Claro_(L.Aco, 1.7f));
+		if (!L.Complemento.IsEmpty()) Imagem(FName(*L.Complemento), X, Y + Lado * 0.58f, Lado * 0.42f, Lado * 0.42f);
+		return;
+	}
 	const TCHAR* Guardas[] = {TEXT("ic_guarda_reta"), TEXT("ic_guarda_lua"), TEXT("ic_guarda_asas"), TEXT("ic_guarda_disco")};
 	const TCHAR* Punhos[] = {TEXT("ic_punho_bola"), TEXT("ic_punho_gota"), TEXT("ic_punho_argola")};
 	const FLinearColor Metal = Claro_(L.Metal, 1.9f);
@@ -51,6 +58,7 @@ void ACardinalHud::IconeDaLamina(const FString& Vista, const FString& Proprio, f
 	Imagem(TEXT("ic_cabo"), X, Y, Lado, Lado);
 	Imagem(Punhos[L.Punho], X, Y, Lado, Lado, Metal);
 	Imagem(Guardas[L.Guarda], X, Y, Lado, Lado, Metal);
+	if (!L.Complemento.IsEmpty()) Imagem(FName(*L.Complemento), X, Y + Lado * 0.58f, Lado * 0.42f, Lado * 0.42f);
 }
 
 bool ACardinalHud::Espaco(float X, float Y, float Lado, const FString& Raridade, bool bUnica, TFunction<void()> Desenho)
@@ -93,7 +101,7 @@ void ACardinalHud::Bolsa(ACardinalZona* Z, float H)
 		I.Vista = Txt(U, TEXT("vista"));
 		I.Historia = Txt(U, TEXT("historia"));
 		I.Linha = Txt(U, TEXT("titulo")) + TEXT(" de ") + Dito(Txt(U, TEXT("material"))) + FString::Printf(TEXT("  ·  nota %d"), FMath::RoundToInt32(Num(U, TEXT("nota"))));
-		if (Num(U, TEXT("ganho")) > 0.0) I.Linha += FString::Printf(TEXT("  ·  +%.1f%% de poder"), Num(U, TEXT("ganho")));
+		if (Int(U, TEXT("dano")) > 0) I.Linha += FString::Printf(TEXT("  ·  dano %d"), Int(U, TEXT("dano")));
 		if (Int(U, TEXT("conserto")) > 0) I.Linha += TEXT("  ·  ") + Txt(U, TEXT("estado"));
 		FLamina Lida;
 		if (FLamina::Ler(I.Vista, Lida)) I.Palavras = Lida.Palavras;
@@ -136,6 +144,7 @@ void ACardinalHud::Bolsa(ACardinalZona* Z, float H)
 		I.Historia = Txt(U, TEXT("texto"));
 		I.Valor = Int(U, TEXT("valor"));
 		I.bEngasta = Sim(U, TEXT("engasta"));
+		I.bPrende = Sim(U, TEXT("prende"));
 		I.Peso = 10 * FLamina::QualRaridade(Raridade);
 		Materiais.Add(I);
 	}
@@ -192,7 +201,7 @@ void ACardinalHud::Bolsa(ACardinalZona* Z, float H)
 		if (Itens.Num() > Cabem) Escrever(FString::Printf(TEXT("e mais %d"), Itens.Num() - Cabem), X + L - M - 90.f * S, C, 13.f, Fraco);
 	};
 	Escrever(TEXT("Equipamento e obras"), X + M, C, 19.f, Titulo);
-	Escrever(TEXT("clique numa lâmina para empunhar"), X + L - M - 222.f * S, C + 5.f * S, 13.f, Fraco);
+	Escrever(TEXT("clique numa arma para empunhar"), X + L - M - 212.f * S, C + 5.f * S, 13.f, Fraco);
 	C += 32.f * S;
 	Grade(Pecas, 2);
 	C += 14.f * S;
@@ -240,7 +249,7 @@ void ACardinalHud::Bolsa(ACardinalZona* Z, float H)
 	{
 		Escrever(FString::Printf(TEXT("A Guilda paga %d por um"), Apontado.Valor), FX + FM, D, 14.f, Titulo);
 		D += 24.f * S;
-		Escrever(Apontado.bEngasta ? TEXT("Pode ser engastado numa lâmina, na oficina") : TEXT("Apagado demais para uma lâmina"), FX + FM, D, 14.f, Apontado.bEngasta ? Gravado : Fraco);
+		Escrever(Apontado.bPrende ? TEXT("Complemento de arma: equipe na janela Armas (K)") : Apontado.bEngasta ? TEXT("Pode ser engastado numa arma, na oficina") : TEXT("Apagado demais para uma arma"), FX + FM, D, 14.f, Apontado.bPrende || Apontado.bEngasta ? Gravado : Fraco);
 	}
 	else if (Apontado.Tipo == EItem::Lamina) Escrever(Apontado.bNaMao ? TEXT("Clique para guardar") : TEXT("Clique para empunhar"), FX + FM, D, 14.f, Titulo);
 }

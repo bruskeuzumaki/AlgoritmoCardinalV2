@@ -103,6 +103,15 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 
 O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: passou nos testes automáticos, e ainda falta ver no jogo.
 
+### 31 de dezembro de 2026
+
+| | O que mudou | Situação |
+|---|---|---|
+| **A arma que você forjou decide a luta** | Antes, a melhor lâmina do mundo poupava um golpe. Agora o metal conta: contra um lobo são 10 golpes com a espada da estrada, 7 com ferro bruto, 6 com ferro refinado e 5 com aço. | Na bancada |
+| **Cada caminho forja a sua arma** | O Mago faz o cajado, o Caçador faz o arco e a Sacerdotisa faz o sino, cada um com o seu jeito de sair errado. | Na bancada |
+| **A tela da forja é outra** | Você escolhe a peça numa lista, vê o que cada metal pede e o que falta, e compara o dano dela com o da arma que está usando, antes de acender o fogo. | Na bancada |
+| **O que se prende na arma** | Certos achados cabem no cabo de uma arma, um por vez, e saem inteiros quando você quiser. | Na bancada |
+
 ### 30 de dezembro de 2026
 
 | | O que mudou | Situação |
@@ -220,6 +229,8 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 5. Conte o que pareceu lento, rápido demais ou difícil de entender.
 
 **Para testar uma missão sem refazer as de antes**: ligue com `py servidor.py --sem-banco --aprendiz 5 --passo cinzal` e acorde outra pessoa. O nome do passo é o de `jornada.PASSOS`; um nome errado faz o servidor listar todos.
+
+**Para testar a forja sem minerar**: ligue com `py servidor.py --sem-banco --aprendiz 5 --mochila` e acorde outra pessoa: ela já vem com ferro bruto, ferro refinado, aço e o Couro da Loba. Com `--normal mago:1` no lugar de `--aprendiz 5`, a arma dela é o cajado.
 
 **Para testar a árvore do Normal sem subir de nível**: ligue com `py servidor.py --sem-banco --normal guerreiro:7` (classes: guerreiro, guardiao, mago, cacador, sacerdotisa; nível de 1 a 8) e, em Opções (**O**), **Trocar de personagem**, escolha **Alguém que acaba de acordar**. Quem nasce assim já vem no degrau Normal, com as habilidades até aquele nível; no 7 ou mais, a escolha do jeito está em **T**. Só vale em mundo de teste, nunca no oficial.
 

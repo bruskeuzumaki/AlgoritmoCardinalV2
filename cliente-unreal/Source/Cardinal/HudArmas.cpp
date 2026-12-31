@@ -1,4 +1,4 @@
-// As lâminas que você forjou: escolher a da mão, ler o que ela viveu e engastar um núcleo no fogo da oficina.
+// As armas que você forjou: escolher a da mão, ler o que ela viveu e engastar um núcleo no fogo da oficina.
 #include "CardinalHud.h"
 #include "Lamina.h"
 #include "Leitura.h"
@@ -32,8 +32,8 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 	float C = Y + 78.f * S;
 	if (Todas.Num() == 0)
 	{
-		Escrever(TEXT("Nenhuma lâmina sua ainda"), X + M, C, 24.f, Titulo);
-		Paragrafo(TEXT("A espada que você carrega é igual à de todo mundo. Na oficina da vila, forje uma faca ou uma espada curta: nenhuma sai igual à outra, e ela vai mostrar o metal, a sua mão e o que vocês viverem."), X + M, C + 40.f * S, L - 2.f * M, 16.f, Texto);
+		Escrever(TEXT("Nenhuma arma sua ainda"), X + M, C, 24.f, Titulo);
+		Paragrafo(TEXT("A arma que você carrega é igual à de todo mundo. Na oficina da vila, forje a sua: nenhuma sai igual à outra, e ela vai mostrar o metal, a sua mão e o que vocês viverem."), X + M, C + 40.f * S, L - 2.f * M, 16.f, Texto);
 		return;
 	}
 	FObj Vista = Todas[0];
@@ -47,7 +47,7 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 	Escrever(Txt(Vista, TEXT("nome")), X + M, C, 25.f, FLamina::CorDaRaridade(FLamina::QualRaridade(Txt(Vista, TEXT("raridade")))));
 	C += 34.f * S;
 	Escrever(Txt(Vista, TEXT("titulo")) + TEXT(" de ") + Dito(Txt(Vista, TEXT("material"))) + TEXT("  ·  ") + Dito(Txt(Vista, TEXT("raridade"))) + TEXT("  ·  ") + Txt(Vista, TEXT("qualidade")) +
-		FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(Vista, TEXT("nota")))) + (Num(Vista, TEXT("ganho")) > 0.0 ? FString::Printf(TEXT("  ·  +%.1f%% de poder"), Num(Vista, TEXT("ganho"))) : FString()), X + M, C, 15.f, Fraco);
+		FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(Vista, TEXT("nota")))) + (Int(Vista, TEXT("dano")) > 0 ? FString::Printf(TEXT("  ·  dano %d"), Int(Vista, TEXT("dano"))) : FString()), X + M, C, 15.f, Fraco);
 	C += 28.f * S;
 	const FObj Vividos = Sub(Vista, TEXT("vividos"));
 	FString Historia = FString::Printf(TEXT("%d abates"), Int(Vividos, TEXT("abates")));
@@ -67,7 +67,26 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 		Escrever(TEXT("Núcleo: ") + Txt(Vista, TEXT("encanto")), X + M, C, 15.f, Lida.Brilho);
 		C += 28.f * S;
 	}
-	const bool bNaoServe = !Txt(Vista, TEXT("porque_nao")).IsEmpty();          // o caminho luta com cajado, arco ou sino: o servidor recusa e a janela diz o motivo
+	// o que está preso nela, ou o que a mochila tem para prender
+	const FString Preso = Txt(Vista, TEXT("complemento"));
+	if (!Preso.IsEmpty())
+	{
+		// o ícone da arma ocupa a direita desta faixa: tudo aqui fica à esquerda dele
+		Botao(TEXT("Remover"), X + M, C, 88.f * S, 32.f * S, false, [Z, Id]() { Z->PrenderNaArma(Id, FString()); });
+		Escrever(TEXT("Complemento: ") + Preso, X + M + 100.f * S, C - 1.f * S, 15.f, Texto);
+		Escrever(Txt(Vista, TEXT("complemento_faz")), X + M + 100.f * S, C + 17.f * S, 14.f, Fraco);
+		C += 42.f * S;
+	}
+	else
+		for (const FObj& I : Lista(Z->Perfil, TEXT("inventario")))
+		{
+			if (!Sim(I, TEXT("prende"))) continue;
+			const FString Material = Txt(I, TEXT("material"));
+			Botao(TEXT("Equipar complemento: ") + Txt(I, TEXT("nome")), X + M, C - 2.f * S, 350.f * S, 30.f * S, false, [Z, Id, Material]() { Z->PrenderNaArma(Id, Material); });
+			C += 38.f * S;
+			break;
+		}
+	const bool bNaoServe = !Txt(Vista, TEXT("porque_nao")).IsEmpty();          // a peça é de outro caminho: o servidor recusa e a janela diz o motivo
 	Botao(bNaMao ? TEXT("Guardar") : bNaoServe ? TEXT("Não é sua arma") : TEXT("Empunhar"), X + M, C + 4.f * S, 170.f * S, 40.f * S, !bNaMao && !bNaoServe, [Z, Id, bNaMao]() { Z->Empunhar(bNaMao ? 0 : Id); });
 	// o fio: quanto resta, o que se sente nele e quanto custa devolver
 	const int32 Conserto = Int(Vista, TEXT("conserto"));
@@ -103,7 +122,7 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 	Escrever(TEXT("Engastar um núcleo"), X + M, C, 19.f, Titulo);
 	C += 29.f * S;
 	if (Nucleos.Num() == 0)
-		C += Paragrafo(TEXT("Presas e núcleos incomuns, ou mais raros, dão brilho à lâmina. Lobos e javalis carregam alguns."), X + M, C, L - 2.f * M, 14.f, Fraco) + 14.f * S;
+		C += Paragrafo(TEXT("Presas e núcleos incomuns, ou mais raros, dão brilho à arma. Lobos e javalis carregam alguns."), X + M, C, L - 2.f * M, 14.f, Fraco) + 14.f * S;
 	else
 	{
 		const bool bFogo = Z->PertoDaForja();
@@ -120,7 +139,7 @@ void ACardinalHud::Armas(ACardinalZona* Z, float H)
 	}
 
 	// as outras
-	Escrever(TEXT("Suas lâminas"), X + M, C, 19.f, Titulo);
+	Escrever(TEXT("Suas armas"), X + M, C, 19.f, Titulo);
 	C += 30.f * S;
 	for (const FObj& U : Todas)
 	{

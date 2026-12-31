@@ -136,8 +136,8 @@ def nota_do_lote(s: dict[str, Any], receita: str) -> float:
 
 
 def maestria(s: dict[str, Any], receita: str, irmas: tuple[str, ...] = ()) -> float:
-    """A da receita mais um quarto da das irmãs da mesma família."""
-    return s["maestria"].get(receita, 0.0) + HERANCA_DA_FAMILIA * sum(s["maestria"].get(r, 0.0) for r in irmas if r != receita)
+    """A da receita mais um quarto da da irmã em que a pessoa é melhor. Só uma conta: família grande não faz mestre de lugar nenhum."""
+    return s["maestria"].get(receita, 0.0) + HERANCA_DA_FAMILIA * max((s["maestria"].get(r, 0.0) for r in irmas if r != receita), default=0.0)
 
 
 # --- a sorte da peça ---------------------------------------------------------------------------------------------------------

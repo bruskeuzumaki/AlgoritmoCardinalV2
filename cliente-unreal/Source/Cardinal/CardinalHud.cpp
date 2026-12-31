@@ -517,6 +517,7 @@ void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 	}
 	if (!Revelacao.IsEmpty()) Paragrafo(Revelacao, X + M, C, L - 2.f * M, 19.f, FLinearColor(1.f, 0.8f, 0.52f));
 	if (!bDaMasmorra) Escrever(TEXT("Está no seu diário (J)"), X + M, Y + A - 44.f * S, 14.f, Suave);
+	if (Momento == TEXT("rastro")) Paragrafo(Txt(V, TEXT("agora")), X + M, Y + A - 50.f * S, L - 2.f * M - 140.f * S, 18.f, Dourado);      // o que fazer agora, sem adivinhar
 	Botao(TEXT("Fechar (E)"), X + L - M - 120.f * S, Y + A - 54.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
 }
 
@@ -648,6 +649,7 @@ void ACardinalHud::DrawHUD()
 	LetreiroDaAlquimia(Z);
 	PlacaDaInformante(Z);
 	RumoDaMissao(Z, W, H);
+	SinaisDoCinzal(Z);
 
 	for (const FFlutuante& F : Z->Flutuantes)
 	{

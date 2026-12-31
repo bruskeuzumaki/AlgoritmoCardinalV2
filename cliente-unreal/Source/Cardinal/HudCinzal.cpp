@@ -1,5 +1,6 @@
 // A hora de decidir: o que se vê, e duas respostas do mesmo tamanho e da mesma cor. O jogo não diz qual é a certa.
 #include "CardinalHud.h"
+#include "Jogador.h"
 #include "Zona.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
@@ -21,4 +22,21 @@ void ACardinalHud::EscolhaNoCinzal(ACardinalZona* Z, float W, float H)
 	}
 	EscolhaDaConversa(TEXT("Guardar a espada"), FString(), X + M, C, Largo, false, [Z]() { Z->Decidir(TEXT("poupar")); });
 	EscolhaDaConversa(TEXT("Terminar"), FString(), X + M, C + 58.f * S, Largo, false, [Z]() { Z->Decidir(TEXT("terminar")); });
+}
+
+void ACardinalHud::SinaisDoCinzal(ACardinalZona* Z)
+{
+	// o que a missão manda examinar tem nome na cena; de perto, diz a tecla
+	const AJogador* Eu = Z->Voce();
+	if (!Eu || Z->Painel != EPainel::Nenhum || Z->bCaido || Z->LutandoNoCinzal()) return;
+	const FLinearColor Azul(0.45f, 0.78f, 1.f), Tecla(1.f, 0.90f, 0.62f);
+	for (const FVestigio& Um : Z->Vestigios)
+	{
+		if (Um.bVisto || !ACardinalZona::EhDoCinzal(Um) || FVector::Dist2D(Um.Onde, Eu->GetActorLocation()) > 4500.0) continue;
+		const FVector P = Project(Um.Onde + FVector(0.0, 0.0, 50.0), false);
+		if (P.Z <= 0.0) continue;
+		const float X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
+		Escrever(Um.Nome, X, Y - 12.f * S, 18.f, Azul, true);
+		if (Um.bAoAlcance) Escrever(TEXT("E   examinar"), X, Y + 12.f * S, 20.f, Tecla, true);
+	}
 }

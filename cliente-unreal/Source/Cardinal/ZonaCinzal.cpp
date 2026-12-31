@@ -22,6 +22,32 @@ bool ACardinalZona::ExaminarNoCinzal(const FString& Id)
 	return true;
 }
 
+bool ACardinalZona::EhDoCinzal(const FVestigio& Um)
+{
+	return Um.Id.StartsWith(Prefixo);
+}
+
+bool ACardinalZona::RastroQueFalta(FVector& Onde) const
+{
+	if (!Eu) return false;
+	double Menor = TNumericLimits<double>::Max();
+	for (const FVestigio& Um : Vestigios)
+	{
+		if (Um.bVisto || !EhDoCinzal(Um)) continue;
+		const double D = FVector::Dist2D(Um.Onde, Eu->GetActorLocation());
+		if (D >= Menor) continue;
+		Menor = D;
+		Onde = Um.Onde;
+	}
+	return Menor < TNumericLimits<double>::Max();
+}
+
+bool ACardinalZona::LutandoNoCinzal() const
+{
+	const ACriatura* Loba = Criatura(TEXT("loba"));
+	return Loba && Loba->bContraVoce && !Loba->Morta();
+}
+
 void ACardinalZona::ReceberCinzal(const FObj& R)
 {
 	if (!DoCinzal) return;

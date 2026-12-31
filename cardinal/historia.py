@@ -420,7 +420,7 @@ FAZER = (
     "Fale com Ória, no Pouso",
     "Acenda a fornalha do Pouso",
     "Derrube 6 coelhos na Campina do Pouso",
-    "Descubra o que os lobos rondam no Cinzal",
+    "Examine os rastros dos lobos no Cinzal",
     "Acenda a fornalha do Olho d'Água",
     "Prove um caminho nas suas árvores (T)",
     "Derrube 5 lobos no Bosque das Mães",
@@ -446,7 +446,8 @@ OFERTAS = (
      "\"A porta não sai do lugar\", ela diz. \"Infelizmente.\""),
 )
 # O Cinzal por dentro (cinzal.py): a tarefa de cada momento, os rastros, e a loba. Ninguém diz quem fez o curativo.
-FAZER_NO_CINZAL = ("Vá até o meio da cinza", "Decida o que fazer com a loba", "Veja o que ela guardava")
+FAZER_NO_CINZAL = ("Vá até o meio da cinza", "Decida o que fazer com a loba", "Examine o que ela guardava")
+CINZAL_FALTAM = ("Você achou todos os rastros. Agora vá até o meio da cinza.", "Ainda há um rastro para achar. Siga a seta.", "Ainda há outros dois rastros para achar. Siga a seta.")
 CINZAL_RASTROS = {
     "pegadas": ("As pegadas em roda", "Dezenas de pegadas, umas por cima das outras, sempre na mesma volta. Nenhuma entra na roda. É assim que se anda em torno de quem dorme."),
     "coelho": ("O coelho inteiro", "Um coelho morto, sem uma mordida. Alguém o trouxe até aqui e o deixou, como se deixa um prato do lado de fora de uma porta."),

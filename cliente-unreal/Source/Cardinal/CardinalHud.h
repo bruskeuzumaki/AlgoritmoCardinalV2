@@ -93,6 +93,7 @@ private:
 	void Opcoes(ACardinalZona* Z, float W, float H);
 	// --- HudCinzal.cpp ---
 	void EscolhaNoCinzal(ACardinalZona* Z, float W, float H);
+	void SinaisDoCinzal(ACardinalZona* Z);
 	// --- HudCavaleiro.cpp ---
 	void Divida(ACardinalZona* Z, float W, float H);
 	// --- HudMapa.cpp ---

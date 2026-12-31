@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional
 
 from . import jornada, mapa, masmorra
 from .bestiario import BESTIARIO, Monstro
-from .historia import CINZAL_RASTROS, LOBA_ERGUEU, LOBA_LONGE, LOBA_PAROU, LOBA_POUPADA, LOBA_TERMINADA
+from .historia import CINZAL_FALTAM, CINZAL_RASTROS, LOBA_ERGUEU, LOBA_LONGE, LOBA_PAROU, LOBA_POUPADA, LOBA_TERMINADA
 from .zona_viva import Criatura, Jogador, ZonaViva, _dist, _rumo
 
 CAMPO = "cinzal"
@@ -29,7 +29,7 @@ BEIRA = (-107.0, -690.2)                        # onde acorda quem caiu
 SAIDA = (-160.0, -742.0)                        # para onde ela leva o bando
 LONGE = (52.0, 48.0)                            # de onde ela olha a porta, na Lombada
 ALCANCE = 3.6                                   # m: dá para examinar
-VISTA = 30.0                                    # m: o rastro aparece
+VISTA = 70.0                                    # m: o rastro aparece
 ERGUE_A = 26.0                                  # m do meio: a que distância ela se levanta
 REPARA_A = 8.0                                  # m dela: a que distância a luta começa
 DESISTE_A = 60.0                                # m do meio: quem se afasta tanto recomeça depois
@@ -145,7 +145,7 @@ class Encontro:
                 if oque not in self.d["rastros"]:
                     self.d["rastros"].append(oque)
                 titulo, texto = CINZAL_RASTROS[oque]
-                self._dizer(viva, "rastro", texto, titulo=titulo)
+                self._dizer(viva, "rastro", texto, titulo=titulo, agora=CINZAL_FALTAM[len(RASTROS) - len(self.d["rastros"])])
                 return None
             c = self._loba(viva)
             if oque in ("poupar", "terminar") and self.fase == "rendida" and c is not None and _dist(j.pos, c.pos) <= DECIDE_A:

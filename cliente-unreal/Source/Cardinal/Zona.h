@@ -319,6 +319,11 @@ public:
 	// --- o Cinzal (ZonaCinzal.cpp) ---
 	/** O que a pessoa responde à loba: poupar ou terminar. */
 	void Decidir(const FString& Oque);
+	/** O rastro do Cinzal mais perto que ainda não se examinou; falso se não falta nenhum à vista. */
+	bool RastroQueFalta(FVector& Onde) const;
+	bool LutandoNoCinzal() const;
+	/** Verdadeiro se é um dos rastros da missão, e não um vestígio que se descobre sozinho. */
+	static bool EhDoCinzal(const FVestigio& Um);
 	FString EscolhaDito;
 	/** Quem caiu diante da loba acorda na beira do campo, e não na vila. */
 	bool bAcordaPerto = false;

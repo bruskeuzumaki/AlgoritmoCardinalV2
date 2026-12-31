@@ -107,7 +107,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 
 | | O que mudou | Situação |
 |---|---|---|
-| **O Cinzal deixou de ser uma caçada** | Os lobos de lá rondam alguma coisa, e agora dá para descobrir o quê. Há o que examinar, alguém à espera no meio da cinza, e uma escolha que o campo não esquece. | Servidor testado; a tela ainda não foi compilada |
+| **O Cinzal deixou de ser uma caçada** | Os lobos de lá rondam alguma coisa, e agora dá para descobrir o quê. Há o que examinar, alguém à espera no meio da cinza, e uma escolha que o campo não esquece. | Vista no jogo pelo autor; os sinais do que examinar, ainda não |
 
 ### 29 de dezembro de 2026
 

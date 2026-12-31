@@ -101,6 +101,9 @@ void ACardinalHud::RumoDaMissao(ACardinalZona* Z, float W, float H)
 	const AJogador* Eu = Z->Voce();
 	const APlayerController* C = GetOwningPlayerController();
 	if (!Eu || !C || !C->PlayerCameraManager || Z->Painel != EPainel::Nenhum || Z->bCaido || !Z->TemJornada() || !Z->TemMarcaDaJornada(Onde, Raio)) return;
+	if (Z->LutandoNoCinzal()) return;                              // a seta apontaria o meio do campo, e não a loba
+	// dentro do campo a marca larga já não ajuda: a seta passa a apontar o rastro mais perto que falta
+	if (FVector::Dist2D(Onde, Eu->GetActorLocation()) <= Raio && Z->RastroQueFalta(Onde)) Raio = 0.f;
 	const FVector Falta = Onde - Eu->GetActorLocation();
 	const double Metros = FMath::Max(0.0, Falta.Size2D() - Raio) / 100.0;
 	if (Metros < (Raio > 0.f ? 1.0 : 2.5)) return;              // já chegou: daqui em diante os olhos servem melhor

@@ -61,7 +61,7 @@ def pronta(**k):
 class TestTextos(unittest.TestCase):
     def test_sem_numero_nem_segredo(self):
         textos = [v for k, v in vars(historia).items() if k.startswith("LOBA_") or k == "MESTRA_E_O_NO"]
-        textos += [x for par in historia.CINZAL_RASTROS.values() for x in par] + list(historia.FAZER_NO_CINZAL) + list(historia.MATERIAIS["couro_da_loba"])
+        textos += [x for par in historia.CINZAL_RASTROS.values() for x in par] + list(historia.FAZER_NO_CINZAL) + list(historia.CINZAL_FALTAM) + list(historia.MATERIAIS["couro_da_loba"])
         self.assertGreater(len(textos), 14)
         for x in textos:
             self.assertIsNone(re.search(r"[\d{}_]", x), x)
@@ -81,7 +81,9 @@ class TestTextos(unittest.TestCase):
 class TestRastros(unittest.TestCase):
     def test_em_qualquer_ordem_e_a_loba_so_no_terceiro(self):
         g = Cena()
-        self.assertEqual((g.ver()["feitos"], g.ver()["total_do_passo"], g.ver()["fazer"]), (0, 3, "Descubra o que os lobos rondam no Cinzal"))
+        self.assertEqual((g.ver()["feitos"], g.ver()["total_do_passo"], g.ver()["fazer"]), (0, 3, "Examine os rastros dos lobos no Cinzal"))
+        g.por(g.v, (cinzal.CENTRO[0] + CAMPO["cinzal"].raio, cinzal.CENTRO[1]))
+        self.assertEqual(len(g.anda()["cinzal"]["rastros"]), 3)      # de qualquer beira do campo já se sabe onde estão
         for n, k in enumerate(("tira", "pegadas", "coelho"), 1):
             g.por(g.v, cinzal.RASTROS[k])
             self.assertEqual(g.anda()["cinzal"]["pode"], k)
@@ -89,6 +91,7 @@ class TestRastros(unittest.TestCase):
             g.usa(k)
         g.anda()
         self.assertEqual(g.momentos(), ["rastro"] * 3 + ["ergueu"])
+        self.assertEqual([e["agora"] for e in g.vistos if e.get("momento") == "rastro"], list(historia.CINZAL_FALTAM[::-1]))
         self.assertEqual(g.loba().estado, "ociosa")
         self.assertEqual(g.ver()["fazer"], historia.FAZER_NO_CINZAL[0])
         g.anda(5)                                               # quem ainda lê não é atacado

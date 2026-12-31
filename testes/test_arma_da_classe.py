@@ -170,6 +170,8 @@ class TestOficina(unittest.TestCase):
                 self.assertEqual([bool(m["lutas"]) for m in x["metais"]], [x["grupo"] == "sua"] * 3, x["id"])
                 self.assertEqual(bool(x["fora"]), x["grupo"] != "sua")
                 self.assertTrue(x["texto"] and x["cuidado"])
+            if preset != "guerreiro":                                    # de longe se vence com habilidade: a tela não diz que ele cai
+                self.assertTrue(all(l["antes"] and l["de"] and l["ate"] for x in r for m in x["metais"] for l in m["lutas"]), preset)
 
     def test_o_que_falta_diz_onde_buscar(self):
         t, v = self._de("guerreiro", 3)

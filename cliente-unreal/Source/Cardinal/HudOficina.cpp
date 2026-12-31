@@ -181,11 +181,13 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 			Escrever(Txt(U, TEXT("nome")), X3 + M, C, 19.f, OfTexto);
 			Escrever(DitoDaTroca(Antes, De, Ate), X3 + M, C + 25.f * S, 17.f, De <= 0 || bPior ? OfFalta : OfTitulo);
 			// um quadrado por golpe: cheio é o que ela ainda leva, apagado é o que você deixa de dar
-			const int32 Total = FMath::Clamp(FMath::Max3(Antes, De, Ate), De > 0 ? 1 : 12, 24);
+			const int32 Maior = FMath::Max(FMath::Max3(Antes, De, Ate), De > 0 ? 1 : 12), Total = FMath::Min(Maior, 24);      // luta comprida: cada quadrado vale mais de um golpe
+			const auto Quadros = [Maior, Total](int32 Golpes) { return Maior <= Total ? Golpes : FMath::RoundToInt32(static_cast<float>(Golpes * Total) / static_cast<float>(Maior)); };
+			const int32 Cheios = Quadros(De), Talvez = Quadros(Ate);
 			const float Cada = Dentro / static_cast<float>(Total);
 			for (int32 i = 0; i < Total; ++i)
 			{
-				const bool bCheio = i < De, bTalvez = !bCheio && De > 0 && i < Ate;
+				const bool bCheio = i < Cheios, bTalvez = !bCheio && De > 0 && i < Talvez;
 				const float QX = X3 + M + static_cast<float>(i) * Cada;
 				DrawRect(De <= 0 ? FLinearColor(0.35f, 0.10f, 0.07f) : OfBorda, QX, C + 53.f * S, Cada - 4.f * S, 14.f * S);
 				DrawRect(De <= 0 ? FLinearColor(0.12f, 0.035f, 0.025f) : bCheio ? OfTitulo : bTalvez ? FLinearColor(0.38f, 0.24f, 0.07f) : FLinearColor(0.012f, 0.009f, 0.008f),
@@ -193,7 +195,7 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 			}
 			C += 88.f * S;
 		}
-		C += Paragrafo(TEXT("Só com o ataque comum. Quanto melhor você forjar, mais perto do número menor."), X3 + M, C, Dentro, 15.f, OfFraco);
+		C += Paragrafo(TEXT("Só com o ataque comum: as suas habilidades encurtam a luta. Quanto melhor você forjar, mais perto do número menor."), X3 + M, C, Dentro, 15.f, OfFraco);
 	}
 	else
 	{

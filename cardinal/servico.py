@@ -1335,6 +1335,10 @@ class Servico:
             minha, cb, teto, pecas = CAMINHOS[v.preset].na_mao, v.combatente, self._teto(v), self._pecas_forjadas(v)
             bichos = [m for m in BESTIARIO if m.id in BICHOS_DA_OFICINA]
             antes = {m.id: previsao.luta(cb, cb.fio, m) for m in bichos}
+            de_longe = CAMINHOS[v.preset].toque is not None        # quem luta de longe vence com habilidade e distância: dizer que cai seria mentira
+
+            def conta(p: previsao.Previsao) -> int:
+                return p.golpes if p.vence or de_longe else 0
 
             def lutas(receita: str, metal: str) -> list[dict[str, Any]]:
                 pior, melhor = (obras.fio(obras.completar({"receita": receita, "titulo": "", "material": metal, "nota": n, "trincou": False, "autor": "", "nascenca": 0}, teto))
@@ -1342,8 +1346,7 @@ class Servico:
                 saida = []
                 for m in bichos:
                     a, ruim, boa = antes[m.id], previsao.luta(cb, pior, m), previsao.luta(cb, melhor, m)
-                    saida.append({"nome": m.nome, "antes": a.golpes if a.vence else 0, "de": boa.golpes if boa.vence else 0,
-                                  "ate": ruim.golpes if ruim.vence else 0})
+                    saida.append({"nome": m.nome, "antes": conta(a), "de": conta(boa), "ate": conta(ruim)})
                 return saida
 
             def metal(receita: str, qual: str) -> dict[str, Any]:

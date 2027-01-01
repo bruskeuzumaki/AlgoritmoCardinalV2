@@ -220,7 +220,9 @@ class TestContaFechada(unittest.TestCase):
 
     def fechar(self, z):
         """Até o teto cair."""
+        limite = z.t + 30.0
         while z.conta_ate < 0:
+            self.assertLess(z.t, limite, "ele não fechou a conta")
             z.avancar(z.t + .05)
         while z.conta_ate > 0:
             z.avancar(z.t + .05)
@@ -252,6 +254,7 @@ class TestContaFechada(unittest.TestCase):
         por(z, "p1", mm.abrigos(rei.pos, z.colunas)[0])
         j.hp, j.escudo_ate, j.escudo_resta, j.defesa_ate, j.defesa_vale = j.vida, z.t + 99, 500.0, z.t + 99, .8
         self.fechar(z)
+        self.assertNotIn("segurou", tipos(z))
         self.assertTrue(j.caido(z.t))                                    # nem escudo nem guarda seguram um teto
         self.assertFalse(z.jogadores["p1"].caido(z.t))
 
@@ -302,8 +305,49 @@ class TestContaFechada(unittest.TestCase):
     def test_quem_espera_fora_do_salao_nao_apanha(self):
         z, _ = self.em_luta()
         j = por(z, "p1", (0.0, 60.0))
+        z.viram = {"p0", "p1"}
+        z.avancar(z.t + .1)
+        self.assertTrue(z.retrato("p1")["masmorra"]["conta"]["seguro"])
+        por(z, "p1", (0.0, 70.0))                                        # entrou no meio do aviso: não teria tempo
         self.fechar(z)
         self.assertEqual(j.hp, j.vida)
+
+    def test_sair_pela_passagem_nao_e_abrigo(self):
+        z, rei = self.em_luta()
+        z.viram = {"p0", "p1"}
+        z.avancar(z.t + .1)
+        por(z, "p0", (0.0, 65.0))
+        por(z, "p1", mm.abrigos(rei.pos, z.colunas)[0])
+        self.assertFalse(z.retrato("p0")["masmorra"]["conta"]["seguro"])
+        self.fechar(z)
+        self.assertTrue(z.jogadores["p0"].caido(z.t))
+
+    def test_quem_foi_levantado_no_meio_nao_cai_de_novo(self):
+        z, rei = self.em_luta()
+        z.viram = {"p0", "p1"}
+        z.avancar(z.t + .1)
+        por(z, "p1", mm.abrigos(rei.pos, z.colunas)[0])
+        z._ferir(z.jogadores["p1"], rei, 5.0, "x")                       # ele continua na luta por causa dela
+        j = z.jogadores["p0"]
+        j.caido_ate = z.t + 30.0
+        z.avancar(z.t + .2)
+        j.caido_ate, j.hp = -1.0, 30.0
+        self.fechar(z)
+        self.assertEqual((j.caido(z.t), j.hp >= 30.0), (False, True))
+
+    def test_investida_nao_solta_o_rei_no_meio_da_conta(self):
+        """O abrigo se mede de onde ele ergueu os braços, e ele não sai dali."""
+        z, rei = self.em_luta()
+        z.viram = {"p0", "p1"}
+        z.avancar(z.t + .1)
+        de = rei.pos
+        for i in (0, 1):
+            por(z, f"p{i}", mm.abrigos(de, z.colunas)[0])
+        rei.atordoada_ate = z.t + .5                                     # como se um golpe o tivesse deixado tonto por menos tempo
+        self.fechar(z)
+        self.assertEqual(z.conta_de, de)
+        self.assertLess(math.dist(de, rei.pos), .3)                     # no máximo o passo em que o teto cai
+        self.assertEqual([j.caido(z.t) for j in z.jogadores.values()], [False, False])
 
 
 class TestBracada(unittest.TestCase):

@@ -207,7 +207,7 @@ dentro. Voltar é entrar em `campo_aberto`: o jogador sai diante da boca.
 - **Retrato:** traz `masmorra`: `portas` (`id`, `aberta`), `inscricao`, `placas` (`palavra`, `pos`, `acesa`), `colunas` (inteira ou não), `rachada`
   (segundos que faltam para a couraça fechar), `pancadas` (`pos`, `raio`, `resta`, `total`), `bracada` (o mesmo formato, em volta do chefe; nulo sem braçada), `conta` (o teto vai
   descer no salão inteiro: `resta`, `total`, `abrigos` [[x, z]] e `raio` dos lugares seguros, e `seguro`, se você está a salvo onde está; nulo fora disso), `fazer` (a tarefa do último passo
-  da jornada, com o chefe resolvido), `vencida` e `restam` (trabalhadores de pé).
+  da jornada, com o chefe resolvido), `martelo` (o lugar dele, só depois disso), `vencida` e `restam` (trabalhadores de pé).
 - **Eventos:** `bracada` (o aviso), `empurrou {jogador}`, `conta {ate, total}`, `conta_caiu {seguros, rachou}`, `porta`, `placa` (`certa`), `gongo`, `pancada` (o aviso), `pancada_caiu`, `coluna` (desabou sobre o chefe), `chamado`, `refez`
   (todos caíram: a sala do chefe volta ao começo) e `masmorra_vencida` (`texto`, `em_paz`).
 - A vida do chefe cresce com o número de pessoas. O perfil guarda `conquistas` por zona.
@@ -301,7 +301,7 @@ só dos que estão a até 16 m; examina-se a até 3,6 m.
 
 | rota | corpo | resposta |
 |---|---|---|
-| `POST /api/vestigios/examinar` | `{token, zona_viva, vestigio}` | `id`, `nome`, `texto`, `inscricao`, `novo`, `batidas` (quantas vezes o chão responde) e, quando o jogador já tem o que precisa, `revelacao`. |
+| `POST /api/vestigios/examinar` | `{token, zona_viva, vestigio}` | `id`, `nome`, `texto`, `inscricao`, `novo`, `batidas` (quantas vezes o chão responde) e, quando o jogador já tem o que precisa, `revelacao`. `sabe` e `falta`, quando há: o que se descobriu e a pergunta que fica. |
 
 O perfil traz `diario`: `vestigios` já examinados, `palavras` (`palavra`, `palpite`, `onde`) e `completo`. O servidor
 nunca traduz uma inscrição; guarda os palpites do personagem, e quem junta é o jogador.

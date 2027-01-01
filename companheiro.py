@@ -409,7 +409,7 @@ PERTO_DO_ABRIGO = 6.0        # m: se a pessoa já está a esta distância de um 
 def onde_se_abrigar(r, pos, lider):
     """O teto vai descer: para trás de qual coluna correr; nada, se ele não está fechando a conta. Vão para a da pessoa, ou para a mais perto."""
     conta = (r.get("masmorra") or {}).get("conta")
-    if not conta or not conta["abrigos"]:
+    if not conta or not conta["abrigos"] or pos[1] < masmorra.SALAO:      # fora do salão o teto não o pega
         return None
     dela = next((o["pos"] for o in r["outros"] if o["id"] == lider and not o["caido"]), None)
     if dela is not None:

@@ -742,7 +742,8 @@ class ZonaViva(Artes):
             rota = self._rota_da_investida(j, c, tc.alcance_max) or [j.pos, c.pos]
             rota = cortar_no_fim(rota, max(0.0, 1.8 - _dist(rota[-1], c.pos)))
             self._levar(j, rota[-1], rota)
-            c.atordoada_ate = c.tonta_ate = self.t + tc.duracao
+            c.tonta_ate = self.t + tc.duracao
+            c.atordoada_ate = max(c.atordoada_ate, c.tonta_ate)      # nunca encurta o que já o segurava: o chefe de braços erguidos não sai do lugar
             c.atordoada_de = j.pid
         if c.pesado_ate > self.t and (tc.efeito == "investida" or h.id in INTERROMPEM or h.id == "golpe_firme" and "mao_de_guerreiro" in j.cb.heranca):
             c.pesado_ate, c.recebido = -1.0, 0.0

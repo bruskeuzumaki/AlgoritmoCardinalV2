@@ -495,12 +495,18 @@ class TestUltimoPasso(unittest.TestCase):
     def test_quando_todos_caem_eles_dizem_por_que(self):
         for armar, qual in ((False, "perdeu_estrada"), (True, "perdeu_armada")):
             g, viva = self.descer(armar)
-            c = viva.criatura("t1")
-            viva._provocar(c, g.v.pid, 1.0)
-            for j in viva.jogadores.values():
-                j.hp = .1
-                viva._acertar(c, j, 1.0, "ataque")
-            self.assertEqual([x[2] for x in g.ouvir(9.0)], [dito(n, qual) for n in dupla.NOMES])
+            for p in viva.portas:
+                viva.portas[p] = True
+            for qual_, ditos in (("t1", []), (masmorra.REI, [dito(n, qual) for n in dupla.NOMES])):      # diante dos outros, calam: falam dele
+                c = viva.criatura(qual_)
+                viva._provocar(c, g.v.pid, 1.0)
+                for j in viva.jogadores.values():
+                    viva._renascer(j)
+                    j.pos = j.desejado = (0.0, 80.0) if qual_ == masmorra.REI else (0.0, 20.0)
+                for j in viva.jogadores.values():
+                    j.hp = .1
+                    viva._acertar(c, j, 1.0, "ataque")
+                self.assertEqual([x[2] for x in g.ouvir(9.0)], ditos)
 
     def test_as_tochas_os_dois_avisam_a_tempo(self):
         g, viva = self.descer()

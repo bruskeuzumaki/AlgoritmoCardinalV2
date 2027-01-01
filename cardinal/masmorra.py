@@ -87,7 +87,7 @@ LUZES = ((-4.2, -4.8), (4.2, -4.8), (-11.0, 17.0), (11.0, 17.0), (-11.0, 37.0), 
 def planta_publica() -> dict[str, Any]:
     """O que o cliente precisa para montar o lugar. Nada do que se descobre jogando."""
     return {"salas": [list(s) for s in SALAS], "colunas": [list(c) for c in COLUNAS], "portas": [[0.0, z] for z in PORTAS.values()],
-            "gongo": list(GONGO), "saida": list(SAIDA), "fundo": list(FUNDO), "martelo": list(MARTELO), "luzes": [list(p) for p in LUZES]}
+            "gongo": list(GONGO), "saida": list(SAIDA), "fundo": list(FUNDO), "luzes": [list(p) for p in LUZES]}
 
 
 def terreno_da_planta() -> Terreno:
@@ -159,6 +159,8 @@ class Masmorra(ZonaViva):
         self.ao_vencer = ao_vencer
         self.ao_dizer: Optional[Callable[[str], None]] = None      # o que dá à dupla motivo para falar: "tochas", "perdeu", "acabou"
         self.conta_ate, self.conta_total, self.conta_em = -1.0, AVISO_DA_CONTA, -1.0
+        self.conta_de: tuple[float, float] = (0.0, 0.0)            # de onde ele fechou a conta: é desse ponto que se mede o abrigo
+        self.conta_quem: set[str] = set()                          # quem estava de pé no salão quando ele ergueu os braços: só esses o teto pega
         self.viram: set[str] = set()                               # quem já viu a conta se fechar nesta descida: a primeira é lição
         self.bracada_ate = -1.0
         self._todos_no_chao = False
@@ -351,7 +353,9 @@ class Masmorra(ZonaViva):
     def _fechar_a_conta(self) -> None:
         """Ergue os dois braços. Só com coluna de pé: sem nenhuma, ninguém teria como escapar."""
         rei = self.criatura(REI)
-        longe = max((min(_dist(j.pos, a) for a in abrigos(rei.pos, self.colunas)) for j in self._no_salao()), default=0.0)
+        aqui = self._no_salao()
+        self.conta_de, self.conta_quem = rei.pos, {j.pid for j in aqui}
+        longe = max((min(_dist(j.pos, a) for a in abrigos(self.conta_de, self.colunas)) for j in aqui), default=0.0)
         self.conta_total = max(AVISO_DA_CONTA, SUSTO + longe / PASSO_DE_QUEM_FOGE)
         self.conta_ate = self.t + self.conta_total
         rei.atordoada_ate = max(rei.atordoada_ate, self.conta_ate)
@@ -364,9 +368,9 @@ class Masmorra(ZonaViva):
         return [j for j in self.jogadores.values() if not j.caido(self.t) and j.pos[1] >= SALAO]
 
     def _cair_a_conta(self) -> None:
-        rei, aqui = self.criatura(REI), self._no_salao()
+        rei, aqui = self.criatura(REI), [j for j in self.jogadores.values() if j.pid in self.conta_quem and not j.caido(self.t)]
         self.conta_ate, self.conta_em = -1.0, self.t + ENTRE_CONTAS
-        seguros = {j.pid for j in aqui if abrigado(rei.pos, j.pos, self.colunas)}
+        seguros = {j.pid for j in aqui if abrigado(self.conta_de, j.pos, self.colunas)}
         rachou = bool(seguros)
         self._ev("conta_caiu", seguros=sorted(seguros), rachou=rachou)
         for j in aqui:
@@ -380,7 +384,8 @@ class Masmorra(ZonaViva):
                 self._ev("ferido", para=j.pid, criatura=rei.id, golpe="licao", valor=round(tirou, 1))
                 self._ev("acertou", criatura=rei.id, jogador=j.pid, golpe="conta")
             else:                                                          # nem escudo nem guarda seguram um teto; quem sabe ficar de pé, fica
-                j.escudo_ate, j.hp = -1.0, min(j.hp, 0.5)
+                j.escudo_ate = j.defesa_ate = j.segunda_ate = -1.0
+                j.hp = min(j.hp, 0.5)
                 self._sofrer(rei, j, j.vida, "conta")
         if rachou:                                                         # o teto cai nele também, e a coluna que abrigou continua de pé
             self.rachada_ate = self.t + TEMPO_RACHADA
@@ -415,7 +420,10 @@ class Masmorra(ZonaViva):
                 if not self.portas[p] and j.pos[1] < z and j.desejado[1] > z - 1.0:
                     j.desejado = (j.desejado[0], z - 1.0)
         antes = rei.estado
+        if self.conta_ate > 0:
+            rei.atordoada_ate = max(rei.atordoada_ate, self.conta_ate)      # nada o tira do lugar enquanto fecha a conta
         super()._passo()
+        self.conta_quem -= {j.pid for j in self.jogadores.values() if j.caido(self.t)}      # quem caiu, e foi levantado ou renasceu, não leva o teto desta vez
         for p in [p for p in self.pancadas if self.t + 1e-9 >= p["ate"]]:
             self.pancadas.remove(p)
             if rei.viva:
@@ -431,7 +439,7 @@ class Masmorra(ZonaViva):
         elif self._hora_da_conta(rei):
             self._fechar_a_conta()
         no_chao = bool(self.jogadores) and all(j.caido(self.t) for j in self.jogadores.values())
-        if no_chao and not self._todos_no_chao and not self.vencida:
+        if no_chao and not self._todos_no_chao and antes == "combate":      # o que eles dizem é sobre o capataz
             self._dizer("perdeu")
         self._todos_no_chao = no_chao
         if antes == "combate" and rei.estado == "voltando":                  # ninguém de pé: ele arruma a casa e espera
@@ -454,9 +462,11 @@ class Masmorra(ZonaViva):
             "pancadas": [{"pos": [round(p["pos"][0], 2), round(p["pos"][1], 2)], "raio": RAIO_DA_PANCADA,
                           "resta": round(max(0.0, p["ate"] - self.t), 2), "total": AVISO_DA_PANCADA} for p in self.pancadas],
             "conta": {"resta": round(max(0.0, self.conta_ate - self.t), 2), "total": round(self.conta_total, 2), "raio": ABRIGO[1],
-                      "abrigos": [[round(x, 2), round(z, 2)] for x, z in abrigos(rei.pos, self.colunas)], "seguro": abrigado(rei.pos, self.jogadores[pid].pos, self.colunas)}
+                      "abrigos": [[round(x, 2), round(z, 2)] for x, z in abrigos(self.conta_de, self.colunas)],
+                      "seguro": pid not in self.conta_quem or abrigado(self.conta_de, self.jogadores[pid].pos, self.colunas)}
             if self.conta_ate > 0 else None,
             "bracada": {"pos": [round(rei.pos[0], 2), round(rei.pos[1], 2)], "raio": ALCANCE_DA_BRACADA, "resta": round(max(0.0, self.bracada_ate - self.t), 2),
                         "total": AVISO_DA_BRACADA} if self.bracada_ate > 0 else None,
+            **({"martelo": list(MARTELO)} if self.vencida else {}),
             "vencida": self.vencida, "restam": sum(self.criatura(x).viva for x in DA_SALA_DO_MINERIO)}
         return r

@@ -142,18 +142,7 @@ void AMasmorra::Abrir(const FObj& Planta)
 			C->SetCastShadow(false);
 			Refugios.Add(C);
 		}
-		// o martelo do ferreiro, de pé contra a parede do fundo, com a cabeça no chão
-		const FLinearColor Ferro(0.10f, 0.10f, 0.11f), Madeira(0.16f, 0.085f, 0.04f);
-		const TCHAR* const Cubo = TEXT("/Engine/BasicShapes/Cube.Cube");
-		const TCHAR* const Tubo = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
-		const FVector Ali = PontoDe(Planta, TEXT("martelo"));
-		if (!Ali.IsZero())
-		{
-			Martelo.Add(ACinzal::Peca(this, Raiz, Cubo, Ferro, FVector::ZeroVector, FRotator::ZeroRotator, FVector(24.0, 44.0, 24.0)));
-			Martelo.Add(ACinzal::Peca(this, Raiz, Tubo, Madeira, FVector::ZeroVector, FRotator::ZeroRotator, FVector(7.0, 7.0, 92.0)));
-			Martelo[0]->SetWorldLocation(Ali + FVector(0.0, 0.0, 12.0));
-			Martelo[1]->SetWorldLocation(Ali + FVector(0.0, 0.0, 66.0));
-		}
+
 	}
 	if (bDentro)
 	{
@@ -189,6 +178,17 @@ void AMasmorra::Receber(const FObj& M)
 	Racha = static_cast<float>(Num(M, TEXT("rachada")));
 	Inscricao = Txt(M, TEXT("inscricao"));
 	Fazer = Txt(M, TEXT("fazer"));
+	if (bVencida && Martelo.Num() == 0 && Valores(M, TEXT("martelo")).Num() >= 2)
+	{
+		// o martelo do ferreiro, de pé contra a parede do fundo, com a cabeça no chão
+		const FLinearColor Ferro(0.10f, 0.10f, 0.11f);
+		const FLinearColor Madeira(0.16f, 0.085f, 0.04f);
+		const FVector Ali = PontoDe(M, TEXT("martelo"));
+		Martelo.Add(ACinzal::Peca(this, Raiz, TEXT("/Engine/BasicShapes/Cube.Cube"), Ferro, FVector::ZeroVector, FRotator::ZeroRotator, FVector(24.0, 44.0, 24.0)));
+		Martelo.Add(ACinzal::Peca(this, Raiz, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), Madeira, FVector::ZeroVector, FRotator::ZeroRotator, FVector(7.0, 7.0, 92.0)));
+		Martelo[0]->SetWorldLocation(Ali + FVector(0.0, 0.0, 12.0));
+		Martelo[1]->SetWorldLocation(Ali + FVector(0.0, 0.0, 66.0));
+	}
 	for (UStaticMeshComponent* C : Martelo) C->SetVisibility(bVencida);
 
 	const FObj Conta = Sub(M, TEXT("conta"));
@@ -269,7 +269,7 @@ FString AMasmorra::AoAlcance(const FVector& Onde) const
 	if (!bPortaDasMedidas)
 		for (const FPlacaDePedra& P : Placas)
 			if (!P.bAcesa && FVector::Dist2D(P.Onde, Onde) < 300.0) return P.Palavra;
-	if (FVector::Dist2D(OndeGongo, Onde) < 300.0) return TEXT("gongo");
+	if (!bVencida && FVector::Dist2D(OndeGongo, Onde) < 300.0) return TEXT("gongo");      // depois, a tecla é do martelo e da saída
 	return FString();
 }
 

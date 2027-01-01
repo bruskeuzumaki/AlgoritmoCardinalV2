@@ -49,7 +49,7 @@ Desenho aprovado pelo autor em 31/12/2026; a conta mora em `atributos.py`, e a m
 31. Personagem que nasceu pronto (sem estrada) não tem pontos, e a janela diz por quê. Quem existia antes dos atributos recebeu os pontos do que já viveu, por distribuir.
 32. **Toda habilidade da classe comum funciona com a arma que se recebe ao escolhê-la** (31/12/2026). O Olhar do Armeiro (nível 1) pedia arma incomum e a Couraça de Ferro (nível 2), rara, mas a arma da classe comum conta sempre como comum, forjada ou não: o Guardião do aço passava a classe inteira sem as duas. A exigência saiu, com o sim do autor para a primeira e pelo mesmo motivo na segunda. `testes/test_atributos.py` cobra isso das cinco classes.
 33. O texto da tela de escolha mora nos dados: `ficha` em `estrada.json` (papel, como luta, sozinho, em grupo, atenção) e `faz` em `habilidades.json`. `texto` é a voz do mundo; `faz` é a explicação, e só pode citar número pela técnica (`{duracao}`), para nunca mentir depois de um ajuste.
-34. **Firmar o Pé** ainda não serve para nada: nenhum bicho empurra. Resolve-se na fatia Depósito, com um empurrão do Rei Golem (sim do autor, 31/12/2026).
+34. **Firmar o Pé** segura a braçada do Rei Golem (combate, regra 34; 01/01/2027). É o único empurrão do jogo por enquanto.
 
 Medido em 31/12/2026 com robô, 24 lutas por caso, na distribuição sugerida (60% no principal, o resto na Vitalidade): Aprendiz 8 contra dois javalis caía em 96% das lutas e passou a 0%; Mago contra o golem, de 100% para 4%. **O que não se mediu:** o valor do Passo mais cedo e da Guarda mais forte, porque o robô quase não os usa. Só gente jogando diz.
 

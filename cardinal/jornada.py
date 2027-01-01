@@ -215,7 +215,7 @@ def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None, abate
     `com_eles`: a tarefa de quem já tem a dupla no grupo (armar, ou descer); vazia, se não tem.
     `quieta`: a oferta foi recusada. Fica no mapa e na boca de quem a fez, e sai do caminho."""
     n, p = dela["passo"], parte_de(dela["passo"])
-    if dela["dispensada"] and p is None:
+    if dela["dispensada"] and (p is None or _aceita(dela, n)):       # dispensou depois do fim, e o capítulo cresceu: continua sem guia
         return None
     if n >= len(PASSOS):                                         # o capítulo acabou: a tela não fica vazia, e não manda a lugar nenhum
         titulo, _, texto = JORNADA[-1]

@@ -4,6 +4,7 @@
     VIDA=2.0 MAO=1.5 python3 -m estudos.deposito mago aco aco                   # experimenta outra força dos bichos de lá
 
 O jogador simples desvia da pancada, levanta quem cai e leva a pancada até uma coluna quando o Rei mira nele. ELA=parada: ela desce e não faz nada.
+ELA=gente: erra como quem joga pela primeira vez. Demora a reagir, às vezes não vê a pancada ou a hora de se abrigar, esquece a coluna metade das vezes e bate mais devagar.
 Várias ao mesmo tempo num computador lento atrasam a mão de todos."""
 import sys,threading,time,math,io,contextlib
 import companheiro as c
@@ -30,11 +31,16 @@ with contextlib.redirect_stdout(buf):
     j=s.zonas_compartilhadas['campo_aberto']['viva'].jogadores[v.pid]; j.pos=j.desejado=mm.BOCA
     z=s.entrar_na_zona(eu,'dungeon'); ini=time.monotonic(); viva=s.zonas_compartilhadas[s.zonas_vivas[z['zona_viva']]['zona']]['viva']; time.sleep(3)
     chao=mm.terreno_da_planta(); pos=list(mm.CHEGADA); barra=z["barra"]; desde=0; marcos={}; quedas={}; import random; rng=random.Random(int(os.environ.get("SEM","5"))); t0=time.monotonic(); r=z["retrato"]; alvo=None; longe=c.de_longe(barra)
+    gente=os.environ.get("ELA")=="gente"; visto={}
+    def percebe(chave,demora,falha):                    # quando ela se dá conta do aviso; nunca, se falhou
+        if not gente: return True
+        if chave not in visto: visto[chave]=time.monotonic()+rng.uniform(*demora) if rng.random()>=falha else float("inf")
+        return time.monotonic()>=visto[chave]
     while time.monotonic()-t0<limite and not viva.vencida and len([1 for x in viva.jogadores.values() if x.fora_da_luta])<3:
         t=time.monotonic()-ini; ent=[]; m=r["masmorra"]; j=r["jogador"]
         mm.por_colunas(chao,m["colunas"])
         if math.dist(pos,j["pos"])>1.5: pos=list(j["pos"])
-        perigo=next((p for p in m["pancadas"] if math.dist(p["pos"],pos)<p["raio"]+.6),None); mov=None
+        perigo=next((p for p in m["pancadas"] if math.dist(p["pos"],pos)<p["raio"]+.6 and percebe(tuple(p["pos"]),(.4,1.0),.3)),None); mov=None
         caido=next((o for o in r["outros"] if o["caido"] and o["levantavel"]),None)
         vivas=[x for x in r["criaturas"] if x["estado"] not in("morta","voltando")]
         luta=[x for x in vivas if x["estado"]=="combate"]
@@ -42,6 +48,8 @@ with contextlib.redirect_stdout(buf):
         isca=c.no_salao_do_rei(r,chao,pos,v.pid) if rei_ and rei_["alvo_de"]==v.pid and os.environ.get("ELA")!="parada" else None      # mirou nela: ela leva a pancada à coluna, e continua batendo
         if os.environ.get("ELA")=="parada": luta,vivas,caido,m=[],[],None,{**m,"portas":[{"aberta":False}]*2}
         abrigo=c.onde_se_abrigar(r,pos,None) if os.environ.get("ELA")!="parada" else None
+        if abrigo and not percebe(("teto",round(viva.conta_ate,1)),(.8,1.8),.2): abrigo=None
+        if isca and not percebe(("isca",int(t/6)),(0,.5),.5): isca=None
         if j["caido"]: pass
         elif abrigo: mov=(abrigo,.3)
         elif perigo: mov=(c.fugir(chao,pos,perigo["pos"]),0)
@@ -60,7 +68,7 @@ with contextlib.redirect_stdout(buf):
                 fica=c.DE_LONGE if longe else 2.2; arte=c.escolher_arte(r,barra,x,pos,rng)
                 d=math.dist(pos,x["pos"]); ve=chao.reta(tuple(pos),tuple(x["pos"])) and d<20
                 if not j["conjurando"]["id"] and (d>fica+.4 and not(arte and longe) or not ve): mov=(x["pos"],2.2 if not ve else fica); arte=arte if ve else None
-                if arte: ent.append({**arte,"t":t})
+                if arte and (not gente or rng.random()<.35): ent.append({**arte,"t":t})
         elif m["portas"][0]["aberta"] and not m["portas"][1]["aberta"]:
             placa=mm.PLACAS[viva.ordem[len(viva.acesas)]]
             if math.dist(pos,placa)>3: mov=(placa,2.6)

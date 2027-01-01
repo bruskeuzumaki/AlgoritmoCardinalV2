@@ -347,6 +347,7 @@ class Servico:
         self.observatorio = observatorio.Observatorio()
         self.atalho_de_teste = False
         self.normal_de_teste: Optional[tuple[str, int]] = None     # (caminho, nível): quem nasce já é Normal; só em mundo de teste
+        self.deposito_de_teste = False                              # os bichos do Depósito quase sem vida, para conferir o final; só em mundo de teste
         self.mochila_de_teste = False                               # acorda com metal para forjar; só em mundo de teste
         self.passo_de_teste = ""                                    # em que passo da jornada acorda quem é criado agora; só em mundo de teste
         self._sumiu_la: dict[str, float] = {}                       # token -> quando a pessoa sumiu de dentro de uma masmorra, sem ter saído por vontade
@@ -2584,6 +2585,11 @@ class Servico:
 
         if zona == "dungeon":
             zc["viva"] = masmorra.Masmorra(self.rng.randrange(1, 2 ** 31), ao_abater, ao_cair, grupo_de, ao_vencer)
+            if self.deposito_de_teste and not (self.banco is not None and self.banco.oficial):
+                zc["viva"].medida_de_teste = 0.1
+                for c in zc["viva"].criaturas:
+                    if c.monstro is not None:                     # os ajudantes ainda não foram chamados
+                        zc["viva"]._crescer(c)
 
             def ao_dizer(quando: str) -> None:
                 """O que acontece lá dentro dá à dupla motivo para falar. Quem os chamou ouve; e se perderam, eles dizem por quê."""

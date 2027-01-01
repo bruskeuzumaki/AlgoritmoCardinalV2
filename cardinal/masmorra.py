@@ -52,7 +52,7 @@ RAIO_DA_PANCADA = 4.5
 AVISO_DA_PANCADA = 1.8
 FORCA_DA_PANCADA = 2.8
 FORCA_DO_REI = 0.6                # os golpes comuns dele são lentos e descuidados: o perigo é a pancada
-VIDA_DAQUI, MAO_DAQUI = 2.0, 1.5      # quanto os bichos de lá têm e batem, comparados aos do campo. Medido em 01/01/2027 com as cinco classes: veja docs/modulos/combate.md
+VIDA_DAQUI, MAO_DAQUI = 1.6, 1.2      # quanto os bichos de lá têm e batem, comparados aos do campo. Medido em 01/01/2027 com as cinco classes: veja docs/modulos/combate.md
 # Conta fechada, o golpe que derruba de vida cheia: ele ergue os braços, as tochas se apagam, e o teto desce em todo o salão (aprovado em 01/01/2027)
 CONTA_DEPOIS_DE = 2 / 3           # a primeira vem quando ele já perdeu um terço da vida
 ENTRE_CONTAS = 45.0               # s entre uma e outra
@@ -183,8 +183,10 @@ class Masmorra(ZonaViva):
         self._vestir_criatura(c, MONSTROS[POSTOS[c.id][0]], MONSTROS[POSTOS[c.id][0]].patamar, False)
         c.renasce_em = math.inf
 
+    medida_de_teste = 1.0              # menos que 1, só em mundo de teste: para ver o fim sem depender da luta
+
     def _vida_de(self, c: Criatura) -> float:
-        return super()._vida_de(c) * VIDA_DAQUI
+        return super()._vida_de(c) * VIDA_DAQUI * self.medida_de_teste
 
     def _raio(self, c: Criatura) -> float:
         return 12.0 if c.id == REI else super()._raio(c) * AGGRO

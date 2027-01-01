@@ -38,6 +38,7 @@ ap.add_argument("--passo", default="", metavar="PASSO", help="só para testar: e
 ap.add_argument("--mochila", action="store_true", help="só para testar a forja: quem é criado agora acorda com os três metais e o Couro da Loba na mochila")
 ap.add_argument("--normal", default=None, metavar="CLASSE:NIVEL", help="só para testar: quem é criado agora já acorda no degrau Normal desta classe, neste nível (1 a 8), ex.: guerreiro:7")
 ap.add_argument("--leiloeiros", type=int, default=10, metavar="N", help="quantos aventureiros simulados vendem e compram na casa de leilões (0: nenhum). Só vale para mundo novo: um mundo já salvo mantém os leiloeiros que tem")
+ap.add_argument("--deposito-facil", action="store_true", help="só para testar: os bichos do Depósito nascem com um décimo da vida, para ver o final sem depender da luta")
 ap.add_argument("--dupla", action="store_true", help="para testar: Mécia e Soeiro esperam na porta do Depósito, prontos para descer com quem já escolheu a classe")
 ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
 ap.add_argument("--banco", default=None, help="arquivo SQLite onde personagens e mundo são salvos")
@@ -57,7 +58,7 @@ if a.oficial and a.passo:
     ap.error("no mundo oficial todos começam do começo")
 if a.oficial and a.dupla:
     ap.error("no mundo oficial não há companheiros simulados")
-if a.oficial and a.mochila:
+if a.oficial and (a.mochila or a.deposito_facil):
     ap.error("no mundo oficial todos começam do começo")
 if a.passo and a.passo not in PASSOS:
     ap.error("--passo pede um destes: " + ", ".join(PASSOS))
@@ -90,6 +91,7 @@ except ErroDoMundo as e:
     sys.exit(1)
 print(f"Mundo: {s.situacao_do_mundo}")
 s.nivel_de_teste, s.passo_de_teste, s.mochila_de_teste = a.aprendiz, a.passo, a.mochila
+s.deposito_de_teste = a.deposito_facil
 if a.normal:
     try:
         classe, nivel = a.normal.split(":")

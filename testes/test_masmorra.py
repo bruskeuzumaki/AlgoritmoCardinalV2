@@ -391,6 +391,26 @@ class TestBracada(unittest.TestCase):
         self.assertEqual(armou, [4, 10, 16, 22])
 
 
+class TestDepositoFacil(unittest.TestCase):
+    def test_so_em_mundo_de_teste_e_so_a_vida(self):
+        from types import SimpleNamespace
+        from cardinal.servico import Servico
+        vidas = {}
+        for nome, facil, oficial in (("sempre", False, False), ("facil", True, False), ("oficial", True, True)):
+            s = Servico(semente=3, dias=3, n_jogadores=8)
+            s.deposito_de_teste = facil
+            t = s.novo_visitante("mago")["token"]
+            s.entrar_na_zona(t, "campo_aberto")
+            j = s.zonas_compartilhadas["campo_aberto"]["viva"].jogadores[s.visitantes[t].pid]
+            j.pos = j.desejado = mm.BOCA
+            if oficial:
+                s.banco = SimpleNamespace(oficial=True, guardar=lambda *a, **k: None)
+            z = s.entrar_na_zona(t, "dungeon")
+            vidas[nome] = s.zonas_compartilhadas[s.zonas_vivas[z["zona_viva"]]["zona"]]["viva"].criatura(REI).vida
+        self.assertAlmostEqual(vidas["facil"], vidas["sempre"] / 10, places=3)
+        self.assertEqual(vidas["oficial"], vidas["sempre"])
+
+
 class TestNoServico(unittest.TestCase):
     def setUp(self):
         self.agora = 0.0

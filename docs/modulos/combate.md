@@ -32,6 +32,7 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
 25. **A vida máxima é de cada pessoa** (`Jogador.vida`, 31/12/2026), e não mais 100 para todos. O que era "x de vida" e custa à própria pessoa (queimar calor, descansar) vale em proporção (`_medida`).
 26. **Lutas da regra velha** (`_regra_velha`): o Guardião da Pedreira e o Cavaleiro da Dívida foram medidos com 100 de vida e sem atributos, e a luta do Guardião não muda no MVP. Ali o golpe não sente os atributos, e o dano e a cura crescem com a vida da pessoa: a barra maior não compra tempo. Luta nova **não** entra nesta regra; mede-se com atributos.
 27. **Duas defesas não se somam nem se estragam** (`_defender`, 31/12/2026): vale a mais forte, e a outra espera com o tempo que lhe sobrar. Antes, a Couraça (40%) usada durante a Muralha (60%) piorava a defesa da pessoa.
+28. **O golpe comum se conta da hora em que devia ter saído** (`_desde`, 31/12/2026), e não do passo da zona em que saiu. A zona anda de 0,05 em 0,05 s, e todo intervalo subia para o múltiplo seguinte: um ganho de até 2,5% no ritmo não mudava nada.
 
 - **A previsão** (`previsao.py`, 31/12/2026) é a conta de `zona_viva` sem sorteio e sem habilidade, só com o ataque comum. O dano vai para a tela; os golpes até o bicho cair, só para quem calibra. `testes/test_previsao.py` a compara com a luta de verdade, golpe a golpe: quem mudar o ataque comum, a vida ou o golpe do monstro muda as duas, senão a tela promete o que a luta não cumpre.
 

@@ -16,8 +16,8 @@ POR_NIVEL = {"aprendiz": 5, "normal": 5, "incomum": 7, "rara": 10, "epica": 14, 
 INICIO = 10                      # com quanto todos acordam em cada um; o efeito conta daí em diante
 PRINCIPAL = {"mago": "inteligencia", "cacador": "destreza", "sacerdotisa": "espirito"}      # os outros caminhos lutam com lâmina: Força
 # os jeitos de crescer (decisão do autor, 31/12/2026: a sugestão era sempre principal e Vitalidade): quanto vai ao principal, à segunda escolha e à Vitalidade
-JEITOS = {"resistente": ("Resistente", 0.60, "", 0.40, "Mais vida, para aguentar lutas longas e vários bichos.", "Derruba mais devagar."),
-          "agil": ("Ágil", 0.60, "destreza", 0.15, "O golpe comum sai mais depressa.", "Menos vida que o Resistente."),
+JEITOS = {"resistente": ("Resistente", 0.60, "", 0.40, "Mais vida, para aguentar lutas longas e vários bichos.", "Não apressa o golpe nem as habilidades."),
+          "agil": ("Ágil", 0.60, "destreza", 0.15, "O golpe comum sai mais depressa: bom contra um bicho de cada vez.", "Menos vida que o Resistente."),
           "engenhoso": ("Engenhoso", 0.60, "inteligencia", 0.15, "As habilidades voltam bem mais cedo.", "Menos vida que o Resistente."),
           "feroz": ("Feroz", 0.80, "", 0.20, "Quase tudo no golpe: derruba mais depressa.", "Menos vida que o Resistente.")}
 # só os que valem para cada classe, medidos por `estudos/atributos.py --jeitos`. O Feroz fica com o Mago, a quem o golpe comum mais rápido não serve:
@@ -142,10 +142,17 @@ def sugerir(e: dict[str, Any], caminho: str, jeito: str = "resistente") -> dict[
 def jeitos(e: dict[str, Any], caminho: str) -> list[dict[str, Any]]:
     """O que a janela oferece. `seu` é o mais parecido com o que a pessoa já fez, para quem só quer continuar."""
     quais = [j for j in JEITOS_DE.get(caminho, JEITOS_DOS_OUTROS) if JEITOS[j][2] != principal(e, caminho)]
+    if len(quais) < 2:
+        quais.append("feroz")                        # quem prova um caminho com o maior atributo igual à segunda escolha dele
+    vistos: list[dict[str, int]] = []
+    for j in list(quais):                            # com poucos pontos, dois jeitos podem dar no mesmo: fica o primeiro
+        if (p := sugerir(e, caminho, j)) and p in vistos:
+            quais.remove(j)
+        vistos.append(p)
     tem = sum(e["atributos"]["postos"].values())
     longe = {j: sum(abs(postos(e, k) / tem - _partes(e, caminho, j).get(k, 0.0)) for k in NOMES) for j in quais} if tem else {}
     perto = min(longe, key=longe.get) if longe else ""
-    return [{"id": j, "nome": JEITOS[j][0], "ganha": JEITOS[j][4], "perde": JEITOS[j][5], "pontos": sugerir(e, caminho, j), "seu": j == perto and longe[j] <= 0.3,
+    return [{"id": j, "nome": JEITOS[j][0], "ganha": JEITOS[j][4], "perde": "Menos golpe que o Feroz." if j == "resistente" and "feroz" in quais else JEITOS[j][5], "pontos": sugerir(e, caminho, j), "seu": j == perto and longe[j] <= 0.3,
              "onde": ", ".join(NOMES[k] for k in _partes(e, caminho, j))} for j in quais]
 
 

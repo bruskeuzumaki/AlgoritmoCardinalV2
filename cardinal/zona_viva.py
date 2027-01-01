@@ -872,11 +872,16 @@ class ZonaViva(Artes):
                 self._ferir(j, alvo, self._golpe(j, alvo) * FATOR_AUTOMATICO * (1.0 + j.passivo) * j.jeito.get("dano_um", 1.0), "automatico")
                 if j.cb.heranca and j.cb.arma is not None and j.cb.arma.forjada_por_si:
                     j.calor = max(j.calor, min(CALOR_DA_LUTA, j.calor + CALOR_DO_GOLPE))      # a obra se lembra do fogo
-                j.prox_auto = t + VELOCIDADE_DA_ARMA / self._depressa(j)
+                j.prox_auto = self._desde(j) + VELOCIDADE_DA_ARMA / self._depressa(j)
             elif t - j.andou_em >= PARADO_PARA_TOCAR and self._longe_ve(j.pos, alvo.pos):
-                j.prox_auto = t + toque.cada / self._depressa(j)
+                j.prox_auto = self._desde(j) + toque.cada / self._depressa(j)
                 self._ganhar(j, toque.ganha)
                 self._ferir(j, alvo, self._golpe(j, alvo) * toque.forca * (1.0 + j.passivo) * j.jeito.get("dano_um", 1.0), "automatico")
+
+    def _desde(self, j: Jogador) -> float:
+        """De onde se conta o próximo golpe comum: da hora em que este devia ter saído, e não do passo da zona em que saiu.
+        Sem isso todo intervalo subia para o múltiplo seguinte de PASSO, e os primeiros pontos de Destreza não mudavam nada."""
+        return j.prox_auto if 0.0 <= self.t - j.prox_auto < PASSO else self.t
 
     def _depressa(self, j: Jogador) -> float:
         """Quanto mais rápido sai o golpe comum: o jeito do nível 7 e a Destreza."""

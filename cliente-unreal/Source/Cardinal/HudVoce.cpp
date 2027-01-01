@@ -229,7 +229,7 @@ void ACardinalHud::JeitosDeCrescer(ACardinalZona* Z, const TSharedPtr<FJsonObjec
 	DrawRect(FLinearColor(0.022f, 0.016f, 0.012f, 1.f), X, Y, L, A);
 	const int32 Livres = Int(At, TEXT("livres"));
 	Escrever(TEXT("Jeitos de crescer"), X + M, Y + 22.f * S, 27.f, VcTexto);
-	Paragrafo(FString::Printf(TEXT("Cada um divide os seus %d pontos de um modo. Você ainda pode mudar antes de confirmar."), Livres), X + M, Y + 62.f * S, L - 2.f * M, 16.f, VcFraco);
+	Paragrafo(Livres == 1 ? FString(TEXT("Cada um diz onde pôr o seu ponto livre. Você ainda pode mudar antes de confirmar.")) : FString::Printf(TEXT("Cada um divide os seus %d pontos de um modo. Você ainda pode mudar antes de confirmar."), Livres), X + M, Y + 62.f * S, L - 2.f * M, 16.f, VcFraco);
 	for (int32 i = 0; i < Jeitos.Num(); ++i)
 	{
 		const FObj& J = Jeitos[i];

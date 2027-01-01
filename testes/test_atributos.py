@@ -463,3 +463,27 @@ class TestJeitosDeCrescer(unittest.TestCase):
         viva._sempre_velha = True
         self.assertAlmostEqual(viva._depressa(j), 1.0)
 
+    def test_poucos_pontos_de_destreza_ja_apressam_o_golpe(self):
+        """A zona anda em passos de 0,05 s: o que sobra de um intervalo tem de passar ao seguinte."""
+        from cardinal.zona_viva import PASSO
+        g = Jogo()
+        g.s.normal_de_teste = ("guerreiro", 8)
+        _, _, v = g.novo("aprendiz")
+        viva, j = g.s.zonas_compartilhadas["campo_aberto"]["viva"], g.j(v)
+        for pontos in (0, 1, 3, 10):
+            j.cb.mao = 1.0 + at.RITMO * pontos
+            viva.t = 0.0
+            j.prox_auto, golpes = 0.0, 0
+            for k in range(round(600 / PASSO)):
+                viva.t = k * PASSO
+                if viva.t >= j.prox_auto:
+                    j.prox_auto = viva._desde(j) + 2.0 / viva._depressa(j)
+                    golpes += 1
+            self.assertAlmostEqual(golpes / 300.0, j.cb.mao, delta=0.006)
+
+    def test_dois_jeitos_iguais_nao_aparecem_duas_vezes(self):
+        e = quem("normal", 8)
+        at.por(e, at.sugerir(e, "mago"))
+        e["atributos"]["postos"]["vitalidade"] -= 1
+        pontos = [json.dumps(j["pontos"], sort_keys=True) for j in at.jeitos(e, "mago")]
+        self.assertEqual(len(pontos), len(set(pontos)))

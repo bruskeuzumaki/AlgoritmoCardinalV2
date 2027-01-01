@@ -977,7 +977,7 @@ class Servico:
             for zc in self.zonas_compartilhadas.values():
                 if v.pid in zc["viva"].jogadores:
                     zc["viva"].mudou(v.pid)
-                    zc["viva"]._ev("atributos", para=v.pid, barra=classico.barra_de_habilidades(v.combatente))      # as recargas mudaram
+                    zc["viva"]._ev("atributos", para=v.pid, barra=classico.barra_de_habilidades(v.combatente, zc["viva"]._sempre_velha))      # as recargas mudaram
             return {"texto": texto, **self._perfil(v)}
 
     def _mostrar_itens(self, itens: list) -> list[dict[str, Any]]:
@@ -1179,7 +1179,7 @@ class Servico:
             if v.pid in zc["viva"].jogadores:
                 zc["viva"].mudou(v.pid)
                 for m in mudou:
-                    zc["viva"]._ev("estrada", para=v.pid, **m, barra=classico.barra_de_habilidades(v.combatente))
+                    zc["viva"]._ev("estrada", para=v.pid, **m, barra=classico.barra_de_habilidades(v.combatente, zc["viva"]._sempre_velha))
 
     def na_estrada(self, token: Any, acao: Any, caminho: Any) -> dict[str, Any]:
         """Provar um caminho, devolver o que foi emprestado, ou escolher de vez. Nunca no meio de uma luta."""

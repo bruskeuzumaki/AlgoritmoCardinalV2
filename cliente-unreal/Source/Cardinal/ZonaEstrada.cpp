@@ -82,6 +82,7 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 		// escolheu a classe: a janela conta que o nível volta a 1 e leva aos pontos, que voltaram todos
 		PorConfirmar.Empty();
 		ClasseNova = E;
+		bNosJeitos = false;
 		if (Painel == EPainel::Nenhum || Painel == EPainel::Arvores) Painel = EPainel::Personagem;
 	}
 	Registrar(Letreiro + TEXT(". ") + Txt(E, TEXT("texto")), Chama);

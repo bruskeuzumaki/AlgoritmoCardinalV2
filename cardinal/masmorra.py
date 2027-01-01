@@ -289,11 +289,11 @@ class Masmorra(ZonaViva):
         if c.vida > 0 and (c.estado == "ociosa" or c.estado == "combate" and total > c.vida_total + 1e-6):
             c.vida, c.vida_total = c.vida / c.vida_total * total, total
 
-    def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str) -> None:
+    def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str, em_tique: bool = False) -> None:
         self._crescer(c)
         if c.id == REI:
             valor *= RACHADA if self.t < self.rachada_ate else COURACA
-        super()._ferir(j, c, valor, fonte)
+        super()._ferir(j, c, valor, fonte, em_tique)
         if c.id == REI and c.viva and self.chamados < len(CHAMADOS) and c.vida / c.vida_total <= CHAMADOS[self.chamados]:
             a = self.criatura(AJUDANTES[self.chamados])
             self.chamados += 1
@@ -308,6 +308,10 @@ class Masmorra(ZonaViva):
 
     def _porta_no_meio(self, a: tuple[float, float], b: tuple[float, float]) -> bool:
         return any(not self.portas[p] and min(a[1], b[1]) < z <= max(a[1], b[1]) for p, z in PORTAS.items())
+
+    def _sob_golpe(self, j: Jogador) -> bool:
+        rei = self.criatura(REI)
+        return super()._sob_golpe(j) or any(_dist(p["pos"], j.pos) <= RAIO_DA_PANCADA for p in self.pancadas) or self.bracada_ate > self.t and _dist(rei.pos, j.pos) <= ALCANCE_DA_BRACADA
 
     def _pode_levar(self, j: Jogador, para: tuple[float, float]) -> bool:
         return not self._porta_no_meio(j.pos, para) and not self._fora_do_limite(j, para)

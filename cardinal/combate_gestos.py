@@ -189,6 +189,7 @@ class Combatente:
     aguenta: float = 1.0              # o que a pessoa apanha é dividido por isto (a Força do Guardião do aço)
     passo: float = 1.0                # divide a recarga do Passo para o Lado
     artes: float = 1.0                # divide a recarga das outras habilidades
+    prende: str = ""                  # o complemento preso na arma da mão (obras.COMPLEMENTOS)
     cura: float = 1.0                 # multiplica o que ela cura
 
 

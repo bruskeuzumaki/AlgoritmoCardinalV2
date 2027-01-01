@@ -257,6 +257,12 @@ Implementação: `cardinal/cinzal.py`. Só para quem está no passo `cinzal` (e,
 Quem joga responde com `usar {id}`: um rastro (`pegadas`, `coelho`, `tira`), `poupar`, `terminar` ou `avental`. O evento privado `cinzal {momento, texto, titulo?, agora?, sabe?, falta?}` (`agora`: o que fazer em seguida, em `rastro`; `sabe` e `falta`: o que se descobriu e a pergunta que fica, em `rastro` e `parou`) conta o que houve: `rastro`, `ergueu`, `sumiu`, `errou`, `cedeu`, `parou`, `poupou`, `terminou`, `longe`.
 Campos novos de criatura no retrato: `oculta` (sumida: não se desenha) e `deitada`; estado novo `mancando` e `deitada`. O aviso do salto é `monstro_conjurando` com `nome: "Salto"`, e a ferida vem com `golpe: "salto"`. Em `jogador`, `acorda_perto` diz que a queda não leva à vila.
 
+### O Risca-Chão
+
+Implementação: `cardinal/risca_chao.py`. Perto dele, ou do lugar que ele acabou de deixar, o retrato do Campo Aberto traz `unico`: `perigo` (mostrar o aviso), `riscos` (`[x0, z0, x1, z1]`, no chão) e `velhos`, `luta`, `resta` (s até ele ir embora), `quedas` (quantas a pessoa ainda pode ter; -1 fora da luta), `preso` (s com a lâmina cravada), `caiu` e `deitado`, `diz` (a pessoa já conhece o golpe: a tela pode dizer o que fazer) e `risco`, nulo ou `{fase: "risca" | "corre", de, ate, falta, aviso, livre, em_voce}`; `livre` é quantos metros, a partir de `de`, ele ainda corre sem força.
+Eventos: `risco {criatura, jogador, fim}`, `cravou {criatura, ate}` e `lasca`; e o privado `unico {momento, texto, ...}`, com `momento` em `perigo`, `viu`, `licao`, `cravou`, `partiu`, `marca` (`nome`, `da`, `tira`, `sai`), `venceu` (`nome`, `faz`, `sabe`, `falta`) e `presente` (`nome`, `faz`: o que só se ganha uma vez, como a Pedra da Conta). `ferido.golpe` ganha `risco` e `risco_licao`; `firmou` traz `pedra` se foi ela que segurou.
+Cada criatura traz `forte`: muito acima desta pessoa. O perfil traz `marca` (`nome`, `da`, `tira`, `sai`), ou nulo. `/api/informante` aceita `acao: "risca"` e traz `risca`.
+
 ## Os chamados
 
 Implementação: `cardinal/chamados.py`; textos em `mundos/<mundo>/chamados.json`. No Campo Aberto, o retrato traz:
@@ -289,6 +295,7 @@ de escolta/entrega ainda ficam só para os simulados. A mochila de saque é vend
 | `POST /api/guilda/aceitar` | `{token, pedido}` | o quadro (até 5 pedidos ao mesmo tempo). |
 | `POST /api/guilda/abandonar` | `{token, pedido}` | o quadro. |
 | `POST /api/guilda/entregar` | `{token, pedido}` | o quadro e `entregue` (recompensa, obra usada, se o mundo mudou). |
+| `POST /api/guilda/risca` | `{token, pedido?}` | o quadro, com a fala da Mestra sobre o Risca-Chão no lugar da do dia, e `jogador`. Com `pedido: "unguento"`, ela tira a Marca do Risco (gasta uma gordura de coelho e um fel de lobo). Só perto dela. |
 | `POST /api/guilda/vender` | `{token}` | o quadro e `venda` (itens e moedas). |
 
 Os abates da zona viva devolvem, no evento `abateu`, o progresso dos contratos (`contratos`).
@@ -366,5 +373,5 @@ Eventos só para a pessoa: `estrada {titulo, texto, aprendeu, barra, pontos}`, e
 O perfil traz `atributos`: `{tem, livres, principal, lista, sugerido, jeitos, por_nivel, proximo, refazer, arma, efeitos}`. `proximo` é quantos pontos o próximo nível traz, zero no topo. Com `tem` falso (personagem que nasceu pronto), o resto pode faltar. `lista` é `[{id, nome, valor, principal, faz}]`, e `sugerido` é `{id: pontos}` com todos os livres, no jeito Resistente. `jeitos` é `[{id, nome, ganha, perde, pontos, seu, onde}]`, os que valem para a classe: `pontos` divide os livres, e `seu` marca o mais parecido com o que a pessoa já fez.
 `efeitos` é `[{nome, de, postos, cheio, por, como, depois, ate, zero}]`, para a tela mostrar o valor antes de confirmar. Com n = `postos` mais os que a pessoa está pondo em `de`: `cresce` vale `cheio * (1 + por * n)`, até `ate` se ele for maior que zero; `volta` vale `cheio / (1 + por * n)`; `cedo` vale `cheio - cheio / (1 + por * n)`. `depois` é o que se escreve em seguida ao número, e `zero` é o texto inteiro quando `cedo` ainda dá menos de 0,05.
 
-`POST /api/guilda` traz `refazer`: o preço de ter os pontos de volta, ou zero se nenhum foi posto.
+`POST /api/guilda` traz `refazer`: o preço de ter os pontos de volta, ou zero se nenhum foi posto; e `risca {ha, marca, falta}`: há o que falar do Risca-Chão, a pessoa tem a marca, e o que falta para o unguento.
 `jogador.hp_max` e a fração de vida em `outros` já contam a Vitalidade: nenhum cliente deve supor 100.

@@ -3,6 +3,7 @@
 #include "Cinzal.h"
 #include "Figura.h"
 #include "Mundo.h"
+#include "RiscaChao.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -59,9 +60,14 @@ void ACriatura::Vestir(const FString& Qual)
 	else if (Qual == TEXT("rei_golem_rachado")) { Altura = 4.8f; Malha = TEXT("/Game/Cena/Modelos/rei_golem_rachado.rei_golem_rachado"); }
 	else if (Qual.StartsWith(TEXT("guardiao_"))) { Altura = Qual.EndsWith(TEXT("2")) ? 4.6f : 5.6f; Caminho = TEXT("/Game/Cena/Modelos/") + Qual + TEXT(".") + Qual; Malha = *Caminho; }
 	else if (Qual.StartsWith(TEXT("cavaleiro_"))) { Altura = 1.9f; Caminho = TEXT("/Game/Cena/Modelos/") + Qual + TEXT(".") + Qual; Malha = *Caminho; }
+	else if (Qual == TEXT("risca_chao")) { Altura = 2.7f; Malha = TEXT("/Game/Cena/Modelos/javali.javali"); }
 	else { Altura = 1.15f; Malha = TEXT("/Game/Cena/Modelos/javali.javali"); }
+	const bool bRisca = Qual == TEXT("risca_chao");
+	Simples->SetRelativeScale3D(FVector(bRisca ? 2.35 : 1.0));      // o mesmo javali, mais que dobrado
+	if (bRisca) ARiscaChao::PorALamina(this, Corpo, Lamina);
+	for (UStaticMeshComponent* Uma : Lamina) if (Uma) Uma->SetVisibility(bRisca);
 	bManca = Qual == TEXT("loba_manca");
-	Largura = Altura > 4.f ? 2.3f : Altura > 2.f && !bJogador ? 1.2f : 1.f;
+	Largura = Altura > 4.f || bRisca ? 2.3f : Altura > 2.f && !bJogador ? 1.2f : 1.f;
 	Figura->SetVisibility(bFigura, true);
 	Simples->SetVisibility(!bFigura);
 	if (!bFigura) Simples->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Malha ? Malha : TEXT("/Engine/BasicShapes/Sphere.Sphere")));
@@ -192,10 +198,11 @@ void ACriatura::Tick(float DeltaSeconds)
 	const bool bNoSalto = bVaiSaltar && GolpePesado > 0.f && GolpePesado < 0.5f;
 	Deitou = FMath::FInterpTo(Deitou, bDeitada ? 1.f : 0.f, DeltaSeconds, 3.5f);
 	Agachou = FMath::FInterpTo(Agachou, bVaiSaltar && !bNoSalto ? 1.f : 0.f, DeltaSeconds, 9.f);
+	Cravou = FMath::FInterpTo(Cravou, bCravada ? 1.f : 0.f, DeltaSeconds, 12.f);
 	const float Arco = bNoSalto ? FMath::Sin((1.f - GolpePesado / 0.5f) * PI) : 0.f;
 	const float Pisa = bManca && Velocidade > 20.f && !bNoSalto ? FMath::Max(0.f, FMath::Sin(Balanco * 0.55f)) : 0.f;       // cai um pouco para o lado da pata ruim, a cada passada
 	Corpo->SetRelativeLocation(FVector(Salto * 70.f, 0.f, Salto * 18.f + Pulinho + Arco * 135.f - Pisa * 10.f - (Deitou * 40.f + Agachou * 16.f) * Altura));
-	Corpo->SetRelativeRotation(FRotator(-14.f * Salto + 12.f * Arco - 6.f * Pisa, 0.f, 5.f * Pisa));
+	Corpo->SetRelativeRotation(FRotator(-14.f * Salto + 12.f * Arco - 6.f * Pisa + Cravou * (11.f + 1.5f * FMath::Sin(static_cast<float>(GetWorld()->GetTimeSeconds()) * 22.f)), 0.f, 5.f * Pisa));
 	if (bManca)
 	{
 		ACinzal::Clarear(Figura);

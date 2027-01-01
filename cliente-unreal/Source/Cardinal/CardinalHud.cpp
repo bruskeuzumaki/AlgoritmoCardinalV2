@@ -36,6 +36,7 @@ namespace
 
 	FLinearColor CorDe(const ACriatura* C)
 	{
+		if (C->bForte) return C->bContraVoce ? FLinearColor(0.95f, 0.22f, 0.85f) : FLinearColor(0.74f, 0.42f, 1.f);      // roxo: muito acima de você
 		return C->bContraVoce ? FLinearColor(1.f, 0.15f, 0.1f) : C->bPacifica ? FLinearColor(0.85f, 0.8f, 0.65f) : FLinearColor(1.f, 0.62f, 0.1f);
 	}
 }
@@ -190,7 +191,7 @@ bool ACardinalHud::Cobre(float X, float Y) const
 
 void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo, bool bProcurada)
 {
-	if (!C || C->Morta() || C->bOculta) return;
+	if (!C || C->Morta() || C->bOculta || (C->bRendida && C->Vida <= 0.f)) return;
 	const FVector P = Project(C->Topo(), false);
 	if (P.Z <= 0.0) return;
 	const APawn* Meu = GetOwningPawn();
@@ -408,6 +409,11 @@ void ACardinalHud::Abas(ACardinalZona* Z, float X, float Y, float L)
 void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
 {
 	const FObj V = Z->Achado;
+	if (Txt(V, TEXT("tipo")) == TEXT("unico"))
+	{
+		PaginaDoRisca(Z, W, H);
+		return;
+	}
 	const FString Inscricao = Txt(V, TEXT("inscricao")), Revelacao = Txt(V, TEXT("revelacao"));
 	const float L = 780.f * S, A = (Revelacao.IsEmpty() ? (Txt(V, TEXT("momento")) == TEXT("paz") ? 440.f : !Txt(V, TEXT("sabe")).IsEmpty() ? 450.f : Inscricao.IsEmpty() ? 320.f : 400.f) : 560.f) * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 40.f * S;
 	Caixa(X, Y, L, A);
@@ -628,6 +634,7 @@ void ACardinalHud::DrawHUD()
 		Escrever(Objetivo, W / 2.f, OY + 7.f * S, 18.f, D->FechandoAConta() ? (D->bNoAbrigo ? FLinearColor(0.45f, 0.9f, 0.4f) : FLinearColor(1.f, 0.35f, 0.25f)) : D->Rachada() ? FLinearColor(1.f, 0.6f, 0.15f) : Claro, true);
 	}
 	NoFundo(Z, W, H);
+	NoRisca(Z, W, H);
 	Letreiro(Z, W, H);
 	MissaoNova(Z, W, H);
 	Divida(Z, W, H);

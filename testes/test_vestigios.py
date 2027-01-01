@@ -1,9 +1,11 @@
 """Vestígios, diário, falas da Mestra e o eco da forja: textos no tom da história e regras conferidas no servidor."""
 
+import math
 import re
 import unittest
 
 from cardinal import historia as h
+from cardinal import mapa
 from cardinal import vestigios as ve
 from cardinal.rumores import NOMES
 from cardinal.masmorra import CHEGADA, terreno_da_planta
@@ -46,6 +48,8 @@ class TestLugares(unittest.TestCase):
     def test_da_para_chegar_a_pe_em_todos(self):
         for v in ve.VESTIGIOS:
             t, inicio = (terreno_da_planta(), CHEGADA) if v.zona == "dungeon" else (da_zona(v.zona), INICIO_DO_JOGADOR)
+            if v.zona != "dungeon" and math.dist(inicio, v.pos) > 120:          # longe da vila: do campo de caça mais perto, a que a estrada leva
+                inicio = t.livre_perto(min((r.centro for r in mapa.REGIOES[v.zona]), key=lambda c: math.dist(c, v.pos)), 6.0)
             p = t.livre_perto(v.pos, ve.ALCANCE - 0.5)
             self.assertIsNotNone(p, v.id)
             self.assertIsNotNone(t.caminho(inicio, p), v.id)

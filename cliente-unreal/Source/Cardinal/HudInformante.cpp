@@ -32,6 +32,7 @@ void ACardinalHud::Informante(ACardinalZona* Z, float W, float H)
 	Botao(TEXT("Fechar (E)"), X + L - M - 116.f * S, Y + 22.f * S, 116.f * S, 34.f * S, false, [Z]() { Z->Fechar(); });
 	bool bRecusada = false;
 	if (Z->OfertaDe(TEXT("oria"), bRecusada).IsValid()) Botao(TEXT("Sobre o ferreiro velho"), X + L - M - 336.f * S, Y + 22.f * S, 208.f * S, 34.f * S, true, [Z]() { Z->bQuerOferta = true; });
+	else if (Sim(K, TEXT("risca"))) Botao(TEXT("Sobre o Risca-Chão"), X + L - M - 336.f * S, Y + 22.f * S, 208.f * S, 34.f * S, false, [Z]() { Z->NaInformante(TEXT("risca"), FString()); });
 	float C = Y + 72.f * S;
 	// o que ela acabou de dizer vem no lugar da fala do dia
 	const FString Dito = Txt(K, TEXT("dito"));

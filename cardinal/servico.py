@@ -50,11 +50,13 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, DANO_VEM, DUPLA_NAO, LA_DENTRO, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, MESTRA_REFAZ, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
-                       NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
+                       NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA,
+                       CARAVANA_E_O_RISCA, CARAVANA_OUVIU_O_RISCA, INFORMANTE_E_O_RISCA, INFORMANTE_E_O_RISCA_CAIDO, INFORMANTE_OUVIU_O_RISCA, MARCA_DO_RISCO, MESTRA_E_O_RISCA,
+                       MESTRA_E_O_RISCA_CAIDO, MESTRA_TIRA_A_MARCA, NOTICIA_RISCA_CAIU, REI_DEIXOU_A_PEDRA, RISCA_ACORDOU, RISCA_FALTA, RISCA_SABE, RISCA_VENCIDO, RISCO_ANTIGO)
 from . import combate_classico as classico
 from .persistencia import Banco, ErroDoMundo
 from .rumores import VISITAVEIS, para_a_tela
-from . import acervo, andar, atributos, caravana, casebre, chamados, cinzal, conselho, conversa, divida as divida_, dupla, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, previsao, silencio, terreno, vestigios
+from . import acervo, andar, atributos, caravana, casebre, chamados, cinzal, conselho, conversa, divida as divida_, dupla, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, previsao, risca_chao, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -229,6 +231,7 @@ class Visitante:
     empunhada: int = 0                        # id da obra na mão; 0 = a espada comum
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
+    unicos: dict[str, Any] = field(default_factory=dict)               # o que viveu com os bichos que são um só (risca_chao.nova), e em "ganhou" o que só se ganha uma vez
     vestigios: list[str] = field(default_factory=list)                  # o que já examinou no mundo, em ordem
     companheiro: bool = False     # simulado: nasceu pronto, não ganha nível e recebe a arma de quem o leva (dupla.py); só em mundo de teste
     da_porta: str = ""            # a classe, se é um dos dois que esperam na porta do Depósito (chave de dupla.QUEM)
@@ -348,6 +351,9 @@ class Servico:
         self.observatorio = observatorio.Observatorio()
         self.atalho_de_teste = False
         self.normal_de_teste: Optional[tuple[str, int]] = None     # (caminho, nível): quem nasce já é Normal; só em mundo de teste
+        self.risca_perto = False                                    # quem entra no campo chega a poucos passos dele; só em mundo de teste
+        self.risca_facil = False                                    # o Risca-Chão com pouca vida e mão leve (o risco continua letal), para ver a luta toda; só em mundo de teste
+        self.paradeiro = risca_chao.Paradeiro(self.relogio)         # onde o Risca-Chão está; sai do relógio, e não se grava
         self.deposito_de_teste = False                              # os bichos do Depósito quase sem vida, para conferir o final; só em mundo de teste
         self.mochila_de_teste = False                               # acorda com metal para forjar; só em mundo de teste
         self.passo_de_teste = ""                                    # em que passo da jornada acorda quem é criado agora; só em mundo de teste
@@ -550,7 +556,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras, "frascos": v.frascos, "frasco_seq": v.frasco_seq, "serie": v.serie,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate, **({"companheiro": True, "da_porta": v.da_porta} if v.companheiro else {})}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate, "unicos": v.unicos, **({"companheiro": True, "da_porta": v.da_porta} if v.companheiro else {})}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -570,7 +576,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida=divida_.lida(r.get("divida", {})),
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), sussurros=next((x for x in conversa.QUEM_SUSSURRA if x == r.get("sussurros")), "todos"), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)), companheiro=r.get("companheiro") is True, da_porta=r.get("da_porta", "") if r.get("companheiro") is True and r.get("da_porta") in dupla.QUEM else "")
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), sussurros=next((x for x in conversa.QUEM_SUSSURRA if x == r.get("sussurros")), "todos"), palavra=r.get("palavra", ""), unicos=dict(r.get("unicos") or {}), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)), companheiro=r.get("companheiro") is True, da_porta=r.get("da_porta", "") if r.get("companheiro") is True and r.get("da_porta") in dupla.QUEM else "")
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -981,7 +987,7 @@ class Servico:
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
                 "obras": [{**o, "qualidade": qualidade_dita(o.get("qualidade", ""))} for o in [x for x in v.obras if not x.get("entregue")][-8:]], "frascos": [{**f, "qualidade": qualidade_dita(f.get("qualidade", ""))} for f in v.frascos], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
                 "arma_comum": {"nome": ARMA_COMUM[CAMINHOS[v.preset].na_mao], "vista": VISTA_COMUM[CAMINHOS[v.preset].na_mao], "dano": previsao.na_tela(previsao.dano(v.combatente, 1.0))},
-                "moedas": v.moedas, "cabe_na_bolsa": CONSTITUICAO.bolsa_max, "casa": bool(v.casa["nivel"]), "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
+                "moedas": v.moedas, "cabe_na_bolsa": CONSTITUICAO.bolsa_max, "marca": dict(MARCA_DO_RISCO) if self._tem_a_marca(v) else None, "casa": bool(v.casa["nivel"]), "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
                 "inventario": self._mostrar_itens(v.inventario),
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
@@ -1102,14 +1108,16 @@ class Servico:
             if z["lugar"] != "campo_aberto" or j.caido(viva.t) or not informante.ao_alcance(j.pos):
                 raise ErroDoServico("ela fala baixo: chegue perto")
             jornada.viver(v.jornada, "oria")
-            if not _e_um(acao, ("ouvir", "comprar", "contar")):
+            if not _e_um(acao, ("ouvir", "comprar", "contar", "risca")):
                 raise ErroDoServico("ação desconhecida")
             saberes, visto, dia = self.ciclo.mundo.saberes, v.mapas.get("campo_aberto", ""), self.ciclo.dia
             vendas = lambda: informante.a_venda(v.ouvido, saberes, visto, v.fornalhas, dia)
             assuntos = lambda: informante.para_contar(v.ouvido, saberes, visto, v.fornalhas, v.vestigios)
             dito = " ".join(informante.atualizar(v.ouvido, saberes, self.mundo_id))
             try:
-                if acao == "comprar":
+                if acao == "risca":
+                    dito = INFORMANTE_E_O_RISCA_CAIDO if self._risca_caiu() is not None else f"{INFORMANTE_E_O_RISCA} {INFORMANTE_OUVIU_O_RISCA}".replace("{onde}", self.paradeiro.dito)
+                elif acao == "comprar":
                     preco, dito = informante.comprar(v.ouvido, sobre, vendas(), v.moedas, self.mundo_id)
                     v.moedas -= preco
                     self._notar(v, "gasto", "noticia", preco)
@@ -1124,7 +1132,7 @@ class Servico:
             except informante.ErroDaInformante as e:
                 raise ErroDoServico(str(e)) from None
             return {"nome": INFORMANTE_NOME, "fala": informante.fala(v.ouvido, dia), "dito": dito, "hoje": self._o_que_se_ouve(),
-                    "vende": vendas(), "conte": assuntos(), "moedas": v.moedas}
+                    "vende": vendas(), "conte": assuntos(), "moedas": v.moedas, "risca": self._assunto_do_risca(v)["ha"]}
 
     def _cobrar_as_casas(self) -> None:
         """O dia virou: paga a manutenção quem tem casa e está no mundo agora."""
@@ -1222,7 +1230,7 @@ class Servico:
         else:
             cb.poder = poder_base(p["classe"], p["arma"], p["nivel"])
         na_mao = self._na_mao(v)
-        cb.fio = obras.fio(na_mao)
+        cb.fio, cb.prende = obras.fio(na_mao), (na_mao or {}).get("complemento") or ""
         for dom, vale in atributos.dons(v.estrada, v.preset, HP_DO_JOGADOR).items():
             setattr(cb, dom, vale)
         cb.tecnica = obras.ganho_da_nota(na_mao) if na_mao is not None and obras.ARMA_DE[na_mao["receita"]] == "espada" else 0.0       # as lutas da regra velha nunca viram um cajado forjado
@@ -1333,7 +1341,7 @@ class Servico:
                     raise ErroDoServico(str(e)) from None
                 v.inventario.remove(tem)
             if antes:
-                v.inventario.append((antes, "incomum"))
+                v.inventario.append((antes, obras.COMPLEMENTO_RARIDADE.get(antes, "incomum")))
             self._mostrar_arma(v)
             return self.perfil(token)
 
@@ -2581,6 +2589,8 @@ class Servico:
                 if v is not None:
                     qual = "dungeon_em_paz" if em_paz else "dungeon"
                     v.conquistas[qual] = v.conquistas.get(qual, 0) + 1
+                    if not v.companheiro and self._ganhar_uma_vez(v, "pedra_da_conta"):
+                        zc["viva"]._ev("unico", para=pid, momento="presente", texto=REI_DEIXOU_A_PEDRA, nome=COMPLEMENTO_NOME["pedra_da_conta"], faz=COMPLEMENTO_FAZ["pedra_da_conta"])
             self._registrar_evento("conquista", NOTICIA_EM_PAZ if em_paz else NOTICIA_VENCIDA)
             return {pid: {"texto": texto, **ganhos.get(pid, {})} for pid in zc["viva"].jogadores}
 
@@ -2693,12 +2703,111 @@ class Servico:
 
             if chave == zona:                  # a caravana é uma só, a do ladrilho de origem
                 zc["caravana"] = caravana.Caravana(self.rng.randrange(1, 2 ** 31), ao_chegar, ao_perder)
-                zc["viva"].ao_passar = zc["caravana"].passar
+                zc["risca"] = zc["viva"].unico = self._por_o_risca_chao(zc)
+                zc["caravana"].do_dia = self._o_que_dizem_do_risca
+
+                def ao_passar(viva: zv.ZonaViva) -> None:
+                    zc["caravana"].passar(viva)
+                    zc["risca"].passar(viva)
+
+                zc["viva"].ao_passar = ao_passar
             for c in zc["viva"].criaturas:
                 if c.viva:
                     c.foge = 0.0 < c.monstro.perigo <= 0.35 and zc["viva"].rng_do_medo.random() < zv.CHANCE_DE_FUGIR
         self.zonas_compartilhadas[chave] = zc
         return zc
+
+    # --- o Risca-Chão (risca_chao.py) ------------------------------------------------------------------------
+    def _dele(self, v: Visitante) -> dict[str, Any]:
+        d = v.unicos.setdefault(risca_chao.MONSTRO, risca_chao.nova())
+        for k, x in risca_chao.nova().items():
+            d.setdefault(k, x)
+        return d
+
+    def _risca_caiu(self) -> Optional[int]:
+        """Em que lugar ele caiu, se já caiu."""
+        caido = self.ciclo.mundo.unicos_caidos.get(risca_chao.MONSTRO)
+        return None if caido is None else min(max(0, int(caido.get("lugar", 0))), len(risca_chao.LUGARES) - 1)
+
+    def _perto_do_risca(self, viva: zv.ZonaViva) -> Optional[tuple[float, float]]:
+        """Um ponto de chão livre a 75 m dele, de onde se vai andando até lá."""
+        x, z = self.paradeiro.onde
+        for k in range(24):
+            p = (round(x + 75.0 * math.cos(math.pi + k * math.pi / 12), 2), round(z + 75.0 * math.sin(math.pi + k * math.pi / 12), 2))
+            if viva.terreno is None or viva.terreno.livre(p) and viva.terreno.reta(p, (x, z)):
+                return p
+        return None
+
+    def _tem_a_marca(self, v: Visitante) -> bool:
+        return self._risca_caiu() is None and bool((v.unicos.get(risca_chao.MONSTRO) or {}).get("marca"))
+
+    @staticmethod
+    def _ganhar_uma_vez(v: Visitante, material: str) -> bool:
+        """O que só se ganha uma vez na vida entra mesmo com a bolsa cheia. Falso se ela já ganhou."""
+        ja = v.unicos.setdefault("ganhou", [])
+        if material in ja:
+            return False
+        ja.append(material)
+        v.inventario.append((material, obras.COMPLEMENTO_RARIDADE.get(material, "incomum")))
+        return True
+
+    def _por_o_risca_chao(self, zc: dict[str, Any]) -> risca_chao.RiscaChao:
+        def de(pid: str) -> Optional[Visitante]:
+            v = self.visitantes.get(self.pids.get(pid, ""))
+            return v if v is not None and not v.companheiro else None
+
+        def dela(pid: str) -> Optional[dict[str, Any]]:
+            return None if (v := de(pid)) is None else self._dele(v)
+
+        def ao_perder(pid: str) -> None:
+            """A primeira derrota ensina: experiência, uma vez só, e a marca."""
+            if (v := de(pid)) is None:
+                return
+            zc["viva"]._ev("unico", para=pid, momento="marca", texto=RISCA_ACORDOU, **MARCA_DO_RISCO)
+            xp = risca_chao.ENSINA * xp_de_abate(risca_chao.PERIGO, risca_chao.PATAMAR, v.combatente.poder, False)
+            v.xp += xp
+            self._viver(v, xp)
+
+        def ao_vencer(pids: list[str]) -> None:
+            self.ciclo.mundo.unicos_caidos[risca_chao.MONSTRO] = {"dia": self.ciclo.dia, "lugar": self.paradeiro.lugar, "quem": list(pids)}
+            self._trocou_com_o_mundo(ja=True)                        # é uma vez só: uma queda do servidor não pode dar outra
+            self._registrar_evento("conquista", NOTICIA_RISCA_CAIU)
+            for pid in pids:
+                if (v := de(pid)) is None:
+                    continue
+                self._dele(v)["venceu"] = True
+                v.conquistas[risca_chao.MONSTRO] = 1
+                self._ganhar_uma_vez(v, "lasca_da_lamina")
+                zc["viva"]._ev("unico", para=pid, momento="venceu", texto=RISCA_VENCIDO, nome=COMPLEMENTO_NOME["lasca_da_lamina"], faz=COMPLEMENTO_FAZ["lasca_da_lamina"], sabe=RISCA_SABE, falta=RISCA_FALTA)
+                xp = 4 * risca_chao.ENSINA * xp_de_abate(risca_chao.PERIGO, risca_chao.PATAMAR, v.combatente.poder, True)
+                v.xp += xp
+                self._viver(v, xp)
+
+        return risca_chao.RiscaChao(self.paradeiro, dela, self._risca_caiu, ao_perder, ao_vencer, facil=self.risca_facil and not (self.banco is not None and self.banco.oficial))
+
+    def _o_que_dizem_do_risca(self) -> tuple[str, ...]:
+        """Os carregadores falam dele enquanto ele anda por aí."""
+        return () if self._risca_caiu() is not None else (CARAVANA_E_O_RISCA, CARAVANA_OUVIU_O_RISCA.replace("{onde}", self.paradeiro.dito))
+
+    def na_mestra_o_risca(self, token: Any, unguento: Any = False) -> dict[str, Any]:
+        """Perguntar à Mestra pelo Risca-Chão, ou pedir que ela tire a marca dele. Devolve o quadro, com a fala dela no lugar da do dia."""
+        with self.trava:
+            v = self._visitante(token)
+            ses = next((z for z in self.zonas_vivas.values() if z["token"] == token and z["lugar"] == "campo_aberto"), None)
+            if ses is None or math.dist(self.zonas_compartilhadas[ses["zona"]]["viva"].jogadores[v.pid].pos, jornada.MESTRA) > jornada.PERTO_DA_MESTRA:
+                raise ErroDoServico("a Mestra da Guilda fica na vila")
+            fala = MESTRA_E_O_RISCA if self._risca_caiu() is None else MESTRA_E_O_RISCA_CAIDO
+            if unguento is True:
+                if not self._tem_a_marca(v):
+                    raise ErroDoServico("você não tem marca nenhuma para tirar")
+                usa = [next((i for i in v.inventario if i[0] == m), None) for m in risca_chao.UNGUENTO]
+                if None in usa:
+                    raise ErroDoServico("falta " + " e ".join(descrever(m)["nome"] for m, i in zip(risca_chao.UNGUENTO, usa) if i is None))
+                for i in usa:
+                    v.inventario.remove(i)
+                self._dele(v)["marca"] = False
+                fala = MESTRA_TIRA_A_MARCA
+            return {**self.quadro_da_guilda(token), "fala": fala, "jogador": self._perfil(v)}
 
     def _agora_da_zona(self, zc: dict[str, Any]) -> float:
         return self.relogio() - zc["inicio"]
@@ -2732,6 +2841,8 @@ class Servico:
                 viva.entrar(v.pid, v.combatente, v.apelido, ritmo_do_aprendiz(v.vitorias + v.derrotas))
             except ValueError as e:
                 raise ErroDoServico(str(e), HTTPStatus.SERVICE_UNAVAILABLE)
+            if antes is None and zona == "campo_aberto" and self.risca_perto and not v.companheiro and not (self.banco is not None and self.banco.oficial):
+                volta = self._perto_do_risca(viva)
             if volta:
                 viva.jogadores[v.pid].pos = viva.jogadores[v.pid].desejado = volta
             self._mostrar_arma(v)
@@ -2877,6 +2988,9 @@ class Servico:
             r["cavaleiro"] = enc.retrato(viva, viva.jogadores[ses["pid"]], self.ciclo.dia)
         if ses.get("cinzal") is not None and (cena := ses["cinzal"].retrato(viva, viva.jogadores[ses["pid"]])) is not None:
             r["cinzal"] = cena
+        bicho = self.zonas_compartilhadas[ses["zona"]].get("risca")
+        if bicho is not None and (cena := bicho.retrato(viva, viva.jogadores[ses["pid"]])) is not None:
+            r["unico"] = cena
         carroca = self.zonas_compartilhadas[ses["zona"]].get("caravana")
         if carroca is not None:
             r["caravana"] = carroca.retrato(viva, ses["pid"])
@@ -2949,7 +3063,7 @@ class Servico:
                 viva._ev("chamado_cumprido", para=v.pid, titulo=a["titulo"], texto=a["fim"], moedas=a["recompensa"])
                 self._viver(v, estrada.POR_PEDIDO)
         ensinado = v.jornada["dispensada"] or v.jornada["passo"] >= chamados.PRIMEIRO_PASSO
-        pode = ensinado and not (ses.get("cinzal") is not None and ses["cinzal"].em_cena) and not j.caido(viva.t) and j.conj is None and not viva.em_combate(v.pid) and len(v.aceitos) < MAX_ACEITOS
+        pode = ensinado and not (ses.get("cinzal") is not None and ses["cinzal"].em_cena) and not j.caido(viva.t) and j.conj is None and not viva.metido_em_luta(v.pid) and len(v.aceitos) < MAX_ACEITOS
         # os bichos que estão ali, e não a conta do mundo: os caçadores da simulação a deixam quase sempre no chão
         de_pe = lambda monstro, r: sum(b.viva and b.monstro is not None and b.monstro.id == monstro and math.dist(b.pos, r.centro) <= r.raio + 6.0 for b in viva.criaturas)
         na_estrada = carroca.pos if carroca is not None and carroca.estado == "andando" else None
@@ -3018,6 +3132,8 @@ class Servico:
             if achado is None:
                 raise ErroDoServico("não há nada assim aqui perto")
             self._notar(v, "vestigio", vestigio)
+            if vestigio == "risco" and self._risca_caiu() is not None:
+                achado = {**{k: x for k, x in achado.items() if k not in ("sabe", "falta")}, "texto": RISCO_ANTIGO}
             return {**achado, "diario": vestigios.diario(v.vestigios)}
 
     @staticmethod
@@ -3191,7 +3307,13 @@ class Servico:
             saque = sum(self.ciclo.armazem.preco_de_compra(r) for r in leva)
             fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(leva))
             return {"dia": self.ciclo.dia, "fala": fala, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
-                    "saque": {"itens": len(leva), "valor": saque}, "expirados": expirados, "refazer": atributos.preco_de_refazer(v.estrada)}
+                    "risca": self._assunto_do_risca(v), "saque": {"itens": len(leva), "valor": saque}, "expirados": expirados, "refazer": atributos.preco_de_refazer(v.estrada)}
+
+    def _assunto_do_risca(self, v: Visitante) -> dict[str, Any]:
+        """O que há a dizer do Risca-Chão a esta pessoa. Antes de andar pela estrada, nada: um susto de cada vez."""
+        sabe = v.jornada["dispensada"] or v.jornada["passo"] >= chamados.PRIMEIRO_PASSO or any((v.unicos.get(risca_chao.MONSTRO) or {}).values())
+        falta = [descrever(m)["nome"] for m in risca_chao.UNGUENTO if not any(i[0] == m for i in v.inventario)]
+        return {"ha": sabe, "marca": self._tem_a_marca(v), "falta": " e ".join(falta)}
 
     def aceitar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
         with self.trava:
@@ -4003,6 +4125,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.entregar_pedido(d.get("token"), d.get("pedido")))
                 if r == "/api/guilda/vender":
                     return self._json(servico.vender_saque(d.get("token")))
+                if r == "/api/guilda/risca":
+                    return self._json(servico.na_mestra_o_risca(d.get("token"), d.get("pedido") == "unguento"))
                 if r == "/api/zona/entrar":
                     return self._json(servico.entrar_na_zona(d.get("token"), d.get("zona")))
                 if r == "/api/zona/entradas":

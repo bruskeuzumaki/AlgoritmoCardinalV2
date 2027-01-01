@@ -279,6 +279,17 @@ void UFigura::Empunhar(const FString& Vista)
 		Pecas.Add(ACinzal::Peca(GetOwner(), Eixo, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), Couro, Guarda + FVector(0.0, 0.0, -11.0), FRotator::ZeroRotator, FVector(7.0, 7.0, 6.0)));
 		Pecas.Add(ACinzal::Peca(GetOwner(), Eixo, TEXT("/Engine/BasicShapes/Sphere.Sphere"), Couro, Guarda + FVector(3.6, 0.0, -11.0), FRotator::ZeroRotator, FVector(4.0, 4.0, 4.0)));
 	}
+	else if (Lamina.Complemento == TEXT("lasca_da_lamina"))
+	{
+		// a lasca amarrada ao cabo, de ponta para baixo
+		Pecas.Add(ACinzal::Peca(GetOwner(), Eixo, TEXT("/Engine/BasicShapes/Cube.Cube"), FLinearColor(0.50f, 0.54f, 0.60f), Guarda + FVector(4.0, 0.0, -13.0), FRotator(8.0, 0.0, 0.0), FVector(1.4, 4.0, 13.0)));
+		Pecas.Add(ACinzal::Peca(GetOwner(), Eixo, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), FLinearColor(0.23f, 0.12f, 0.055f), Guarda + FVector(0.0, 0.0, -10.0), FRotator::ZeroRotator, FVector(7.0, 7.0, 3.0)));
+	}
+	else if (Lamina.Complemento == TEXT("pedra_da_conta"))
+	{
+		Pecas.Add(ACinzal::Peca(GetOwner(), Eixo, TEXT("/Engine/BasicShapes/Sphere.Sphere"), FLinearColor(0.20f, 0.19f, 0.18f), Guarda + FVector(4.6, 0.0, -11.0), FRotator::ZeroRotator, FVector(6.5, 6.5, 6.5)));
+		Pecas.Add(ACinzal::Peca(GetOwner(), Eixo, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), FLinearColor(0.23f, 0.12f, 0.055f), Guarda + FVector(0.0, 0.0, -11.0), FRotator::ZeroRotator, FVector(7.0, 7.0, 3.0)));
+	}
 	float Altura = 12.f;
 	for (const FString& Palavra : Lamina.Palavras)
 	{

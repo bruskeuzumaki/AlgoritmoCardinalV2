@@ -37,6 +37,7 @@ LUTANDO = 6.0                                           # s desde o último golp
 PERTO_DO_FOGO = 9.0
 CALOR_DA_LUTA, CALOR_DO_FOGO, CALOR_DO_GOLPE = 80.0, 8.0, 2.5      # o calor da forja: até onde volta, por segundo junto do fogo, por golpe com a própria obra
 LENTO = 0.5
+LASCA_MAIS, LASCA_DURA = 0.6, 5.0                       # a Lasca da Lâmina: quanto pesa a mais o golpe depois do Passo, e por quantos s espera
 NO_CHEFE = 0.25                                         # quanto dura num chefe o que prende ou atrasa
 # --- combinações: uma classe prepara, a outra aproveita (quem prepara não ganha o bônus que deixou para os outros) ---
 TONTO_FERE = 0.20                                       # Guerreiro: o bicho que a investida deixou tonto apanha mais de todo mundo
@@ -80,15 +81,23 @@ class Artes:
     def _raio_de(j: "Jogador", tc: Tecnica) -> float:
         return tc.raio * j.jeito.get("area", 1.0) if tc.efeito in ("area", "fornalha", "coro") else tc.raio
 
+    def _sob_golpe(self, j: "Jogador") -> bool:
+        """Há um golpe pesado a caminho desta pessoa?"""
+        return any(x.viva and x.pesado_ate > self.t and x.alvo == j.pid for x in self.criaturas) or self.unico is not None and self.unico.mira(j.pid)
+
     def _pode_empurrar(self, j: "Jogador") -> bool:
         return self.t >= j.firme_ate
 
     def _empurrar(self, j: "Jogador", para: tuple[float, float], trajeto: Optional[list[tuple[float, float]]] = None) -> bool:
-        """A única porta para o que empurra uma pessoa (hoje, só o Rei Golem): quem firmou o pé não sai do lugar."""
+        """A única porta para o que empurra uma pessoa (o Rei Golem e o Risca-Chão): quem firmou o pé não sai do lugar, e a Pedra da Conta segura um por luta."""
         if not self._pode_empurrar(j):
             self._ev("firmou", para=j.pid, jogador=j.pid)
             return False
         if not self._pode_levar(j, para):
+            return False
+        if j.cb.prende == "pedra_da_conta" and not j.pedra_gasta:
+            j.pedra_gasta = True
+            self._ev("firmou", para=j.pid, jogador=j.pid, pedra=True)
             return False
         self._levar(j, para, trajeto)
         return True
@@ -129,6 +138,8 @@ class Artes:
 
     def _curou(self, j: "Jogador", o: "Jogador", quanto: float) -> None:
         """Para a zona que dá prêmio a quem participou."""
+        if self.unico is not None:
+            self.unico.curou(j.pid, o.pid, quanto)
 
     # --- antes: dá para usar? ---------------------------------------------------------------------------------
     def _arte_recusada(self, j: "Jogador", h: Habilidade, tc: Tecnica, c: Optional["Criatura"], alvo_id: Optional[str]) -> Optional[str]:
@@ -367,6 +378,8 @@ class Artes:
 
     def _arte_recuo(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         de, para = j.pos, self._para_onde(j, tc.valor) or j.pos
+        if h.id == "passo_para_o_lado" and j.cb.prende == "lasca_da_lamina" and self._sob_golpe(j):
+            j.lasca_ate = self.t + LASCA_DURA                             # saiu de debaixo de um golpe pesado: o próximo golpe dela pesa mais
         self._levar(j, para, [de, para])
         if tc.duracao > 0:
             j.ligeiro_ate = self.t + tc.duracao
@@ -500,7 +513,7 @@ class Artes:
         if j is None:
             c.queima_de = ""
             return
-        self._ferir(j, c, c.queima_valor, "brasa_lenta")
+        self._ferir(j, c, c.queima_valor, "brasa_lenta", em_tique=True)
 
     def _passar_o_que_fica(self) -> None:
         """As armadilhas no chão e o chão que queima."""
@@ -527,11 +540,13 @@ class Artes:
                 if dono.caido(t):
                     continue                                              # quem caiu não mantém o fogo aceso
                 for x in self._em_volta(dono, a["pos"], a["raio"]):
-                    self._ferir(dono, x, self._golpe(dono, x) * a["mult"] * a["valor"], a["id"])
+                    self._ferir(dono, x, self._golpe(dono, x) * a["mult"] * a["valor"], a["id"], em_tique=True)
 
     # --- o tempo -------------------------------------------------------------------------------------------------------
     def _passar_as_artes(self, j: "Jogador", passo: float) -> None:
         t = self.t
+        if j.pedra_gasta and not self.lutando(j) and not any(c.estado == "combate" and j.pid in c.ameaca for c in self.criaturas):
+            j.pedra_gasta = False                                         # a luta acabou: a Pedra volta a segurar
         if j.repique_ate > 0:
             if t <= j.repique_ate and not j.caido(t):
                 por = self.jogadores.get(j.repique_de)

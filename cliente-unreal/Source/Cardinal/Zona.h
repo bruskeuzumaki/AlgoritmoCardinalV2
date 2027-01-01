@@ -13,6 +13,7 @@ class UFigura;
 class AEfeitos;
 class ACavaleiro;
 class ACinzal;
+class ARiscaChao;
 class AForja;
 class AAlquimia;
 class AFundo;
@@ -436,6 +437,7 @@ public:
 	void NaGuilda(const FString& Acao, const FString& IdDoPedido);
 	bool PertoDaMestra(float Folga = 1.f) const;
 	const AMestra* QuemAtende() const { return Mestra; }
+	const ARiscaChao* Risca() const { return DoRisca; }
 	const AJogador* Voce() const { return Eu; }
 	const FString& MeuIdPublico() const { return MeuId; }
 
@@ -499,6 +501,9 @@ private:
 	void LerRegioes(const TArray<TSharedPtr<FJsonObject>>& Novas);
 	bool EventoDoCavaleiro(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	void ReceberCinzal(const TSharedPtr<FJsonObject>& R);
+	// --- o Risca-Chão (ZonaRisca.cpp) ---
+	void ReceberUnico(const TSharedPtr<FJsonObject>& R);
+	bool EventoDoUnico(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	void AbrirEscolha();
 	/** Verdadeiro se o que se quer examinar é do Cinzal. */
 	bool ExaminarNoCinzal(const FString& Id);
@@ -564,6 +569,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<AFundo> Salao;
 	UPROPERTY(Transient) TObjectPtr<ACavaleiro> Devedor;
 	UPROPERTY(Transient) TObjectPtr<ACinzal> DoCinzal;
+	UPROPERTY(Transient) TObjectPtr<ARiscaChao> DoRisca;
 	UPROPERTY(Transient) TObjectPtr<ATerras> Terras;
 	UPROPERTY(Transient) TObjectPtr<ACaravana> Caravana;
 	bool bViajando = false;

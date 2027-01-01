@@ -56,6 +56,17 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
 
 29. **Cada campo tem a sua vida** (`vida` em `regioes.json`, 01/01/2027): os três do pé da vila ficam em 1, e os do resto do Andar têm 1,3. Entrou com os degraus maiores das armas. Medido: com ferro bruto, a luta longe da vila dura o mesmo de antes; com a arma da estrada, um lobo passa de 10 para 15 s. **O javali de longe pede lâmina forjada:** com a espada da estrada e só o golpe comum, o Aprendiz de nível 3 que vencia passa a cair em boa parte das lutas; com ferro bruto, mesmo mal feito, vence sempre. A jornada manda forjar antes de mandar lá. A experiência não muda. Encontro de uma pessoa só não usa este número.
 
+30. **O Risca-Chão** (`risca_chao.py`, 01/01/2027, lugar, luta, marca e textos aprovados pelo autor; a força, "bem alta, com bastante vida e um dano considerável", e a mudança de lugar, "para não haver camping", são pedidos dele).
+    - **É um só e cai uma vez**, para o mundo inteiro (`mundo.unicos_caidos`, campo novo que a foto lê vazio em mundo antigo). Depois disso ficam os riscos velhos onde ele caiu, e ninguém mais o encontra.
+    - **Nenhuma missão leva a ele**, e nenhum dos cinco descampados (`LUGARES`) encosta num campo da história nem na estrada: `test_risca_chao` confere. Lugar novo pede chão livre de uns 28 m em volta.
+    - **Muda de lugar** de hora em hora de relógio, e 4 minutos depois de vencer alguém. Só uma luta o segura, e ela tem 10 minutos: gente parada por perto não o segura, porque isso seria acampar. O paradeiro mora no serviço e não se grava; servidor que reabre começa pelo primeiro lugar.
+    - O mapa não mostra onde está. O lugar que ele deixou fica com três riscos apontando para o novo, e Ória e os carregadores dizem o lado (`dito`).
+    - **A tela avisa antes** (`PERIGO_A`, 58 m; ele só repara a 15). Bicho muito acima da pessoa tem o nome em roxo (`forte`: chefe, ou duas vezes o poder dela). Vale para qualquer bicho.
+    - **Perder** não custa mais que qualquer queda. A primeira vez, quando a pessoa acorda na vila, ensina (experiência de seis javalis, uma vez só) e deixa a **Marca do Risco**: javali comum não começa briga com ela (`ZonaViva.mansos`), e ele a reconhece a 46 m e não lhe dá lição. Sai com o unguento da Mestra, ou quando ele cair.
+    - **O que só se ganha uma vez** passa por `Servico._ganhar_uma_vez` e fica em `unicos["ganhou"]`, no personagem.
+    - Para testar, só em mundo de teste: `--risca-perto` (acorda perto dele), `--risca-facil` (pouca vida e mão leve; o risco continua letal) e `--risca-muda SEGUNDOS`.
+    - Para quem joga sozinho, depois do MVP: a vida dele já é uma conta por número de pessoas (`VIDA_DE`).
+
 - **Famílias de bichos** (plano do autor, 31/12/2026, para depois do MVP): os monstros se separam em grupos (bandidos, lobos, javalis e outros), cada um com as suas habilidades básicas. O Monstro Nomeado de cada grupo tem essas mesmas habilidades bem evoluídas, e mais algumas só dele. Quem criar golpe de bicho até lá pensa nele como do grupo, e não de um bicho só.
 
 ## Como acrescentar

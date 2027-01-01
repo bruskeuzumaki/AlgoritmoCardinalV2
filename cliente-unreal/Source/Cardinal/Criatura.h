@@ -44,7 +44,7 @@ public:
 	// o que o servidor contou por último
 	FString Id, Monstro, Nome, AlvoDe;
 	float Vida = 1.f, GolpePesado = 0.f, DuracaoDoPesado = 1.5f;
-	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false, bLevantavel = true, bMarcada = false, bPresa = false, bLenta = false;
+	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false, bLevantavel = true, bMarcada = false, bPresa = false, bLenta = false, bForte = false, bCravada = false;
 	/** Sumida na cinza; deitada; agachada para saltar. */
 	bool bOculta = false, bDeitada = false, bRendida = false, bVaiSaltar = false;
 	/** Não dá para escolhê-la agora: ninguém a vê, ou ela já não luta. */
@@ -64,7 +64,9 @@ private:
 	bool bDormindo = false;
 	/** A loba velha: maior, clara, e manca de uma pata. */
 	bool bManca = false;
-	float Deitou = 0.f, Agachou = 0.f;
+	float Deitou = 0.f, Agachou = 0.f, Cravou = 0.f;
+	/** A lâmina quebrada nas costas do Risca-Chão. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Lamina;
 	/** As patas estendidas e o curativo, que só se veem com ela deitada. */
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Curativo;
 	float Largura = 1.f;

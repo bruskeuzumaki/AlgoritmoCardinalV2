@@ -4,6 +4,7 @@
 #include "CardinalHud.h"
 #include "Cavaleiro.h"
 #include "Cinzal.h"
+#include "RiscaChao.h"
 #include "Criatura.h"
 #include "Artes.h"
 #include "Efeitos.h"
@@ -79,6 +80,7 @@ void ACardinalZona::BeginPlay()
 	Caravana = GetWorld()->SpawnActor<ACaravana>(ACaravana::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	Devedor = GetWorld()->SpawnActor<ACavaleiro>(ACavaleiro::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	DoCinzal = GetWorld()->SpawnActor<ACinzal>(ACinzal::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	DoRisca = GetWorld()->SpawnActor<ARiscaChao>(ARiscaChao::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 	FOpcoes::Minhas() = FOpcoes();
 	FOpcoes::Minhas().Volume = FMath::Clamp(Volume, 0.f, 1.f);
 	FOpcoes::Minhas().Ler();
@@ -460,6 +462,7 @@ void ACardinalZona::Receber(const FObj& R)
 		Vestigios.Add(Um);
 	}
 	ReceberCinzal(R);
+	ReceberUnico(R);
 	for (const FObj& E : Lista(R, TEXT("eventos"))) Evento(E);
 	if (const ACriatura* A = Criatura(Alvo); !Alvo.IsEmpty() && (!A || A->Morta())) Alvo.Empty();
 	for (const auto& Par : Criaturas) Par.Value->Anel->SetVisibility(Par.Key == Alvo);
@@ -537,6 +540,8 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		C->bPacifica = Sim(D, TEXT("pacifica"));
 		C->bMarcada = Sim(D, TEXT("marcada"));
 		C->bPresa = Sim(D, TEXT("presa"));
+		C->bForte = Sim(D, TEXT("forte"));
+		C->bCravada = Traje == TEXT("risca_chao") && Num(D, TEXT("atordoada")) > 0.0;
 		C->bLenta = Sim(D, TEXT("lenta"));
 		C->bVoltando = Estado == TEXT("voltando");
 		C->AlvoDe = Txt(D, TEXT("alvo_de"));
@@ -680,7 +685,7 @@ void ACardinalZona::Evento(const FObj& E)
 	{
 		if (C) C->Bote();
 		const FString Golpe = Txt(E, TEXT("golpe"));
-		const bool bPesado = Golpe == TEXT("golpe_pesado") || Golpe == TEXT("salto") || Golpe == TEXT("conta") || Golpe == TEXT("licao");
+		const bool bPesado = Golpe == TEXT("golpe_pesado") || Golpe == TEXT("salto") || Golpe == TEXT("conta") || Golpe == TEXT("licao") || Golpe == TEXT("risco") || Golpe == TEXT("risco_licao");
 		if (Eu)
 		{
 			Eu->Figura->Ferido();
@@ -696,6 +701,8 @@ void ACardinalZona::Evento(const FObj& E)
 			Flutuar(TEXT("-") + FString::FromInt(NaTela(Valor)), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), Rubro, bPesado ? 32.f : 24.f);
 		}
 		if (Golpe == TEXT("licao")) Registrar(TEXT("O teto levou metade da sua vida. Da próxima vez, ele derruba."), Rubro, EAba::Combate);
+		else if (Golpe == TEXT("risco_licao")) Registrar(NomeDela + TEXT(" passou por cima de você e levou metade da sua vida. Da próxima vez, ele derruba."), Rubro, EAba::Combate);
+		else if (Golpe == TEXT("risco")) Registrar(NomeDela + TEXT(" passou por cima de você."), Rubro, EAba::Combate);
 		else if (Golpe == TEXT("conta")) Registrar(TEXT("O teto caiu em cima de você."), Rubro, EAba::Combate);
 		else if (bPesado) Registrar(NomeDela + TEXT(" acertou um golpe pesado: ") + FString::FromInt(NaTela(Valor)) + TEXT("."), Rubro, EAba::Combate);
 		else Registrar(NomeDela + FString::Printf(TEXT(" acerta você: %d."), NaTela(Valor)), Rubro, EAba::Combate, true);
@@ -727,7 +734,7 @@ void ACardinalZona::Evento(const FObj& E)
 	else if (Tipo == TEXT("monstro_conjurando"))
 	{
 		C->bVaiSaltar = Txt(E, TEXT("nome")) == TEXT("Salto");
-		Flutuar(C->bVaiSaltar ? TEXT("Vai saltar!") : TEXT("Golpe pesado!"), OndeEsta(Quem), Ouro, C->bVaiSaltar ? 28.f : 22.f);
+		Flutuar(C->bVaiSaltar ? TEXT("Vai saltar!") : Txt(E, TEXT("nome")) == TEXT("Cabeçada") ? TEXT("Cabeçada! Saia de perto") : TEXT("Golpe pesado!"), OndeEsta(Quem), Ouro, C->bVaiSaltar ? 28.f : 22.f);
 		if (Efeitos) Efeitos->Som(TEXT("aviso"), Meio);
 	}
 	else if (Tipo == TEXT("interrompeu"))
@@ -752,7 +759,7 @@ void ACardinalZona::Evento(const FObj& E)
 		if (Efeitos) Efeitos->SomDaTela(TEXT("erro"));
 	}
 	else if (Tipo == TEXT("interrompida")) MostrarErro(TEXT("Interrompida: ") + Txt(E, TEXT("motivo")));
-	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDoCinzal(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDaEstrada(Tipo, E) || EventoDaJanela(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
+	else if (EventoDaMasmorra(Tipo, E) || EventoDoCavaleiro(Tipo, E) || EventoDoCinzal(Tipo, E) || EventoDoUnico(Tipo, E) || EventoDaCasa(Tipo, E) || EventoDaJornada(Tipo, E) || EventoDaEstrada(Tipo, E) || EventoDaJanela(Tipo, E) || EventoDoGuardiao(Tipo, E)) return;
 	else if (!C && (Tipo == TEXT("fugiu") || Tipo == TEXT("escapou"))) return;
 	else if (Tipo == TEXT("fugiu"))
 	{
@@ -1546,6 +1553,12 @@ void ACardinalZona::NaGuilda(const FString& Acao, const FString& IdDoPedido)
 			{
 				Nova = FString::Printf(TEXT("Saque vendido: %d itens por %d moedas."), Int(Venda, TEXT("itens")), Int(Venda, TEXT("moedas")));
 				if (Efeitos) Efeitos->SomDaTela(TEXT("abate"), 1.25f);
+			}
+			if (Acao == TEXT("risca"))
+			{
+				AvisoDaGuilda.Empty();                        // o que ela disse está na fala do quadro
+				if (!IdDoPedido.IsEmpty()) BuscarPerfil();
+				SomDaTela(TEXT("pagina"), 0.8f);
 			}
 			if (Nova.IsEmpty()) return;
 			AvisoDaGuilda = Nova;

@@ -30,7 +30,8 @@ RARIDADE = 0.15                  # por degrau acima da normal
 CAPRICHO = {"ferro_bruto": 0.48, "ferro_refinado": 0.58}      # nota e raridade juntas param aqui: nenhum capricho alcança o metal seguinte
 TAMANHO = {"faca": 0.75}         # a faca gasta metade do metal: ajuda menos que a espada, senão ninguém forjaria a espada
 # o que se prende na arma, um por vez: material -> (efeito, quanto). Sai inteiro quando a pessoa quiser
-COMPLEMENTOS = {"couro_da_loba": ("desgaste", 0.5)}
+COMPLEMENTO_RARIDADE = {"lasca_da_lamina": "rara"}        # os outros são incomuns; sai da arma como entrou
+COMPLEMENTOS = {"couro_da_loba": ("desgaste", 0.5), "lasca_da_lamina": ("esquiva", 0.6), "pedra_da_conta": ("firme", 1.0)}
 # material da caça -> de que jeito a lâmina brilha (o cliente desenha)
 ENCANTOS = {"presa_afiada": "uivo", "nucleo_de_ferro_selvagem": "furia", "nucleo_de_minerio": "terra", "nucleo_de_brasa": "brasa",
             "nucleo_de_runa": "runa", "nucleo_do_abismo": "abismo", "nucleo_primordial": "primordial",

@@ -56,6 +56,7 @@ class Caravana:
         self.juntos: dict[str, float] = {}               # pid -> metros andados ao lado
         self.proxima_historia = 0.0
         self.historias: list[str] = []
+        self.do_dia: Callable[[], tuple[str, ...]] = tuple      # o que os carregadores têm a contar por causa do que anda pelo Andar
         self._n = 0
 
     # --- o que se vê ------------------------------------------------------------------------------
@@ -112,9 +113,11 @@ class Caravana:
 
     def _contar(self, viva: ZonaViva, perto: list[str]) -> None:
         if not self.historias:
-            self.historias = list(CARAVANA_CONVERSA)
+            self.historias = [*CARAVANA_CONVERSA, *("" for _ in self.do_dia())]      # a do dia se escolhe na hora de contar: até lá, ela pode ter mudado
             self.rng.shuffle(self.historias)
         texto = self.historias.pop()
+        if not texto:
+            texto = self.rng.choice(self.do_dia() or CARAVANA_CONVERSA)
         for p in perto:
             viva._ev("caravana", para=p, momento="conversa", texto=texto, destino=self.destino)
         self.proxima_historia = viva.t + self.rng.uniform(*ENTRE_HISTORIAS)

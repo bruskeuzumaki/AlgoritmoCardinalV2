@@ -50,6 +50,26 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
     - **Sem coluna de pé, ele não faz o golpe.** Golpe letal novo segue estas mesmas regras: aviso, resposta que qualquer classe dá, e a primeira vez é lição.
 34. **A braçada empurra** (sim do autor em 31/12/2026; `masmorra._cair_a_bracada`). Um em cada quatro golpes comuns do Rei Golem avisa por 1 s e joga 4 m para trás quem está perto. Para na parede, na coluna e na porta. Firmar o Pé segura no lugar; o golpe em si dói igual.
 
+35. **Risco no chão, o golpe letal do Risca-Chão** (aprovado em 30/12/2026; `risca_chao._riscar`). Ele toma distância, o fogo corre pelo chão até uma pessoa da luta por 2,4 s, e ele dispara, ganhando força enquanto corre.
+    - **Escapa quem corre na direção dele:** nos primeiros 9 m da corrida ele não derruba ninguém. A linha acompanha a pessoa: correr de lado ou para longe não adianta, nem o Passo para o Lado, que leva para longe. De onde ele para até o trecho seguro dá 1,4 s de corrida: sobra um segundo para entender.
+    - Segue a regra dos letais (33): a primeira vez, em cada tentativa, tira metade e não derruba; guarda e escudo não seguram; o Ficar segura. Quem tem a Marca não recebe lição.
+    - Se não pega ninguém, a lâmina crava: 5 s preso, apanhando 50% a mais. Abaixo de 40% da vida, risca mais vezes.
+    - **Pedra no caminho protege quem está atrás dela**, mas não dá a abertura: ele para, e a lâmina não crava. Encostar numa pedra não impede o risco de começar.
+    - O risco começado vai até o fim: sair do alcance dele no meio não desfaz a luta.
+36. **Bicho único no campo aberto conta as quedas de cada pessoa** (`ZonaViva.unico`), como os chefes de masmorra (regra 22), sem mexer com quem está no mesmo campo e não luta com ele. Na terceira, ela não o fere mais nem é levantada, e ele passa por ela sem tocar. Só conta a queda que foi dele.
+    - De fora da arena (`LARGA_A`, 62 m do meio) ninguém o fere: a tela manda chegar mais perto.
+    - A vida cresce com quem luta de verdade (`PARTICIPOU`, 1% da vida dele em dano ou em cura de quem luta). É a mesma conta que diz quem leva a Lasca: quem só cura também leva.
+37. **Força do Risca-Chão** (medida com `ERRO=0.35 python3 -m estudos.risca_chao CLASSES NIVEL METAL 10`: dez lutas por caso, jogador simulado que reage em 0,4 a 0,9 s e erra um risco em cada três): vida de 34 mil até três pessoas, 46 mil para quatro e cinco, mais 9 mil por pessoa além disso. O golpe comum tira de 17% a 23% da vida; a cabeçada, metade, e atira a 5 m.
+    | Grupo | Vence | Dura |
+    |---|---|---|
+    | As cinco classes, nível 8, aço | 10 em 10, com 2 quedas | 4 min e meio |
+    | As cinco, nível 4, ferro refinado | 10 em 10, com 5 quedas | quase 8 min |
+    | As cinco, nível 1, ferro bruto | nenhuma: o tempo acaba | |
+    | Três com Sacerdotisa, nível 8, aço | de 6 a 8 em 10 | 6 min |
+    | Três sem Sacerdotisa, nível 8, aço | 0 ou 1 em 10 | |
+    | Uma pessoa, nível 8, aço | nenhuma; tira de 5% a 7% dele antes de cair | |
+38. **O "golpe pesado" que a Lasca da Lâmina e a Pedra da Conta olham** passa por `_sob_golpe` e `_empurrar` (artes.py). Golpe novo que avisa antes entra no primeiro; golpe novo que empurra passa pelo segundo. O que fere aos poucos chama `_ferir` com `em_tique`, e não gasta a Lasca.
+
 - **A previsão** (`previsao.py`, 31/12/2026) é a conta de `zona_viva` sem sorteio e sem habilidade, só com o ataque comum. O dano vai para a tela; os golpes até o bicho cair, só para quem calibra. `testes/test_previsao.py` a compara com a luta de verdade, golpe a golpe: quem mudar o ataque comum, a vida ou o golpe do monstro muda as duas, senão a tela promete o que a luta não cumpre.
 
 ## Como acrescentar

@@ -22,6 +22,7 @@ class Mundo:
         self.dia = 0
         self.recursos: dict[str, float] = {"ferro": 45.0}
         self.juramentos_desfeitos: dict[str, int] = {}       # qual -> dia. Só acontece uma vez, e não tem volta
+        self.unicos_caidos: dict[str, dict] = {}             # o bicho que era um só -> em que dia e onde caiu (risca_chao.py). Uma vez, e para sempre
         self.saberes: dict[str, int] = {}                    # o que já contaram à informante -> quantas pessoas, nunca quem
         self.leilao: dict = {}                               # a casa de leilões (leilao.py): lotes abertos, caixa de quem está fora; vazio = nenhum
         self.encomendas: dict = {}                           # as encomendas entre jogadores (encomenda.py): ouro e reagentes em depósito, caixa de quem está fora; vazio = nenhuma

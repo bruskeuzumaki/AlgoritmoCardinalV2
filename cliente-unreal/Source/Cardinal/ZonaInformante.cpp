@@ -40,7 +40,7 @@ void ACardinalZona::NaInformante(const FString& Acao, const FString& Sobre)
 			if (bAbriu) SomDaTela(TEXT("pagina"), 0.7f);
 			else SomDaTela(Acao == TEXT("contar") ? TEXT("abate") : TEXT("alvo"), Acao == TEXT("contar") ? 1.25f : 0.9f);
 			if (Acao == TEXT("comprar")) Registrar(TEXT("Marcado no mapa (M): o que Ória contou."), FLinearColor(0.78f, 0.66f, 1.f));
-			if (Acao == TEXT("ouvir")) return;
+			if (Acao == TEXT("ouvir") || Acao == TEXT("risca")) return;
 			BuscarMapa();
 			BuscarPerfil();
 		},

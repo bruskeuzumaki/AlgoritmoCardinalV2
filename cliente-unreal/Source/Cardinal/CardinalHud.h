@@ -115,6 +115,9 @@ private:
 	void Tracejar(const FVector2D& De, const FVector2D& Ate, const FLinearColor& Cor, float Grossura, float& Andado);
 	/** "Você sabe" e "Falta saber". Devolve a altura; nada, se o servidor não mandou. */
 	float SabeEFalta(const FString& Sabe, const FString& Falta, float X, float Y, float Largura, bool bSoMedir = false);
+	// --- HudRisca.cpp ---
+	void NoRisca(ACardinalZona* Z, float W, float H);
+	void PaginaDoRisca(ACardinalZona* Z, float W, float H);
 	// --- HudSinais.cpp ---
 	/** O contorno de tudo o que se usa com E: fica no que está ao alcance da mão, e aparece com o cursor no resto. */
 	void SinaisDoMundo(ACardinalZona* Z);

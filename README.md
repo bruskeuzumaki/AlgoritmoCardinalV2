@@ -105,6 +105,7 @@ Veldrava está em construção, ainda sem versão para baixar. O objetivo é um 
 **Perigo para mais de um**
 - ● O Depósito do Rei Golem, a primeira masmorra, para três. É preciso entender a sala, e não só bater.
 - ● Mécia e Soeiro, que esperam na porta e descem com você. A arma que você forjar para eles, eles usam.
+- ○ Um bicho que é um só no mundo inteiro, e não fica parado esperando por você.
 - ○ O Guardião da Pedreira, para dezenas de pessoas ao mesmo tempo.
 - ○ O primeiro dos que juraram.
 

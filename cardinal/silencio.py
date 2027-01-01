@@ -317,7 +317,7 @@ class Silencio(ZonaViva):
     def _aberto(self) -> bool:
         return self.t < self.batida_ate or self.t < self.exausto_ate
 
-    def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str) -> None:
+    def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str, em_tique: bool = False) -> None:
         if self.vencida or not c.viva:
             return
         if fonte == "automatico":

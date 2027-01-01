@@ -36,7 +36,7 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 	}
 	if (Tipo == TEXT("firmou"))
 	{
-		if (Eu) Flutuar(TEXT("Firme!"), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), FLinearColor(0.65f, 0.82f, 1.f), 24.f);
+		if (Eu) Flutuar(Sim(E, TEXT("pedra")) ? TEXT("A Pedra segurou!") : TEXT("Firme!"), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), FLinearColor(0.65f, 0.82f, 1.f), 24.f);
 		SomDaTela(TEXT("bigorna"), 0.9f);
 		return true;
 	}

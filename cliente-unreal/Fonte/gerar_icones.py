@@ -547,7 +547,21 @@ def ic_jeito(c):
     for s in (-1, 1): forma(c, [(128 + s * 54, 36), (128 + s * 106, 60), (128 + s * 68, 104)], (1, .94, .70), (1, .72, .26), contorno=7)
 
 
-BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, ic_coracao, ic_bicho, ic_jeito, couro_da_loba)})
+def lasca_da_lamina(c):
+    """Um pedaço comprido de lâmina, quebrado nas duas pontas."""
+    forma(c, [(52, 214), (40, 178), (150, 52), (196, 30), (222, 44), (206, 92), (92, 218), (76, 198)], (.92, .96, 1), (.50, .56, .66), contorno=9)
+    forma(c, [(70, 186), (168, 74), (200, 48), (186, 84), (88, 196)], (1, 1, 1), (.78, .84, .92), contorno=0)
+    _linha(c, [(96, 170), (118, 190)], 5, (.35, .30, .30), contorno=0); _linha(c, [(150, 108), (170, 126)], 5, (.35, .30, .30), contorno=0)
+
+
+def pedra_da_conta(c):
+    """Uma pedra redonda com os riscos da conta. O último ficou pela metade."""
+    c.new_path(); c.arc(128, 130, 90, 0, math.tau); pintar(c, 40, 220, (.74, .71, .67), (.34, .31, .29))
+    for i, alto in enumerate((46, 46, 46, 46, 20)): _linha(c, [(76 + i * 26, 108), (72 + i * 26, 108 + alto)], 9, (.13, .11, .10), contorno=0)
+    _linha(c, [(62, 150), (166, 112)], 8, (.13, .11, .10), contorno=0)
+
+
+BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, ic_coracao, ic_bicho, ic_jeito, couro_da_loba, lasca_da_lamina, pedra_da_conta)})
 
 
 def dardo_de_brasa(c):

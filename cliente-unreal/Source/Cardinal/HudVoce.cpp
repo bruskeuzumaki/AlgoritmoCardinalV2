@@ -115,7 +115,14 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float W, float H)
 	Imagem(TEXT("moeda"), X1 + M, C - 3.f * S, 28.f * S, 28.f * S);
 	Escrever(FString::Printf(TEXT("%d moedas"), Int(P, TEXT("moedas"))), X1 + M + 38.f * S, C, 18.f, VcChama);
 	C += 42.f * S;
-	Paragrafo(TEXT("Vitórias, quedas e as suas obras estão no Diário (J)."), X1 + M, C, Dentro1, 15.f, VcFraco);
+	if (const FObj Marca = Sub(P, TEXT("marca")); Marca.IsValid())
+	{
+		Escrever(Txt(Marca, TEXT("nome")), X1 + M, C, 17.f, VcTitulo);
+		C += 27.f * S;
+		C += Paragrafo(Txt(Marca, TEXT("da")), X1 + M, C, Dentro1, 15.f, VcBom) + 5.f * S;
+		Paragrafo(Txt(Marca, TEXT("tira")), X1 + M, C, Dentro1, 15.f, FLinearColor(1.f, 0.46f, 0.34f));
+	}
+	else Paragrafo(TEXT("Vitórias, quedas e as suas obras estão no Diário (J)."), X1 + M, C, Dentro1, 15.f, VcFraco);
 	Botao(TEXT("As suas árvores (T)"), X1 + M, Topo + Alto - 88.f * S, Dentro1, 44.f * S, false, [Z]() { Z->AbrirArvores(); });
 	Escrever(TEXT("Só você vê estes números."), X1 + L1 / 2.f, Topo + Alto - 32.f * S, 14.f, VcFraco, true);
 

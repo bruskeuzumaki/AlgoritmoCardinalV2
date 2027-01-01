@@ -19,7 +19,7 @@ from .raridade import indice
 EU = "eu"
 ABERTOS = 1                    # até que nível quem joga pode ter; os maiores ainda são só do mundo simulado
 Item = tuple[str, str]         # (material, raridade)
-DE_UMA_VEZ = ("couro_da_loba",)      # o que só se ganha uma vez: a Mestra não compra, e a bolsa cheia não o troca por nada
+DE_UMA_VEZ = ("couro_da_loba", "lasca_da_lamina", "pedra_da_conta")      # o que só se ganha uma vez: a Mestra não compra, e a bolsa cheia não o troca por nada
 
 
 class ErroDaCasa(ValueError):

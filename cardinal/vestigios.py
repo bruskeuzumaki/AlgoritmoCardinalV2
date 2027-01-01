@@ -57,6 +57,9 @@ VESTIGIOS = (
     Vestigio("riscos", "campo_aberto", "Os riscos na parede", (-18.6, -23.7),
              "Riscos de faca, um por dia, em fileiras certinhas. São muitas mãos diferentes e muitos anos diferentes. Em todas as "
              "fileiras o último risco é o mais fundo. Embaixo de uma delas, com letra firme: devolvido com juros."),
+    Vestigio("risco", "campo_aberto", "Um risco na terra", (207.0, -214.0),
+             "Parece marca de roda, mas é uma só, e funda. Vai reta até uma pedra e continua do outro lado. A pedra está partida ao meio, e o corte é liso.",
+             sabe="Não foi carroça.", falta="O que corta pedra sem diminuir o passo?"),
     Vestigio("escala", "dungeon", "A escala do turno", (-4.4, 2.0),
              "Três colunas gravadas na parede: quem carrega, quem pesa, quem descansa. A última está gasta de tanto dedo. "
              "Embaixo, em letra miúda e apressada: ele só escuta o gongo, e só se vier como vem no portão."),

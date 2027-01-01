@@ -32,7 +32,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from .artes import CALOR_DA_LUTA, CALOR_DO_GOLPE, LENTO, MAIS_AVISO, PARADO_PARA_TOCAR, SEM_ALVO, TONTO_FERE, Artes, de_gente
+from .artes import CALOR_DA_LUTA, CALOR_DO_GOLPE, LASCA_MAIS, LENTO, MAIS_AVISO, PARADO_PARA_TOCAR, SEM_ALVO, TONTO_FERE, Artes, de_gente
 from .bestiario import Monstro
 from .combate import ARMA_PADRAO, _aplicavel, bonus_da_habilidade, poder_do_monstro
 from .combate_classico import (ALCANCE_CORPO, ALCANCE_DO_MONSTRO, FATOR_AUTOMATICO, FATOR_DE_DANO_DO_MONSTRO,
@@ -80,6 +80,7 @@ FOLGA_DO_SALTO = 0.5             # s: depois de uma investida, posições de lon
 PERTO_DO_SALTO = 2.5
 REFAZER_CAMINHO = 0.6            # s entre uma busca de caminho e outra
 SEM_CAMINHO_MAX = 4.0            # s sem conseguir chegar ao alvo até a criatura desistir
+MUITO_ACIMA = 2.0                 # bicho com este tanto do poder da pessoa aparece com o nome de outra cor
 FOLEGO = 0.7                      # s de corrida que se pode recuperar de uma vez, quando as posições chegam atrasadas
 CHANCE_DE_FUGIR = 0.3             # dos bichos que sabem ter medo, quantos tentam fugir quando estão para morrer
 VIDA_DE_FUGIR = 0.28
@@ -252,6 +253,8 @@ class Jogador:
     escudo_de: str = ""
     rastro_ate: float = -1.0         # vê no mapa os bichos e os únicos por perto
     rastro_raio: float = 0.0
+    lasca_ate: float = -1.0          # escapou com o Passo na hora certa: o próximo golpe pesa mais (a Lasca da Lâmina)
+    pedra_gasta: bool = False        # a Pedra da Conta já segurou um empurrão nesta luta
     cura_em: float = -99.0           # a última cura que deu (a represa da sacerdotisa)
 
     def caido(self, t: float) -> bool:
@@ -298,6 +301,8 @@ class ZonaViva(Artes):
         self.ao_poupar: Optional[Callable[[str], None]] = None         # deixou fugir quem já estava vencido
         self.ao_usar: Optional[Callable[[Jogador, str], Optional[str]]] = None       # None = valeu; senão, o motivo
         self.faro: dict[str, dict[str, float]] = {}                    # pid -> {campo: quanto o raio de lá vale para ela}
+        self.mansos: dict[str, set[str]] = {}                          # pid -> bichos que não começam briga com ela
+        self.unico: Any = None                                         # o bicho que é um só para todos (risca_chao.py): conta as quedas e diz quem está fora
         self.avisados: set[str] = set()                                # a quem nenhum bicho pega de surpresa
         self.ao_acontecer: Optional[Callable[[str, dict[str, Any]], None]] = None     # quem conta o que as pessoas vivem (a estrada)
         self.palavra_de: Callable[[str], Optional[str]] = lambda pid: None             # com quem esta pessoa tem a palavra dada
@@ -342,6 +347,8 @@ class ZonaViva(Artes):
 
     def _raio_para(self, c: Criatura, j: Jogador) -> float:
         """A que distância este bicho repara nesta pessoa. `faro`: o campo em que os bichos a conhecem, e quanto isso muda."""
+        if c.monstro is not None and c.monstro.id in self.mansos.get(j.pid, ()):
+            return 0.0
         return self._raio(c) * self.faro.get(j.pid, {}).get(c.regiao, 1.0)
 
     def _forca(self, c: Criatura) -> float:
@@ -368,7 +375,7 @@ class ZonaViva(Artes):
 
     # tempos absolutos do relógio da zona: ao mudar de zona, todos andam o mesmo tanto (o que já passou continua passado, o que falta continua faltando)
     _TEMPOS = ("prox_auto", "gcd", "defesa_ate", "segunda_ate", "caido_ate", "ultimo_dano", "salto_em", "apagado_ate", "ligeiro_ate", "ultimo_golpe", "andou_em", "repique_ate",
-               "firme_ate", "ficar_ate", "protegido_ate", "escudo_ate", "rastro_ate", "cura_em", "repique_mostra")
+               "firme_ate", "ficar_ate", "protegido_ate", "escudo_ate", "rastro_ate", "cura_em", "repique_mostra", "lasca_ate")
 
     def receber(self, j: Jogador, relogio_de_antes: float) -> None:
         """A mesma pessoa, com a vida, as recargas e o resto, vem de outra zona (A2.3b). Quem chama já tirou dela o alvo e a conjuração."""
@@ -652,10 +659,10 @@ class ZonaViva(Artes):
         return j.fora_da_luta and lim is not None and self._luta_de_chefe() and para[1] > lim
 
     def _levantavel(self, o: Jogador) -> bool:
-        return not (self._luta_de_chefe() and o.fora_da_luta)
+        return not (self._luta_de_chefe() and o.fora_da_luta) and not (self.unico is not None and self.unico.fora(o.pid))
 
     def _restam(self, o: Jogador) -> Optional[int]:
-        return max(0, QUEDAS_MAX - 1 - o.quedas) if self._luta_de_chefe() else None
+        return max(0, QUEDAS_MAX - 1 - o.quedas) if self._luta_de_chefe() else self.unico.restam(o.pid) if self.unico is not None and self.unico.por_perto(o.pos) else None
 
     def _erguer(self, quem: Jogador, o: Jogador, hp: float) -> None:
         """A única porta de levantar alguém: a mão de um aliado e o Chamar de Volta passam por aqui. Quem conta é a queda (`_sofrer`), não a volta."""
@@ -750,9 +757,22 @@ class ZonaViva(Artes):
             self._ev("interrompeu", criatura=c.id, id=h.id, jogador=j.pid)
         self._ferir(j, c, self._golpe(j, c) * mult, h.id)
 
-    def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str) -> None:
+    def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str, em_tique: bool = False) -> None:
+        """`em_tique`: a queima e o chão que queima. Ferem aos poucos, e não contam como golpe."""
         if c.estado in RENDIDAS or self.t < c.oculta_ate:
             return
+        if self.unico is not None and c.trato is self.unico:
+            if self.unico.fora(j.pid):
+                return                                                # caiu três vezes: esta luta já não é dela
+            if not self.unico.alcanca(j.pos):
+                if not em_tique:
+                    self._ev("falhou", para=j.pid, id=fonte, motivo="daqui o golpe não pega nele: chegue mais perto")
+                return
+            self.unico.feriu(j.pid, valor)
+        if self.t < j.lasca_ate and not em_tique and not (c.cobra or self._sempre_velha):
+            valor *= 1.0 + LASCA_MAIS
+            j.lasca_ate = -1.0
+            self._ev("lasca", para=j.pid, jogador=j.pid, criatura=c.id)
         c.vida = max(c.piso, c.vida - valor) if c.piso else c.vida - valor
         c.recebido += valor
         j.ultimo_golpe = self.t
@@ -1086,7 +1106,8 @@ class ZonaViva(Artes):
             if self._luta_de_chefe():
                 j.quedas += 1                                         # toda queda conta, venha a volta de um aliado ou de si mesma
                 j.fora_da_luta = j.fora_da_luta or j.quedas >= QUEDAS_MAX
-            sem_volta = j.fora_da_luta and self._luta_de_chefe()      # a última: ninguém mais a levanta nesta luta
+            fora_do_unico = self.unico is not None and self.unico.caiu_alguem(j.pid, c.id)
+            sem_volta = fora_do_unico or j.fora_da_luta and self._luta_de_chefe()      # a última: ninguém mais a levanta nesta luta
             j.caido_ate = self.t + (CAIDO_MAX if tem_aliado and not sem_volta else RENASCER_SOZINHO)
             j.conj, j.engajado, j.alvo = None, None, None
             espera = round(j.caido_ate - self.t, 1)
@@ -1111,7 +1132,7 @@ class ZonaViva(Artes):
             "t": round(t, 3),
             "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": round(j.vida, 1),
                         "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "salto": j.salto,
-                        "trajeto": [[round(x, 2), round(z, 2)] for x, z in j.trajeto], "caido": caido, "levantadas_restam": self._restam(j), "fora_da_luta": j.fora_da_luta,
+                        "trajeto": [[round(x, 2), round(z, 2)] for x, z in j.trajeto], "caido": caido, "levantadas_restam": self._restam(j), "fora_da_luta": j.fora_da_luta or self.unico is not None and self.unico.fora(j.pid) and self.unico.por_perto(j.pos),
                         "renasce_em": round(max(0.0, j.caido_ate - t), 2) if caido else 0.0, "acorda_perto": j.acorda_onde is not None,
                         "alvo": j.alvo or "", "atacando": luta.id if luta is not None and not j.embainhada else "",
                         "ao_alcance": luta is not None and _dist(j.pos, luta.pos) <= self._alcance_comum(j), "em_combate": self.em_combate(pid),
@@ -1130,7 +1151,7 @@ class ZonaViva(Artes):
                            "pos": [round(c.pos[0], 3), round(c.pos[1], 3)], "estado": c.estado,
                            "vida": round(max(0.0, c.vida) / c.vida_total, 4) if c.viva else 0.0,
                            "contra_voce": c.estado == "combate" and c.alvo == pid, "alvo_de": c.alvo or "",
-                           "pacifica": bool(c.monstro and c.monstro.perigo <= 0), "errante": c.errante,
+                           "pacifica": bool(c.monstro and c.monstro.perigo <= 0), "forte": c.monstro is not None and (c.monstro.chefe or self._M(c) >= MUITO_ACIMA * j.cb.poder), "errante": c.errante,
                            "golpe_pesado": round(max(0.0, c.pesado_ate - t), 2) if c.pesado_ate > t else 0.0,
                            "atordoada": round(max(0.0, c.atordoada_ate - t), 2), "lenta": t < c.lenta_ate, "presa": t < c.presa_ate, "marcada": t < c.marcada_ate, "reunida": t < c.reunida_ate and c.estado == "combate",
                            "queimando": t < c.queima_ate, "fraca": t < c.fraca_ate,

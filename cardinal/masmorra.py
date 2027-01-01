@@ -139,14 +139,7 @@ class Masmorra(ZonaViva):
         return math.inf
 
     def _provocar(self, c: Criatura, pid: str, ameaca: float) -> None:
-        total = self._vida_de(c) * (1.0 + MAIS_VIDA_POR_PESSOA * (len(self.jogadores) - 1))
-        if c.estado == "ociosa":
-            # quem acorda o bicho de longe já o feriu quando isto roda: o que se guarda é o quanto ele perdeu, e não o quanto tem.
-            # Até 01/01/2027 a vida que sobrava ficava na medida de uma pessoa só, e o primeiro golpe de longe parecia quase matar
-            perdeu = c.vida_total - c.vida
-            c.vida_total, c.vida = total, total - max(0.0, perdeu)
-        elif total > c.vida_total + 1e-6 and c.vida > 0:         # chegou mais gente no meio da luta: ele cresce junto, na mesma parte de vida. Nunca encolhe
-            c.vida, c.vida_total = c.vida / c.vida_total * total, total
+        self._crescer(c)
         super()._provocar(c, pid, ameaca)
 
     # --- o que se toca --------------------------------------------------------------------------------------
@@ -226,7 +219,17 @@ class Masmorra(ZonaViva):
     def _limite_da_luta(self) -> Optional[float]:
         return PORTAS["medidas"] - 0.5                                # quem ficou de fora espera antes do salão do capataz
 
+    def _crescer(self, c: Criatura) -> None:
+        """A vida do bicho acompanha quantas pessoas desceram, guardando a parte que ele já perdeu. Parado, refaz a conta; em luta, só cresce.
+
+        Roda ANTES de o golpe ser descontado. Até 01/01/2027 rodava depois: quem ferisse de longe um bicho parado o deixava com a vida de uma
+        pessoa só dentro de uma barra de três, e o primeiro golpe parecia quase matar."""
+        total = self._vida_de(c) * (1.0 + MAIS_VIDA_POR_PESSOA * (len(self.jogadores) - 1))
+        if c.vida > 0 and (c.estado == "ociosa" or c.estado == "combate" and total > c.vida_total + 1e-6):
+            c.vida, c.vida_total = c.vida / c.vida_total * total, total
+
     def _ferir(self, j: Jogador, c: Criatura, valor: float, fonte: str) -> None:
+        self._crescer(c)
         if c.id == REI:
             valor *= RACHADA if self.t < self.rachada_ate else COURACA
         super()._ferir(j, c, valor, fonte)

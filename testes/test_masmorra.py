@@ -129,9 +129,9 @@ class TestMasmorra(unittest.TestCase):
         c = z.criatura("t1")
         z._ferir(z.jogadores["p0"], c, c.vida_total / 2, "x")
         z.entrar("p1", cb_de("guerreiro"))
-        z._ferir(z.jogadores["p1"], c, 0.0, "x")
+        z._ferir(z.jogadores["p1"], c, 30.0, "x")
         self.assertAlmostEqual(c.vida_total, z._vida_de(c) * (1.0 + mm.MAIS_VIDA_POR_PESSOA))
-        self.assertAlmostEqual(c.vida / c.vida_total, 0.5)
+        self.assertAlmostEqual(c.vida, 0.5 * c.vida_total - 30.0)            # o golpe de quem chega já vale na vida crescida
         z.sair("p1")
         z._ferir(z.jogadores["p0"], c, 0.0, "x")
         self.assertAlmostEqual(c.vida_total, z._vida_de(c) * (1.0 + mm.MAIS_VIDA_POR_PESSOA))      # sair não o encolhe

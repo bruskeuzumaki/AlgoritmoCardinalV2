@@ -70,13 +70,14 @@ def dano(cb: Combatente, fio: float) -> float:
             * _soma(cb, "dano") * _soma(cb, "dano_um"))
 
 
-def luta(cb: Combatente, fio: float, bicho: Monstro) -> Previsao:
+def luta(cb: Combatente, fio: float, bicho: Monstro, vida: float = 1.0, mao: float = 1.0) -> Previsao:
+    """`vida` e `mao`: a medida do lugar (mapa.Regiao.vida, masmorra.VIDA_DAQUI e MAO_DAQUI). Sem elas, a conta é a do pé da vila."""
     M = poder_do_monstro(bicho.perigo, bicho.patamar)
     toque = CAMINHOS[cb.caminho].toque if cb.caminho in CAMINHOS else None
     golpe = dano(cb, fio) * min(1.0, 1.2 * (cb.poder / M) ** 0.7)
-    golpes = max(1, math.ceil(VIDA_DO_MONSTRO * M / golpe - 1e-9))
+    golpes = max(1, math.ceil(VIDA_DO_MONSTRO * M * vida / golpe - 1e-9))
     if golpes > DEMAIS:
         return Previsao(golpes, False)
     cada = (toque.cada if toque else VELOCIDADE_DA_ARMA) / (_soma(cb, "ritmo") * cb.mao)
     comeca = PARADO_PARA_TOCAR if toque else 0.0
-    return Previsao(golpes, _apanha(cb, bicho, comeca + (golpes - 1) * cada) < cb.vida)
+    return Previsao(golpes, _apanha(cb, bicho, comeca + (golpes - 1) * cada) * mao < cb.vida)

@@ -1620,7 +1620,7 @@ class Servico:
             if obras.pode_empunhar(obra) and not self._porque_nao_empunha(v, obra):
                 for m in BESTIARIO:                                    # para calibrar, e nunca para a tela: que metal deixa que bicho fácil demais
                     if m.id in BICHOS_DA_OFICINA:
-                        self._notar(v, "golpes", f"{m.id}:{f.receita}:{f.material}", previsao.luta(v.combatente, obras.fio(obra), m).golpes)
+                        self._notar(v, "golpes", f"{m.id}:{f.receita}:{f.material}", previsao.luta(v.combatente, obras.fio(obra), m, *((masmorra.VIDA_DAQUI, masmorra.MAO_DAQUI) if m.zona == "dungeon" else ())).golpes)
             self._viver(v, 0.0, estrada.forjou(v.estrada, item.score, item.trincou))
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]

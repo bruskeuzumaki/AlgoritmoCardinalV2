@@ -41,6 +41,8 @@ class Regiao:
 _D = acervo.ler("andar1/regioes")
 with acervo.conferindo("andar1/regioes"):
     REGIOES = {z: tuple(Regiao(r["id"], r["nome"], (float(r["centro"][0]), float(r["centro"][1])), float(r["raio"]), r["nativo"], float(r.get("vida", 1.0))) for r in rs) for z, rs in _D["regioes"].items()}
+    if torto := [r.id for rs in REGIOES.values() for r in rs if not 0.1 <= r.vida <= 10.0]:
+        raise acervo.ErroNoAcervo(f"andar1/regioes.json: vida fora de 0,1 a 10 em {', '.join(torto)}")
 VIDA_DO_CAMPO = {r.id: r.vida for rs in REGIOES.values() for r in rs}
 
 

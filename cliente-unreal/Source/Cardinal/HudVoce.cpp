@@ -41,7 +41,9 @@ namespace
 	FString DitoDoEfeito(const FObj& E, double Valor)
 	{
 		if (Txt(E, TEXT("como")) == TEXT("cedo") && Valor < 0.05) return Txt(E, TEXT("zero"));
-		return ComVirgula(Valor) + Txt(E, TEXT("depois"));
+		const FString Depois = Txt(E, TEXT("depois"));
+		const bool bInteiro = Depois == TEXT(" de dano") || Depois == TEXT(" de vida");       // como na oficina e na bolsa: dano e vida não têm vírgula
+		return (bInteiro ? FString::FromInt(FMath::RoundToInt32(Valor)) : ComVirgula(Valor)) + Depois;
 	}
 }
 

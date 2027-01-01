@@ -16,9 +16,9 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **Pedra caída não esconde ninguém** | No fundo do Depósito, quem lutava de longe atrás de uma coluna já quebrada não acertava nada. Agora acerta. | Vista no jogo |
 | **O fundo do Depósito ficou perigoso de verdade** | O Rei Golem aprendeu a fazer valer o lugar onde trabalha. Desça acordado. | Vista no jogo |
 | **Alguém passou por lá antes** | A história do primeiro capítulo agora acaba onde prometia acabar: lá embaixo. | Vista no jogo |
-| **O que se pode usar se mostra** | Gente, oficinas, portas e achados ganharam o mesmo contorno dourado. Ao alcance da mão, ele se acende sozinho. | Na bancada |
-| **A saída do Depósito** | Quando a luta acaba, uma luz se abre no fundo do salão. É por ela que se volta, e o jogo pergunta antes. | Na bancada |
-| **Peça boa não é peça rara** | A forja chamava de "Rara" a peça bem feita, mesmo quando a arma era normal. Agora ela diz "Ótima", e a raridade aparece ao lado. | Na bancada |
+| **O que se pode usar se mostra** | Gente, oficinas, portas e achados ganharam o mesmo contorno dourado. Ao alcance da mão, ele se acende sozinho. | Vista no jogo |
+| **A saída do Depósito** | Quando a luta acaba, uma luz se abre no fundo do salão. É por ela que se volta, e o jogo pergunta antes. | Vista no jogo |
+| **Peça boa não é peça rara** | A forja chamava de "Rara" a peça bem feita, mesmo quando a arma era normal. Agora ela diz "Ótima", e a raridade aparece ao lado. | Vista no jogo |
 | **Os dois dizem o que faltou** | Se a descida der errado, Mécia e Soeiro têm opinião. Vale ouvir. | Na bancada |
 
 ### 31 de dezembro de 2026

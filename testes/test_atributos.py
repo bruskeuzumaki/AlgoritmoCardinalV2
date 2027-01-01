@@ -298,3 +298,33 @@ class OConteudoAcompanha(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DaRevisao(unittest.TestCase):
+    """Achados do revisor independente, 31/12/2026."""
+
+    def test_na_prova_o_sugerido_vai_para_o_atributo_que_a_tela_mostra(self):
+        e = quem(nivel=6, forca=5)
+        e["prova"] = "mago"
+        self.assertEqual(set(at.sugerir(e, "mago")) - {"vitalidade"}, {"forca"})
+
+    def test_quem_esta_na_luta_sem_ser_o_alvo_nao_poe_pontos(self):
+        g = Jogo()
+        t, _, v = g.novo("aprendiz")
+        v.estrada["nivel"] = 3
+        viva = g.s.zonas_compartilhadas["campo_aberto"]["viva"]
+        c = viva.criaturas[0]
+        c.estado, c.alvo, c.ameaca = "combate", "outra", {v.pid: 5.0}
+        with self.assertRaises(ErroDoServico):
+            g.s.nos_atributos(t, "sugerido")
+        c.estado, c.ameaca = "solta", {}
+        self.assertEqual(g.s.nos_atributos(t, "sugerido")["atributos"]["livres"], 0)
+        with self.assertRaisesRegex(ErroDoServico, "pontos livres"):
+            g.s.nos_atributos(t, "sugerido")
+
+    def test_no_topo_a_tela_nao_promete_mais_pontos(self):
+        for degrau, n in estrada.NIVEIS.items():
+            self.assertEqual(estrada.pontos_do_proximo(quem(degrau, n)), 0)
+            self.assertEqual(estrada.pontos_do_proximo(quem(degrau, 1)), at.POR_NIVEL[degrau])
+        fundiu = {**quem("rara", 6), "hibrido": {"id": next(iter(estrada.HIBRIDOS)), "nivel": 1, "xp": 0.0}}
+        self.assertEqual(estrada.pontos_do_proximo(fundiu), at.total({**fundiu, "hibrido": {**fundiu["hibrido"], "nivel": 2}}) - at.total(fundiu))

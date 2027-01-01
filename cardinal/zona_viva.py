@@ -493,6 +493,10 @@ class ZonaViva(Artes):
     def em_combate(self, pid: str) -> bool:
         return any(c.estado == "combate" and c.alvo == pid for c in self.criaturas)
 
+    def metido_em_luta(self, pid: str) -> bool:
+        """Mais do que `em_combate`: também quem já feriu ou provocou o bicho que agora ataca outra pessoa."""
+        return any(c.estado == "combate" and (c.alvo == pid or pid in c.ameaca or pid in c.participantes) for c in self.criaturas)
+
     def _aliados(self, pid: str) -> list[Jogador]:
         g = self.grupo_de(pid)
         if g is None:

@@ -241,7 +241,6 @@ void ACardinalZona::Comecar(const FObj& I)
 	Fila.Empty();
 	ProntoEm.Empty();
 	Barra.Empty();
-	PorConfirmar.Empty();                                     // pode ser outro personagem
 	ClasseNova.Reset();
 	ProximoEnvio = 0.f;
 	RecargaGlobalAte = 0.f;
@@ -279,6 +278,7 @@ void ACardinalZona::Comecar(const FObj& I)
 	RegiaoAtual.Empty();
 	const TArray<FObj> Novas = Lista(Sub(I, TEXT("regras")), TEXT("regioes"));
 	if (Novas.Num() > 0) LerRegioes(Novas);                   // debaixo da terra não há regiões: o mapa continua mostrando as do campo
+	if (MeuId != Txt(I, TEXT("id"))) PorConfirmar.Empty();       // outro personagem; quem só mudou de lugar guarda o que pôs
 	MeuId = Txt(I, TEXT("id"));
 	MeuApelido = Txt(I, TEXT("apelido"));
 	ZonaViva = Txt(I, TEXT("zona_viva"));

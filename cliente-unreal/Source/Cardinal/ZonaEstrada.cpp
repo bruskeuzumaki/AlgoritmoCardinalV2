@@ -167,11 +167,14 @@ void ACardinalZona::ConfirmarPontos()
 
 void ACardinalZona::RefazerPontos()
 {
+	const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
 	if (!bQuerRefazer)
 	{
 		bQuerRefazer = true;
+		QuisRefazerEm = T;
 		return;
 	}
+	if (T - QuisRefazerEm < 0.6f) return;                       // clique duplo sem querer não paga
 	bQuerRefazer = false;
 	PedirComChave(TEXT("/api/atributos"), TEXT(",\"acao\":\"refazer\""),
 		[this](const FObj& P)
@@ -180,8 +183,8 @@ void ACardinalZona::RefazerPontos()
 			PorConfirmar.Empty();
 			SomDaTela(TEXT("pagina"), 0.9f);
 			NaGuilda(FString(), FString());
-			AvisoDaGuilda = TEXT("Os seus pontos voltaram. Aperte C para distribuir de novo.");
-			Registrar(AvisoDaGuilda, FLinearColor(1.f, 0.76f, 0.34f));
+			AvisoDaGuilda = Txt(P, TEXT("texto")) + TEXT(" Os seus pontos voltaram: aperte C para distribuir.");
+			Registrar(TEXT("Os seus pontos de atributo voltaram. Aperte C para distribuir."), FLinearColor(1.f, 0.76f, 0.34f));
 		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); SomDaTela(TEXT("erro")); });
 }

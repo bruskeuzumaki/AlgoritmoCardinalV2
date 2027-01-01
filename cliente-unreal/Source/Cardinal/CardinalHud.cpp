@@ -646,7 +646,14 @@ void ACardinalHud::DrawHUD()
 		Escrever(Z->Dica, W / 2.f, DY + 7.f * S, 19.f, Claro, true);
 	}
 
-	if (Z->Painel == EPainel::Personagem) Personagem(Z, W, H);
+	if (Z->Painel == EPainel::Personagem)
+	{
+		// é a janela mais larga: em tela estreita, ou com a interface grande, encolhe só ela, para o "Confirmar" nunca sair da tela
+		const float AntesS = S;
+		S = FMath::Min3(S, W / 1448.f, H / 838.f);
+		Personagem(Z, W, H);
+		S = AntesS;
+	}
 	else if (Z->Painel == EPainel::Diario) Diario(Z, H);
 	else if (Z->Painel == EPainel::Guilda) Guilda(Z, W, H);
 	else if (Z->Painel == EPainel::Vestigio) Vestigio(Z, W, H);

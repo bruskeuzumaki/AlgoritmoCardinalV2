@@ -13,7 +13,6 @@ from typing import Any, Optional
 
 NOMES = {"forca": "Força", "destreza": "Destreza", "inteligencia": "Inteligência", "espirito": "Espírito", "vitalidade": "Vitalidade"}
 POR_NIVEL = {"aprendiz": 5, "normal": 5, "incomum": 7, "rara": 10, "epica": 14, "lendaria": 20}
-NIVEIS_DE_ANTES = {"aprendiz": 0, "normal": 0, "incomum": 8, "rara": 8}      # quem subiu antes de haver atributos: quantos níveis cada degrau anterior valeu
 INICIO = 10                      # com quanto todos acordam em cada um; o efeito conta daí em diante
 PRINCIPAL = {"mago": "inteligencia", "cacador": "destreza", "sacerdotisa": "espirito"}      # os outros caminhos lutam com lâmina: Força
 SUGERIDO = 0.6                   # parte do principal na distribuição sugerida; o resto vai para a Vitalidade
@@ -90,6 +89,8 @@ def por(e: dict[str, Any], pontos: Any) -> int:
     """Põe os pontos onde a pessoa mandou. Tudo ou nada."""
     if not e:
         raise ErroDosAtributos("este personagem já veio pronto e não tem pontos para distribuir")
+    if livres(e) < 1:
+        raise ErroDosAtributos("você não tem pontos livres")
     if not isinstance(pontos, dict) or not pontos or any(k not in NOMES or isinstance(n, bool) or not isinstance(n, int) or n < 0 for k, n in pontos.items()):
         raise ErroDosAtributos("pontos inválidos")
     n = sum(pontos.values())
@@ -109,7 +110,7 @@ def sugerir(e: dict[str, Any], caminho: str) -> dict[str, int]:
     n = max(0, livres(e))
     if not n:
         return {}
-    dela = PRINCIPAL.get(caminho, "forca")
+    dela = principal(e, caminho)
     alvo = SUGERIDO * (postos(e, dela) + postos(e, "vitalidade") + n)
     no_golpe = max(0, min(n, round(alvo) - postos(e, dela)))
     return {k: x for k, x in ((dela, no_golpe), ("vitalidade", n - no_golpe)) if x}
@@ -125,16 +126,17 @@ def dons(e: dict[str, Any], caminho: str, vida: float) -> dict[str, float]:
             "passo": 1.0 + PASSO * postos(e, "destreza"), "artes": 1.0 + HABILIDADE * postos(e, "inteligencia"), "cura": 1.0 + CURA * postos(e, "espirito")}
 
 
-def para_ver(e: dict[str, Any], caminho: str, dano: float, arma: str, vida: float, guarda: float, passo: float, folego: float) -> dict[str, Any]:
+def para_ver(e: dict[str, Any], caminho: str, dano: float, arma: str, vida: float, guarda: float, passo: float, folego: float, proximo: int = 0) -> dict[str, Any]:
     """A janela da pessoa. `efeitos` diz como refazer cada número enquanto ela experimenta: de = o atributo, cheio x (1 + por x pontos) se
-    `como` é "cresce", cheio / (1 + por x pontos) se é "volta", e a parte que se poupa, em %, se é "cedo". Até `ate`, quando há limite."""
+    `como` é "cresce", cheio / (1 + por x pontos) se é "volta", e a parte que se poupa, em %, se é "cedo". Até `ate`, quando há limite.
+    `proximo`: quantos pontos o próximo nível traz, zero no topo (estrada.pontos_do_proximo)."""
     if not e:
-        return {"tem": False, "livres": 0, "principal": "", "lista": [], "efeitos": [], "sugerido": {}, "por_nivel": 0, "refazer": 0, "arma": arma}
+        return {"tem": False, "livres": 0, "principal": "", "lista": [], "efeitos": [], "sugerido": {}, "por_nivel": 0, "proximo": 0, "refazer": 0, "arma": arma}
     dela = principal(e, caminho)
     lista = [{"id": k, "nome": nome, "valor": INICIO + postos(e, k), "principal": k == dela,
               "faz": (("Aumenta a cura e o golpe com o sino. " if k == "espirito" else f"Aumenta o golpe com {GOLPE_COM[k] if not e.get('prova') else 'a arma emprestada'}. ") if k == dela else "") + FAZ[k]} for k, nome in NOMES.items()]
     ef = lambda nome, de, cheio, por_ponto, como="cresce", depois="", ate=0.0: {"nome": nome, "de": de, "postos": postos(e, de), "cheio": round(cheio, 4), "por": round(por_ponto, 6), "como": como, "depois": depois, "ate": ate}
-    return {"tem": True, "livres": livres(e), "principal": dela, "lista": lista, "sugerido": sugerir(e, caminho), "por_nivel": POR_NIVEL["rara" if e.get("hibrido") else e["degrau"]],
+    return {"tem": True, "livres": livres(e), "principal": dela, "lista": lista, "sugerido": sugerir(e, caminho), "por_nivel": POR_NIVEL["rara" if e.get("hibrido") else e["degrau"]], "proximo": proximo,
             "refazer": preco_de_refazer(e), "arma": arma,
             "efeitos": [ef("Golpe com a arma emprestada" if e.get("prova") else f"Golpe com {GOLPE_COM[dela]}", dela, dano, GOLPE, depois=" de dano"), ef("Vida", "vitalidade", vida, VIDA / vida),
                         ef("A Guarda segura", "forca", 100 * guarda, GUARDA / guarda, depois="%", ate=100 * GUARDA_MAX), ef("O Passo para o Lado volta em", "destreza", passo, PASSO, "volta", " s"),

@@ -221,10 +221,10 @@ class Artes:
         j.reserva += quanto
         if j.reserva > 100.0:
             if f.transborda:
-                j.hp = max(1.0, j.hp - f.transborda * self._medida(j, self._sempre_velha))            # queima, e nunca derruba
+                j.hp = max(1.0, j.hp - f.transborda * self._medida(j, self._regra_velha(j)))            # queima, e nunca derruba
                 j.ultimo_dano = self.t
                 j.reserva = DEPOIS_DE_TRANSBORDAR
-                self._ev("transbordou", jogador=j.pid, valor=round(f.transborda * self._medida(j, self._sempre_velha), 1))
+                self._ev("transbordou", jogador=j.pid, valor=round(f.transborda * self._medida(j, self._regra_velha(j)), 1))
             else:
                 j.reserva = 100.0
 
@@ -551,7 +551,7 @@ class Artes:
         if f is None:
             return
         if j.reserva >= f.em_brasa:
-            j.hp = max(1.0, j.hp - f.brasa_custa * self._medida(j, self._sempre_velha) * passo)
+            j.hp = max(1.0, j.hp - f.brasa_custa * self._medida(j, self._regra_velha(j)) * passo)
         if f.do_fogo and t >= j.apagado_ate and j.reserva < f.ate_do_fogo and any(math.dist(j.pos, p) <= PERTO_DO_FOGO for p in self.fogos):
             j.reserva = min(f.ate_do_fogo, j.reserva + f.do_fogo * passo)
         elif self.lutando(j):

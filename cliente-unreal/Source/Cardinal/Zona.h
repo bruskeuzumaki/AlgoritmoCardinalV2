@@ -186,6 +186,7 @@ public:
 	/** A Mestra devolve todos, por moedas. O primeiro clique só pergunta. */
 	void RefazerPontos();
 	bool bQuerRefazer = false;
+	float QuisRefazerEm = -100.f;
 	/** Uma linha a mais no letreiro: os pontos que o nível novo trouxe. */
 	FString LetreiroPontos;
 	float LetreiroPontosEm = -200.f;

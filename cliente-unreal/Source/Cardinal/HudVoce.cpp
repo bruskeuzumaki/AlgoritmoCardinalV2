@@ -105,7 +105,7 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float W, float H)
 		C += 16.f * S;
 		Escrever(TEXT("Pontos por nível"), X1 + M, C, 17.f, VcTitulo);
 		C += 28.f * S;
-		C += Paragrafo(FString::Printf(TEXT("Cada nível dá %d pontos. Classes de qualidade maior dão mais."), Int(At, TEXT("por_nivel"))), X1 + M, C, Dentro1, 16.f, VcFraco) + 16.f * S;
+		C += Paragrafo(Int(At, TEXT("proximo")) > 0 ? FString::Printf(TEXT("Cada nível dá %d pontos. Classes de qualidade maior dão mais."), Int(At, TEXT("por_nivel"))) : FString(TEXT("Você já tem todos os pontos que esta classe dá por agora.")), X1 + M, C, Dentro1, 16.f, VcFraco) + 16.f * S;
 	}
 	DrawRect(VcBorda, X1 + M, C, Dentro1, 1.5f * S);
 	C += 16.f * S;
@@ -205,7 +205,7 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float W, float H)
 	if (Int(At, TEXT("livres")) > 0) Botao(TEXT("Sugerido"), XSugerido, BY, 140.f * S, AltoDoBotao, false, [Z]() { Z->SugerirPontos(); });
 	else Parado(TEXT("Sugerido"), XSugerido, 140.f * S);
 	FString Recado = TEXT("Os pontos só valem quando você confirma. Depois, só a Mestra da Guilda os devolve, por moedas.");
-	if (!bMexeu) Recado = bHaPontos ? TEXT("Ponha os pontos onde quiser. Sugerido divide entre o atributo principal e a Vitalidade.") : TEXT("O próximo nível traz mais pontos. Para refazer a sua escolha, fale com a Mestra da Guilda.");
+	if (!bMexeu) Recado = bHaPontos ? FString(TEXT("Ponha os pontos onde quiser. Sugerido divide entre o atributo principal e a Vitalidade.")) : (Int(At, TEXT("proximo")) > 0 ? FString::Printf(TEXT("O próximo nível traz mais %d pontos. "), Int(At, TEXT("proximo"))) : FString()) + TEXT("Para refazer a sua escolha, fale com a Mestra da Guilda.");
 	if (bHaPontos && Livres > 5) Recado += TEXT(" Com Shift, são cinco de cada vez.");
 	Paragrafo(Recado, X1, BY + 3.f * S, XSugerido - X1 - 30.f * S, 16.f, VcTexto);
 }

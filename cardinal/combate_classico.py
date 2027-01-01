@@ -75,14 +75,14 @@ def regras_publicas() -> dict[str, Any]:
             "tolerancia_na_conjuracao": TOLERANCIA_NA_CONJURACAO}
 
 
-def barra_de_habilidades(cb: Combatente) -> list[dict[str, Any]]:
-    """O que o cliente mostra na barra: só as habilidades ativas que o personagem tem."""
+def barra_de_habilidades(cb: Combatente, velha: bool = False) -> list[dict[str, Any]]:
+    """O que o cliente mostra na barra: só as habilidades ativas que o personagem tem. `velha`: onde os atributos não contam."""
     out = []
     for h in cb.habilidades:
         if not h.ativa:
             continue
         tc = tecnica(h)
-        out.append({"id": h.id, "nome": h.nome, "tipo": h.tipo, "custo_calor": h.custo_calor, "recarga": round(recarga_de(cb, h, tc), 2),
+        out.append({"id": h.id, "nome": h.nome, "tipo": h.tipo, "custo_calor": h.custo_calor, "recarga": round(tc.recarga if velha else recarga_de(cb, h, tc), 2),
                     "conjuracao": tc.conjuracao, "alcance_min": tc.alcance_min,
                     "alcance_max": min(tc.alcance_max, 999.0), "efeito": tc.efeito,
                     "custa": tc.custa, "ganha": tc.ganha, "raio": tc.raio, "texto": h.texto})

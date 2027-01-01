@@ -177,6 +177,15 @@ def _encher(x: dict[str, Any], quanto: float) -> int:
     return x["nivel"] - antes
 
 
+def pontos_do_proximo(e: dict[str, Any]) -> int:
+    """Quantos pontos de atributo o próximo nível traz: nenhum no topo, nem na fusão enquanto ela repete níveis que a pessoa já viveu."""
+    x = (e.get("hibrido") or e) if e else None
+    if x is None or x["nivel"] >= NIVEIS["rara" if e.get("hibrido") else e["degrau"]]:
+        return 0
+    depois = {**e, "hibrido": {**x, "nivel": x["nivel"] + 1}} if e.get("hibrido") else {**e, "nivel": x["nivel"] + 1}
+    return atributos.total(depois) - atributos.total(e)
+
+
 def _virar(x: dict[str, Any], degrau: str) -> None:
     if "atributos" in x:                             # o ofício também sobe por aqui, e não tem pontos
         atributos.guardar(x)

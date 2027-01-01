@@ -135,7 +135,7 @@ void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 		C += 54.f * S;
 	}
 	EscolhaDaConversa(TEXT("Ver os contratos"), Prontos > 0 ? FString::Printf(TEXT("%d para entregar"), Prontos) : FString::Printf(TEXT("%d no quadro"), NoQuadro), X + M, C, Largo, Prontos > 0 && !bVende,
-		[Z]() { Z->bNosContratos = true; Z->AvisoDaGuilda.Empty(); });
+		[Z]() { Z->bNosContratos = true; Z->bQuerRefazer = false; Z->AvisoDaGuilda.Empty(); });
 	C += 54.f * S;
 	if (bTemAssunto)
 	{

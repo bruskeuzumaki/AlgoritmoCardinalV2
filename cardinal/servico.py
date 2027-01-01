@@ -937,7 +937,7 @@ class Servico:
         cb, na_mao = v.combatente, self._na_mao(v)
         tc = {h: classico.tecnica(HABILIDADES[h]) for h in ("guarda", "passo_para_o_lado", "folego")}
         return atributos.para_ver(v.estrada, v.preset, previsao.dano(cb, cb.fio) / cb.golpe, na_mao["nome"] if na_mao is not None else ARMA_COMUM[CAMINHOS[v.preset].na_mao], HP_DO_JOGADOR,
-                                  tc["guarda"].valor, tc["passo_para_o_lado"].recarga, tc["folego"].valor)
+                                  tc["guarda"].valor, tc["passo_para_o_lado"].recarga, tc["folego"].valor, estrada.pontos_do_proximo(v.estrada))
 
     def nos_atributos(self, token: Any, acao: Any, pontos: Any = None) -> dict[str, Any]:
         """Pôr os pontos livres, ou pedir à Mestra que devolva todos, por moedas. Nunca no meio de uma luta."""
@@ -951,7 +951,7 @@ class Servico:
                 j = viva.jogadores.get(v.pid) if z["token"] == token else None
                 if j is None:
                     continue
-                if j.caido(viva.t) or viva.em_combate(v.pid):
+                if j.caido(viva.t) or viva.metido_em_luta(v.pid):
                     raise ErroDoServico("espere a luta acabar", HTTPStatus.CONFLICT)
                 perto_dela = z["lugar"] == "campo_aberto" and math.dist(j.pos, jornada.MESTRA) <= jornada.PERTO_DA_MESTRA
             texto = ""
@@ -2636,7 +2636,7 @@ class Servico:
             self.zonas_vivas[zid] = sessao
             self._varrer()
             return {"zona_viva": zid, "zona": zona, "nome": NOMES.get(zona, zona), "id": v.pid, "apelido": v.apelido,
-                    "barra": classico.barra_de_habilidades(v.combatente),
+                    "barra": classico.barra_de_habilidades(v.combatente, viva._sempre_velha),
                     "regras": {**classico.regras_publicas(), "ponto_de_renascer": list(viva.ponto_de_renascer),
                                "coleira": zv.COLEIRA, "renascimento": zv.RENASCIMENTO,
                                "golpe_pesado": zv.TEMPO_DO_GOLPE_PESADO, "interrompem": list(zv.INTERROMPEM),

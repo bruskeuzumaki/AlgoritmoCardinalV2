@@ -1,6 +1,7 @@
 """Quanto vale um ponto de atributo, nas cinco classes, com as regras do jogo (cardinal/atributos.py). Não muda o jogo: só mede.
 
     python3 estudos/atributos.py [lutas]          # as lutas: distribuição sugerida, e tudo num atributo só
+    python3 estudos/atributos.py --jeitos [lutas]  # cada jeito de crescer em cada classe, para dizer quais valem (atributos.JEITOS_DE)
     python3 estudos/atributos.py --longe          # o ciclo de qualidades e o custo dos níveis, sem luta
 """
 import statistics as st
@@ -49,9 +50,27 @@ def lutas(n: int) -> None:
             print(linha, flush=True)
 
 
+def jeitos(n: int) -> None:
+    """Regra de aceite: nenhum jeito vence em tudo, e nenhum cai muito mais que os outros nos níveis em que a luta se vence."""
+    bichos = (("javali_de_ferro", 2), ("golem_de_minerio", 1), ("javali_de_ferro", 3))
+    for quem, degrau, nivel in [("aprendiz", "aprendiz", 8)] + [(q, "normal", k) for q in estrada.ESTRADAS for k in (1, 4, 8)]:
+        print(f"\n{quem}, {degrau} {nivel}" + "".join(f"{b.split('_')[0]} x{q}".rjust(24) for b, q in bichos))
+        for jeito in atributos.JEITOS:
+            e = {**estrada.nova(), "degrau": degrau, "nivel": nivel}
+            e["atributos"]["guardados"] = 35 if degrau != "aprendiz" else 0
+            if atributos.JEITOS[jeito][2] == atributos.principal(e, quem):
+                continue                                  # a segunda escolha já é o principal dela
+            atributos.por(e, atributos.sugerir(e, quem, jeito))
+            cb = na_estrada(quem, degrau, nivel)
+            for dom, vale in atributos.dons(e, quem, HP_DO_JOGADOR).items():
+                setattr(cb, dom, vale)
+            oferece = jeito in atributos.JEITOS_DE.get(quem, atributos.JEITOS_DOS_OUTROS)
+            print(f"  {jeito:11}{'*' if oferece else ' '}" + "".join("{:5.1f}s sobra{:4.0%} cai{:4.0%}".format(*medir(cb, quem, b, q, n)).rjust(24) for b, q in bichos), flush=True)
+
+
 def longe() -> None:
     print("Distribuição sugerida, 30 níveis em cada qualidade (o nível volta a 1 e os pontos ficam)")
-    pontos, s = 35, atributos.SUGERIDO
+    pontos, s = 35, atributos.JEITOS["resistente"][1]
     golpe, vida = (lambda p: 1 + atributos.GOLPE * s * p), (lambda p: HP_DO_JOGADOR + atributos.VIDA * (1 - s) * p)
     for q in list(atributos.POR_NIVEL)[1:]:
         r, antes = atributos.POR_NIVEL[q], golpe(pontos)
@@ -66,5 +85,7 @@ def longe() -> None:
 if __name__ == "__main__":
     if "--longe" in sys.argv:
         longe()
+    elif "--jeitos" in sys.argv:
+        jeitos(int(next((a for a in sys.argv[1:] if a.isdigit()), 24)))
     else:
         lutas(int(next((a for a in sys.argv[1:] if a.isdigit()), 24)))

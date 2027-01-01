@@ -170,18 +170,22 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float W, float H)
 	C = Topo + M;
 	Escrever(TEXT("O que muda em você"), X3 + M, C, 23.f, VcTexto);
 	C += 50.f * S;
-	for (const FObj& E : Lista(At, TEXT("efeitos")))
+	const FString DaArma = TEXT("O golpe já conta a arma equipada: ") + Txt(At, TEXT("arma")) + TEXT(".");
+	const float AltoDaArma = Paragrafo(DaArma, 0.f, 0.f, Dentro3, 15.f, VcFraco, true);
+	const TArray<FObj> Efeitos = Lista(At, TEXT("efeitos"));
+	// de sete a oito linhas, conforme a classe: elas se apertam para caber todas
+	const float PassoDaLinha = FMath::Min(72.f * S, (Topo + Alto - M - AltoDaArma - 8.f * S - C) / static_cast<float>(FMath::Max(1, Efeitos.Num())));
+	for (const FObj& E : Efeitos)
 	{
 		const FString Antes = DitoDoEfeito(E, ValorDoEfeito(E, 0)), Agora = DitoDoEfeito(E, ValorDoEfeito(E, Z->PontosEm(Txt(E, TEXT("de")))));
 		const bool bMuda = Antes != Agora;
 		Escrever(Txt(E, TEXT("nome")), X3 + M, C, 16.f, VcFraco);
-		Escrever(Agora, X3 + M, C + 22.f * S, 21.f, bMuda ? VcBom : VcTexto);
-		if (bMuda) Escrever(TEXT("era ") + Antes, X3 + M + 176.f * S, C + 27.f * S, 15.f, VcFraco);
-		DrawRect(VcBorda, X3 + M, C + 57.f * S, Dentro3, 1.f * S);
-		C += 72.f * S;
+		Escrever(Agora, X3 + M, C + 21.f * S, 20.f, bMuda ? VcBom : VcTexto);
+		if (bMuda) Escrever(TEXT("era ") + Antes, X3 + M + 176.f * S, C + 25.f * S, 15.f, VcFraco);
+		DrawRect(VcBorda, X3 + M, C + PassoDaLinha - 9.f * S, Dentro3, 1.f * S);
+		C += PassoDaLinha;
 	}
-	const FString DaArma = TEXT("O golpe já conta a arma equipada: ") + Txt(At, TEXT("arma")) + TEXT(".");
-	Paragrafo(DaArma, X3 + M, Topo + Alto - M - Paragrafo(DaArma, 0.f, 0.f, Dentro3, 15.f, VcFraco, true), Dentro3, 15.f, VcFraco);
+	Paragrafo(DaArma, X3 + M, Topo + Alto - M - AltoDaArma, Dentro3, 15.f, VcFraco);
 
 	// ---------------------------------------------------------------- confirmar
 	const float BY = Y + A - 74.f * S, AltoDoBotao = 50.f * S, Fim = X + L - Margem;
@@ -202,12 +206,56 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float W, float H)
 		Parado(TEXT("Confirmar"), XConfirmar, 230.f * S);
 		Parado(TEXT("Desfazer"), XDesfazer, 140.f * S);
 	}
-	if (Int(At, TEXT("livres")) > 0) Botao(TEXT("Sugerido"), XSugerido, BY, 140.f * S, AltoDoBotao, false, [Z]() { Z->SugerirPontos(); });
-	else Parado(TEXT("Sugerido"), XSugerido, 140.f * S);
+	if (Int(At, TEXT("livres")) > 0) Botao(TEXT("Sugestões"), XSugerido, BY, 140.f * S, AltoDoBotao, false, [Z]() { Z->bNosJeitos = true; });
+	else Parado(TEXT("Sugestões"), XSugerido, 140.f * S);
 	FString Recado = TEXT("Os pontos só valem quando você confirma. Depois, só a Mestra da Guilda os devolve, por moedas.");
-	if (!bMexeu) Recado = bHaPontos ? FString(TEXT("Ponha os pontos onde quiser. Sugerido divide entre o atributo principal e a Vitalidade.")) : (Int(At, TEXT("proximo")) > 0 ? FString::Printf(TEXT("O próximo nível traz mais %d pontos. "), Int(At, TEXT("proximo"))) : FString()) + TEXT("Para refazer a sua escolha, fale com a Mestra da Guilda.");
+	if (!bMexeu) Recado = bHaPontos ? FString(TEXT("Ponha os pontos onde quiser. Em dúvida? Sugestões mostra os jeitos de crescer que combinam com a sua classe.")) : (Int(At, TEXT("proximo")) > 0 ? FString::Printf(TEXT("O próximo nível traz mais %d pontos. "), Int(At, TEXT("proximo"))) : FString()) + TEXT("Para refazer a sua escolha, fale com a Mestra da Guilda.");
 	if (bHaPontos && Livres > 5) Recado += TEXT(" Com Shift, são cinco de cada vez.");
 	Paragrafo(Recado, X1, BY + 3.f * S, XSugerido - X1 - 30.f * S, 16.f, VcTexto);
+	if (Z->bNosJeitos && Int(At, TEXT("livres")) > 0) JeitosDeCrescer(Z, At, W, H);
+}
+
+void ACardinalHud::JeitosDeCrescer(ACardinalZona* Z, const TSharedPtr<FJsonObject>& At, float W, float H)
+{
+	Botoes.Reset();                                      // só se responde à escolha
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.66f), 0.f, 0.f, W, H);
+	Areas.Add({0.f, 0.f, W, H, nullptr});
+	const TArray<FObj> Jeitos = Lista(At, TEXT("jeitos"));
+	TMap<FString, FString> NomeDe;
+	for (const FObj& Um : Lista(At, TEXT("lista"))) NomeDe.Add(Txt(Um, TEXT("id")), Txt(Um, TEXT("nome")));
+	const float M = 28.f * S, Vao = 14.f * S, CL = 330.f * S, CA = 326.f * S, Quantos = static_cast<float>(FMath::Max(1, Jeitos.Num()));
+	const float L = 2.f * M + Quantos * CL + (Quantos - 1.f) * Vao, A = 118.f * S + CA + 90.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f;
+	DrawRect(VcTitulo, X - 2.f * S, Y - 2.f * S, L + 4.f * S, A + 4.f * S);
+	DrawRect(FLinearColor(0.022f, 0.016f, 0.012f, 1.f), X, Y, L, A);
+	const int32 Livres = Int(At, TEXT("livres"));
+	Escrever(TEXT("Jeitos de crescer"), X + M, Y + 22.f * S, 27.f, VcTexto);
+	Paragrafo(FString::Printf(TEXT("Cada um divide os seus %d pontos de um modo. Você ainda pode mudar antes de confirmar."), Livres), X + M, Y + 62.f * S, L - 2.f * M, 16.f, VcFraco);
+	for (int32 i = 0; i < Jeitos.Num(); ++i)
+	{
+		const FObj& J = Jeitos[i];
+		const bool bSeu = Sim(J, TEXT("seu"));
+		const float CX = X + M + static_cast<float>(i) * (CL + Vao), CY = Y + 118.f * S, D = CL - 36.f * S;
+		DrawRect(bSeu ? VcChama : VcBorda, CX - 1.5f * S, CY - 1.5f * S, CL + 3.f * S, CA + 3.f * S);
+		DrawRect(bSeu ? VcAceso : FLinearColor(0.012f, 0.009f, 0.008f), CX, CY, CL, CA);
+		Escrever(Txt(J, TEXT("nome")), CX + 18.f * S, CY + 14.f * S, 23.f, VcTitulo);
+		if (bSeu) Escrever(TEXT("o seu até aqui"), CX + CL - 126.f * S, CY + 20.f * S, 14.f, VcChama);
+		float C = CY + 52.f * S;
+		C += Paragrafo(Txt(J, TEXT("ganha")), CX + 18.f * S, C, D, 16.f, VcBom) + 5.f * S;
+		Paragrafo(Txt(J, TEXT("perde")), CX + 18.f * S, C, D, 16.f, VcFraco);
+		C = CY + 164.f * S;
+		const FObj Pontos = Sub(J, TEXT("pontos"));
+		for (const TCHAR* Qual : {TEXT("forca"), TEXT("destreza"), TEXT("inteligencia"), TEXT("espirito"), TEXT("vitalidade")})
+		{
+			const int32 N = Int(Pontos, Qual);
+			if (N <= 0) continue;
+			IconeDoAtributo(Qual, CX + 18.f * S, C - 3.f * S, 26.f * S, VcChama);
+			Escrever(NomeDe.FindRef(Qual), CX + 54.f * S, C, 17.f, VcTexto);
+			Escrever(FString::Printf(TEXT("+%d"), N), CX + CL - 42.f * S, C, 18.f, VcBom, true);
+			C += 31.f * S;
+		}
+		Botao(TEXT("Usar este"), CX + 18.f * S, CY + CA - 60.f * S, D, 44.f * S, true, [Z, Pontos]() { Z->UsarSugestao(Pontos); });
+	}
+	Botao(TEXT("Voltar"), X + L - M - 150.f * S, Y + A - 64.f * S, 150.f * S, 44.f * S, false, [Z]() { Z->bNosJeitos = false; });
 }
 
 void ACardinalHud::ClasseEscolhida(ACardinalZona* Z, float W, float H)

@@ -69,6 +69,6 @@ def luta(cb: Combatente, fio: float, bicho: Monstro) -> Previsao:
     golpes = max(1, math.ceil(VIDA_DO_MONSTRO * M / golpe - 1e-9))
     if golpes > DEMAIS:
         return Previsao(golpes, False)
-    cada = (toque.cada if toque else VELOCIDADE_DA_ARMA) / _soma(cb, "ritmo")
+    cada = (toque.cada if toque else VELOCIDADE_DA_ARMA) / (_soma(cb, "ritmo") * cb.mao)
     comeca = PARADO_PARA_TOCAR if toque else 0.0
     return Previsao(golpes, _apanha(cb, bicho, comeca + (golpes - 1) * cada) < cb.vida)

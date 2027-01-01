@@ -186,7 +186,9 @@ public:
 	int32 PontosPorConfirmar() const;
 	/** Põe ou tira, sem passar do que está livre nem do que ela mesma pôs. */
 	void MexerNosPontos(const FString& Atributo, int32 Quantos);
-	void SugerirPontos();
+	/** Troca o que estava posto, e não confirmado, pela divisão de um jeito de crescer. */
+	void UsarSugestao(const TSharedPtr<FJsonObject>& Pontos);
+	bool bNosJeitos = false;
 	void DesfazerPontos() { PorConfirmar.Empty(); }
 	void ConfirmarPontos();
 	/** A Mestra devolve todos, por moedas. O primeiro clique só pergunta. */

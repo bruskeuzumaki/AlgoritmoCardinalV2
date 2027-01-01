@@ -138,13 +138,13 @@ void ACardinalZona::MexerNosPontos(const FString& Atributo, int32 Quantos)
 	SomDaTela(TEXT("alvo"), Quantos > 0 ? 1.15f : 0.9f);
 }
 
-void ACardinalZona::SugerirPontos()
+void ACardinalZona::UsarSugestao(const TSharedPtr<FJsonObject>& Pontos)
 {
-	// a divisão é do servidor e conta todos os livres: o que se pôs à mão e não se confirmou dá lugar a ela
-	const FObj Sugerido = Sub(Sub(Perfil, TEXT("atributos")), TEXT("sugerido"));
+	// a divisão é do servidor e conta todos os livres
+	bNosJeitos = false;
 	PorConfirmar.Empty();
 	for (const TCHAR* Qual : {TEXT("forca"), TEXT("destreza"), TEXT("inteligencia"), TEXT("espirito"), TEXT("vitalidade")})
-		if (const int32 N = Int(Sugerido, Qual); N > 0) PorConfirmar.Add(FString(Qual), N);
+		if (const int32 N = Int(Pontos, Qual); N > 0) PorConfirmar.Add(FString(Qual), N);
 	SomDaTela(TEXT("alvo"), 1.15f);
 }
 

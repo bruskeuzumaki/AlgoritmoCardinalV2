@@ -872,11 +872,15 @@ class ZonaViva(Artes):
                 self._ferir(j, alvo, self._golpe(j, alvo) * FATOR_AUTOMATICO * (1.0 + j.passivo) * j.jeito.get("dano_um", 1.0), "automatico")
                 if j.cb.heranca and j.cb.arma is not None and j.cb.arma.forjada_por_si:
                     j.calor = max(j.calor, min(CALOR_DA_LUTA, j.calor + CALOR_DO_GOLPE))      # a obra se lembra do fogo
-                j.prox_auto = t + VELOCIDADE_DA_ARMA / j.jeito.get("ritmo", 1.0)
+                j.prox_auto = t + VELOCIDADE_DA_ARMA / self._depressa(j)
             elif t - j.andou_em >= PARADO_PARA_TOCAR and self._longe_ve(j.pos, alvo.pos):
-                j.prox_auto = t + toque.cada / j.jeito.get("ritmo", 1.0)
+                j.prox_auto = t + toque.cada / self._depressa(j)
                 self._ganhar(j, toque.ganha)
                 self._ferir(j, alvo, self._golpe(j, alvo) * toque.forca * (1.0 + j.passivo) * j.jeito.get("dano_um", 1.0), "automatico")
+
+    def _depressa(self, j: Jogador) -> float:
+        """Quanto mais rápido sai o golpe comum: o jeito do nível 7 e a Destreza."""
+        return j.jeito.get("ritmo", 1.0) * (1.0 if self._regra_velha(j) else j.cb.mao)
 
     def _andar(self, c: Criatura, para: tuple[float, float], passo: float, parar_a: float = 0.0) -> bool:
         """Um passo até `para`, contornando o que estiver no meio. Falso se não há passagem."""

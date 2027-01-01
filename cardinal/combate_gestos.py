@@ -185,6 +185,7 @@ class Combatente:
     golpe: float = 1.0                # multiplica o golpe
     vida: float = HP_DO_JOGADOR       # a vida cheia
     guarda_mais: float = 0.0          # soma ao que a Guarda segura
+    mao: float = 1.0                  # o golpe comum sai este tanto mais depressa (Destreza, para quem não é Caçador)
     aguenta: float = 1.0              # o que a pessoa apanha é dividido por isto (a Força do Guardião do aço)
     passo: float = 1.0                # divide a recarga do Passo para o Lado
     artes: float = 1.0                # divide a recarga das outras habilidades

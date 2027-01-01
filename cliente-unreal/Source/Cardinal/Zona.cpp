@@ -1068,6 +1068,7 @@ bool ACardinalZona::PertoDaMestra(float Folga) const
 
 void ACardinalZona::Fechar()
 {
+	bNosJeitos = false;
 	if (Painel == EPainel::Personagem) ClasseNova.Reset();       // fechou depois de ler o aviso da classe
 	Painel = EPainel::Nenhum;
 	ObraParaVender = 0;
@@ -1083,6 +1084,7 @@ void ACardinalZona::AbrirPersonagem()
 		return;
 	}
 	Painel = EPainel::Personagem;
+	bNosJeitos = false;
 	if (Efeitos) Efeitos->SomDaTela(TEXT("alvo"));
 	BuscarPerfil();
 }

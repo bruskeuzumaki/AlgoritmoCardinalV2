@@ -96,6 +96,8 @@ private:
 	// --- HudVoce.cpp ---
 	/** A janela "Você": os atributos, e o que muda antes de confirmar. */
 	void Personagem(ACardinalZona* Z, float W, float H);
+	/** As sugestões: cada jeito de crescer da classe, com o que se ganha e o que se perde. */
+	void JeitosDeCrescer(ACardinalZona* Z, const TSharedPtr<FJsonObject>& At, float W, float H);
 	/** Logo depois de escolher a classe: o nível volta a 1, os pontos ficam, e a conta deles. */
 	void ClasseEscolhida(ACardinalZona* Z, float W, float H);
 	/** Embaixo da moldura da pessoa, enquanto houver ponto livre. */

@@ -151,7 +151,7 @@ class TestNaLuta(unittest.TestCase):
             v.aplicar("a", {"tipo": "habilidade", "id": h, "alvo": None})
         self.assertAlmostEqual(j.defesa_vale, 0.85)
         self.assertAlmostEqual(j.recargas["passo_para_o_lado"] - v.t, 14.0 / 1.2)
-        self.assertAlmostEqual(j.recargas["folego"] - v.t, 24.0 / 1.3)
+        self.assertAlmostEqual(j.recargas["folego"] - v.t, 24.0 / 2.0)
         self.assertAlmostEqual(j.hp, 10.0 + 30.0 * 1.5)
         barra = {b["id"]: b["recarga"] for b in classico.barra_de_habilidades(j.cb)}
         self.assertAlmostEqual(barra["passo_para_o_lado"], round(14.0 / 1.2, 2))                  # a barra mostra a recarga dela
@@ -415,3 +415,51 @@ class TestFichasDasClasses(unittest.TestCase):
         j.hp = j.vida
         viva._sofrer(c, j, 10.0, "comum")
         self.assertAlmostEqual(j.vida - j.hp, 10.0 / j.cb.aguenta)
+
+
+class TestJeitosDeCrescer(unittest.TestCase):
+    """O autor, 31/12/2026: a sugestão era sempre principal e Vitalidade; com efeitos secundários, mais de um jeito vale."""
+
+    def test_cada_classe_tem_pelo_menos_dois_e_todos_usam_todos_os_pontos(self):
+        for c in ("aprendiz", *estrada.ESTRADAS):
+            e = quem("aprendiz" if c == "aprendiz" else "normal", 8)
+            oferecidos = at.jeitos(e, c)
+            self.assertGreaterEqual(len(oferecidos), 2, c)
+            self.assertEqual(len({json.dumps(j["pontos"], sort_keys=True) for j in oferecidos}), len(oferecidos), c)
+            for j in oferecidos:
+                self.assertEqual(sum(j["pontos"].values()), at.livres(e))
+                self.assertTrue(j["nome"] and j["ganha"] and j["perde"])
+
+    def test_subindo_de_nivel_em_nivel_se_chega_a_mesma_divisao(self):
+        for jeito in ("resistente", "agil", "engenhoso", "feroz"):
+            e = quem("normal", 1)
+            for nivel in range(1, 9):
+                e["nivel"] = nivel
+                at.por(e, at.sugerir(e, "guerreiro", jeito))
+            de_uma_vez = at.sugerir(quem("normal", 8), "guerreiro", jeito)
+            for k in at.NOMES:
+                self.assertLessEqual(abs(at.postos(e, k) - de_uma_vez.get(k, 0)), 1, (jeito, k))
+
+    def test_a_janela_reconhece_o_jeito_de_quem_ja_cresceu(self):
+        e = quem("normal", 4)
+        self.assertFalse(any(j["seu"] for j in at.jeitos(e, "sacerdotisa")))
+        at.por(e, at.sugerir(e, "sacerdotisa", "engenhoso"))
+        self.assertEqual([j["id"] for j in at.jeitos(e, "sacerdotisa") if j["seu"]], ["engenhoso"])
+
+    def test_o_efeito_forte_e_de_quem_escolhe_o_atributo_em_segundo(self):
+        e = quem("normal", 8, destreza=30, inteligencia=30)
+        self.assertEqual(at.dons(e, "cacador", 100.0)["mao"], 1.0)                   # o principal dele já dá o golpe
+        self.assertAlmostEqual(at.dons(e, "guerreiro", 100.0)["mao"], 1.24)
+        self.assertAlmostEqual(at.dons(e, "mago", 100.0)["artes"], 1.09)
+        self.assertAlmostEqual(at.dons(e, "guerreiro", 100.0)["artes"], 1.30)
+
+    def test_a_destreza_apressa_o_golpe_comum_e_nao_nas_lutas_da_regra_velha(self):
+        g = Jogo()
+        g.s.normal_de_teste = ("guerreiro", 8)
+        t, _, v = g.novo("aprendiz")
+        viva, j = g.s.zonas_compartilhadas["campo_aberto"]["viva"], g.j(v)
+        j.cb.mao = 1.25
+        self.assertAlmostEqual(viva._depressa(j), 1.25)
+        viva._sempre_velha = True
+        self.assertAlmostEqual(viva._depressa(j), 1.0)
+

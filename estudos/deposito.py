@@ -32,6 +32,7 @@ with contextlib.redirect_stdout(buf):
     chao=mm.terreno_da_planta(); pos=list(mm.CHEGADA); barra=z["barra"]; desde=0; marcos={}; quedas={}; import random; rng=random.Random(int(os.environ.get("SEM","5"))); t0=time.monotonic(); r=z["retrato"]; alvo=None; longe=c.de_longe(barra)
     while time.monotonic()-t0<limite and not viva.vencida and len([1 for x in viva.jogadores.values() if x.fora_da_luta])<3:
         t=time.monotonic()-ini; ent=[]; m=r["masmorra"]; j=r["jogador"]
+        mm.por_colunas(chao,m["colunas"])
         if math.dist(pos,j["pos"])>1.5: pos=list(j["pos"])
         perigo=next((p for p in m["pancadas"] if math.dist(p["pos"],pos)<p["raio"]+.6),None); mov=None
         caido=next((o for o in r["outros"] if o["caido"] and o["levantavel"]),None)

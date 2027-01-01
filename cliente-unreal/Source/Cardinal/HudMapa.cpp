@@ -171,6 +171,17 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 		const float I = (40.f + 8.f * FMath::Sin(T * 3.f)) * S;
 		Imagem(TEXT("ponto"), static_cast<float>(P.X) - I / 2.f, static_cast<float>(P.Y) - I / 2.f, I, I, FLinearColor(1.f, 0.9f, 0.55f, 0.55f));
 	}
+	// Ler o Rastro: os bichos de longe, e em outra cor e maiores os que são únicos
+	const auto Pontilhar = [&](const TArray<FVector>& Quais, const FLinearColor& Cor, float Tamanho)
+	{
+		for (const FVector& Um : Quais)
+		{
+			const FVector2D P = Na(Um);
+			if (NaJanela(P, 4.f * S)) Imagem(TEXT("ponto"), static_cast<float>(P.X) - Tamanho / 2.f, static_cast<float>(P.Y) - Tamanho / 2.f, Tamanho, Tamanho, Cor);
+		}
+	};
+	Pontilhar(Z->RastroLido, FLinearColor(0.62f, 0.85f, 0.35f), 13.f * S);
+	Pontilhar(Z->RastroUnico, FLinearColor(1.f, 0.35f, 0.9f), 21.f * S);
 	if (Z->bBandeira && NaJanela(Na(Z->Bandeira), 4.f * S))
 	{
 		const FVector2D P = Na(Z->Bandeira);

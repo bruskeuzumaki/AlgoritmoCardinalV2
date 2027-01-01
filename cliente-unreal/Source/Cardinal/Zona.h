@@ -241,6 +241,8 @@ public:
 	bool RespostaVemAi() const;
 	TSharedPtr<FJsonObject> Achado;
 	TArray<FVestigio> Vestigios;
+	/** O que o Caçador lê no chão (Ler o Rastro), e as armadilhas que ele deixou: só ele as recebe. */
+	TArray<FVector> RastroLido, RastroUnico, MinhasArmadilhas;
 	FString AvisoDaGuilda, Selos, Dica;
 	int32 Dia = 0;
 	/** Resposta de /api/grupo: "grupo" (ou nulo) e "convites". */

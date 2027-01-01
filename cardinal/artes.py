@@ -373,10 +373,9 @@ class Artes:
 
     def _arte_guarda(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         """Curta, para o instante do golpe: quem a usa à toa fica sem ela quando o pesado vem."""
-        j.defesa_ate, j.defesa_vale = self.t + tc.duracao, tc.valor
-        if h.id == "guarda" and not self._regra_velha(j):
-            j.defesa_vale = min(GUARDA_MAX, tc.valor + j.cb.guarda_mais)
-        self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
+        vale = min(GUARDA_MAX, tc.valor + j.cb.guarda_mais) if h.id == "guarda" and not self._regra_velha(j) else tc.valor
+        self._defender(j, self.t + tc.duracao, vale)
+        self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(self.t + tc.duracao, 3))
 
     def _arte_reparo(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         self.ao_reparar(j.pid, tc.raio, tc.valor)

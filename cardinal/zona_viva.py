@@ -211,6 +211,8 @@ class Jogador:
     prox_auto: float = 0.0
     defesa_ate: float = -1.0
     defesa_vale: float = REDUCAO_DA_COURACA      # quanto do golpe fica nela
+    segunda_ate: float = -1.0        # a defesa mais fraca que espera a forte acabar
+    segunda_vale: float = 0.0
     caido_ate: float = -1.0          # > t: caído
     ultimo_dano: float = -99.0
     passivo: float = 0.0
@@ -360,7 +362,7 @@ class ZonaViva(Artes):
         return j
 
     # tempos absolutos do relógio da zona: ao mudar de zona, todos andam o mesmo tanto (o que já passou continua passado, o que falta continua faltando)
-    _TEMPOS = ("prox_auto", "gcd", "defesa_ate", "caido_ate", "ultimo_dano", "salto_em", "apagado_ate", "ligeiro_ate", "ultimo_golpe", "andou_em", "repique_ate",
+    _TEMPOS = ("prox_auto", "gcd", "defesa_ate", "segunda_ate", "caido_ate", "ultimo_dano", "salto_em", "apagado_ate", "ligeiro_ate", "ultimo_golpe", "andou_em", "repique_ate",
                "firme_ate", "ficar_ate", "protegido_ate", "escudo_ate", "rastro_ate", "cura_em", "repique_mostra")
 
     def receber(self, j: Jogador, relogio_de_antes: float) -> None:
@@ -707,6 +709,15 @@ class ZonaViva(Artes):
             if novo is not None:
                 self._ev("alvo_da_criatura", criatura=c.id, jogador=novo)
 
+    def _defender(self, j: Jogador, ate: float, vale: float) -> None:
+        """Duas defesas não se somam nem se estragam: vale a mais forte, e a outra fica com o tempo que lhe sobrar."""
+        if self.t < j.defesa_ate and j.defesa_vale > vale:
+            j.segunda_ate, j.segunda_vale = ate, vale
+            return
+        if self.t < j.defesa_ate and j.defesa_ate > ate:
+            j.segunda_ate, j.segunda_vale = j.defesa_ate, j.defesa_vale
+        j.defesa_ate, j.defesa_vale = ate, vale
+
     def _efeito(self, j: Jogador, h: Habilidade, c: Optional[Criatura], conj: Optional[dict[str, Any]] = None) -> None:
         if self._arte(j, h, c, conj or {}):
             return
@@ -714,11 +725,11 @@ class ZonaViva(Artes):
         teto = 1.0 + 3.0 * (CONSTITUICAO.habilidade_potencia_max - 1.0)
         mult = min(teto, 1.0 + 3.0 * bonus_da_habilidade(h, j.cb.arma, PRECISAO_CLASSICA))
         if tc.efeito == "defesa":
-            j.defesa_ate, j.defesa_vale = self.t + tc.duracao, REDUCAO_DA_COURACA
+            self._defender(j, self.t + tc.duracao, REDUCAO_DA_COURACA)
             self.reunir_o_bando(j, tc.duracao)
             aqui = [round(x, 2) for x in j.pos]
             self._ev("arte", id=h.id, jogador=j.pid, de=aqui, pos=aqui, raio=0.0)          # quem está perto vê a pessoa se fechar
-            self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
+            self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(self.t + tc.duracao, 3))
             return
         if c is None or not c.viva:
             return
@@ -1034,6 +1045,8 @@ class ZonaViva(Artes):
                     self._ev("interrompida", para=j.pid, id="reanimar", motivo="você foi atingido")
                     j.conj = None
                 return
+        if self.t >= j.defesa_ate and self.t < j.segunda_ate:
+            j.defesa_ate, j.defesa_vale, j.segunda_ate = j.segunda_ate, j.segunda_vale, -1.0
         if self.t < j.defesa_ate:
             self._ev("segurou", para=j.pid, jogador=j.pid, criatura=c.id, valor=round(dano * j.defesa_vale, 1), golpe=tipo)
             dano *= 1.0 - j.defesa_vale
@@ -1089,7 +1102,7 @@ class ZonaViva(Artes):
                                        "inicio": conj.get("inicio", 0.0), "fim": conj.get("fim", 0.0)},
                         "recarga_global": round(max(0.0, j.gcd - t), 2),
                         "recargas_lista": [{"id": k, "resta": round(v - t, 2)} for k, v in j.recargas.items() if v > t],
-                        "defesa": round(max(0.0, j.defesa_ate - t), 2), "grupo": g or "", "arma": j.arma, "embainhada": j.embainhada, "postura": j.postura,
+                        "defesa": round(max(0.0, j.defesa_ate - t, j.segunda_ate - t), 2), "grupo": g or "", "arma": j.arma, "embainhada": j.embainhada, "postura": j.postura,
                         "reserva": self._ver_reserva(j), "estados": self._ver_estados(j)},
             "outros": [{"id": o.pid, "apelido": o.apelido, "pos": [round(o.pos[0], 3), round(o.pos[1], 3)],
                         "vida": round(o.hp / o.vida, 3), "caido": o.caido(t), "levantavel": self._levantavel(o),

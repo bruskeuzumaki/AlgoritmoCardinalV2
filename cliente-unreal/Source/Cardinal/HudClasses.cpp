@@ -103,7 +103,7 @@ void ACardinalHud::Classes(ACardinalZona* Z, float W, float H)
 	Escrever(TEXT("De que distância você ataca"), X2 + M, C, 16.f, ClTitulo);
 	C += 25.f * S;
 	const float Alcance = static_cast<float>(Num(Q, TEXT("alcance"))), XR = X2 + M + 62.f * S, LR = Dentro2 - 62.f * S;
-	const float Longe = LR * 0.72f * FMath::Clamp((Alcance > 0.f ? Alcance : 3.f) / 26.f, 0.f, 1.f);
+	const float Longe = LR * 0.64f * FMath::Clamp((Alcance > 0.f ? Alcance : 3.f) / 26.f, 0.f, 1.f);
 	Imagem(TEXT("ic_bicho"), X2 + M, C, 50.f * S, 50.f * S, ClFraco);
 	DrawRect(ClBorda, XR, C + 23.f * S, LR, 4.f * S);
 	DrawRect(Cor.Clara, XR, C + 21.f * S, Longe, 8.f * S);
@@ -181,7 +181,7 @@ void ACardinalHud::Classes(ACardinalZona* Z, float W, float H)
 		Escrever(Texto, BX + BL / 2.f, BY + 15.f * S, 16.f, FLinearColor(0.42f, 0.37f, 0.29f), true);
 	};
 	const bool bEstaProva = Id == Provando;
-	if (bProva) Botao(bEstaProva ? TEXT("Parar de provar") : TEXT("Provar"), XProvar, BY, LProvar, AltoDoBotao, false, [Z, Id, bEstaProva]() { Z->Trilhar(TEXT("provar"), bEstaProva ? FString(TEXT("aprendiz")) : Id); });
+	if (bProva) Botao(bEstaProva ? TEXT("Parar de provar") : TEXT("Provar"), XProvar, BY, LProvar, AltoDoBotao, false, [Z, Id, bEstaProva]() { Z->ClasseVista = Id; Z->Trilhar(TEXT("provar"), bEstaProva ? FString(TEXT("aprendiz")) : Id); });
 	else Parado(TEXT("Provar no nível 6"), XProvar, LProvar);
 	const FString Escolher = TEXT("Escolher ") + NomeDela;
 	if (bEscolhe) Botao(Escolher, XEscolher, BY, LEscolher, AltoDoBotao, true, [Z, Id]() { Z->CaminhoCerto = Id; });

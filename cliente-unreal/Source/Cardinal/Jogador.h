@@ -46,6 +46,8 @@ public:
 
 	/** Passo leve: segurando Ctrl, ou ligado com V. */
 	bool bDeLeve = false;
+	/** O jeito do nível 7 muda a corrida: 1 é a de todos. Quem decide é o servidor. */
+	float Ligeireza = 1.f;
 	bool bPodeAndar = true;
 	TWeakObjectPtr<AEfeitos> Efeitos;
 

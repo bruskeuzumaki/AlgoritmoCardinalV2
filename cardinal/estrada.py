@@ -352,7 +352,7 @@ def _para_escolher(e: dict[str, Any], c: str) -> dict[str, Any]:
     f, k = ESTRADAS[c], CAMINHOS[c]
     aprende = [{"nivel": n, "id": h, "nome": HABILIDADES[h].nome, "faz": HABILIDADES[h].faz} for d, n, h in f["aprende"] if d == "normal"]
     jeitos = " ".join(f"{HABILIDADES[h].nome.removeprefix('Jeito: ')}: {HABILIDADES[h].faz}." for h in f["jeitos"])
-    aprende.append({"nivel": JEITO_NO, "id": "", "nome": "O seu jeito", "faz": "Você escolhe um de dois, e pode trocar quando quiser. " + jeitos})
+    aprende.append({"nivel": JEITO_NO, "id": "", "nome": "O seu jeito", "faz": "Você escolhe um, e pode trocar quando quiser. " + jeitos})
     da_espada, dela = k.na_mao == "espada", atributos.principal({}, c)
     tem, mais = atributos.total(e), atributos.POR_NIVEL["normal"]
     return {"id": c, "nome": k.nome, "dom": k.dom, "habilidades": [h for d, n, h in f["aprende"] if (d, n) == ("normal", 1)], **f["ficha"],

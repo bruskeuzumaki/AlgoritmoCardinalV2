@@ -388,8 +388,16 @@ void ACardinalZona::Receber(const FObj& R)
 	ConjuraDe = Agorinha + static_cast<float>(Num(Conj, TEXT("inicio"))) - T;
 	ConjuraAte = Agorinha + static_cast<float>(Num(Conj, TEXT("fim"))) - T;
 
+	RastroLido.Reset();
+	RastroUnico.Reset();
+	for (const FObj& Um : Lista(R, TEXT("rastro"))) (Sim(Um, TEXT("unico")) ? RastroUnico : RastroLido).Add(Posicao(Um, TEXT("pos")));
+	MinhasArmadilhas.Reset();
+	for (const FObj& Uma : Lista(R, TEXT("armadilhas"))) MinhasArmadilhas.Add(Posicao(Uma, TEXT("pos")));
+
 	if (Eu)
 	{
+		const float Corre = static_cast<float>(Num(Sub(J, TEXT("estados")), TEXT("corre")));
+		Eu->Ligeireza = Corre > 0.f ? FMath::Clamp(Corre, 0.5f, 1.5f) : 1.f;
 		Eu->bPodeAndar = !bCaido;
 		Eu->bMaosOcupadas = (Forja && Forja->Aberta()) || (Alquimia && Alquimia->Aberta());
 		Eu->Figura->Caido(bCaido);

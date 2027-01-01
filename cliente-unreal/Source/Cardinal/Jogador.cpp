@@ -162,7 +162,7 @@ void AJogador::Tick(float DeltaSeconds)
 
 	if (C->WasInputKeyJustPressed(EKeys::V)) bLeveLigado = !bLeveLigado;
 	bDeLeve = bLeveLigado || C->IsInputKeyDown(EKeys::LeftControl);
-	GetCharacterMovement()->MaxWalkSpeed = bDeLeve ? 280.f : 700.f;      // até 3,6 m/s o servidor não conta barulho
+	GetCharacterMovement()->MaxWalkSpeed = bDeLeve ? 280.f : 700.f * Ligeireza;      // até 3,6 m/s o servidor não conta barulho
 	if (bPodeAndar)
 	{
 		const FRotationMatrix Giro(FRotator(0.f, Vista.Yaw, 0.f));

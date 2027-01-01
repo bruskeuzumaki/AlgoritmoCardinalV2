@@ -1,6 +1,6 @@
 [
   {"id": "guerreiro", "golpe_firme": true,
-   "ficha": {"papel": "Ataque, de perto", "luta": "Você corre até o bicho, deixa-o tonto e corta o golpe pesado dele antes que caia.", "so": "A sua defesa é interromper. Quem acerta a hora apanha pouco.", "grupo": "O bicho que você abre apanha mais de todos.", "atencao": "você luta colado no bicho. Errar a hora custa caro."},
+   "ficha": {"papel": "Ataque, de perto", "luta": "Você corre até o bicho, deixa-o tonto e corta o golpe pesado dele antes que caia.", "so": "A sua defesa é interromper. Quem acerta a hora apanha pouco.", "grupo": "Você abre a guarda do bicho, e todos o ferem mais.", "atencao": "você luta colado no bicho. Errar a hora custa caro."},
    "aprende": [["normal", 1, "investida"], ["normal", 2, "golpe_de_abertura"], ["normal", 3, "corte_baixo"], ["normal", 4, "lamina_ressoante"], ["normal", 5, "firmar_o_pe"], ["normal", 6, "golpe_no_pesado"], ["normal", 8, "brecha"]],
    "jeitos": ["jeito_duas_maos", "jeito_lamina_e_escudo"],
    "pede": {"incomum": {"abates": 60, "interrompeu": 12}, "rara": {"abates": 180, "interrompeu": 45}},
@@ -21,7 +21,7 @@
    "escolheu": "O cajado está quente na ponta. Ninguém o acendeu.",
    "sobe": {"incomum": "O fogo que você pediu emprestado trouxe outros com ele.", "rara": "Por um instante você não sentiu frio nenhum. Isso devia preocupar."}},
   {"id": "cacador", "golpe_firme": false,
-   "ficha": {"papel": "Ataque, de longe", "luta": "Você ataca antes de ser visto, prende a presa e se afasta quando ela chega perto.", "so": "A primeira flecha, em quem não viu você, é a mais forte. Depois, mantenha distância.", "grupo": "A presa que você marca apanha mais de todos.", "atencao": "você precisa de espaço. Cercado por vários bichos, sofre."},
+   "ficha": {"papel": "Ataque, de longe", "luta": "Você ataca antes de ser visto, prende a presa e se afasta quando ela chega perto.", "so": "A primeira flecha, em quem não viu você, é a mais forte. Depois, mantenha distância.", "grupo": "Você marca a presa, e todos a ferem mais.", "atencao": "você precisa de espaço. Cercado por vários bichos, sofre."},
    "aprende": [["normal", 1, "flecha_certeira"], ["normal", 2, "marcar_a_presa"], ["normal", 3, "salto_para_tras"], ["normal", 4, "laco"], ["normal", 5, "armadilha"], ["normal", 6, "flecha_que_atravessa"], ["normal", 8, "ler_o_rastro"]],
    "jeitos": ["jeito_arco_longo", "jeito_arco_curto"],
    "pede": {"incomum": {"abates": 60, "arte:marcar_a_presa": 15}, "rara": {"abates": 180, "arte:marcar_a_presa": 50, "poupou": 1}},

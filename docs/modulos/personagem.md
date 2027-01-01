@@ -89,7 +89,7 @@ Ajustes em efeitos que já existiam: `area` com `duracao` e `valor` vira um chã
 19. A represa e o jeito não se usam: não vão para a barra, e a ficha que os marca como ativos é recusada.
 
 Como o desenho foi traduzido para o motor, e o que ficou de fora de propósito:
-- **Mais vida, menos vida** (Aço Pesado, Aço Leve) viram `toma` (o que apanha), porque a vida máxima é uma só em todo o motor. **Esquiva melhor** vira `corre` (velocidade): o servidor só limita quem corre mais do que isto, então o cliente precisa ler `jogador.estados.corre` (A1.6).
+- **Mais vida, menos vida** (Aço Pesado, Aço Leve) viram `toma` (o que apanha), porque a vida máxima é uma só em todo o motor. **Esquiva melhor** vira `corre` (velocidade): o servidor só limita quem corre mais do que isto, e o cliente corre conforme `jogador.estados.corre` (desde 31/12/2026).
 - **Muralha** usa o efeito `guarda` (que já existia) e não o `defesa`, porque o `defesa` também reúne o bando, que é da Couraça. "Pela frente" não existe: o servidor não conhece para onde o bicho olha.
 - **Brecha** vale em qualquer bicho: o "tonto" do texto não é exigido (a A1.5 decide se o exige).
 - **Nota Grave** convive com a Nota Aguda, que continua interrompendo: quem já tinha não perde nada.

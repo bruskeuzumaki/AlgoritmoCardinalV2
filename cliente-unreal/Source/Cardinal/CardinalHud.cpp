@@ -340,6 +340,9 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	if (bNoSalao) Marcar(Salao->OndeSeSai(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	else if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	if (const ACavaleiro* D = Z->Cavaleiro(); D && D->bChamando) Marcar(D->Altar, FLinearColor(0.72f, 0.76f, 0.85f), 18.f, true);
+	for (const FVector& Um : Z->RastroLido) Marcar(Um, FLinearColor(0.62f, 0.85f, 0.35f), 11.f, false);
+	for (const FVector& Um : Z->RastroUnico) Marcar(Um, FLinearColor(1.f, 0.35f, 0.9f), 17.f, true);
+	for (const FVector& Uma : Z->MinhasArmadilhas) Marcar(Uma, FLinearColor(0.95f, 0.95f, 0.95f), 12.f, false);
 	for (const FVestigio& V : Z->Vestigios) if (!V.bVisto) Marcar(V.Onde, FLinearColor(0.25f, 0.65f, 1.f), 13.f, false);
 	if (const ACaravana* C = Z->NaEstrada(); C && C->bVisivel) Marcar(C->GetActorLocation(), C->Estado == TEXT("atacada") ? FLinearColor(1.f, 0.25f, 0.1f) : FLinearColor(0.85f, 0.62f, 0.35f), 18.f, true);
 	if (!bMasmorra)

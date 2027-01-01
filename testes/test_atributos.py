@@ -396,3 +396,22 @@ class TestFichasDasClasses(unittest.TestCase):
                 if d == "normal":
                     self.assertTrue(_aplicavel(HABILIDADES[h], estrada.arma(e, c), 0.0), f"{c}: {h} não funciona na classe comum")
 
+    def test_a_couraca_nao_estraga_a_muralha(self):
+        g = Jogo()
+        g.s.normal_de_teste = ("guardiao", 8)
+        t, _, v = g.novo("aprendiz")
+        viva, j = g.s.zonas_compartilhadas["campo_aberto"]["viva"], g.j(v)
+        viva._efeito(j, HABILIDADES["muralha"], None)                 # 60% por 5 s
+        agora = viva.t
+        viva.t = agora + 1.0
+        viva._efeito(j, HABILIDADES["couraca_de_ferro"], None)        # 40% por 6 s, até agora + 7
+        self.assertEqual(j.defesa_vale, 0.6)
+        viva.t = agora + 5.5                                          # a Muralha acabou; a Couraça ainda vale
+        j.hp = j.vida
+        c = viva.criaturas[0]
+        viva._sofrer(c, j, 10.0, "comum")
+        self.assertAlmostEqual(j.vida - j.hp, 10.0 * 0.6 / j.cb.aguenta)
+        viva.t = agora + 7.5
+        j.hp = j.vida
+        viva._sofrer(c, j, 10.0, "comum")
+        self.assertAlmostEqual(j.vida - j.hp, 10.0 / j.cb.aguenta)

@@ -406,7 +406,9 @@ class TestDepositoFacil(unittest.TestCase):
             if oficial:
                 s.banco = SimpleNamespace(oficial=True, guardar=lambda *a, **k: None)
             z = s.entrar_na_zona(t, "dungeon")
-            vidas[nome] = s.zonas_compartilhadas[s.zonas_vivas[z["zona_viva"]]["zona"]]["viva"].criatura(REI).vida
+            viva = s.zonas_compartilhadas[s.zonas_vivas[z["zona_viva"]]["zona"]]["viva"]
+            viva._crescer(viva.criatura(REI))
+            vidas[nome] = viva.criatura(REI).vida
         self.assertAlmostEqual(vidas["facil"], vidas["sempre"] / 10, places=3)
         self.assertEqual(vidas["oficial"], vidas["sempre"])
 

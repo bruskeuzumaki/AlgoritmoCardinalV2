@@ -2586,10 +2586,7 @@ class Servico:
         if zona == "dungeon":
             zc["viva"] = masmorra.Masmorra(self.rng.randrange(1, 2 ** 31), ao_abater, ao_cair, grupo_de, ao_vencer)
             if self.deposito_de_teste and not (self.banco is not None and self.banco.oficial):
-                zc["viva"].medida_de_teste = 0.1
-                for c in zc["viva"].criaturas:
-                    if c.monstro is not None:                     # os ajudantes ainda não foram chamados
-                        zc["viva"]._crescer(c)
+                zc["viva"].medida_de_teste = 0.1                  # entra na conta no primeiro golpe de cada bicho (_crescer)
 
             def ao_dizer(quando: str) -> None:
                 """O que acontece lá dentro dá à dupla motivo para falar. Quem os chamou ouve; e se perderam, eles dizem por quê."""

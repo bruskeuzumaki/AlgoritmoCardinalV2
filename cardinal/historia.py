@@ -222,12 +222,12 @@ COMPLEMENTO_FAZ = {"couro_da_loba": "Nas quedas, a arma se gasta só a metade.",
                    "lasca_da_lamina": "Escape de um golpe pesado com o Passo para o Lado, e o seu próximo golpe bate mais forte.",
                    "pedra_da_conta": "Uma vez por luta, um golpe que empurra não tira você do lugar nem interrompe a sua habilidade."}
 
-# O Risca-Chão (risca_chao.py). Textos aprovados pelo autor em 01/01/2027; os marcados com * vieram depois do sim
+# O Risca-Chão (risca_chao.py). Textos aprovados pelo autor em 01/01/2027
 RISCA_PERIGO = "Lugar perigoso. O que vive aqui é muito mais forte que você."
 RISCA_VISTO = "O que se mexe lá no fundo não é pedra. Quando ele se vira, a luz bate numa lâmina quebrada. O lombo cresceu em volta dela."
 RISCA_LICAO = "Não fuja do fogo no chão. Corra para ele e atravesse a linha."
-RISCA_CRAVOU = "A lâmina cravou no chão. Bata agora!"                                                       # *
-RISCA_PARTIU = "Ele levanta a cabeça, escuta alguma coisa que você não ouve, e vai embora riscando o chão."      # *
+RISCA_CRAVOU = "A lâmina cravou no chão. Bata agora!"
+RISCA_PARTIU = "Ele levanta a cabeça, escuta alguma coisa que você não ouve, e vai embora riscando o chão."
 RISCA_ACORDOU = "Você acorda na vila com terra na boca. No ombro ficou um risco fino e reto, que não sangra. Quando o chão bate, ele lateja."
 RISCA_VENCIDO = "Ele não cai de uma vez. Dobra as patas devagar, como quem enfim acha onde se deitar. A lâmina se solta sozinha."
 RISCA_SABE, RISCA_FALTA = "Esta lâmina saiu da oficina do ferreiro velho.", "Quem a cravou nele?"
@@ -237,15 +237,15 @@ MARCA_DO_RISCO = {"nome": "Marca do Risco", "da": "Os javalis comuns não começ
                   "tira": "O Risca-Chão reconhece você de longe, e o golpe dele mata desde o primeiro.",
                   "sai": "A Mestra sabe tirar, com gordura de coelho e fel de lobo. Ou quando ele cair."}
 MESTRA_E_O_RISCA = "Esse trabalho eu não ofereço. Quem volta de lá volta contando a mesma coisa: o fogo no chão chega antes dele."
-MESTRA_E_O_RISCA_CAIDO = "Risquei o nome dele do livro. Foi o único risco que me deu gosto fazer."                  # *
+MESTRA_E_O_RISCA_CAIDO = "Risquei o nome dele do livro. Foi o único risco que me deu gosto fazer."
 MESTRA_TIRA_A_MARCA = "Arde. E depois você volta a ser só mais um, para ele e para os outros."
 INFORMANTE_E_O_RISCA = "Correram dele, todos, e todos em linha reta. Só um voltou inteiro, e esse tem vergonha de contar. Diz que tropeçou para o lado errado."
-INFORMANTE_OUVIU_O_RISCA = "Hoje ouvi ferro riscando o chão {onde}."                                                  # *
-INFORMANTE_E_O_RISCA_CAIDO = "Parou de riscar. Eu ainda acordo na hora em que ele passava."                           # *
+INFORMANTE_OUVIU_O_RISCA = "Hoje ouvi ferro riscando o chão {onde}."
+INFORMANTE_E_O_RISCA_CAIDO = "Parou de riscar. Eu ainda acordo na hora em que ele passava."
 CARAVANA_E_O_RISCA = ("\"Meu pai dizia que javali velho larga o bando para morrer. Esse largou e não morreu. Tem ferro nas costas, e não é ferro de javali. "
                       "Ferro de javali não tem cabo.\"")
-CARAVANA_OUVIU_O_RISCA = "\"Ouviram? Ferro riscando o chão, {onde}. Hoje a gente passa falando baixo.\""              # *
-REI_DEIXOU_A_PEDRA = "Onde ele parou ficou uma pedra redonda, riscada. Cabe na sua mão."                              # *
+CARAVANA_OUVIU_O_RISCA = "\"Ouviram? Ferro riscando o chão, {onde}. Hoje a gente passa falando baixo.\""
+REI_DEIXOU_A_PEDRA = "Onde ele parou ficou uma pedra redonda, riscada. Cabe na sua mão."
 LAMINA_PALAVRA = "Uma palavra apareceu na sua arma. Você não a gravou."
 
 

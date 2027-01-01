@@ -54,7 +54,7 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
     - **Escapa quem corre na direção dele:** nos primeiros 9 m da corrida ele não derruba ninguém. A linha acompanha a pessoa: correr de lado ou para longe não adianta, nem o Passo para o Lado, que leva para longe. De onde ele para até o trecho seguro dá 1,4 s de corrida: sobra um segundo para entender.
     - Segue a regra dos letais (33): a primeira vez, em cada tentativa, tira metade e não derruba; guarda e escudo não seguram; o Ficar segura. Quem tem a Marca não recebe lição.
     - Se não pega ninguém, a lâmina crava: 5 s preso, apanhando 50% a mais. Abaixo de 40% da vida, risca mais vezes.
-    - **Pedra no caminho protege quem está atrás dela**, mas não dá a abertura: ele para, e a lâmina não crava. Encostar numa pedra não impede o risco de começar.
+    - **Pedra no caminho protege quem está atrás dela** (aprovado pelo autor em 01/01/2027), mas não dá a abertura: ele para, e a lâmina não crava. Encostar numa pedra não impede o risco de começar.
     - O risco começado vai até o fim: sair do alcance dele no meio não desfaz a luta.
 36. **Bicho único no campo aberto conta as quedas de cada pessoa** (`ZonaViva.unico`), como os chefes de masmorra (regra 22), sem mexer com quem está no mesmo campo e não luta com ele. Na terceira, ela não o fere mais nem é levantada, e ele passa por ela sem tocar. Só conta a queda que foi dele.
     - De fora da arena (`LARGA_A`, 62 m do meio) ninguém o fere: a tela manda chegar mais perto.

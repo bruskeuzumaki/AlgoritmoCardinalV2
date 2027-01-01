@@ -10,6 +10,9 @@ Duas coisas diferentes, de propósito:
 from __future__ import annotations
 
 RARIDADES = ("normal", "incomum", "rara", "epica", "lendaria")
+# Como se diz a quem joga (o autor, 01/01/2027). A tela nunca conta quantas existem: só mostra as que a pessoa já conhece,
+# para que uma nova possa chegar um dia sem ter sido anunciada.
+NA_TELA = {"normal": "Comum", "incomum": "Incomum", "rara": "Raro", "epica": "Épico", "lendaria": "Lendário"}
 
 # Quanto a raridade multiplica o valor de um item.
 MULTIPLICADOR_DE_VALOR = {"normal": 1.0, "incomum": 2.0, "rara": 4.0, "epica": 8.0, "lendaria": 20.0}

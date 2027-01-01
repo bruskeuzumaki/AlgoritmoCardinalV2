@@ -74,6 +74,7 @@ POSTOS = {"t1": ("golem_de_minerio", (-8.0, 21.0)), "t2": ("golem_de_minerio", (
           "a1": ("golem_de_minerio", (-13.0, 82.0)), "a2": ("golem_de_minerio", (13.0, 82.0))}
 DA_SALA_DO_MINERIO = ("t1", "t2", "t3")
 AJUDANTES = ("a1", "a2")
+ELITES = ("brasa",)               # quem guarda sozinho uma sala: leva a caveira, como o Rei (historia.LEGENDA)
 
 
 def _dentro(x: float, z: float) -> bool:
@@ -171,7 +172,7 @@ class Masmorra(ZonaViva):
 
     # --- quem mora aqui ------------------------------------------------------------------------------------
     def _criar_criaturas(self, semente: int) -> list[Criatura]:
-        return [Criatura(cid, p, renasce_em=math.inf) for cid, (_, p) in POSTOS.items()]
+        return [Criatura(cid, p, renasce_em=math.inf, posto="chefe" if cid == REI else "elite" if cid in ELITES else "") for cid, (_, p) in POSTOS.items()]
 
     def _povoar(self, c: Criatura) -> None:
         if c.id in AJUDANTES:

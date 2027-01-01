@@ -57,7 +57,7 @@ public:
 	// a fila de lotes
 	void BuscarFila();
 	void MaisPecas(int32 Passo);
-	void IniciarLote();
+	void IniciarLote(const FString& Receita);
 	void RetirarLote(int32 Posicao);
 	void CancelarLote(int32 Posicao);
 

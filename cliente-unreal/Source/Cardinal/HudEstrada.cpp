@@ -1,5 +1,6 @@
 // As duas árvores, lado a lado: a de combate e a de ofício. Só se vê por onde já se andou; o resto é véu.
 #include "CardinalHud.h"
+#include "Lamina.h"
 #include "Leitura.h"
 #include "Zona.h"
 
@@ -55,8 +56,9 @@ float ACardinalHud::Arvore(const FString& Titulo, const TArray<TSharedPtr<FJsonO
 		if (bVeu) Escrever(TEXT("O que vem depois, ninguém conta."), X + 18.f * S, C + 13.f * S, 14.f, PalidoDaArvore);
 		else
 		{
-			const FString Degrau = Txt(N, TEXT("degrau"));
-			Escrever(Txt(N, TEXT("nome")) + (Degrau.IsEmpty() || Degrau == TEXT("aprendiz") ? FString() : TEXT("  ·  ") + Degrau), X + 18.f * S, C + 9.f * S, 19.f, bAgora ? ChamaDaArvore : PapelDaArvore);
+			const FString Raridade = Txt(N, TEXT("raridade"));
+			if (!Raridade.IsEmpty()) Escrever(FLamina::NomeDaRaridade(Raridade), X + L - 176.f * S, C + 10.f * S, 16.f, FLamina::CorDaRaridade(Raridade));
+			Escrever(Txt(N, TEXT("nome")), X + 18.f * S, C + 9.f * S, 19.f, bAgora ? ChamaDaArvore : PapelDaArvore);
 			const int32 Nivel = Int(N, TEXT("nivel")), Ate = FMath::Min(Int(N, TEXT("ate")), 12);
 			for (int32 k = 0; k < Ate; ++k) DrawRect(k < Nivel ? ChamaDaArvore : FLinearColor(1.f, 1.f, 1.f, 0.16f), X + 18.f * S + k * 20.f * S, C + 42.f * S, 14.f * S, 5.f * S);
 			Escrever(FString::Printf(TEXT("nível %d"), Nivel), X + L - 78.f * S, C + 12.f * S, 14.f, PalidoDaArvore);

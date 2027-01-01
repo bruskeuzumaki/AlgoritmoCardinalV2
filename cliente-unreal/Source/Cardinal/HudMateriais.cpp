@@ -1,6 +1,7 @@
 // Os materiais de qualquer ofício: um espaço por material na tela, e uma janela só para escolher o que vai nele.
 // A lista pode crescer à vontade: a janela mostra em grade, primeiro o que a pessoa tem, e vira a página.
 #include "CardinalHud.h"
+#include "Lamina.h"
 #include "Engine/Canvas.h"
 
 namespace
@@ -27,7 +28,7 @@ void ACardinalHud::EspacoDeMaterial(const FString& Rotulo, const FMaterialNaTela
 	if (!O.Vista.IsEmpty() || !O.Proprio.IsEmpty()) IconeDaLamina(O.Vista, O.Proprio, X + 15.f * S, Y + 15.f * S, 52.f * S);
 	else if (!O.Icone.IsNone()) Imagem(O.Icone, X + 15.f * S, Y + 15.f * S, 52.f * S, 52.f * S, O.Tinta);
 	Escrever(Rotulo, X + 86.f * S, Y + 9.f * S, 14.f, MtTitulo);
-	Escrever(O.Nome, X + 86.f * S, Y + 28.f * S, 19.f, MtTexto);
+	Escrever(O.Nome, X + 86.f * S, Y + 28.f * S, 19.f, O.Raridade.IsEmpty() ? MtTexto : FLamina::CorDaRaridade(O.Raridade));
 	Escrever(O.Linha, X + 86.f * S, Y + 54.f * S, 15.f, O.bApagada ? MtFraco : O.bBasta ? MtBom : MtFalta);
 	if (!bAbre) return;
 	Escrever(Acao, X + L - 58.f * S, Y + 31.f * S, 16.f, bEmCima ? MtTitulo : MtTexto, true);
@@ -68,17 +69,18 @@ void ACardinalHud::EscolherMaterial(const FString& Titulo, const TArray<FMateria
 		if (!O.Vista.IsEmpty() || !O.Proprio.IsEmpty()) IconeDaLamina(O.Vista, O.Proprio, QX + 10.f * S, QY + 14.f * S, 52.f * S);
 		else if (!O.Icone.IsNone()) Imagem(O.Icone, QX + 10.f * S, QY + 14.f * S, 52.f * S, 52.f * S, O.Tinta);
 		const float TX = QX + 72.f * S;
+		const FLinearColor CorDoNome = O.Raridade.IsEmpty() ? MtTexto : FLamina::CorDaRaridade(O.Raridade);
 		const FLinearColor CorDaLinha = O.bApagada ? MtFraco : O.bBasta ? MtBom : MtFalta;
 		if (O.Vista.IsEmpty())
 		{
-			Escrever(O.Nome, TX, QY + 9.f * S, 18.f, MtTexto);
+			Escrever(O.Nome, TX, QY + 9.f * S, 18.f, CorDoNome);
 			Escrever(O.Linha, TX, QY + 34.f * S, 14.f, CorDaLinha);
 			Paragrafo(O.Detalhe, TX, QY + 56.f * S, QL - 80.f * S, 14.f, MtFraco);
 		}
 		else
 		{
 			// nome de arma é longo ("Tempestade do Ferreiro sem Nome"): pode tomar duas linhas, e o resto desce
-			const float Desce = QY + 8.f * S + Paragrafo(O.Nome, TX, QY + 8.f * S, QL - 80.f * S, 16.f, MtTexto);
+			const float Desce = QY + 8.f * S + Paragrafo(O.Nome, TX, QY + 8.f * S, QL - 80.f * S, 16.f, CorDoNome);
 			Escrever(O.Linha, TX, Desce + 2.f * S, 14.f, CorDaLinha);
 			Escrever(O.Detalhe, TX, Desce + 21.f * S, 14.f, MtFraco);
 		}

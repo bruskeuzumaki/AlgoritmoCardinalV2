@@ -123,6 +123,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Figura`, `BonecoAnim` | corpo, espada e animações |
 | `Efeitos` | sons, faíscas e clarões |
 | `Forja`, `HudForja`, `HudOficina` | a bancada, e a tela em que se escolhe o que forjar |
+| `HudOficio` | as peças da tela de toda profissão: receitas com maestria, materiais, lote com chances e fila |
 | `HudMateriais` | o espaço de material e a janela de escolha, para qualquer ofício |
 | `Alquimia`, `HudAlquimia` | a bancada do alquimista e a fila de lotes |
 | `HudMestra` | a conversa com a Mestra e a página dos contratos |

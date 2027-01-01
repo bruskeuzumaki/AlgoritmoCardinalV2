@@ -36,9 +36,14 @@ namespace
 
 	FLinearColor CorDe(const ACriatura* C)
 	{
-		if (C->bForte) return C->bContraVoce ? FLinearColor(0.95f, 0.22f, 0.85f) : FLinearColor(0.74f, 0.42f, 1.f);      // roxo: muito acima de você
 		return C->bContraVoce ? FLinearColor(1.f, 0.15f, 0.1f) : C->bPacifica ? FLinearColor(0.85f, 0.8f, 0.65f) : FLinearColor(1.f, 0.62f, 0.1f);
 	}
+
+	/** Turquesa: uma criatura rara ou nomeada. Nenhuma qualidade de item usa esta cor. */
+	const FLinearColor CorDaUnica(0.25f, 0.95f, 0.92f);
+	bool EhUnica(const ACriatura* C) { return C->Posto == TEXT("rara") || C->Posto == TEXT("nomeada"); }
+	/** A caveira é só de elite e de chefe (o autor, 01/01/2027). */
+	bool TemCaveira(const ACriatura* C) { return C->Posto == TEXT("elite") || C->Posto == TEXT("chefe"); }
 }
 
 // --- peças -------------------------------------------------------------------------------------------
@@ -199,8 +204,13 @@ void ACardinalHud::Placa(const ACriatura* C, const FLinearColor& Cor, bool bAlvo
 	if (D > 4500.0 && !bAlvo) return;
 	const float L = (bAlvo ? 120.f : 84.f) * S, X = static_cast<float>(P.X), Y = static_cast<float>(P.Y);
 	if (X > Canvas->SizeX - (LarguraDaMissao + 40.f) * S && Y < 354.f * S + FMath::Max(AltoDaJornada, 46.f * S)) return;      // o canto do minimapa e da missão é só deles
-	Escrever(C->Nome + (C->bVoltando ? TEXT(" (voltando)") : C->bCaido ? TEXT(" (no chão)") : TEXT("")), X, Y - 24.f * S, bAlvo ? 18.f : 15.f, Cor, true);
-	if (bProcurada) Imagem(TEXT("mp_alvo"), X - 9.f * S, Y - 46.f * S, 18.f * S, 18.f * S);      // conta para uma missão sua
+	// embaixo do nome, o que ela é. "Muito mais forte que você" só de perto ou no alvo: é aviso, não enfeite
+	const bool bLegenda = !C->Legenda.IsEmpty() && (C->Posto != TEXT("forte") || bAlvo || D < 2500.0), bCaveira = TemCaveira(C);
+	const float NomeY = Y - (bLegenda ? 42.f : 24.f) * S;
+	Escrever(C->Nome + (C->bVoltando ? TEXT(" (voltando)") : C->bCaido ? TEXT(" (no chão)") : TEXT("")), X, NomeY, bAlvo ? 18.f : 15.f, EhUnica(C) ? CorDaUnica : Cor, true);
+	if (bLegenda) Escrever(C->Legenda, X, Y - 20.f * S, 13.f, C->Posto == TEXT("forte") ? FLinearColor(1.f, 0.5f, 0.4f) : Claro, true);
+	if (bCaveira) Imagem(TEXT("caveira"), X - 15.f * S, NomeY - 32.f * S, 30.f * S, 30.f * S);
+	if (bProcurada) Imagem(TEXT("mp_alvo"), X - (bCaveira ? 38.f : 9.f) * S, NomeY - (bCaveira ? 26.f : 22.f) * S, 18.f * S, 18.f * S);      // conta para uma missão sua
 	if (C->bMarcada || C->bPresa || C->bLenta) Escrever(C->bPresa ? TEXT("preso") : C->bLenta ? TEXT("com frio") : TEXT("marcado"), X, Y + 11.f * S, 13.f, FLinearColor(1.f, 0.82f, 0.4f), true);
 	if (C->Vida < 0.999f || bAlvo) Medidor(X - L / 2.f, Y, L, 7.f * S, C->Vida, Cor);
 }
@@ -616,13 +626,16 @@ void ACardinalHud::DrawHUD()
 	if (const ACriatura* A = Z->Criatura(Z->Alvo); A && !A->Morta())
 	{
 		const float X = W / 2.f - 190.f * S;
-		DrawRect(Fundo, X, 24.f * S, 380.f * S, (A->GolpePesado > 0.f ? 112.f : 76.f) * S);
-		Escrever(A->Nome, W / 2.f, 32.f * S, 21.f, A->bContraVoce ? FLinearColor(1.f, 0.3f, 0.2f) : Claro, true);
-		Medidor(X + 16.f * S, 66.f * S, 348.f * S, 18.f * S, A->Vida, FLinearColor(0.6f, 0.06f, 0.05f));
+		const float Desce = A->Legenda.IsEmpty() ? 0.f : 20.f * S;
+		DrawRect(Fundo, X, 24.f * S, 380.f * S, (A->GolpePesado > 0.f ? 112.f : 76.f) * S + Desce);
+		if (TemCaveira(A)) Imagem(TEXT("caveira"), X + 14.f * S, 32.f * S, 40.f * S, 40.f * S);
+		if (Desce > 0.f) Escrever(A->Legenda, W / 2.f, 60.f * S, 14.f, A->Posto == TEXT("forte") ? FLinearColor(1.f, 0.5f, 0.4f) : Claro, true);
+		Escrever(A->Nome, W / 2.f, 32.f * S, 21.f, EhUnica(A) ? CorDaUnica : A->bContraVoce ? FLinearColor(1.f, 0.3f, 0.2f) : Claro, true);
+		Medidor(X + 16.f * S, 66.f * S + Desce, 348.f * S, 18.f * S, A->Vida, FLinearColor(0.6f, 0.06f, 0.05f));
 		if (A->GolpePesado > 0.f)
 		{
-			Medidor(X + 16.f * S, 104.f * S, 348.f * S, 18.f * S, 1.f - A->GolpePesado / Z->DuracaoDoPesado, FLinearColor(0.95f, 0.45f, 0.05f));
-			Escrever(A->bVaiSaltar ? TEXT("Vai saltar: saia da frente!") : TEXT("Golpe pesado: interrompa!"), W / 2.f, 103.f * S, 15.f, FLinearColor::White, true);
+			Medidor(X + 16.f * S, 104.f * S + Desce, 348.f * S, 18.f * S, 1.f - A->GolpePesado / Z->DuracaoDoPesado, FLinearColor(0.95f, 0.45f, 0.05f));
+			Escrever(A->bVaiSaltar ? TEXT("Vai saltar: saia da frente!") : TEXT("Golpe pesado: interrompa!"), W / 2.f, 103.f * S + Desce, 15.f, FLinearColor::White, true);
 		}
 	}
 

@@ -1,6 +1,7 @@
 // A bancada da forja na tela: trabalhar o metal e ouvir o que o mestre ferreiro achou. A escolha da peça fica em HudOficina.cpp.
 #include "CardinalHud.h"
 #include "Forja.h"
+#include "Lamina.h"
 #include "Leitura.h"
 #include "Zona.h"
 #include "Engine/Canvas.h"
@@ -154,11 +155,12 @@ void ACardinalHud::ForjaFim(AForja* F, float W, float H)
 	Caixa(X, Y, L, A);
 	Escrever(bTrincou ? FString(TEXT("A peça trincou")) : FString::Printf(TEXT("%s  ·  nota %d"), *Txt(I, TEXT("qualidade")), FMath::RoundToInt32(Num(I, TEXT("nota")))), W / 2.f, Y + 26.f * S, 36.f, CorTitulo, true);
 	const FString NomeDaObra = Txt(R, TEXT("nome"));
-	// a qualidade, em cima, é a da mão; a raridade é outra coisa, e aqui se diz qual é
-	const FString Raridade = bTrincou || Txt(R, TEXT("raridade_dita")).IsEmpty() ? FString() : TEXT("   ·   raridade ") + Txt(R, TEXT("raridade_dita"));
-	Escrever((NomeDaObra.IsEmpty() ? F->Titulo : NomeDaObra + TEXT("   ·   ") + F->Titulo) + Raridade, W / 2.f, Y + 76.f * S, 17.f, CorFraca, true);
-	if (!Txt(R, TEXT("complemento")).IsEmpty()) Escrever(TEXT("Complemento equipado: ") + Txt(R, TEXT("complemento")), W / 2.f, Y + 98.f * S, 15.f, CorTexto, true);
-	float C = Y + 126.f * S;
+	Escrever(NomeDaObra.IsEmpty() ? F->Titulo : NomeDaObra + TEXT("   ·   ") + F->Titulo, W / 2.f, Y + 74.f * S, 17.f, CorFraca, true);
+	// em cima está o capricho da mão; a raridade é outra coisa, e aqui se diz qual é, na cor dela
+	const FString Raridade = bTrincou ? FString() : Txt(R, TEXT("raridade"));
+	if (!Raridade.IsEmpty()) Escrever(TEXT("Raridade: ") + FLamina::NomeDaRaridade(Raridade), W / 2.f, Y + 97.f * S, 17.f, FLamina::CorDaRaridade(Raridade), true);
+	if (!Txt(R, TEXT("complemento")).IsEmpty()) Escrever(TEXT("Complemento equipado: ") + Txt(R, TEXT("complemento")), W / 2.f, Y + 121.f * S, 15.f, CorTexto, true);
+	float C = Y + 148.f * S;
 	C += Paragrafo(Txt(R, TEXT("eco")), X + M, C, L - 2.f * M, 19.f, FLinearColor(1.f, 0.8f, 0.52f)) + 18.f * S;
 	const TCHAR* Nomes[] = {TEXT("Forma"), TEXT("Dureza"), TEXT("Resistência"), TEXT("Acabamento")};
 	const double Valores[] = {Num(I, TEXT("forma")), FMath::Clamp(Num(I, TEXT("dureza")) / 65.0, 0.0, 1.0), Num(I, TEXT("tenacidade")), Num(I, TEXT("acabamento"))};

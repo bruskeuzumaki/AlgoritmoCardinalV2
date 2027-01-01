@@ -20,7 +20,7 @@ from testes.test_oficinas import pedido_de
 
 
 def item(score=80.0, trincou=False, valor=100) -> ItemForjado:
-    tier = "Mestre" if score >= 85 else "Ótima" if score >= 72 else "Boa" if score >= 55 else "Comum"
+    tier = "Mestre" if score >= 85 else "Ótima" if score >= 72 else "Boa" if score >= 55 else "Simples"
     return ItemForjado("espada_curta", "aco", score, tier, 1, 1, 1, 1, 1, 0, trincou, valor, 1.5, 10, 100)
 
 

@@ -2,6 +2,7 @@
 // Tudo vem pronto do servidor (/api/forja/oficina): custo, o que falta, onde buscar e o dano. Quantos golpes um bicho aguenta não se mostra a quem joga (o autor, 31/12/2026).
 #include "CardinalHud.h"
 #include "Forja.h"
+#include "Alquimia.h"
 #include "Lamina.h"
 #include "Leitura.h"
 #include "Zona.h"
@@ -23,23 +24,6 @@ namespace
 	FLinearColor CorDoMetal(const FString& Id)
 	{
 		return Id == TEXT("aco") ? FLinearColor(0.78f, 0.90f, 1.f) : Id == TEXT("ferro_refinado") ? FLinearColor(0.60f, 0.64f, 0.68f) : FLinearColor(0.42f, 0.32f, 0.26f);
-	}
-
-	// as abas da lista, na ordem da tela; "simples" é o que não é arma e qualquer caminho faz
-	struct FAba
-	{
-		const TCHAR* Grupo;
-		const TCHAR* Nome;
-		const TCHAR* Dito;
-	};
-	const FAba AbasDaLista[] = {
-		{TEXT("sua"), TEXT("Para você"), TEXT("As armas que a sua classe equipa.")},
-		{TEXT("simples"), TEXT("Utilidades"), TEXT("Peças que toda classe pode fazer.")},
-		{TEXT("outra"), TEXT("Para outros"), TEXT("Armas que você não equipa. São para dar, vender ou cumprir encomendas.")}};
-
-	FString DitoDaRaridade(const FString& Id)
-	{
-		return Id == TEXT("epica") ? FString(TEXT("épica")) : Id == TEXT("lendaria") ? FString(TEXT("lendária")) : Id;
 	}
 
 	FString ComSinal(int32 N) { return (N > 0 ? TEXT("+") : TEXT("")) + FString::FromInt(N); }
@@ -84,19 +68,16 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 		DrawRect(OfBorda, CX - 1.5f * S, Topo - 1.5f * S, CL + 3.f * S, Alto + 3.f * S);
 		DrawRect(OfFundo, CX, Topo, CL, Alto);
 	};
-	const auto Cartao = [&](float CX, float CY, float CL, float CA, bool bEscolhido, TFunction<void()> Faz)
-	{
-		const bool bEmCima = MouseEm(CX, CY, CL, CA);
-		if (bEscolhido || bEmCima) DrawRect(bEscolhido ? OfTitulo : OfBorda, CX - 1.5f * S, CY - 1.5f * S, CL + 3.f * S, CA + 3.f * S);
-		DrawRect(bEscolhido ? OfAceso : bEmCima ? FLinearColor(0.028f, 0.021f, 0.016f) : FLinearColor(0.012f, 0.009f, 0.008f), CX, CY, CL, CA);
-		Botoes.Add({CX, CY, CL, CA, MoveTemp(Faz)});
-	};
-
 	const TArray<FObj> Receitas = Lista(F->Catalogo, TEXT("receitas"));
-	const float X1 = X, L1 = 300.f * S, X2 = X1 + L1 + 20.f * S, L2 = 568.f * S, X3 = X2 + L2 + 20.f * S, L3 = 420.f * S, M = 22.f * S;
+	const float X1 = X, L1 = 340.f * S, X2 = X1 + L1 + 20.f * S, L2 = 528.f * S, X3 = X2 + L2 + 20.f * S, L3 = 420.f * S, M = 22.f * S;
+	const FTomDoOficio Tom{OfTitulo, OfAceso};
+	// a bigorna ou o lote: os dois lados do mesmo ofício, com a mesma lista à esquerda
+	const auto Lado = [&](const TCHAR* Nome, float BX, bool bLote) { Botao(Nome, BX, Y + 2.f * S, 170.f * S, 42.f * S, F->bEmLote == bLote, [F, bLote]() { F->VerOLote(bLote); }); };
+	Lado(TEXT("Na bigorna"), X2, false);
+	Lado(TEXT("Em lote"), X2 + 180.f * S, true);
 	Coluna(X1, L1);
-	Coluna(X2, L2);
-	Coluna(X3, L3);
+	Coluna(X2, F->bEmLote ? L2 + 20.f * S + L3 : L2);
+	if (!F->bEmLote) Coluna(X3, L3);
 	if (Receitas.Num() == 0)
 	{
 		if (F->Procurando()) Escrever(TEXT("Olhando a sua mochila..."), X2 + M, Topo + M, 20.f, OfFraco);
@@ -108,40 +89,34 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 	// ---------------------------------------------------------------- o que forjar
 	FObj Qual = Receitas[0];
 	for (const FObj& R : Receitas) if (Txt(R, TEXT("id")) == F->QualReceita) Qual = R;
-	// três abas; a que está aberta é a da peça escolhida
-	const FString DaAba = Txt(Qual, TEXT("grupo"));
-	const bool bParaMim = DaAba == TEXT("sua");
-	float C = Topo + 14.f * S;
-	const float AbaL = (L1 - 36.f * S) / 3.f;
-	float AbaX = X1 + 12.f * S;
-	for (const FAba& Aba : AbasDaLista)
-	{
-		const bool bAberta = DaAba == Aba.Grupo;
-		FString Primeira;
-		for (const FObj& R : Receitas)
-			if (Txt(R, TEXT("grupo")) == Aba.Grupo) { Primeira = Txt(R, TEXT("id")); break; }
-		Cartao(AbaX, C, AbaL, 42.f * S, bAberta, [F, Primeira, bAberta]() { if (!bAberta && !Primeira.IsEmpty()) F->Escolher(Primeira, FString()); });
-		Escrever(Aba.Nome, AbaX + AbaL / 2.f, C + 12.f * S, 14.f, bAberta ? OfTitulo : OfTexto, true);
-		AbaX += AbaL + 6.f * S;
-	}
-	C += 56.f * S;
-	for (const FAba& Aba : AbasDaLista)
-		if (DaAba == Aba.Grupo) C += Paragrafo(Aba.Dito, X1 + M, C, L1 - 2.f * M, 14.f, OfFraco) + 10.f * S;
-	for (const FObj& R : Receitas)
-	{
-		if (Txt(R, TEXT("grupo")) != DaAba) continue;
-		const FString Id = Txt(R, TEXT("id"));
-		const bool bDa = Sim(R, TEXT("da"));
-		Cartao(X1 + 12.f * S, C, L1 - 24.f * S, 50.f * S, Id == F->QualReceita, [F, Id]() { F->Escolher(Id, FString()); });
-		IconeDaReceita(Id, CorDoMetal(TEXT("aco")), X1 + 18.f * S, C + 5.f * S, 40.f * S);
-		Escrever(Txt(R, TEXT("titulo")), X1 + 66.f * S, C + (bDa ? 14.f : 5.f) * S, 18.f, OfTexto);
-		if (!bDa) Escrever(TEXT("falta metal"), X1 + 66.f * S, C + 28.f * S, 14.f, OfFalta);
-		C += 57.f * S;
-	}
-	C += 8.f * S;
+	const FString DoGrupo = Txt(Qual, TEXT("grupo"));
+	const bool bParaMim = DoGrupo == TEXT("sua");
+	// "simples" é o que não é arma e qualquer classe faz; "outra", a arma que você não equipa: é para dar, vender ou cumprir encomenda
+	const TArray<FGrupoDeReceitas> Grupos = {FGrupoDeReceitas{TEXT("sua"), TEXT("Para você")}, FGrupoDeReceitas{TEXT("simples"), TEXT("Utilidades")}, FGrupoDeReceitas{TEXT("outra"), TEXT("Para outros")}};
+	float C = ListaDeReceitas(Receitas, TEXT("grupo"), Grupos, F->QualReceita, X1, Topo, L1, Alto - 110.f * S, Tom, [F](const FString& Id) { if (Id != F->QualReceita) F->Escolher(Id, FString()); }, !F->bEmLote) + 10.f * S;      // o aviso é o da bigorna, que aceita qualquer metal; o lote tem a conta dele
 	for (const FObj& P : Lista(Z->Quadro, TEXT("meus")))
 		if (Txt(P, TEXT("tipo")) == TEXT("encomenda") && C < Topo + Alto - 60.f * S)
 			C += Paragrafo(TEXT("Encomenda: ") + Txt(P, TEXT("titulo")) + FString::Printf(TEXT(" (nota %d ou mais)"), Int(P, TEXT("total"))), X1 + M, C, L1 - 2.f * M, 15.f, FLinearColor(0.4f, 0.75f, 1.f)) + 6.f * S;
+
+	// ---------------------------------------------------------------- o lote: a mesma ficha de qualquer ofício
+	if (F->bEmLote)
+	{
+		AAlquimia* DaFila = Z->Alquimista();
+		FObj Serie;
+		if (DaFila && DaFila->Fila.IsValid())
+			for (const FObj& R : Lista(DaFila->Fila, TEXT("receitas"))) if (Txt(R, TEXT("id")) == F->QualReceita) Serie = R;
+		if (!Serie.IsValid())
+		{
+			if (DaFila && !DaFila->Problema.IsEmpty()) Botao(TEXT("Tentar de novo"), X2 + M, Topo + M, 200.f * S, 44.f * S, true, [DaFila]() { DaFila->Problema.Empty(); DaFila->BuscarFila(); });
+			else Escrever(TEXT("Olhando a fila..."), X2 + M, Topo + M, 18.f, OfFraco);
+			if (DaFila) AvisoDaBancada(DaFila->Problema, X, Y + A, L);
+			return;
+		}
+		FichaDoOficio(DaFila, Serie, X2, Topo, L2 + 20.f * S + L3, Alto, Tom, TEXT(""), TFunction<void()>(), TEXT("O lote usa ferro bruto, e as peças saem sem complemento."));
+		AvisoDaBancada(DaFila->Problema, X, Y + A, L);
+		if (DaFila->Pedindo()) EsperaDaBancada(TEXT("A forja"), X, Topo, L, Y + A - Topo);
+		return;
+	}
 
 	// ---------------------------------------------------------------- com que metal
 	const TArray<FObj> Metais = Lista(Qual, TEXT("metais"));
@@ -193,7 +168,7 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 		}
 		FMaterialNaTela Agora = Presos[0];
 		for (const FMaterialNaTela& O : Presos) if (O.Id == F->QualComplemento) Agora = O;
-		if (!Agora.Id.IsEmpty()) Agora.Linha = TEXT("Equipado. ") + Agora.Detalhe;
+		if (!Agora.Id.IsEmpty()) Agora.Linha = TEXT("Equipado");      // o que ele faz está na janela de escolha: aqui não cabe
 		TFunction<void()> Abrir;
 		if (Cabos.Num() > 0) Abrir = [F]() { F->AbrirSeletor(ESeletor::Complemento); };
 		EspacoDeMaterial(TEXT("Complemento da arma (opcional)"), Agora, X2 + M, C, L2 - 2.f * M, Agora.Id.IsEmpty() ? TEXT("Escolher") : TEXT("Trocar"), MoveTemp(Abrir));
@@ -252,26 +227,27 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 		Escrever(Txt(Metal, TEXT("veredito")), X3 + M, C, 16.f, CorDaTroca);
 		C += 40.f * S;
 
-		const auto LinhaDaTabela = [&](const TCHAR* Rotulo, const FString& Agora, const FString& Nova)
+		const auto LinhaDaTabela = [&](const TCHAR* Rotulo, const FString& Agora, const FString& Nova, const FLinearColor& CorDeAgora, const FLinearColor& CorDaNova)
 		{
 			DrawRect(OfBorda, X3 + M, C - 6.f * S, Dentro, 1.f * S);
 			Escrever(Rotulo, X3 + M, C, 15.f, OfFraco);
-			Escrever(Agora, X3 + M + 116.f * S, C, 15.f, OfTexto);
-			Escrever(Nova, X3 + M + 250.f * S, C, 15.f, OfTexto);
+			Escrever(Agora, X3 + M + 116.f * S, C, 15.f, CorDeAgora);
+			Escrever(Nova, X3 + M + 250.f * S, C, 15.f, CorDaNova);
 			C += 32.f * S;
 		};
 		FString NomeDoPreso = TEXT("nenhum");
 		for (const FMaterialNaTela& O : Presos) if (!O.Id.IsEmpty() && O.Id == F->QualComplemento) NomeDoPreso = O.Nome;
-		LinhaDaTabela(TEXT(""), TEXT("agora"), TEXT("esta"));
-		LinhaDaTabela(TEXT("Raridade"), DitoDaRaridade(Txt(Atual, TEXT("raridade"))), DitoDaRaridade(Txt(Metal, TEXT("raridade"))));
-		LinhaDaTabela(TEXT("Complemento"), Txt(Atual, TEXT("complemento")).IsEmpty() ? FString(TEXT("nenhum")) : Txt(Atual, TEXT("complemento")), NomeDoPreso);
+		LinhaDaTabela(TEXT(""), TEXT("agora"), TEXT("esta"), OfTexto, OfTexto);
+		const FString RarDeAgora = Txt(Atual, TEXT("raridade")), RarDaNova = Txt(Metal, TEXT("raridade"));
+		LinhaDaTabela(TEXT("Raridade"), FLamina::NomeDaRaridade(RarDeAgora), FLamina::NomeDaRaridade(RarDaNova), FLamina::CorDaRaridade(RarDeAgora), FLamina::CorDaRaridade(RarDaNova));
+		LinhaDaTabela(TEXT("Complemento"), Txt(Atual, TEXT("complemento")).IsEmpty() ? FString(TEXT("nenhum")) : Txt(Atual, TEXT("complemento")), NomeDoPreso, OfTexto, OfTexto);
 		C += 8.f * S;
 		Paragrafo(TEXT("Quanto melhor você forjar, mais perto do dano maior."), X3 + M, C, Dentro, 15.f, OfFraco);
 	}
 	else
 	{
 		const FString DeQuem = Txt(Qual, TEXT("de_quem"));
-		Escrever(DaAba == TEXT("simples") ? TEXT("Utilidade") : TEXT("Não é para você"), X3 + M, C, 23.f, OfTexto);
+		Escrever(DoGrupo == TEXT("simples") ? TEXT("Utilidade") : TEXT("Não é para você"), X3 + M, C, 23.f, OfTexto);
 		C += 42.f * S;
 		if (!DeQuem.IsEmpty())
 		{

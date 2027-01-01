@@ -14,6 +14,7 @@ Princípios (os mesmos do resto do projeto):
 
 from __future__ import annotations
 
+import collections
 import copy
 import datetime
 import functools
@@ -32,7 +33,7 @@ from dataclasses import dataclass, field, replace
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 from urllib.parse import urlparse
 
 from . import arquivo, ladrilhos
@@ -49,7 +50,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, DANO_VEM, DUPLA_NAO, LA_DENTRO, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
-                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, MESTRA_REFAZ, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
+                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, MESTRA_REFAZ, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, LOTE_FECHADO, MAESTRIA_NENHUMA, MAESTRIA_SEGUE, ONDE_SE_ACHA, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA,
                        CARAVANA_E_O_RISCA, CARAVANA_OUVIU_O_RISCA, INFORMANTE_E_O_RISCA, INFORMANTE_E_O_RISCA_CAIDO, INFORMANTE_OUVIU_O_RISCA, MARCA_DO_RISCO, MESTRA_E_O_RISCA,
                        MESTRA_E_O_RISCA_CAIDO, MESTRA_TIRA_A_MARCA, NOTICIA_RISCA_CAIU, REI_DEIXOU_A_PEDRA, RISCA_ACORDOU, RISCA_FALTA, RISCA_SABE, RISCA_VENCIDO, RISCO_ANTIGO)
@@ -155,7 +156,6 @@ PEDIDO_LENTO = 1.5                                  # segundos: acima disso o se
 
 NOTAS_DA_OFICINA = (30.0, 90.0)          # da peça que saiu mal à que saiu bem: é a faixa que a tela da forja promete
 BICHOS_DA_OFICINA = ("lobo_cinzento", "javali_de_ferro", "golem_de_minerio")
-RARIDADE_COM_ACENTO = {"epica": "épica", "lendaria": "lendária"}
 VISTA_COMUM = {arma: obras.vista(obras.completar({"id": 0, "receita": r, "material": "ferro_bruto", "nota": 0, "trincou": False, "nascenca": 0, "titulo": ""}, "normal"))      # a arma igual à de todo mundo
                for arma, r in (("espada", "espada_curta"), ("cajado", "cajado"), ("arco", "arco"), ("sino", "sino"))}
 NA_MAO_DITA = {"espada": "a espada", "cajado": "o cajado", "arco": "o arco", "sino": "o sino"}
@@ -241,6 +241,7 @@ class Visitante:
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
     unicos: dict[str, Any] = field(default_factory=dict)               # o que viveu com os bichos que são um só (risca_chao.nova), e em "ganhou" o que só se ganha uma vez
+    qualidade: int = 0                                                 # a maior raridade que já teve ou fez (índice): a tela só fala das que a pessoa conhece
     vestigios: list[str] = field(default_factory=list)                  # o que já examinou no mundo, em ordem
     companheiro: bool = False     # simulado: nasceu pronto, não ganha nível e recebe a arma de quem o leva (dupla.py); só em mundo de teste
     da_porta: str = ""            # a classe, se é um dos dois que esperam na porta do Depósito (chave de dupla.QUEM)
@@ -565,7 +566,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras, "frascos": v.frascos, "frasco_seq": v.frasco_seq, "serie": v.serie,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate, "unicos": v.unicos, **({"companheiro": True, "da_porta": v.da_porta} if v.companheiro else {})}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate, "unicos": v.unicos, "qualidade": v.qualidade, **({"companheiro": True, "da_porta": v.da_porta} if v.companheiro else {})}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -585,7 +586,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida=divida_.lida(r.get("divida", {})),
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), sussurros=next((x for x in conversa.QUEM_SUSSURRA if x == r.get("sussurros")), "todos"), palavra=r.get("palavra", ""), unicos=dict(r.get("unicos") or {}), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)), companheiro=r.get("companheiro") is True, da_porta=r.get("da_porta", "") if r.get("companheiro") is True and r.get("da_porta") in dupla.QUEM else "")
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), sussurros=next((x for x in conversa.QUEM_SUSSURRA if x == r.get("sussurros")), "todos"), palavra=r.get("palavra", ""), unicos=dict(r.get("unicos") or {}), qualidade=min(len(raridade_.RARIDADES) - 1, max(0, int(r.get("qualidade") or 0))), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)), companheiro=r.get("companheiro") is True, da_porta=r.get("da_porta", "") if r.get("companheiro") is True and r.get("da_porta") in dupla.QUEM else "")
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -989,6 +990,7 @@ class Servico:
 
     def _perfil(self, v: Visitante) -> dict[str, Any]:
         # a resposta vira texto depois que a trava é solta: só cópias saem daqui
+        self._conhece(v)                                   # todo ganho passa por aqui antes de poder ser vendido
         p = PRESETS[v.preset]
         return {"preset": v.preset, "estrada": estrada.para_ver(v.estrada, v.preset), "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2), "atributos": self._atributos(v),
                 "id": v.pid, "apelido": v.apelido,
@@ -1193,7 +1195,7 @@ class Servico:
         partes["metal"] += cheio - previsao.na_tela(comum) - sum(partes.values())
         dito = {"metal": DANO_VEM["metal"].format(metal=OFICINA_METAL[o["material"]][0].lower() if o["material"] in OFICINA_METAL else "ferro bruto"),
                 "nota": DANO_VEM["sua_mao" if o["autor"] == v.pid else "outra_mao"].format(nota=round(o["nota"])),
-                "raridade": DANO_VEM["raridade"].format(raridade=RARIDADE_COM_ACENTO.get(o["raridade"], o["raridade"])), "desgaste": DANO_VEM["desgaste"]}
+                "raridade": DANO_VEM["raridade"].format(raridade=raridade_.NA_TELA[o["raridade"]]), "desgaste": DANO_VEM["desgaste"]}
         return [{"de": DANO_VEM["estrada"], "quanto": previsao.na_tela(comum)}, *({"de": dito[k], "quanto": n} for k, n in partes.items() if n)]
 
     @staticmethod
@@ -1511,7 +1513,7 @@ class Servico:
                 arma = obras.ARMA_DE.get(rid, "")
                 texto, cuidado = OFICINA[rid]
                 metais = [metal(rid, m) for m in minerio.METAIS]
-                receitas.append({"id": rid, "titulo": r["titulo"], "arma": arma, "grupo": "sua" if arma == minha else "outra" if arma else "simples", "de_quem": OFICINA_DE_QUEM.get(arma, ""),
+                receitas.append({"id": rid, "titulo": r["titulo"], "maestria": self._ficha_da_receita(v, rid)["maestria"], "arma": arma, "grupo": "sua" if arma == minha else "outra" if arma else "simples", "de_quem": OFICINA_DE_QUEM.get(arma, ""),
                                  "texto": texto, "cuidado": cuidado, "da": any(not m["falta"] for m in metais), "metais": metais,
                                  "fora": "" if arma == minha else OFICINA_DE_OUTRO if arma else OFICINA_DE_NINGUEM})
             receitas.sort(key=lambda x: ("sua", "outra", "simples").index(x["grupo"]))
@@ -1661,7 +1663,7 @@ class Servico:
             self._viver(v, 0.0, estrada.forjou(v.estrada, item.score, item.trincou))
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]
-            return {"obra": obra["id"], "nome": obra["nome"], "de_empunhar": obras.pode_empunhar(obra) and not self._porque_nao_empunha(v, obra), "complemento": preso, "raridade": obra["raridade"], "raridade_dita": RARIDADE_COM_ACENTO.get(obra["raridade"], obra["raridade"]),
+            return {"obra": obra["id"], "nome": obra["nome"], "de_empunhar": obras.pode_empunhar(obra) and not self._porque_nao_empunha(v, obra), "complemento": preso, "raridade": obra["raridade"], "raridade_dita": raridade_.NA_TELA[obra["raridade"]],
                     "item": {"nota": item.score, "qualidade": item.tier, "forma": item.forma, "dureza": item.dureza,
                              "tenacidade": item.tenacidade, "acabamento": item.acabamento, "trincou": item.trincou,
                              "golpes": item.golpes, "tempo": item.tempo_total, "valor": item.valor},
@@ -1961,6 +1963,7 @@ class Servico:
             mudou = self._liquidar_leiloes()
             v = self._visitante(token)
             lotes = sorted(self._leilao()["lotes"], key=lambda l: (l["vendedor"] != v.pid, l["fim"] is None, l["fim"] or 0, l["id"]))      # os seus primeiro
+            a_vista = {l["obra"]["raridade"] for l in lotes}
             if isinstance(receita, str) and receita:
                 lotes = [l for l in lotes if l["obra"]["receita"] == receita]
             if isinstance(raridade, str) and raridade:
@@ -1968,7 +1971,7 @@ class Servico:
             n = 40
             pg = pagina if type(pagina) is int and 0 <= pagina < max(1, -(-len(lotes) // n)) else 0
             r = {"lotes": [self._lote_para_ver(l, v) for l in lotes[pg * n:(pg + 1) * n]], "pagina": pg, "paginas": max(1, -(-len(lotes) // n)), "total": len(lotes),
-                 "duracoes": list(leilao.DURACOES), "receitas": sorted(minerio.CUSTO_DA_PECA), "raridades": list(raridade_.RARIDADES), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
+                 "duracoes": list(leilao.DURACOES), "receitas": sorted(minerio.CUSTO_DA_PECA), "raridades": self._raridades_conhecidas(v, a_vista), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
         if mudou:
             self._gravar_logo()
         return r
@@ -2127,7 +2130,7 @@ class Servico:
             lista = [e for e in self._encomendas()["lista"] if e["de"] == v.pid or e["aceita_por"] == v.pid or (e["estado"] == "aberta" and e["para"] in (None, v.pid))]
             lista.sort(key=lambda e: (e["de"] != v.pid, e["aceita_por"] != v.pid, e["para"] != v.pid, e["ate"], e["id"]))
             r = {"encomendas": [self._encomenda_para_ver(e, v) for e in lista[:100]], "receitas": {k: minerio.custo(k) for k in minerio.CUSTO_DA_PECA},
-                 "pecas": sorted(minerio.CUSTO_DA_PECA), "raridades": list(raridade_.RARIDADES), "ferreiros": self._ferreiros_no_mundo(v), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
+                 "pecas": sorted(minerio.CUSTO_DA_PECA), "raridades": self._raridades_conhecidas(v), "ferreiros": self._ferreiros_no_mundo(v), "dia": self.ciclo.dia, "jogador": self.perfil(token)}
         if mudou:
             self._gravar_logo()
         return r
@@ -2274,17 +2277,54 @@ class Servico:
         produto = alquimia.RECEITAS[receita]["produto"]
         return tuple(k for k, r in alquimia.RECEITAS.items() if r["produto"] == produto and k != receita)
 
+    @staticmethod
+    def _conhece(v: Visitante) -> int:
+        """A maior raridade que a pessoa já teve, fez ou alcançou na classe. Só cresce: vender não faz esquecer.
+        É o que impede uma lista de contar quais existem (o autor, 01/01/2027)."""
+        vistas = [r for _, r in (*v.inventario, *v.casa["bau"])] + [str(o.get("raridade", "")) for o in (*v.obras, *v.frascos)]
+        vistas += ["rara" if v.estrada.get("hibrido") else v.estrada["degrau"] if v.estrada else PRESETS[v.preset]["classe"]]      # sem estrada: já existia pronto
+        vistas += [(v.estrada.get("oficio") or {}).get("degrau", "")]
+        v.qualidade = max([v.qualidade, *(raridade_.indice(r) for r in set(vistas) if r in raridade_.RARIDADES), *v.serie["provas"].values()])
+        return v.qualidade
+
+    def _raridades_conhecidas(self, v: Visitante, a_vista: Iterable[str] = ()) -> list[str]:
+        """Para escolher numa lista: as que a pessoa conhece (quem conhece uma conhece as de baixo) e, acima disso, só as que estão à vista dela agora."""
+        ate, a_vista = self._conhece(v), set(a_vista)
+        return [r for i, r in enumerate(raridade_.RARIDADES) if i <= ate or r in a_vista]
+
+    def _ficha_da_receita(self, v: Visitante, receita: str) -> dict[str, Any]:
+        """O que toda tela de ofício mostra de uma receita: o nível de maestria, o que ela pede e as chances do lote. Serve a qualquer ofício com série."""
+        feita, da_forja = serie.prova(v.serie, receita), receita in minerio.CUSTO_DA_PECA
+        pede = collections.Counter([minerio.MATERIAL] * minerio.custo(receita) if da_forja else [i["ingrediente"] for i in alquimia.RECEITAS[receita]["itens"]])
+        tem = {m: sorted(raridade_.indice(r) for x, r in v.inventario if x == m and r in raridade_.RARIDADES) for m in pede}
+        # a raridade do que cada peça gastaria, na ordem em que iniciar_lote tira da mochila: o mais simples primeiro
+        gasta = [min(tem[m][n * q] for m, q in pede.items()) for n in range(min(serie.LOTE_MAXIMO, *(len(tem[m]) // q for m, q in pede.items())))]
+        categoria, teto, irmas = self._categoria_da_serie(receita), raridade_.indice(self._teto(v)), self._irmas(receita)
+        faixas: list[dict[str, Any]] = []
+        for n in range(1, max(1, len(gasta)) + 1) if feita >= 0 else ():
+            partes = serie.chances(v.serie, receita, categoria, gasta[:n] or [0], teto, irmas)
+            if faixas and faixas[-1]["partes"] == partes:
+                faixas[-1]["ate"] = n
+            else:
+                faixas.append({"ate": n, "partes": partes})
+        return {"maestria": {"raridade": raridade_.RARIDADES[feita] if feita >= 0 else "", "dito": raridade_.NA_TELA[raridade_.RARIDADES[feita]] if feita >= 0 else "",
+                             "nota": MAESTRIA_SEGUE if feita >= 0 else MAESTRIA_NENHUMA},
+                "materiais": [{"id": m, "nome": descrever(m)["nome"], "pede": q, "tem": len(tem[m]), "onde": ONDE_SE_ACHA.get(m, "")} for m, q in pede.items()],
+                "lote": {"da": len(gasta), "fechado": "" if feita >= 0 else LOTE_FECHADO,
+                         "chances": [{"ate": f["ate"], "partes": [{"raridade": raridade_.RARIDADES[k], "dito": raridade_.NA_TELA[raridade_.RARIDADES[k]], "em_cem": p}
+                                                                   for k, p in enumerate(f["partes"]) if p]} for f in faixas]}}
+
     def _fila_para_ver(self, v: Visitante) -> dict[str, Any]:
         dia = self.ciclo.dia
         serie.reancorar(v.serie, dia)
         return {"vagas": v.serie["vagas"], "dia": dia,
                 "receitas": [{"id": k, "titulo": r["titulo"], "aberta": serie.prova(v.serie, k) >= 0,
                               "provada": raridade_.RARIDADES[serie.prova(v.serie, k)] if serie.prova(v.serie, k) >= 0 else None,
-                              "ingredientes": [i["ingrediente"] for i in r["itens"]], "oficio": "alquimia"} for k, r in alquimia.RECEITAS.items()]
+                              "ingredientes": [i["ingrediente"] for i in r["itens"]], "oficio": "alquimia", **self._ficha_da_receita(v, k)} for k, r in alquimia.RECEITAS.items()]
                            + [{"id": k, "titulo": RECEITAS[k]["titulo"], "aberta": serie.prova(v.serie, k) >= 0,
                                "provada": raridade_.RARIDADES[serie.prova(v.serie, k)] if serie.prova(v.serie, k) >= 0 else None,
-                               "ingredientes": [minerio.MATERIAL] * minerio.custo(k), "oficio": "forja"} for k in minerio.CUSTO_DA_PECA],
-                "fila": [{"posicao": n, "receita": j["receita"], "pecas": j["pecas"], "prontas": serie.feitas(j, dia) - j["entregues"],
+                               "ingredientes": [minerio.MATERIAL] * minerio.custo(k), "oficio": "forja", **self._ficha_da_receita(v, k)} for k in minerio.CUSTO_DA_PECA],
+                "fila": [{"posicao": n, "receita": j["receita"], "titulo": (alquimia.RECEITAS.get(j["receita"]) or RECEITAS[j["receita"]])["titulo"], "pecas": j["pecas"], "prontas": serie.feitas(j, dia) - j["entregues"],
                           "retiradas": j["entregues"], "falta_dias": max(0, j["inicio"] + j["pecas"] * serie.DIAS_POR_PECA - dia)}
                          for n, j in enumerate(v.serie["fila"])]}
 

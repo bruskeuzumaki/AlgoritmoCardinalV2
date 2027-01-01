@@ -42,7 +42,7 @@ from .combate_classico import (ALCANCE_CORPO, ALCANCE_DO_MONSTRO, FATOR_AUTOMATI
 from .combate_gestos import DANO_DO_JOGADOR, DANO_DO_MONSTRO, HP_DO_JOGADOR, NORMAL, VIDA_DO_MONSTRO, Combatente, Ritmo
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES, Habilidade
-from .historia import dito_do_avanco
+from .historia import LEGENDA, dito_do_avanco
 from .raridade import indice
 from .terreno import Terreno, comprimento, cortar_no_fim
 
@@ -80,7 +80,7 @@ FOLGA_DO_SALTO = 0.5             # s: depois de uma investida, posições de lon
 PERTO_DO_SALTO = 2.5
 REFAZER_CAMINHO = 0.6            # s entre uma busca de caminho e outra
 SEM_CAMINHO_MAX = 4.0            # s sem conseguir chegar ao alvo até a criatura desistir
-MUITO_ACIMA = 2.0                 # bicho com este tanto do poder da pessoa aparece com o nome de outra cor
+MUITO_ACIMA = 2.0                 # bicho com este tanto do poder da pessoa leva a legenda de "muito mais forte"
 FOLEGO = 0.7                      # s de corrida que se pode recuperar de uma vez, quando as posições chegam atrasadas
 CHANCE_DE_FUGIR = 0.3             # dos bichos que sabem ter medo, quantos tentam fugir quando estão para morrer
 VIDA_DE_FUGIR = 0.28
@@ -116,7 +116,7 @@ def pontos_de_origem(semente: int, n: int = PONTOS, terreno: Optional[Terreno] =
     return pts
 
 
-_NOME_DA_RARIDADE = {"normal": "normal", "incomum": "incomum", "rara": "rara", "epica": "épica", "lendaria": "lendária"}
+_NOME_DA_RARIDADE = {"normal": "comum", "incomum": "incomum", "rara": "rara", "epica": "épica", "lendaria": "lendária"}
 
 
 def _porque_nao_serve(h: Habilidade, arma: Any, calor: float) -> str:
@@ -180,6 +180,7 @@ class Criatura:
     queima_ate: float = -1.0         # queimando: fere um pouco a cada segundo, em nome de quem a acendeu
     queima_de: str = ""
     queima_valor: float = 0.0
+    posto: str = ""                  # rara, nomeada, elite ou chefe (historia.LEGENDA); vazio: uma como as outras
     queima_prox: float = 0.0
     piso: float = 0.0                # a vida dela não passa disto para baixo: quem criou a criatura decide o que vem depois
     trato: Any = None                # quem cuida dela no lugar da zona (cinzal.py): `passo(zona, c)` e `golpe(zona, c, j)`
@@ -660,6 +661,14 @@ class ZonaViva(Artes):
 
     def _levantavel(self, o: Jogador) -> bool:
         return not (self._luta_de_chefe() and o.fora_da_luta) and not (self.unico is not None and self.unico.fora(o.pid))
+
+    def _posto(self, c: Criatura, j: Jogador) -> str:
+        """O que esta criatura é, se não é como as outras: rara (uma só no mundo), nomeada, elite ou chefe. Ou só forte demais para esta pessoa."""
+        if c.monstro is None:
+            return ""
+        if c.posto or c.monstro.chefe:
+            return c.posto or "chefe"
+        return "forte" if self._M(c) >= MUITO_ACIMA * j.cb.poder else ""
 
     def _restam(self, o: Jogador) -> Optional[int]:
         return max(0, QUEDAS_MAX - 1 - o.quedas) if self._luta_de_chefe() else self.unico.restam(o.pid) if self.unico is not None and self.unico.por_perto(o.pos) else None
@@ -1151,7 +1160,7 @@ class ZonaViva(Artes):
                            "pos": [round(c.pos[0], 3), round(c.pos[1], 3)], "estado": c.estado,
                            "vida": round(max(0.0, c.vida) / c.vida_total, 4) if c.viva else 0.0,
                            "contra_voce": c.estado == "combate" and c.alvo == pid, "alvo_de": c.alvo or "",
-                           "pacifica": bool(c.monstro and c.monstro.perigo <= 0), "forte": c.monstro is not None and (c.monstro.chefe or self._M(c) >= MUITO_ACIMA * j.cb.poder), "errante": c.errante,
+                           "pacifica": bool(c.monstro and c.monstro.perigo <= 0), "posto": (posto := self._posto(c, j)), "legenda": LEGENDA.get(posto, ""), "forte": bool(posto), "errante": c.errante,
                            "golpe_pesado": round(max(0.0, c.pesado_ate - t), 2) if c.pesado_ate > t else 0.0,
                            "atordoada": round(max(0.0, c.atordoada_ate - t), 2), "lenta": t < c.lenta_ate, "presa": t < c.presa_ate, "marcada": t < c.marcada_ate, "reunida": t < c.reunida_ate and c.estado == "combate",
                            "queimando": t < c.queima_ate, "fraca": t < c.fraca_ate,

@@ -377,6 +377,23 @@ class TestMarca(unittest.TestCase):
         forte = {c["id"]: c["forte"] for c in g.todos()[0]["criaturas"]}
         self.assertFalse(forte[javali.id])
 
+    def test_a_legenda_diz_o_que_a_criatura_e(self):
+        from dataclasses import replace
+        from cardinal.bestiario import BESTIARIO
+        g = Mundo()
+        g.ao_lado(d=40)
+        dela = lambda quem: next((c["posto"], c["legenda"]) for c in g.todos()[0]["criaturas"] if c["id"] == quem)
+        self.assertEqual(dela(rc.ID), ("rara", "Criatura rara"))
+        javali = next(c for c in g.viva.criaturas if c.regiao == "lombada")
+        comum = next(m for m in BESTIARIO if m.id == rc.JAVALI)
+        g.viva._vestir_criatura(javali, comum, 1.0, False)
+        g.por(g.gente[0][2], (javali.pos[0] + 12, javali.pos[1]))
+        self.assertEqual(dela(javali.id), ("", ""))
+        g.viva._vestir_criatura(javali, comum, 60.0, False)
+        self.assertEqual(dela(javali.id), ("forte", "Muito mais forte que você"))          # aviso, e nunca a caveira
+        javali.monstro = replace(comum, chefe=True)
+        self.assertEqual(dela(javali.id), ("chefe", "Chefe"))
+
     def test_o_unguento_da_mestra(self):
         g = Mundo()
         t, _, v = g.gente[0]

@@ -4,7 +4,7 @@ namespace
 {
 	const TCHAR* Formas[] = {TEXT("reta"), TEXT("folha"), TEXT("larga"), TEXT("onda"), TEXT("curva")};
 	const TCHAR* Raridades[] = {TEXT("normal"), TEXT("incomum"), TEXT("rara"), TEXT("epica"), TEXT("lendaria")};
-	const FLinearColor Cores[] = {FLinearColor(0.62f, 0.58f, 0.5f), FLinearColor(0.2f, 0.75f, 0.28f), FLinearColor(0.16f, 0.45f, 1.f), FLinearColor(0.6f, 0.2f, 0.95f), FLinearColor(1.f, 0.48f, 0.06f)};
+	const FLinearColor Cores[] = {FLinearColor(1.f, 1.f, 1.f), FLinearColor(0.25f, 0.85f, 0.36f), FLinearColor(0.26f, 0.58f, 1.f), FLinearColor(0.72f, 0.42f, 1.f), FLinearColor(1.f, 0.56f, 0.05f)};
 	const float Forcas[] = {0.f, 0.12f, 0.3f, 0.5f, 0.85f};
 	const FLinearColor Guarnicoes[] = {FLinearColor(0.50f, 0.30f, 0.08f), FLinearColor(0.30f, 0.13f, 0.05f), FLinearColor(0.05f, 0.05f, 0.06f), FLinearColor(0.55f, 0.56f, 0.60f), FLinearColor(0.44f, 0.16f, 0.07f)};
 
@@ -23,6 +23,11 @@ int32 FLamina::QualRaridade(const FString& Nome)
 }
 
 FLinearColor FLamina::CorDaRaridade(int32 Qual) { return Cores[FMath::Clamp(Qual, 0, 4)]; }
+FString FLamina::NomeDaRaridade(const FString& Nome)
+{
+	const TCHAR* NaTela[] = {TEXT("Comum"), TEXT("Incomum"), TEXT("Raro"), TEXT("Épico"), TEXT("Lendário")};
+	return FString(NaTela[FMath::Clamp(QualRaridade(Nome), 0, 4)]);
+}
 FString FLamina::NomeDaForma(int32 Qual) { return FString(Formas[FMath::Clamp(Qual, 0, 4)]); }
 
 bool FLamina::Ler(const FString& Vista, FLamina& Saida)

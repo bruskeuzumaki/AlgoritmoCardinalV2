@@ -17,7 +17,7 @@ void ACardinalHud::NoFundo(ACardinalZona* Z, float W, float H)
 	const AFundo* F = Z->Pedreira();
 	if (!F || !F->Dentro() || F->bVencido) return;
 	// três terços, três modos de lutar
-	const float L = 560.f * S, X = (W - L) / 2.f, Y = 112.f * S;
+	const float L = 560.f * S, X = (W - L) / 2.f, Y = 128.f * S;
 	static const TCHAR* Fases[] = {TEXT("Ele escuta"), TEXT("Ele pede"), TEXT("Ele não ouve mais")};
 	DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.66f), X - 14.f * S, Y - 6.f * S, L + 28.f * S, 62.f * S);
 	Medidor(X, Y, L, 16.f * S, F->Vida, F->Fase == 3 ? FLinearColor(0.75f, 0.1f, 0.05f) : FLinearColor(0.42f, 0.5f, 0.62f));

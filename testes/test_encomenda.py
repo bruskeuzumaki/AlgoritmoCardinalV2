@@ -308,6 +308,6 @@ class TestFiltroEFerreiros(unittest.TestCase):
         r = s.leilao_ver(t, 0, "espada_curta", "lendaria")
         self.assertEqual(r["lotes"], [])
         self.assertIn("faca", r["receitas"])
-        self.assertIn("normal", r["raridades"])
+        self.assertEqual(r["raridades"][0], "normal")
         self.assertIsInstance(s.encomenda_ver(t)["ferreiros"], list)
         self.assertEqual(s.leilao_ver(t, 0, 5, [])["pagina"], 0)                  # filtro torto é ignorado, não derruba

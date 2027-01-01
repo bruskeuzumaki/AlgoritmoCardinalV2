@@ -273,6 +273,16 @@ def descrever(material: str) -> dict[str, str]:
     return {"nome": nome, "texto": texto}
 
 
+# onde se acha o que um ofício pede, dito em duas palavras embaixo do espaço
+ONDE_SE_ACHA = {"gordura_de_coelho": "dos coelhos", "fel_de_lobo": "dos lobos", "cerda_de_ferro": "dos javalis", "ferro_bruto": "do veio e dos javalis"}
+# o nível de maestria de uma receita. Nunca diz quantos níveis há, nem o nome do seguinte (o autor, 01/01/2027)
+MAESTRIA_NENHUMA = "Faça a primeira para começar a sua maestria."
+MAESTRIA_SEGUE = "Material melhor e mais prática levam a peças melhores."
+LOTE_FECHADO = "O lote abre depois que você fizer a primeira."
+# o que vai embaixo do nome de uma criatura que não é como as outras
+LEGENDA = {"rara": "Criatura rara", "nomeada": "Criatura nomeada", "elite": "Elite", "chefe": "Chefe", "forte": "Muito mais forte que você"}
+
+
 # --- a caravana da estrada --------------------------------------------------------------------------
 CARAVANA_PARTE = ("\"Rédea curta e olho no mato. Quem quiser companhia, é só andar do lado.\"",
                   "\"Vamos indo. Se ouvirem uivo, finjam que não ouviram. Se vierem dois uivos, corram.\"",

@@ -429,13 +429,13 @@ void AAlquimia::AposFila(const FObj& R)
 	if (Zona.IsValid() && Sub(R, TEXT("jogador")).IsValid()) Zona->Perfil = Sub(R, TEXT("jogador"));
 }
 
-void AAlquimia::IniciarLote()
+void AAlquimia::IniciarLote(const FString& Receita)
 {
 	if (!Zona.IsValid() || bPedindo) return;
 	bPedindo = true;
 	Problema = TEXT("Pondo o lote na fila...");
 	const TWeakObjectPtr<AAlquimia> Eu(this);
-	Zona->PedirComChave(TEXT("/api/producao/iniciar"), FString::Printf(TEXT(",\"receita\":\"%s\",\"pecas\":%d"), *QualReceita, Pecas),
+	Zona->PedirComChave(TEXT("/api/producao/iniciar"), FString::Printf(TEXT(",\"receita\":\"%s\",\"pecas\":%d"), *Receita, Pecas),
 		[Eu](const FObj& R)
 		{
 			AAlquimia* A = Eu.Get();

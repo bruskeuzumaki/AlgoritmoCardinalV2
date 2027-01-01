@@ -155,6 +155,7 @@ ACardinalHud::FMaterialNaTela ACardinalHud::ArmaDoCompanheiro(const FObj& Quem) 
 	if (Dela.IsValid())
 	{
 		O.Nome = Txt(Dela, TEXT("nome"));
+		O.Raridade = Txt(Dela, TEXT("raridade"));
 		O.Vista = Txt(Dela, TEXT("vista"));
 		O.Proprio = Txt(Dela, TEXT("icone"));
 		O.Linha = FString::Printf(TEXT("dano %d  ·  com a da estrada seria %d"), Int(Dela, TEXT("dano")), Comum);
@@ -179,6 +180,7 @@ void ACardinalHud::EscolherArmaDe(ACardinalZona* Z, const FObj& Quem, float W, f
 		const int32 Dano = Int(U, TEXT("dano"));
 		O.Id = FString::FromInt(Int(U, TEXT("id")));
 		O.Nome = Txt(U, TEXT("nome"));
+		O.Raridade = Txt(U, TEXT("raridade"));
 		O.Vista = Txt(U, TEXT("vista"));
 		O.Proprio = Txt(U, TEXT("icone"));
 		O.Linha = FString::Printf(TEXT("dano %d  (hoje %d)"), Dano, Hoje);

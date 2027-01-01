@@ -51,6 +51,8 @@ public:
 	/** O complemento da peça que vai nascer; vazio = nenhum. */
 	void EscolherComplemento(const FString& Material);
 	void AbrirSeletor(ESeletor Qual);
+	/** Entre a bigorna e o lote. Cada lado busca de novo o que pode ter mudado no outro. */
+	void VerOLote(bool bLote);
 	/** Pede ao servidor o que dá para fazer com o que está na mochila. */
 	void BuscarOficina();
 	/** Outra pessoa vai usar a bancada: nada da anterior fica. */
@@ -86,6 +88,8 @@ public:
 	EForja Estado = EForja::Fechada;
 	ESeletor Seletor = ESeletor::Nenhum;
 	int32 PaginaDoSeletor = 0;
+	/** A oficina mostra o lote em vez da peça feita na bigorna. */
+	bool bEmLote = false;
 	FString QualReceita, QualMaterial, QualComplemento, Titulo, Problema;
 	TSharedPtr<FJsonObject> Catalogo, Inicio, Retrato, Resultado;
 	TArray<float> Alvo, Perfil;

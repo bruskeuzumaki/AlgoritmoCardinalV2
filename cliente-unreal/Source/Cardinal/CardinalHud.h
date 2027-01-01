@@ -163,12 +163,39 @@ private:
 		FName Icone;
 		FString Vista, Proprio;             // se for uma arma: o desenho dela (obras.vista), ou o ícone próprio de uma peça única
 		FLinearColor Tinta = FLinearColor::White;
+		FString Raridade;                   // se tiver, o nome sai na cor dela
 		bool bBasta = true;                 // há o suficiente para usar agora
 		bool bApagada = false;              // a linha não é boa nem má notícia
 	};
 	void EspacoDeMaterial(const FString& Rotulo, const FMaterialNaTela& O, float X, float Y, float L, const FString& Acao, TFunction<void()> Faz);
 	void EscolherMaterial(const FString& Titulo, const TArray<FMaterialNaTela>& Escolhas, const FString& Escolhido, int32 Pagina, float W, float H,
 		TFunction<void(const FString&)> Pegar, TFunction<void(int32)> Virar, TFunction<void()> Voltar);
+	// --- HudOficio.cpp: a tela de toda profissão, as de hoje e as que vierem ---
+	/** As duas cores que mudam de um ofício para o outro; o resto é igual em todos. */
+	struct FTomDoOficio
+	{
+		FLinearColor Titulo, Aceso;
+	};
+	struct FGrupoDeReceitas
+	{
+		FString Id;
+		const TCHAR* Nome;
+	};
+	int32 PaginaDasReceitas = 0;
+	/** O botão principal do ofício; apagado quando ainda não dá. */
+	void BotaoDoOficio(const FString& Texto, float X, float Y, float L, float A, bool bVale, TFunction<void()> Faz);
+	/** O nível alcançado, na cor da qualidade. Nunca mostra os que faltam. `Pino`: largura de cada marca, ou 0 para só o nome. */
+	void NivelDeMaestria(const FString& Raridade, float X, float Y, float Tamanho, float Pino);
+	/** Receitas e nível de maestria, em grupos (`Campo` é o campo da receita que diz o grupo). Devolve onde acabou. */
+	float ListaDeReceitas(const TArray<TSharedPtr<FJsonObject>>& Receitas, const TCHAR* Campo, const TArray<FGrupoDeReceitas>& Grupos, const FString& Escolhida,
+		float X, float Y, float L, float A, const FTomDoOficio& Tom, TFunction<void(const FString&)> Pegar, bool bDizOQueFalta = true);
+	/** Quanto pede, quanto a pessoa tem e de onde vem. Devolve a altura. */
+	float QuadroDoMaterial(const FString& Nome, const FString& Onde, int32 Pede, int32 Tem, float X, float Y, float L);
+	/** Quantas peças, a chance de cada qualidade e o botão de pôr na fila. Devolve onde acabou. */
+	float LoteDaReceita(AAlquimia* A, const TSharedPtr<FJsonObject>& Receita, float X, float Y, float L, const FTomDoOficio& Tom);
+	void FilaDeLotes(AAlquimia* A, float X, float Y, float L, float Fim, const FTomDoOficio& Tom);
+	/** A receita escolhida, inteira: maestria, materiais, o botão de fazer (ou um recado no lugar dele), o lote e a fila. */
+	void FichaDoOficio(AAlquimia* A, const TSharedPtr<FJsonObject>& Receita, float X, float Y, float L, float Alt, const FTomDoOficio& Tom, const TCHAR* Verbo, TFunction<void()> Faz, const FString& Recado);
 	void IconeDaReceita(const FString& Receita, const FLinearColor& Metal, float X, float Y, float Lado);
 	// --- HudEquipamento.cpp ---
 	/** O que você usa, a bolsa em grade e a ficha do item escolhido. */

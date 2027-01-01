@@ -540,7 +540,8 @@ void ACardinalZona::ReceberCriaturas(const FObj& R)
 		C->bPacifica = Sim(D, TEXT("pacifica"));
 		C->bMarcada = Sim(D, TEXT("marcada"));
 		C->bPresa = Sim(D, TEXT("presa"));
-		C->bForte = Sim(D, TEXT("forte"));
+		C->Posto = Txt(D, TEXT("posto"));
+		C->Legenda = Txt(D, TEXT("legenda"));
 		C->bCravada = Traje == TEXT("risca_chao") && Num(D, TEXT("atordoada")) > 0.0;
 		C->bLenta = Sim(D, TEXT("lenta"));
 		C->bVoltando = Estado == TEXT("voltando");

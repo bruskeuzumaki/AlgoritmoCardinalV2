@@ -171,6 +171,31 @@ def sortear(rng: random.Random, categoria: str, m: float, prova_idx: int, materi
     return max(0, base)
 
 
+def chances(s: dict[str, Any], receita: str, categoria: str, materiais: list[int], classe_idx: int, irmas: tuple[str, ...] = ()) -> list[int]:
+    """Em cada cem peças, quantas saem de cada raridade, da mais simples à melhor: a conta exata de `sortear`, na média das peças do lote.
+    `materiais`: a raridade (índice) do que cada peça vai gastar. Só vai até onde alguma peça pode chegar: o resto não se mostra."""
+    m, aberta, soma = maestria(s, receita, irmas), prova(s, receita), [0.0] * len(RARIDADES)
+    if aberta < 0 or not materiais:
+        return []
+    for material in materiais:
+        teto = teto_da_raridade(categoria, aberta, material, classe_idx)
+        base, resta = piso(categoria, m, teto), 1.0
+        for k in range(teto, base, -1):
+            p = chance(k, m, material)
+            soma[k] += resta * p
+            resta *= 1.0 - p
+        soma[max(0, base)] += resta
+    partes = [100.0 * x / len(materiais) for x in soma]
+    saida = [max(1, int(p)) if p > 0 else 0 for p in partes]                      # o que pode sair nunca aparece como zero
+    while sum(saida) != 100:                                                    # o arredondamento fecha em cem
+        passo = 1 if sum(saida) < 100 else -1
+        i = max((i for i in range(len(saida)) if saida[i] + passo >= 1 and partes[i] > 0), key=lambda i: (partes[i] - saida[i]) * passo)
+        saida[i] += passo
+    while saida and saida[-1] == 0:
+        saida.pop()
+    return saida
+
+
 # --- a fila ------------------------------------------------------------------------------------------------------------------
 def iniciar(s: dict[str, Any], receita: str, categoria: str, itens: list[list[tuple[str, str]]], dia: int, semente: int,
             classe_idx: int, irmas: tuple[str, ...] = ()) -> dict[str, Any]:

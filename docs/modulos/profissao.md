@@ -5,7 +5,7 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 ## Regras
 
 1. A nota vem da técnica, calculada no servidor a partir dos gestos.
-2. Raridade vem da classe e do material; qualidade, da mão. Uma não compra a outra, e **as duas não dividem palavra**: a qualidade é Refugo, Comum, Boa, Ótima ou Mestre (`oficio.TIERS`). Até 01/01/2027 a quarta era "Rara", e o autor leu "Rara · nota 78" numa arma normal.
+2. Raridade vem da classe e do material; qualidade, da mão. Uma não compra a outra, e **as duas não dividem palavra**: a qualidade é Refugo, Simples, Boa, Ótima ou Mestre (`oficio.TIERS`). Até 01/01/2027 a quarta era "Rara", e o autor leu "Rara · nota 78" numa arma normal; a segunda era "Comum", que passou a ser o nome da primeira raridade (regra 35).
 3. O jogador vê a cor do metal, nunca a temperatura.
 4. Todo defeito aponta a etapa em que nasceu.
 5. Mouse, teclado e VR chegam a notas parecidas.
@@ -18,7 +18,7 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
     - A luta do Guardião da Pedreira e a do Cavaleiro da Dívida usam a regra velha (`ganho_da_nota`), porque a vida deles foi medida com ela; cajado, arco e sino forjados não contam nelas. A experiência de um abate olha só o poder da pessoa, sem a peça.
     - Cada caminho tem a sua arma e a sua receita (`obras.ARMA_DE`): faca e espada curta, cajado (Mago), arco (Caçador), sino (Sacerdotisa). As armas são receitas irmãs: quem aprendeu uma não recomeça do zero na outra (conta só a irmã em que a pessoa é melhor). Caminho novo com outra arma pede a sua receita, e um teste cobra.
     - A tela da forja (`Servico.oficina`, 31/12/2026, desenho aprovado pelo autor) mostra, antes do fogo, o que cada metal pede, o que falta e onde buscar, e o dano do ataque comum com a arma equipada e com a nova. A faixa vai da peça de nota 30 à de nota 90 (`NOTAS_DA_OFICINA`). Quantos golpes um bicho aguenta não se mostra a quem joga (o autor, 31/12/2026: "o jogador ficará intimidado em enfrentar alguns monstros por achar que não vale a pena"): essa conta vai para o observatório, no tema `golpes`, e para os estudos.
-    - Arma de outro caminho se forja (confirmado pelo autor), e fica na aba "Para outros": é ela que serve ao grupo, ao leilão e às encomendas. A tela diz, antes de gastar o metal, que a pessoa não poderá equipá-la. A tela nunca faz conta. Receita nova pede uma linha em `historia.OFICINA`, e um teste cobra.
+    - Arma de outro caminho se forja (confirmado pelo autor), e fica no grupo "Para outros": é ela que serve ao grupo, ao leilão e às encomendas. A tela diz, antes de gastar o metal, que a pessoa não poderá equipá-la. A tela nunca faz conta. Receita nova pede uma linha em `historia.OFICINA`, e um teste cobra.
     - Os conselhos da tela e da bancada saem da conta da forja, e `testes/test_oficina.py` os confere: ferro bruto e refinado pedem água e não pedem reaquecimento; aço pede óleo e reaquecimento, na cor de cada peça; o sino e a ferradura não vão ao banho. A guia antiga mandava reaquecer sempre, e isso baixava a nota de quem usava ferro.
     - O complemento pode ser escolhido ali: ele só sai da mochila quando a peça sai inteira. Se ela trinca, ou se ele foi embora no meio, a peça sai sem ele.
     - Um complemento por arma (`obras.COMPLEMENTOS`): material que só vem uma vez, preso na peça, e que sai inteiro quando a pessoa quiser. O Couro da Loba faz a queda gastar metade; a **Lasca da Lâmina** (Risca-Chão) faz bater 60% mais forte o primeiro golpe até 5 s depois de sair de debaixo de um golpe pesado com o Passo para o Lado; a **Pedra da Conta** (Rei Golem, na primeira vez) segura um empurrão por luta, sem cortar o que a pessoa faz. Nenhum soma dano puro (regra do autor, 31/12/2026). Arma com complemento não se vende, não se leiloa, não se entrega e não vira elo: tira-se antes.
@@ -56,10 +56,18 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 32. A fornalha só dá ferro refinado a quem forjou 3 peças ao vivo e aço a quem forjou 8 (`minerio.PECAS_PARA_FUNDIR`; peça de lote não conta). É a reputação do ferreiro, por etapas, para o progresso não pular: decisão do autor em 19/12/2026. Quem já tem o metal na mochila o mantém.
 33. Os chamados dos moradores abrem depois do passo do veio (`chamados.PRIMEIRO_PASSO = 4`): quem pede peça já sabe de onde sai o metal.
 
+### A tela de toda profissão (o autor, 01/01/2027: "todas as profissões já criadas e que forem criadas no jogo, quero que você siga essa interface")
+
+34. **Uma interface só.** À esquerda, "Receitas" e "Nível de maestria", em grupos. À direita, a receita escolhida: a maestria, "Para fazer uma" com um espaço por material (quanto precisa, quanto tem, de onde vem), o botão de fazer, e o lote com as chances, as vagas e a fila. As peças estão em `HudOficio.cpp`, e o que elas mostram sai de `Servico._ficha_da_receita`. Profissão nova usa as duas e escreve só o que é só dela. Hoje: a bancada do alquimista inteira; a oficina, com a comparação da arma em "Na bigorna" e a ficha comum em "Em lote"; a fundição, que não tem maestria, usa os espaços de material.
+35. **Comum, Incomum, Raro, Épico e Lendário**, em branco, verde, azul, roxo e laranja brilhante (`raridade.NA_TELA`, `FLamina::CorDaRaridade`), em item, classe e maestria. `normal` continua sendo o nome por dentro, e nunca aparece na tela.
+36. **O jogo nunca conta quantas qualidades existem.** O autor: se um dia entrar mais uma, as profissões a entregariam antes da hora. A maestria mostra só o que a pessoa alcançou, sem espaço vazio nem "próximo nível"; filtro e encomenda só oferecem as que ela conhece (`Visitante.qualidade`, que só cresce e é salvo; quem conhece uma conhece as de baixo) e, no leilão, as que estão à venda agora. O que outra pessoa põe à venda ou pede no quadro aparece com a qualidade que tem: aí é o mundo que conta, e não a tela.
+37. **O nível de maestria é a prova da regra 20**: a maior raridade que a pessoa já fez ao vivo naquela receita.
+38. **A chance do lote é a conta do sorteio** (`serie.chances`), na média das peças que ele vai fazer, com o material que de fato sairia da mochila. Mostra só as qualidades que podem sair, e nunca uma com 0%: o que a pessoa não alcança não aparece. Um teste compara a conta com 40 mil sorteios.
+
 ## Como acrescentar
 
 - Receita nova: `ferraria/receitas.py`, com o ferreiro roteirizado tirando nota boa nos dois dispositivos.
-- Profissão nova: siga o molde da forja. Gestos registrados, reprodução no servidor, nota por etapa, `Guia` que diz o próximo passo.
+- Profissão nova: siga o molde da forja, e a tela da regra 34. Gestos registrados, reprodução no servidor, nota por etapa, `Guia` que diz o próximo passo.
 
 ## O que falta
 

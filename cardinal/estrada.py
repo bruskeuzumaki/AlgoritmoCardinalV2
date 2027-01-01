@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 from typing import Any, Optional
 
+from .raridade import NA_TELA
 from . import acervo, atributos
 from .caminhos import CAMINHOS
 from .combate import Arma, bonus_da_arma
@@ -221,7 +222,7 @@ def ganhar(e: dict[str, Any], caminho: str, quanto: float, andar: Optional[int] 
     d = DEGRAUS.index(e["degrau"])
     if 0 < d < len(DEGRAUS) - 1 and caminho in ESTRADAS and (andar is None or andar >= ANDAR_DO_DEGRAU[DEGRAUS[d + 1]]) and _cumpre(e, ESTRADAS[caminho]["pede"][DEGRAUS[d + 1]]):
         _virar(e, DEGRAUS[d + 1])
-        mudou.append({"titulo": f"{CAMINHOS[caminho].nome}, {NOME_DO_DEGRAU[e['degrau']]}", "texto": ESTRADAS[caminho]["sobe"][e["degrau"]]})
+        mudou.append({"titulo": f"{CAMINHOS[caminho].nome}: {NA_TELA[e['degrau']]}", "texto": ESTRADAS[caminho]["sobe"][e["degrau"]]})
     for m in mudou[-1:]:
         m["aprendeu"] = [h.nome for h in habilidades(e, caminho) if h.id not in sabia]
         if pontos := atributos.ganhos(tinha, e):
@@ -275,7 +276,7 @@ def forjou(e: dict[str, Any], nota: float, trincou: bool) -> list[dict[str, Any]
     d = DEGRAUS.index(o["degrau"])
     if d < len(DEGRAUS) - 1 and _cumpre(e, OFICIO_PEDE[DEGRAUS[d + 1]]):
         _virar(o, DEGRAUS[d + 1])
-        mudou.append({"titulo": f"{NOME_DO_OFICIO[o['degrau']]}, {NOME_DO_DEGRAU[o['degrau']]}", "texto": "O metal bom já não se recusa a você.", "aprendeu": []})
+        mudou.append({"titulo": f"{NOME_DO_OFICIO[o['degrau']]}: {NA_TELA[o['degrau']]}", "texto": "O metal bom já não se recusa a você.", "aprendeu": []})
     return mudou
 
 
@@ -330,13 +331,13 @@ def resumo(e: dict[str, Any], caminho: str) -> dict[str, Any]:
         return {}
     if hib := e.get("hibrido"):
         falta = CUSTO["rara"][hib["nivel"] - 1] if hib["nivel"] < NIVEIS["rara"] else 0.0
-        return {"degrau": HIBRIDOS[hib["id"]]["nome"], "nivel": hib["nivel"], "parte": round(hib["xp"] / falta, 3) if falta else 1.0, "proximo": proximo(e, caminho), "pontos": atributos.livres(e)}
+        return {"degrau": HIBRIDOS[hib["id"]]["nome"], "raridade": "rara", "nivel": hib["nivel"], "parte": round(hib["xp"] / falta, 3) if falta else 1.0, "proximo": proximo(e, caminho), "pontos": atributos.livres(e)}
     custo = CUSTO[e["degrau"]][e["nivel"] - 1] if e["nivel"] < NIVEIS[e["degrau"]] else 0.0
-    return {"degrau": "Aprendiz" if e["degrau"] == "aprendiz" else f"{CAMINHOS[caminho].nome} {NOME_DO_DEGRAU[e['degrau']]}", "nivel": e["nivel"], "parte": round(e["xp"] / custo, 3) if custo else 1.0, "proximo": proximo(e, caminho), "pontos": atributos.livres(e)}
+    return {"degrau": "Aprendiz" if e["degrau"] == "aprendiz" else f"{CAMINHOS[caminho].nome} · {NA_TELA[e['degrau']]}", "raridade": "" if e["degrau"] == "aprendiz" else e["degrau"], "nivel": e["nivel"], "parte": round(e["xp"] / custo, 3) if custo else 1.0, "proximo": proximo(e, caminho), "pontos": atributos.livres(e)}
 
 
 def _no(nome: str, degrau: str, situacao: str, nivel: int = 0, traz: Optional[list[str]] = None) -> dict[str, Any]:
-    return {"nome": nome, "degrau": NOME_DO_DEGRAU.get(degrau, ""), "situacao": situacao, "nivel": nivel, "ate": NIVEIS.get(degrau, 0), "traz": traz or []}
+    return {"nome": nome, "degrau": NOME_DO_DEGRAU.get(degrau, ""), "situacao": situacao, "raridade": degrau if degrau in NOME_DO_DEGRAU and degrau != "aprendiz" else "", "nivel": nivel, "ate": NIVEIS.get(degrau, 0), "traz": traz or []}
 
 
 def _subida(nomes: dict[str, str], x: dict[str, Any], traz: Any) -> list[dict[str, Any]]:

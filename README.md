@@ -128,8 +128,8 @@ Agora, uma coisa só: **deixar pronto o caminho da estrada até o fundo do Depó
 | Companheiros para descer | pronta |
 | A luta do fundo e o fim do capítulo | pronta |
 | Um lugar que mete medo | pronta |
-| **Consertar o que ainda trava** | **em obra** |
-| A primeira visita de fora | a fazer |
+| Consertar o que ainda trava | pronta |
+| **Revisar os textos, e então a primeira visita de fora** | **em obra** |
 
 Depois disso vêm bichos com nome próprio e famílias que lutam junto, armaduras, o segundo Andar, os cinco povos e as suas línguas, e os outros seis que juraram.
 

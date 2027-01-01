@@ -285,7 +285,7 @@ Moedas do visitante, contratos de caça permanentes (Campo Aberto: 5 lobos = 30,
 pedidos do mundo que o jogador consegue cumprir de verdade: **caçadas** no Campo Aberto (contam os abates da zona
 viva) e **encomendas de equipamento** (entregar uma obra da forja com a receita e a nota pedidas; a obra fica
 marcada como entregue). Aceitar um pedido do mundo o **reserva** (estado `com_visitante`): os aventureiros simulados
-deixam de vê-lo; abandonar devolve ao quadro; vencido, falha. Entregar cumpre o pedido no mundo (rendimento,
+deixam de vê-lo; abandonar devolve ao quadro; vencido, o dia o encerra (`venceu_com_visitante`), a Guilda pede de novo e o `id` vem em `expirados` na próxima vez que a pessoa olhar o quadro. Entregar cumpre o pedido no mundo (rendimento,
 necessidade atendida; encomenda escala pela nota, como na oficina) e paga a recompensa. Caçada de chefe e missões
 de escolta/entrega ainda ficam só para os simulados. A mochila de saque é vendida ao armazém da Guilda.
 

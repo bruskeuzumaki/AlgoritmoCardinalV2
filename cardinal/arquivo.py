@@ -18,6 +18,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator
 
+from .guilda import VIVOS
+
 MACO = 500                      # itens: com menos que isto não vale um maço, e ficam na memória e na foto
 MACO_MAXIMO = 5_000             # um mundo antigo chega com muito mais de uma vez
 FOLGA = 60                      # dias que um pedido encerrado ainda fica na memória, além da janela das consequências
@@ -48,7 +50,7 @@ def _pedidos_velhos(ciclo: Any, _: int = 0) -> list[tuple[int, Any]]:
     """Encerrados há tempo bastante para nenhuma consequência olhar mais para eles."""
     leitor = ciclo.catalogo
     janela = max([0, *(leitor.atual(k)["gatilho"]["janela_dias"] for k in leitor.chaves("consequencia:"))])
-    return [(p.id, p) for p in ciclo.guilda.pedidos if p.estado not in ("aberto", "com_visitante")
+    return [(p.id, p) for p in ciclo.guilda.pedidos if p.estado not in VIVOS
             and (p.expira_em if p.encerrado_em is None else p.encerrado_em) < ciclo.dia - janela - FOLGA]
 
 

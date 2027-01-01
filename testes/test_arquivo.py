@@ -365,9 +365,9 @@ class TestArquivo(unittest.TestCase):
         p = None
         for _ in range(130):
             s.avancar_dia()
-            if p is None and g.abertos():                                         # alguém aceitou e sumiu: o pedido espera, por mais velho que fique
+            if p is None and g.abertos():                                         # está com um jogador e ainda no prazo: fica, por mais velho que seja
                 p = g.abertos()[0]
-                p.estado = "com_visitante"
+                p.estado, p.expira_em = "com_visitante", 10**6
             s.salvar(com_mundo=True)
             for q in g.pedidos:
                 self.assertEqual(m.necessidade(q.necessidade_id).id, q.necessidade_id)      # quem está na memória acha a sua necessidade

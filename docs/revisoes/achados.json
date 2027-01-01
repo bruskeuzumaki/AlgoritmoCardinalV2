@@ -188,5 +188,35 @@
   "evidencia": "captura do autor, 18/12; ele só andava, sem Investida. A causa exata não foi reproduzida no Unreal",
   "saida": "Mundo::ForaDoTronco tira a pessoa pela casca, no andar e nos deslizes. Vale nas terras largas; as árvores do vale da vila são uma peça só e ainda não entram.",
   "quando": "2026-12-18"
+ },
+ {
+  "id": "S011",
+  "modulo": "economia",
+  "gravidade": "grave",
+  "situacao": "corrigido",
+  "texto": "A peça em leilão de quem estava fora da memória voltava para ele mesmo depois de vendida: ficavam duas, e ele ainda recebia as moedas.",
+  "evidencia": "reproduzido em teste, reiniciando o servidor com o lote aberto",
+  "saida": "_restaurar_do_leilao também olha a caixa de quem estava fora. testes/test_gravacao_do_leilao.py.",
+  "quando": "2026-12-27"
+ },
+ {
+  "id": "S012",
+  "modulo": "economia",
+  "gravidade": "grave",
+  "situacao": "corrigido",
+  "texto": "Um pedido do mundo aceito por um jogador e vencido deixava a necessidade à espera para sempre: nenhum pedido daquele tipo nascia mais.",
+  "evidencia": "300 dias simulados: 0 pedidos de equipamento e arsenal em 0",
+  "saida": "o dia encerra o pedido no prazo e a necessidade sem pedido vivo reabre, também nos mundos já presos. O vencimento de uma pessoa não conta como falha coletiva.",
+  "quando": "2026-12-29"
+ },
+ {
+  "id": "S013",
+  "modulo": "economia",
+  "gravidade": "media",
+  "situacao": "aberto",
+  "texto": "Um jogador pode reservar toda encomenda que aparece, nunca cumprir, e manter o arsenal da vila baixo.",
+  "evidencia": "400 dias simulados: arsenal em 2, contra 34 sem ele",
+  "saida": "regra de jogo, à espera do autor.",
+  "quando": "2026-12-29"
  }
 ]

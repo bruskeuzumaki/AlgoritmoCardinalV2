@@ -8,13 +8,16 @@ from typing import Any, Optional
 # Estados finais de um Pedido que NÃO foi cumprido. A distinção é central:
 #   falhou                    -> alguém tentou e não conseguiu (conta como falha real)
 #   expirou_visto_e_recusado  -> foi visto por jogadores e ninguém tentou (falha real)
+#   venceu_com_visitante      -> um jogador o reservou e deixou vencer: é de uma pessoa só, e uma pessoa não muda o mundo. Não conta
 #   expirou_sem_ser_visto     -> ninguém viu: NÃO é culpa dos jogadores, não conta
 FALHAS_REAIS = ("falhou", "expirou_visto_e_recusado")
 ESTADOS_PEDIDO = (
     "aberto",
+    "com_visitante",
     "cumprido",
     "falhou",
     "expirou_visto_e_recusado",
+    "venceu_com_visitante",
     "expirou_sem_ser_visto",
 )
 

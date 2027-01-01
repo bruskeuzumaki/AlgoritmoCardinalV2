@@ -54,6 +54,7 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        CARAVANA_E_O_RISCA, CARAVANA_OUVIU_O_RISCA, INFORMANTE_E_O_RISCA, INFORMANTE_E_O_RISCA_CAIDO, INFORMANTE_OUVIU_O_RISCA, MARCA_DO_RISCO, MESTRA_E_O_RISCA,
                        MESTRA_E_O_RISCA_CAIDO, MESTRA_TIRA_A_MARCA, NOTICIA_RISCA_CAIU, REI_DEIXOU_A_PEDRA, RISCA_ACORDOU, RISCA_FALTA, RISCA_SABE, RISCA_VENCIDO, RISCO_ANTIGO)
 from . import combate_classico as classico
+from .guilda import VIVOS
 from .persistencia import Banco, ErroDoMundo
 from .rumores import VISITAVEIS, para_a_tela
 from . import acervo, andar, atributos, caravana, casebre, chamados, cinzal, conselho, conversa, divida as divida_, dupla, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, previsao, risca_chao, silencio, terreno, vestigios
@@ -3275,8 +3276,9 @@ class Servico:
                 del v.aceitos[pid]
                 sairam.append(pid)
                 continue
-            if p is not None and self.ciclo.dia >= p.expira_em:
-                p.estado, p.encerrado_em = "falhou", self.ciclo.dia
+            if p is not None and (self.ciclo.dia >= p.expira_em or p.estado not in VIVOS):
+                if p.estado in VIVOS:                          # senão o dia já o encerrou, enquanto a pessoa estava fora
+                    p.estado, p.encerrado_em = "venceu_com_visitante", self.ciclo.dia
                 del v.aceitos[pid]
                 self._trocou_com_o_mundo()
                 sairam.append(pid)

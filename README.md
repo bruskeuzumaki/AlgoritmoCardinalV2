@@ -105,7 +105,7 @@ Veldrava está em construção, ainda sem versão para baixar. O objetivo é um 
 **Perigo para mais de um**
 - ● O Depósito do Rei Golem, a primeira masmorra, para três. É preciso entender a sala, e não só bater.
 - ● Mécia e Soeiro, que esperam na porta e descem com você. A arma que você forjar para eles, eles usam.
-- ○ Um bicho que é um só no mundo inteiro, e não fica parado esperando por você.
+- ● Um bicho que é um só no mundo inteiro, e não fica parado esperando por você.
 - ○ O Guardião da Pedreira, para dezenas de pessoas ao mesmo tempo.
 - ○ O primeiro dos que juraram.
 
@@ -127,8 +127,8 @@ Agora, uma coisa só: **deixar pronto o caminho da estrada até o fundo do Depó
 | Atributos e escolha da classe | pronta |
 | Companheiros para descer | pronta |
 | A luta do fundo e o fim do capítulo | pronta |
-| **Um lugar que mete medo** | **em obra** |
-| Consertar o que ainda trava | a fazer |
+| Um lugar que mete medo | pronta |
+| **Consertar o que ainda trava** | **em obra** |
 | A primeira visita de fora | a fazer |
 
 Depois disso vêm bichos com nome próprio e famílias que lutam junto, armaduras, o segundo Andar, os cinco povos e as suas línguas, e os outros seis que juraram.
@@ -136,6 +136,7 @@ Depois disso vêm bichos com nome próprio e famílias que lutam junto, armadura
 ## Novidades
 
 **1º de janeiro de 2027**
+- Há um lugar de que os javalis têm medo, e ele não é sempre o mesmo.
 - Ninguém precisa descer sozinho: duas pessoas esperam na porta do Depósito.
 - Forjar bem aparece no número, e cada metal pesa mais que o anterior.
 - O Depósito voltou a ser um lugar para um grupo.

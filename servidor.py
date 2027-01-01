@@ -16,6 +16,7 @@ Há dois tipos de mundo:
 """
 import argparse
 import os
+import subprocess
 import sys
 import time
 
@@ -37,6 +38,7 @@ ap.add_argument("--passo", default="", metavar="PASSO", help="só para testar: e
 ap.add_argument("--mochila", action="store_true", help="só para testar a forja: quem é criado agora acorda com os três metais e o Couro da Loba na mochila")
 ap.add_argument("--normal", default=None, metavar="CLASSE:NIVEL", help="só para testar: quem é criado agora já acorda no degrau Normal desta classe, neste nível (1 a 8), ex.: guerreiro:7")
 ap.add_argument("--leiloeiros", type=int, default=10, metavar="N", help="quantos aventureiros simulados vendem e compram na casa de leilões (0: nenhum). Só vale para mundo novo: um mundo já salvo mantém os leiloeiros que tem")
+ap.add_argument("--dupla", action="store_true", help="para testar: Mécia e Soeiro esperam na porta do Depósito, prontos para descer com quem já escolheu a classe")
 ap.add_argument("--oficial", action="store_true", help="o mundo que não pode perder a história")
 ap.add_argument("--banco", default=None, help="arquivo SQLite onde personagens e mundo são salvos")
 ap.add_argument("--sem-banco", action="store_true", help="não salvar nada (tudo some ao fechar)")
@@ -53,6 +55,8 @@ if a.oficial and a.aprendiz > 1:
     ap.error("no mundo oficial todos começam do começo")
 if a.oficial and a.passo:
     ap.error("no mundo oficial todos começam do começo")
+if a.oficial and a.dupla:
+    ap.error("no mundo oficial não há companheiros simulados")
 if a.oficial and a.mochila:
     ap.error("no mundo oficial todos começam do começo")
 if a.passo and a.passo not in PASSOS:
@@ -102,11 +106,19 @@ if dia_em > 0:
 s.iniciar_salvamento()
 srv = criar_servidor(s, a.host, a.porta)
 print(f"Mundo no dia {s.ciclo.dia}. Abra http://{a.host}:{a.porta}  (Ctrl+C para sair)")
+da_porta = None
+if a.dupla and not oficial:
+    daqui = "127.0.0.1" if a.host in ("", "0.0.0.0", "::") else a.host
+    da_porta = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "companheiro.py"), "--dupla", "--com-o-servidor",
+                                 "--servidor", f"http://{daqui}:{srv.server_address[1]}"], stdin=subprocess.PIPE)
+    print("Mécia e Soeiro estão a caminho da porta do Depósito.")
 try:
     srv.serve_forever()
 except KeyboardInterrupt:
     pass
 finally:
+    if da_porta is not None:
+        da_porta.terminate()
     s.parar()
     srv.server_close()
     if banco:

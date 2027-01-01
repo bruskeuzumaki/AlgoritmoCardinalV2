@@ -24,7 +24,7 @@ O servidor **ignora** qualquer campo extra (`mira`, `dano`, `venceu`...): o clie
 | `GET /api/mundo` | | dia, zonas (monstros disponíveis, maré, estouro, mutação), solares, últimas notícias. Nada privado. |
 | `GET /api/regras` | | gestos desenhados e presets |
 | `GET /api/eventos` | | SSE: rumores, marés, estouros, mutações, feitos |
-| `POST /api/jogador` | `{preset}` | `{token, perfil}` |
+| `POST /api/jogador` | `{preset, nivel?}` | `{token, perfil}`. Com `nivel` (1 a 8), cria um companheiro simulado, de classe comum e força fixa; só em mundo de teste (o oficial responde 400). Pedir `guerreiro` ou `guardiao` devolve sempre a mesma Mécia e o mesmo Soeiro, com as armas que já têm. |
 | `POST /api/treino/iniciar` | `{token, licao}` | uma lição do treino (`golpe`, `esquiva`, `aparo`, `habilidade`, `final`): mesmo combate, ritmo lento, sem XP, drops nem efeito no mundo. O retrato traz `licao: {progresso, meta, cumprida}` e `desfechos` dos ataques (`esquivou`, `aparou`, `levou`); quem decide que a lição foi cumprida é o servidor. |
 | `POST /api/luta/iniciar` | `{token, zona, chefe?}` | semente, monstro, parâmetros do ponto fraco, regras |
 | `POST /api/luta/entradas` | `{token, luta, entradas:[...]}` | **retrato** reproduzido pelo servidor: vida, fôlego, calor, recargas, ataques que vêm aí, dano, entradas traduzidas |
@@ -222,6 +222,7 @@ retrato e nos eventos de quem é dono dela. O que leva ao encontro não se docum
 | `POST /api/grupo/aceitar` | `{token, grupo}` | o grupo. Até 5 membros. |
 | `POST /api/grupo/recusar` | `{token, grupo}` | o mesmo de `/api/grupo`, já sem o convite. |
 | `POST /api/grupo/palavra` | `{token, id}` | o grupo. Oferece a palavra a um membro, ou aceita a dele. Só vale quando `grupo.palavras` é verdadeiro; cada membro traz `palavra` (`pedida`, `recebida`, `dada` ou vazia). |
+| `POST /api/grupo/armar` | `{token, id, obra}` | entrega uma arma sua a um companheiro simulado do grupo, que a empunha na hora; `obra: 0` pede de volta. Responde o grupo e um `texto`. A arma que ele largou volta a quem a deu. Nos `membros`, um companheiro simulado traz ainda `companheiro: true`, `classe`, `dano_comum` e `vista_comum` (com a arma da estrada), `arma` (`id`, `nome`, `titulo`, `material`, `nota`, `raridade`, `vista`, `icone`, `dano` na mão dele, `sua`) ou `null`, e `pode_dar`, as suas que servem nele, com os mesmos campos. Membro com `sumiu_la: true` sumiu de dentro de uma masmorra sem ter saído por vontade. |
 | `POST /api/grupo/sair` | `{token}` | sobrou um: o grupo se desfaz; saiu o líder: o próximo lidera. |
 
 Grupos não são salvos (duram enquanto o servidor está de pé); apelido e id público são salvos com o personagem.

@@ -109,6 +109,12 @@ class Banco:
             linhas = self._con.execute("SELECT token, dados FROM personagens").fetchall()
         return next((t for t, d in linhas if str(json.loads(d).get("apelido", "")).casefold() == alvo), None)
 
+    def companheiros(self) -> dict[str, dict[str, Any]]:
+        """Os companheiros simulados guardados aqui: chave -> registro."""
+        with self._trava:
+            linhas = self._con.execute("SELECT token, dados FROM personagens WHERE dados LIKE '%\"companheiro\": true%'").fetchall()
+        return {t: r for t, r in ((t, json.loads(d)) for t, d in linhas) if r.get("companheiro") is True}
+
     def quantos_jogaram(self, desde: float) -> int:
         """Personagens que mudaram desde então, sem os companheiros de teste."""
         with self._trava:

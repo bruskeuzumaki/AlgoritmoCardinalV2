@@ -47,14 +47,14 @@ from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLOCO_SUBIU, NOTICIA_FASE, NOTICIA_GUARDIAO_CAIU, NOTICIA_GUARDIAO_PAZ, PEDREIRA_ELO,
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
-                       INFORMANTE_CARAVANA, INFORMANTE_NOME, campo_mudou,
+                       INFORMANTE_CARAVANA, INFORMANTE_NOME, DUPLA_NAO, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, MESTRA_REFAZ, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco, ErroDoMundo
 from .rumores import VISITAVEIS, para_a_tela
-from . import acervo, andar, atributos, caravana, casebre, chamados, cinzal, conselho, conversa, divida as divida_, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, previsao, silencio, terreno, vestigios
+from . import acervo, andar, atributos, caravana, casebre, chamados, cinzal, conselho, conversa, divida as divida_, dupla, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, previsao, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -149,6 +149,7 @@ PEDIDO_LENTO = 1.5                                  # segundos: acima disso o se
 
 NOTAS_DA_OFICINA = (30.0, 90.0)          # da peça que saiu mal à que saiu bem: é a faixa que a tela da forja promete
 BICHOS_DA_OFICINA = ("lobo_cinzento", "javali_de_ferro", "golem_de_minerio")
+VISTA_DA_ESTRADA = obras.vista(obras.completar({"id": 0, "receita": "espada_curta", "material": "ferro_bruto", "nota": 0, "trincou": False, "nascenca": 0, "titulo": ""}, "normal"))      # a espada igual à de todo mundo
 NA_MAO_DITA = {"espada": "a espada", "cajado": "o cajado", "arco": "o arco", "sino": "o sino"}
 
 class ErroDoServico(Exception):
@@ -164,9 +165,9 @@ ENTREGUES_GUARDADAS = 20
 
 
 def _podar_entregues(v: "Visitante") -> None:
-    """Peça que já saiu das mãos (vendida, entregue, em encomenda) não fica na lista para sempre. Ficam as do leilão vivo (voltam se o lote falhar),
+    """Peça que já saiu das mãos (vendida, entregue, em encomenda) não fica na lista para sempre. Ficam as do leilão vivo (voltam se o lote falhar), as emprestadas a um companheiro,
     a de maior número (o próximo número nunca repete) e as ENTREGUES_GUARDADAS mais recentes."""
-    mortas = [o for o in v.obras if o.get("entregue") and o.get("no_leilao") is None]
+    mortas = [o for o in v.obras if o.get("entregue") and o.get("no_leilao") is None and not o.get("emprestada")]
     if len(mortas) <= ENTREGUES_GUARDADAS:
         return
     topo = max(o["id"] for o in v.obras)
@@ -227,6 +228,8 @@ class Visitante:
     moedas: int = 0
     aceitos: dict[str, dict[str, Any]] = field(default_factory=dict)   # pedidos e contratos da Guilda em curso
     vestigios: list[str] = field(default_factory=list)                  # o que já examinou no mundo, em ordem
+    companheiro: bool = False     # simulado: nasceu pronto, não ganha nível e recebe a arma de quem o leva (dupla.py); só em mundo de teste
+    da_porta: str = ""            # a classe, se é um dos dois que esperam na porta do Depósito (chave de dupla.QUEM)
     pid: str = ""                 # id público (o que os outros jogadores veem; o token nunca sai)
     apelido: str = ""
 
@@ -345,6 +348,9 @@ class Servico:
         self.normal_de_teste: Optional[tuple[str, int]] = None     # (caminho, nível): quem nasce já é Normal; só em mundo de teste
         self.mochila_de_teste = False                               # acorda com metal para forjar; só em mundo de teste
         self.passo_de_teste = ""                                    # em que passo da jornada acorda quem é criado agora; só em mundo de teste
+        self._sumiu_la: dict[str, float] = {}                       # token -> quando a pessoa sumiu de dentro de uma masmorra, sem ter saído por vontade
+        self._falas: dict[str, list[tuple[float, str, str]]] = {}   # token de quem ouve -> [(quando, token de quem fala, o quê)]
+        self._conversou: dict[str, tuple[str, float]] = {}          # token -> (a conversa que a dupla já teve com ela, quando); "" ao se afastar
         self.nivel_de_teste = 1                                     # em que nível um Aprendiz novo acorda; só em mundo de teste
         self.conselho = conselho.Conselho()                         # o que o autor aprovou para os campos de caça
         self._conselho_lido, self._conselho_em = -1, ""             # a revisão que está valendo e o dia da última análise
@@ -541,7 +547,7 @@ class Servico:
                 "vitorias": v.vitorias, "derrotas": v.derrotas, "licoes": sorted(v.licoes), "obras": v.obras, "frascos": v.frascos, "frasco_seq": v.frasco_seq, "serie": v.serie,
                 "moedas": v.moedas, "aceitos": v.aceitos, "calor": v.combatente.calor, "mundo_id": mundo_id,
                 "pid": v.pid, "apelido": v.apelido, "vestigios": v.vestigios, "empunhada": v.empunhada,
-                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate}
+                "conquistas": v.conquistas, "divida": v.divida, "mapas": v.mapas, "fornalhas": v.fornalhas, "casa": v.casa, "ouvido": v.ouvido, "silenciados": v.silenciados, "sussurros": v.sussurros, "jornada": v.jornada, "estrada": v.estrada, "observa": v.observa, "palavra": v.palavra, "sem_palavra_ate": v.sem_palavra_ate, **({"companheiro": True, "da_porta": v.da_porta} if v.companheiro else {})}
 
     def _do_registro(self, token: str, r: dict[str, Any]) -> Visitante:
         p = PRESETS[r["preset"]]
@@ -561,7 +567,7 @@ class Servico:
                       moedas=int(r.get("moedas", 0)), aceitos=aceitos, pid=pid, apelido=r.get("apelido") or _apelido_padrao(pid),
                       vestigios=list(r.get("vestigios", [])), empunhada=int(r.get("empunhada", 0)),
                       conquistas=dict(r.get("conquistas", {})), divida=divida_.lida(r.get("divida", {})),
-                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), sussurros=next((x for x in conversa.QUEM_SUSSURRA if x == r.get("sussurros")), "todos"), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)))
+                      mapas=dict(r.get("mapas", {})), fornalhas=list(r.get("fornalhas", [])), casa={**casebre.nova(), **r.get("casa", {})}, ouvido={**informante.novo(), **r.get("ouvido", {})}, jornada={**jornada.nova(), **r.get("jornada", {})}, observa=str(r.get("observa", "")), silenciados=dict(r.get("silenciados", {})), sussurros=next((x for x in conversa.QUEM_SUSSURRA if x == r.get("sussurros")), "todos"), palavra=r.get("palavra", ""), sem_palavra_ate=int(r.get("sem_palavra_ate", 0)), companheiro=r.get("companheiro") is True, da_porta=r.get("da_porta", "") if r.get("companheiro") is True and r.get("da_porta") in dupla.QUEM else "")
         if r.get("mundo_id") != self.mundo_id:
             v.divida["vence"] = min(v.divida["vence"], self.ciclo.dia + self.ano_da_divida)      # o calendário recomeçou
             v.divida["espera"] = v.sem_palavra_ate = 0
@@ -707,7 +713,7 @@ class Servico:
                 pid = self.visitantes.pop(t).pid
                 self.pids.pop(pid, None)
                 self.conversa.esquecer(pid)
-                for d in (self._salvos, self._visto, self.convites):
+                for d in (self._salvos, self._visto, self.convites, self._sumiu_la, self._falas, self._conversou):
                     d.pop(t, None)
                 self._apareceram.discard(t)
             return len(saem)
@@ -845,13 +851,8 @@ class Servico:
             raise ErroDoServico("preset desconhecido")
         if preset != "aprendiz" and self.banco is not None and self.banco.oficial:
             raise ErroDoServico("neste mundo todos acordam como aprendiz")
-        p = PRESETS[preset]
-        token = secrets.token_hex(8)
-        cb = Combatente(token, poder_base(p["classe"], p["arma"], p["nivel"]),
-                        tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], p["calor"], preset)
         with self.trava:
-            pid = _novo_pid()
-            self.visitantes[token] = Visitante(token, preset, cb, pid=pid, apelido=_apelido_padrao(pid), estrada=estrada.nova() if preset == "aprendiz" else {})
+            token = self._criar(preset)
             if preset == "aprendiz" and self.nivel_de_teste > 1 and not (self.banco is not None and self.banco.oficial):
                 self.visitantes[token].estrada["nivel"] = min(self.nivel_de_teste, estrada.NIVEIS["aprendiz"])
             if self.passo_de_teste and not (self.banco is not None and self.banco.oficial):
@@ -863,8 +864,56 @@ class Servico:
             if preset == "aprendiz" and self.normal_de_teste and not (self.banco is not None and self.banco.oficial):
                 self._nascer_normal(self.visitantes[token], *self.normal_de_teste)
             self._pesar_a_arma(self.visitantes[token])
-            self.pids[pid] = token
         return {"token": token, **self.perfil(token)}
+
+    def _criar(self, preset: str) -> str:
+        p, token, pid = PRESETS[preset], secrets.token_hex(8), _novo_pid()
+        cb = Combatente(token, poder_base(p["classe"], p["arma"], p["nivel"]),
+                        tuple(HABILIDADES[h] for h in p["habilidades"]), p["arma"], p["calor"], preset)
+        self.visitantes[token] = Visitante(token, preset, cb, pid=pid, apelido=_apelido_padrao(pid), estrada=estrada.nova() if preset == "aprendiz" else {})
+        self.pids[pid] = token
+        return token
+
+    def novo_companheiro(self, preset: Any, nivel: Any) -> dict[str, Any]:
+        """Um companheiro simulado, de classe comum e no nível pedido. Os dois da porta são sempre os mesmos: quem os pede de novo recebe os de antes, com as armas que já têm."""
+        if self.banco is not None and self.banco.oficial:
+            raise ErroDoServico("neste mundo todos acordam como aprendiz")
+        if not _e_um(preset, estrada.ESTRADAS):
+            raise ErroDoServico("companheiro pede uma classe da estrada")
+        if isinstance(nivel, bool) or not isinstance(nivel, int) or not 1 <= nivel <= estrada.NIVEIS["normal"]:
+            raise ErroDoServico(f"nível de 1 a {estrada.NIVEIS['normal']}")
+        with self.trava:
+            nome = dupla.nome_de(preset) if preset in dupla.QUEM else ""
+            if nome and (ja := self._da_porta(preset)) is not None:
+                return {"token": ja.token, **self.perfil(ja.token)}
+            v = self.visitantes[self._criar("aprendiz")]
+            v.companheiro, v.da_porta = True, preset if nome else ""
+            self._nascer_normal(v, preset, nivel)
+            atributos.por(v.estrada, atributos.sugerir(v.estrada, preset))
+            self._pesar_a_arma(v)
+            if nome and not any(o.apelido.casefold() == nome.casefold() for o in self.visitantes.values()) and (self.banco is None or self.banco.dono_do_apelido(nome) is None):
+                v.apelido = nome
+            return {"token": v.token, **self.perfil(v.token)}
+
+    def _da_porta(self, preset: str) -> Optional[Visitante]:
+        """O Guerreiro ou o Guardião da porta que este mundo já tem, pela marca dele: o nome pode ser de outra pessoa."""
+        token = next((o.token for o in self.visitantes.values() if o.da_porta == preset), None)
+        if token is None and self.banco is not None:
+            token = next((t for t, r in self.banco.companheiros().items() if r.get("da_porta") == preset), None)
+        return self._visitante(token) if token is not None else None
+
+    ROTAS_DE_COMPANHEIRO = ("/api/perfil", "/api/apelido", "/api/observatorio", "/api/zona/entrar", "/api/zona/entradas", "/api/zona/sair", "/api/grupo", "/api/grupo/aceitar",
+                            "/api/grupo/recusar", "/api/grupo/sair", "/api/atributos", "/api/conversa", "/api/fornalha/viajar")
+
+    def conferir_quem(self, rota: str, token: Any) -> None:
+        """O companheiro simulado anda, luta e conversa. O que ele carrega é de outra pessoa: com a chave dele ninguém vende, leiloa nem guarda nada."""
+        if rota in self.ROTAS_DE_COMPANHEIRO:
+            return                                               # as do dia a dia não esperam a trava duas vezes
+        with self.trava:
+            v = self.visitantes.get(token) if isinstance(token, str) else None
+            simulado = v is not None and v.companheiro
+        if simulado:
+            raise ErroDoServico("um companheiro simulado não faz isso")
 
     def conferir_normal_de_teste(self) -> None:
         caminho, nivel = self.normal_de_teste or ("", 0)
@@ -1171,6 +1220,8 @@ class Servico:
 
     def _viver(self, v: Visitante, quanto: float = 0.0, mudou: Optional[list[dict[str, Any]]] = None) -> None:
         """Experiência, e o que ela mudou. A pessoa fica sabendo onde estiver, e a barra dela se refaz."""
+        if v.companheiro:
+            return                                               # a força dele é fixa: quem cresce é a pessoa
         mudou = [*(mudou or []), *estrada.ganhar(v.estrada, v.preset, quanto, self._andar_aberto())]
         if not mudou:
             return
@@ -1780,7 +1831,12 @@ class Servico:
                 orig["entregue"] = False
                 orig.pop("no_leilao", None)
                 return
+        emprestada = obra.pop("_emprestada", None)
         nova = self._peca_para_leilao(obra)
+        if emprestada is not None and (orig := next((x for x in v.obras if x["id"] == emprestada), None)) is not None:
+            if orig.pop("emprestada", False):                    # senão ela já voltou, e isto é a sombra de uma foto mais velha do mundo
+                orig.update({**nova, "id": orig["id"]})          # a mesma peça, com o que viveu na mão do companheiro
+            return
         nova["id"] = _id_da_obra(v)
         v.obras.append(nova)
 
@@ -1794,6 +1850,21 @@ class Servico:
             if o.get("no_leilao") is not None and (mundo_refeito or o["no_leilao"] not in vivos):
                 o["entregue"] = False
                 o.pop("no_leilao", None)
+        self._restaurar_emprestadas(v, caixa["obras"])
+
+    def _restaurar_emprestadas(self, v: Visitante, na_caixa: list[dict[str, Any]]) -> None:
+        """Peça emprestada que não está com companheiro nenhum, nem à espera na caixa, volta a quem a emprestou."""
+        fora = [o for o in v.obras if o.get("emprestada")]
+        if not fora:
+            return
+        deles = {o.token: o.obras for o in self.visitantes.values() if o.companheiro}
+        if self.banco is not None:
+            deles = {**{t: r.get("obras", []) for t, r in self.banco.companheiros().items()}, **deles}
+        vivas = {x.get("_emprestada") for x in na_caixa} | {x.get("de_id") for xs in deles.values() for x in xs if x.get("de") == v.pid}
+        for o in fora:
+            if o["id"] not in vivas:
+                o["entregue"] = False
+                o.pop("emprestada")
 
     def _receber_do_leilao(self, v: Visitante) -> None:
         """O que ficou esperando por quem estava fora: moedas e peças chegam na primeira vez que a pessoa aparece."""
@@ -2467,7 +2538,7 @@ class Servico:
             if v is not None:
                 v.derrotas += 1
                 lamina = self._na_mao(v)
-                if lamina is not None and lamina["durabilidade"] > 0:
+                if lamina is not None and lamina["durabilidade"] > 0 and not v.companheiro:        # a peça emprestada volta como foi
                     dele = v.combatente.heranca and lamina["autor"] == v.pid
                     obras.desgastar(lamina, parte=0.5 if dele and "mao_de_ferreiro" in v.combatente.heranca else 1.0)
                     self._pesar_a_arma(v)
@@ -2613,8 +2684,13 @@ class Servico:
             elif zona == "fundo":
                 chave = self._porta_do_fundo(token, antes)
             volta = {"dungeon": masmorra.DIANTE_DA_BOCA, "fundo": guardiao.DIANTE}.get(antes["lugar"]) if antes is not None and zona == "campo_aberto" else None
+            por_vontade = antes is not None and antes["lugar"] in dupla.DENTRO and self.relogio() - antes["contato"] <= dupla.SILENCIO
             for k in [k for k, z in self.zonas_vivas.items() if z["token"] == token]:
                 self._fechar_zona(k)
+            if por_vontade or lugar in dupla.DENTRO:
+                self._sumiu_la.pop(token, None)
+            elif token in self._sumiu_la:
+                self._chamar_de_volta(v)
             zc = self._zona_compartilhada(chave, lugar)
             viva: zv.ZonaViva = zc["viva"]
             viva.avancar(self._agora_da_zona(zc))
@@ -2777,20 +2853,27 @@ class Servico:
             r["jornada"] = self._na_jornada(ses, viva, carroca)
             r["janela"] = self._chamar(ses, viva, carroca)
             r["chamados"] = chamados.em_curso(self.visitantes[ses["token"]].aceitos)
+        self._ouvir_a_dupla(ses, viva)
         r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
         return r
 
     def _na_jornada(self, ses: dict[str, Any], viva: zv.ZonaViva, carroca: Optional[caravana.Caravana]) -> Optional[dict[str, Any]]:
         v = self.visitantes[ses["token"]]
+        if v.companheiro:
+            return None
         dela = v.jornada
+        deles = self._companheiros_dela(v)
+        chamados_, ha_dupla = sum(bool(o.da_porta) for o in deles), True
+        if dela["passo"] >= len(jornada.PASSOS) - 2:             # só no fim do capítulo isto importa
+            ha_dupla = any(z["token"] in self.visitantes and self.visitantes[z["token"]].da_porta for z in self.zonas_vivas.values())
         if dela["passo"] < len(jornada.PASSOS):
             if carroca is not None and carroca.juntos.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
                 jornada.viver(dela, "caravana")
             antes = dela["passo"]
             if quantos := jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido, ferro=any(i[0] in minerio.METAIS for i in v.inventario),
-                                             subida=v.estrada, pos=viva.jogadores[ses["pid"]].pos):
+                                             subida=v.estrada, pos=viva.jogadores[ses["pid"]].pos, chamados=chamados_):
                 self._viver(v, sum(jornada.XP_DA_PARTE if jornada.parte_de(n) is not None else estrada.POR_PASSO for n in range(antes, dela["passo"])))
-                e = jornada.cumpriu(dela, quantos)
+                e = jornada.cumpriu(dela, quantos, ha_dupla)
                 v.moedas += e["moedas"]
                 for campo in jornada.PASSOS[antes:dela["passo"]]:       # o chamado do mesmo campo descansa: ninguém pede duas vezes a mesma coisa
                     for c in chamados.CHAMADOS:
@@ -2799,7 +2882,8 @@ class Servico:
                 if not dela["dispensada"]:
                     viva._ev("jornada", para=v.pid, **e)
         return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0,
-                                v.estrada["nivel"] if v.estrada and v.estrada["degrau"] == "aprendiz" else estrada.ESCOLHE, v.fornalhas)
+                                v.estrada["nivel"] if v.estrada and v.estrada["degrau"] == "aprendiz" else estrada.ESCOLHE, v.fornalhas, chamados_,
+                                dupla.fazer([self._na_mao(o) is not None for o in deles if o.da_porta]), ha_dupla)
 
     def _decidiu_no_cinzal(self, pid: str, como: str) -> None:
         """As duas respostas valem o mesmo: o que renderiam os lobos do chamado de lá. Só uma delas deixa alguma coisa na bolsa."""
@@ -3315,6 +3399,8 @@ class Servico:
         z = self.zonas_vivas.pop(zid, None)
         if z is None:
             return
+        if z["lugar"] in dupla.DENTRO:
+            self._sumiu_la[z["token"]] = self.relogio()          # quem entra noutro lugar logo em seguida apaga isto
         zc = self.zonas_compartilhadas.get(z["zona"])
         if zc is None:
             return
@@ -3339,7 +3425,7 @@ class Servico:
             if not isinstance(apelido, str) or not _APELIDO.match(apelido.strip()):
                 raise ErroDoServico("apelido inválido: 3 a 16 letras, números, espaço, hífen ou apóstrofo")
             apelido = " ".join(apelido.split())
-            if any(o.apelido.casefold() == apelido.casefold() and o is not v for o in self.visitantes.values()):
+            if dupla.e_da_dupla(apelido) and not v.companheiro or any(o.apelido.casefold() == apelido.casefold() and o is not v for o in self.visitantes.values()):
                 raise ErroDoServico("esse apelido já está em uso", HTTPStatus.CONFLICT)
             dono = self.banco.dono_do_apelido(apelido) if self.banco is not None else None
             if dono not in (None, token) and dono not in self.visitantes:      # quem está na memória já foi conferido, com o apelido de agora
@@ -3362,7 +3448,105 @@ class Servico:
     def _membro_publico(self, token: str, lider: str, quem_ve: Visitante) -> dict[str, Any]:
         o = self.visitantes[token]
         zona = next((z["lugar"] for z in self.zonas_vivas.values() if z["token"] == token), "")
-        return {"id": o.pid, "apelido": o.apelido, "lider": token == lider, "zona": zona, "palavra": self._laco(quem_ve, o) if o is not quem_ve else ""}
+        return {"id": o.pid, "apelido": o.apelido, "lider": token == lider, "zona": zona, "palavra": self._laco(quem_ve, o) if o is not quem_ve else "",
+                **({"sumiu_la": True} if token in self._sumiu_la else {}), **(self._companheiro_para_ver(o, quem_ve) if o.companheiro and not quem_ve.companheiro else {})}
+
+    # --- a dupla da porta do Depósito (dupla.py) --------------------------------------------------
+    def _companheiro_para_ver(self, o: Visitante, quem_ve: Visitante) -> dict[str, Any]:
+        """A arma que ele usa e as suas que servem nele. O dano é o dele, com cada uma: é essa a comparação que importa."""
+        na_mao = self._na_mao(o)
+
+        def peca(p: dict[str, Any]) -> dict[str, Any]:
+            return {k: p[k] for k in ("id", "nome", "titulo", "material", "nota", "raridade")} | {
+                "vista": obras.vista(p), "dano": round(previsao.dano(o.combatente, obras.fio(p))), "icone": self._o_que_a_faz_unica(p)["icone"]}
+        cabem = [p for p in quem_ve.obras if obras.pode_empunhar(p) and not self._porque_nao_empunha(o, p) and p["id"] != quem_ve.empunhada]
+        return {"companheiro": True, "classe": PRESETS[o.preset]["nome"], "dano_comum": round(previsao.dano(o.combatente, 1.0)), "vista_comum": VISTA_DA_ESTRADA,
+                "arma": {**peca(na_mao), "sua": na_mao.get("de") == quem_ve.pid} if na_mao is not None else None,
+                "pode_dar": sorted(map(peca, cabem), key=lambda p: (-p["dano"], -p["nota"]))[:36]}
+
+    def armar(self, token: Any, pid: Any, obra_id: Any) -> dict[str, Any]:
+        """Entrega uma peça sua a um companheiro do grupo, que a empunha na hora. `obra_id` 0 pede de volta. Nada se perde: a que sai da mão dele volta a quem a deu."""
+        with self.trava:
+            v = self._visitante(token)
+            o = self.visitantes.get(self.pids.get(pid, "")) if isinstance(pid, str) else None
+            if o is None or not o.companheiro or v.companheiro or not self._mesmo_grupo(v, o):
+                raise ErroDoServico(DUPLA_NAO["longe"])
+            if isinstance(obra_id, bool) or not isinstance(obra_id, int):
+                raise ErroDoServico("obra inválida")
+            antes = next((x for x in o.obras if x.get("de")), None)          # a emprestada, esteja na mão dele ou não
+            if obra_id == 0:
+                if antes is None or antes.get("de") != v.pid:
+                    raise ErroDoServico(DUPLA_NAO["nada"].format(nome=o.apelido))
+                quando = "devolveu"
+            else:
+                obra = next((x for x in v.obras if x["id"] == obra_id and obras.pode_empunhar(x)), None)
+                if obra is None or (nao := self._porque_nao_empunha(o, obra)):
+                    raise ErroDoServico("essa peça não serve para empunhar" if obra is None else f"{o.apelido} luta com {NA_MAO_DITA[CAMINHOS[o.preset].na_mao]}")
+                if obra_id == v.empunhada:
+                    raise ErroDoServico(DUPLA_NAO["na_mao"])
+                quando = "recebeu" if antes is None else "trocou" if antes.get("de") == v.pid else "recebeu"
+            if antes is not None:
+                o.obras.remove(antes)
+                dono, numero = antes.pop("de", ""), antes.pop("de_id", 0)
+                de_volta, longe = {**antes, "_emprestada": numero}, dono not in self.pids or self.pids[dono] not in self.visitantes
+                if longe:
+                    self._entregar_a(dono, 0, de_volta)          # quem a deu está fora: espera na caixa
+                else:
+                    self._receber_obra(self.visitantes[self.pids[dono]], de_volta)
+            o.empunhada = 0
+            if obra_id:
+                dela = {**self._peca_para_leilao(obra), "id": _id_da_obra(o), "de": v.pid, "de_id": obra["id"]}
+                obra["entregue"] = obra["emprestada"] = True
+                o.obras.append(dela)
+                o.empunhada = dela["id"]
+            self._mostrar_arma(o)
+            self._trocou_com_o_mundo(ja=True)                    # quem deu, quem recebeu e a caixa vão juntos para o disco: uma queda não perde nem dobra a peça
+            self._falar(v, o, quando)
+            return {**self.grupo(token), "texto": f"{o.apelido} agora usa {obra['nome']}." if obra_id else f"{o.apelido} devolveu a sua arma."}
+
+    def _falar(self, ouve: Visitante, quem: Visitante, quando: str, daqui_a: float = 0.4) -> None:
+        if quem.da_porta:                                       # outro companheiro de teste não tem o que dizer
+            fila = self._falas[ouve.token] = [f for f in self._falas.get(ouve.token, []) if f[1] != quem.token]      # o que ele ia dizer já não vem ao caso
+            depois_da_outra = fila[-1][0] + dupla.ENTRE_FALAS if fila else 0.0      # um fala, e só então o outro
+            fila.append((max(self.relogio() + daqui_a, depois_da_outra), quem.token, dupla.fala(dupla.nome_de(quem.da_porta), quando)))
+
+    def _companheiros_dela(self, v: Visitante) -> list[Visitante]:
+        g = self.grupos.get(self.grupo_de_token.get(v.token, ""))
+        return [o for o in (self.visitantes[t] for t in g["membros"]) if o.companheiro] if g is not None else []
+
+    def _chamar_de_volta(self, v: Visitante) -> None:
+        """O jogo dela caiu lá dentro, e ela acordou no campo: quem ficou diz que ainda está lá."""
+        la = [o for o in self._companheiros_dela(v) if any(z["token"] == o.token and z["lugar"] in dupla.DENTRO for z in self.zonas_vivas.values())]
+        for o in la:
+            self._falar(v, o, "la_embaixo", 2.0)
+
+    def _ouvir_a_dupla(self, ses: dict[str, Any], viva: zv.ZonaViva) -> None:
+        """Perto da porta, a dupla puxa conversa; e o que ela tem a dizer chega um de cada vez. Só quem está ali com eles ouve."""
+        v, agora = self.visitantes[ses["token"]], self.relogio()
+        if v.companheiro:
+            return
+        if ses["lugar"] == "campo_aberto":
+            eu = viva.jogadores[ses["pid"]]
+            conversa_, desde = self._conversou.get(v.token, ("", -1e9))
+            livres = [o for o in (self.visitantes.get(self.pids.get(p, "")) for p in viva.jogadores) if o is not None and o.da_porta and o.token not in self.grupo_de_token]
+            ali = [o for o in livres if dupla.perto(eu.pos, viva.jogadores[o.pid].pos, bool(conversa_)) and dupla.perto(viva.jogadores[o.pid].pos, dupla.QUEM[o.da_porta][1], False)]
+            if not ali:
+                if conversa_:
+                    self._conversou[v.token] = ("", desde)
+            elif not eu.caido(viva.t):
+                qual = "cedo" if v.estrada and v.estrada["degrau"] == "aprendiz" else "pronta"
+                if qual != conversa_ and (agora - desde > dupla.DESCANSO or conversa_):
+                    self._conversou[v.token] = (qual, agora)
+                    for o in sorted(ali, key=lambda o: list(dupla.QUEM).index(o.da_porta)):
+                        self._falar(v, o, qual)
+        fila = self._falas.get(v.token)
+        if not fila:
+            return
+        for quando, de, texto in [f for f in fila if f[0] <= agora]:
+            fila.remove((quando, de, texto))
+            o = self.visitantes.get(de)
+            if o is not None and o.pid not in v.silenciados:
+                viva._ev("fala", para=v.pid, canal="grupo" if self._mesmo_grupo(v, o) else "perto", de=o.pid, apelido=o.apelido, texto=texto, cru=texto)
 
     def grupo(self, token: Any) -> dict[str, Any]:
         with self.trava:
@@ -3392,6 +3576,10 @@ class Servico:
                 raise ErroDoServico(f"{o.apelido} não está aceitando convites")
             if o.token in self.grupo_de_token:
                 raise ErroDoServico(f"{o.apelido} já está num grupo")
+            if o.companheiro and not v.companheiro:
+                onde = next((z["lugar"] for z in self.zonas_vivas.values() if z["token"] == token), "")
+                if nao := dupla.porque_nao(bool(v.estrada) and v.estrada["degrau"] == "aprendiz", onde, o.da_porta):
+                    raise ErroDoServico(nao)
             gid = self.grupo_de_token.get(token)
             if gid is None:
                 gid = "g" + secrets.token_hex(4)
@@ -3416,6 +3604,9 @@ class Servico:
                 raise ErroDoServico("o grupo está cheio")
             g["membros"].append(token)
             self.grupo_de_token[token] = gid
+            o = self.visitantes[token]
+            if o.companheiro and (quem := self.visitantes.get(c["de"])) is not None and not quem.companheiro:
+                self._falar(quem, o, "ja_tem" if self._na_mao(o) is not None else "pede_arma", 1.0)
             return self.grupo(token)
 
     def recusar_convite(self, token: Any, gid: Any) -> dict[str, Any]:
@@ -3430,6 +3621,7 @@ class Servico:
             v = self._visitante(token)
             self._conferir_palavra(token)
             gid = self.grupo_de_token.pop(token, None)
+            self._sumiu_la.pop(token, None)
             if gid is not None:
                 g = self.grupos[gid]
                 if v.palavra:
@@ -3441,7 +3633,7 @@ class Servico:
                         self.grupo_de_token.pop(t, None)
                     del self.grupos[gid]
                 elif g["lider"] == token:
-                    g["lider"] = g["membros"][0]
+                    g["lider"] = next((t for t in g["membros"] if not self.visitantes[t].companheiro), g["membros"][0])      # simulado não manda em gente
             return self.grupo(token)
 
     # --- a conversa ------------------------------------------------------------------------------
@@ -3750,8 +3942,9 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     raise ErroDoServico("JSON inválido")
                 if not isinstance(d, dict):
                     raise ErroDoServico("JSON inválido")
+                servico.conferir_quem(r, d.get("token"))
                 if r == "/api/jogador":
-                    return self._json(servico.novo_visitante(d.get("preset", "aprendiz")))
+                    return self._json(servico.novo_companheiro(d.get("preset"), d["nivel"]) if "nivel" in d else servico.novo_visitante(d.get("preset", "aprendiz")))
                 if r == "/api/perfil":
                     return self._json(servico.perfil_da_tela(d.get("token")))
                 if r == "/api/treino/iniciar":
@@ -3805,6 +3998,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.mudar_apelido(d.get("token"), d.get("apelido")))
                 if r == "/api/grupo":
                     return self._json(servico.grupo(d.get("token")))
+                if r == "/api/grupo/armar":
+                    return self._json(servico.armar(d.get("token"), d.get("id"), d.get("obra")))
                 if r == "/api/grupo/convidar":
                     return self._json(servico.convidar(d.get("token"), d.get("apelido")))
                 if r == "/api/grupo/aceitar":

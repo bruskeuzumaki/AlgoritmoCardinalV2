@@ -41,6 +41,16 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
     - Força medida com um Aprendiz de nível 5 simulado, em quatro jeitos de jogar e com quatro lâminas: (medida de novo em 31/12/2026, com lâmina de ferro bruto) quem usa o Passo para o Lado e o Golpe Firme vence sempre, em uns 33 s, com 52 a 63 de vida em 100; quem só bate, desvia e usa o Fôlego vence com 25 a 48, em uns 41 s; quem reage tarde, com 24 a 39, e cai se levou a espada da estrada; com lâmina de aço a luta dura uns 20 s; quem fica parado e ignora os avisos cai sempre. Boneco simulado não erra a tecla nem se assusta: gente de verdade vai achar mais difícil.
     - `couro_da_loba` só vem uma vez (`casebre.DE_UMA_VEZ`): a Mestra não o compra e a bolsa cheia não o troca. Ele se prende no cabo de uma arma (profissao, regra 9). A vida da loba subiu de 2,0 para 2,8 com a regra nova da lâmina (31/12/2026): com ferro bruto mediano a luta continua em cerca de 33 s.
 
+28. A dupla da porta (`dupla.py`, 01/01/2027): **Mécia**, Guerreira, e **Soeiro**, Guardião do aço, esperam na porta do Depósito por quem já escolheu a classe. Fatia Companheiro do MVP.
+    - São comuns, de força fixa (`NIVEL`), e nenhum cura: medido em 29/12/2026, quem cura vence a luta pela pessoa. O que os deixa fortes é a arma que ela forja.
+    - O que dizem e aceitam mora no servidor; o corpo é `companheiro.py --dupla`, que joga pela API como qualquer um. `servidor.py --dupla` liga os dois num comando só, e eles saem quando o servidor fecha, seja como for. No mundo oficial não existem.
+    - Antes da classe, recusam o convite e dizem o que falta. De dentro do Depósito também recusam: a pessoa sobe e descem juntos. Descer só ninguém impede.
+    - A arma é emprestada: a peça sai da bolsa da pessoa (`emprestada`), vive e ganha palavras na mão deles, não gasta, e volta inteira quando ela pede ou troca. Entregar e devolver gravam os dois personagens e a caixa na mesma transação. Emprestada que ninguém tem (mundo refeito, por exemplo) volta à dona quando ela entra. Com o servidor sem `--dupla`, a peça espera na mão deles até a dupla voltar.
+    - Com a chave de um companheiro ninguém vende, leiloa nem guarda nada: o servidor só lhe aceita as rotas de andar, lutar, falar e estar em grupo (`ROTAS_DE_COMPANHEIRO`). E simulado nunca herda a liderança de um grupo em que há gente.
+    - Quem some lá dentro (o jogo caiu ou fechou) é esperada por 10 minutos no mesmo lugar, e isso mantém as portas abertas. Quem sobe andando é seguida. O servidor separa os dois casos pelo silêncio antes da volta (`SILENCIO`).
+    - O passo 24 da jornada, "Pão para três", se cumpre com os dois no grupo. Onde ninguém espera na porta, o capítulo acaba nela, como antes, e a tela não manda chamar quem não existe; se um dia a dupla chegar, o passo aparece.
+    - O nome dos dois é reservado em qualquer mundo. Quem eles são fica marcado no personagem (`da_porta`), e não no nome.
+
 - **Famílias de bichos** (plano do autor, 31/12/2026, para depois do MVP): os monstros se separam em grupos (bandidos, lobos, javalis e outros), cada um com as suas habilidades básicas. O Monstro Nomeado de cada grupo tem essas mesmas habilidades bem evoluídas, e mais algumas só dele. Quem criar golpe de bicho até lá pensa nele como do grupo, e não de um bicho só.
 
 ## Como acrescentar

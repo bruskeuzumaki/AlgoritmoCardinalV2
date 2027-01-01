@@ -400,6 +400,11 @@ public:
 	void AbrirGrupo();
 	/** Acao: convidar (Quem = apelido), aceitar ou recusar (Quem = grupo), sair, ou vazio para só reler. */
 	void NoGrupo(const FString& Acao, const FString& Quem);
+	/** Entrega uma arma sua a um companheiro do grupo; Obra 0 pede de volta a que ele usa. */
+	void Armar(const FString& Quem, int32 Obra);
+	/** A janela de escolher a arma está aberta para este companheiro (id público); vazio, fechada. */
+	FString ArmandoQuem;
+	int32 PaginaDeArmas = 0;
 	/** O aliado caído mais perto, ao alcance da mão; nulo se não há. */
 	const ACriatura* AliadoCaido(float Alcance) const;
 	void Reanimar();

@@ -24,7 +24,8 @@ void ACardinalHud::EspacoDeMaterial(const FString& Rotulo, const FMaterialNaTela
 	DrawRect(bEmCima ? FLinearColor(0.028f, 0.021f, 0.016f) : MtEscuro, X, Y, L, A);
 	DrawRect(MtBorda, X + 11.f * S, Y + 11.f * S, 60.f * S, 60.f * S);
 	DrawRect(FLinearColor(0.006f, 0.005f, 0.005f), X + 12.5f * S, Y + 12.5f * S, 57.f * S, 57.f * S);
-	if (!O.Icone.IsNone()) Imagem(O.Icone, X + 15.f * S, Y + 15.f * S, 52.f * S, 52.f * S, O.Tinta);
+	if (!O.Vista.IsEmpty() || !O.Proprio.IsEmpty()) IconeDaLamina(O.Vista, O.Proprio, X + 15.f * S, Y + 15.f * S, 52.f * S);
+	else if (!O.Icone.IsNone()) Imagem(O.Icone, X + 15.f * S, Y + 15.f * S, 52.f * S, 52.f * S, O.Tinta);
 	Escrever(Rotulo, X + 86.f * S, Y + 9.f * S, 14.f, MtTitulo);
 	Escrever(O.Nome, X + 86.f * S, Y + 28.f * S, 19.f, MtTexto);
 	Escrever(O.Linha, X + 86.f * S, Y + 54.f * S, 15.f, O.bApagada ? MtFraco : O.bBasta ? MtBom : MtFalta);
@@ -64,11 +65,23 @@ void ACardinalHud::EscolherMaterial(const FString& Titulo, const TArray<FMateria
 		const bool bEste = O.Id == Escolhido, bEmCima = MouseEm(QX, QY, QL, QA);
 		DrawRect(bEste ? MtTitulo : bEmCima ? MtTexto : MtBorda, QX - 1.5f * S, QY - 1.5f * S, QL + 3.f * S, QA + 3.f * S);
 		DrawRect(bEste ? FLinearColor(0.12f, 0.065f, 0.025f) : bEmCima ? FLinearColor(0.028f, 0.021f, 0.016f) : MtEscuro, QX, QY, QL, QA);
-		if (!O.Icone.IsNone()) Imagem(O.Icone, QX + 10.f * S, QY + 14.f * S, 52.f * S, 52.f * S, O.Tinta);
+		if (!O.Vista.IsEmpty() || !O.Proprio.IsEmpty()) IconeDaLamina(O.Vista, O.Proprio, QX + 10.f * S, QY + 14.f * S, 52.f * S);
+		else if (!O.Icone.IsNone()) Imagem(O.Icone, QX + 10.f * S, QY + 14.f * S, 52.f * S, 52.f * S, O.Tinta);
 		const float TX = QX + 72.f * S;
-		Escrever(O.Nome, TX, QY + 9.f * S, 18.f, MtTexto);
-		Escrever(O.Linha, TX, QY + 34.f * S, 14.f, O.bApagada ? MtFraco : O.bBasta ? MtBom : MtFalta);
-		Paragrafo(O.Detalhe, TX, QY + 56.f * S, QL - 80.f * S, 14.f, MtFraco);
+		const FLinearColor CorDaLinha = O.bApagada ? MtFraco : O.bBasta ? MtBom : MtFalta;
+		if (O.Vista.IsEmpty())
+		{
+			Escrever(O.Nome, TX, QY + 9.f * S, 18.f, MtTexto);
+			Escrever(O.Linha, TX, QY + 34.f * S, 14.f, CorDaLinha);
+			Paragrafo(O.Detalhe, TX, QY + 56.f * S, QL - 80.f * S, 14.f, MtFraco);
+		}
+		else
+		{
+			// nome de arma é longo ("Tempestade do Ferreiro sem Nome"): pode tomar duas linhas, e o resto desce
+			const float Desce = QY + 8.f * S + Paragrafo(O.Nome, TX, QY + 8.f * S, QL - 80.f * S, 16.f, MtTexto);
+			Escrever(O.Linha, TX, Desce + 2.f * S, 14.f, CorDaLinha);
+			Escrever(O.Detalhe, TX, Desce + 21.f * S, 14.f, MtFraco);
+		}
 		const FString Id = O.Id;
 		Botoes.Add({QX, QY, QL, QA, [Pegar, Id]() { Pegar(Id); }});
 	}

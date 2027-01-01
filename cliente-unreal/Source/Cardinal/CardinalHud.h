@@ -155,6 +155,7 @@ private:
 	{
 		FString Id, Nome, Linha, Detalhe;
 		FName Icone;
+		FString Vista, Proprio;             // se for uma arma: o desenho dela (obras.vista), ou o ícone próprio de uma peça única
 		FLinearColor Tinta = FLinearColor::White;
 		bool bBasta = true;                 // há o suficiente para usar agora
 		bool bApagada = false;              // a linha não é boa nem má notícia
@@ -168,6 +169,8 @@ private:
 	// --- HudGrupo.cpp ---
 	void Aliados(ACardinalZona* Z);
 	void Convite(ACardinalZona* Z, float W);
+	FMaterialNaTela ArmaDoCompanheiro(const TSharedPtr<FJsonObject>& Quem) const;
+	void EscolherArmaDe(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Quem, float W, float H);
 	void Grupo(ACardinalZona* Z, float W, float H);
 	void TelaDeQueda(ACardinalZona* Z, float W, float H);
 	void Abas(ACardinalZona* Z, float X, float Y, float L);

@@ -12,6 +12,11 @@ using namespace Leitura;
 namespace
 {
 	const FLinearColor Texto(0.93f, 0.88f, 0.76f), Titulo(0.95f, 0.65f, 0.2f), Fraco(0.58f, 0.52f, 0.43f), DoGrupo(0.25f, 0.85f, 0.4f), Queda(1.f, 0.3f, 0.16f);
+
+	FString DitoDoMetal(const FString& Metal)
+	{
+		return Metal == TEXT("aco") ? FString(TEXT("aço")) : Metal.Replace(TEXT("_"), TEXT(" "));
+	}
 }
 
 void ACardinalHud::Aliados(ACardinalZona* Z)
@@ -59,11 +64,14 @@ void ACardinalHud::Convite(ACardinalZona* Z, float W)
 
 void ACardinalHud::Grupo(ACardinalZona* Z, float W, float H)
 {
-	const float L = 640.f * S, A = 600.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 32.f * S;
+	const FObj G = Sub(Z->MeuGrupo, TEXT("grupo"));
+	int32 Simulados = 0;
+	for (const FObj& U : Lista(G, TEXT("membros"))) Simulados += Sim(U, TEXT("companheiro")) ? 1 : 0;
+	const float L = 640.f * S, A = FMath::Min(H - 20.f * S, (600.f + 104.f * static_cast<float>(FMath::Min(Simulados, 3))) * S), X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 32.f * S;
 	Caixa(X, Y, L, A);
+	FObj Armando;                                               // o companheiro para quem se escolhe uma arma agora
 	Escrever(TEXT("Grupo"), X + M, Y + 22.f * S, 30.f, Titulo);
 	Botao(TEXT("Fechar (G)"), X + L - M - 120.f * S, Y + 24.f * S, 120.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
-	const FObj G = Sub(Z->MeuGrupo, TEXT("grupo"));
 	float C = Y + 80.f * S;
 	TSet<FString> Dentro;
 	int32 Quantos = 0;
@@ -76,9 +84,22 @@ void ACardinalHud::Grupo(ACardinalZona* Z, float W, float H)
 			const FString Id = Txt(U, TEXT("id"));
 			Dentro.Add(Id);
 			++Quantos;
-			Escrever(Txt(U, TEXT("apelido")) + (Id == Z->MeuIdPublico() ? TEXT("  (você)") : TEXT("")), X + M, C, 19.f, DoGrupo);
+			const bool bSimulado = Sim(U, TEXT("companheiro"));
+			Escrever(Txt(U, TEXT("apelido")) + (Id == Z->MeuIdPublico() ? FString(TEXT("  (você)")) : bSimulado ? TEXT("  ·  ") + Txt(U, TEXT("classe")) : FString()), X + M, C, 19.f, DoGrupo);
 			if (Sim(U, TEXT("lider"))) Escrever(TEXT("líder"), X + M + 320.f * S, C + 3.f * S, 15.f, Fraco);
-			if (Sim(G, TEXT("palavras")) && Id != Z->MeuIdPublico())
+			if (bSimulado)
+			{
+				if (Id == Z->ArmandoQuem) Armando = U;
+				C += 30.f * S;
+				EspacoDeMaterial(TEXT("Arma que usa"), ArmaDoCompanheiro(U), X + M, C, L - 2.f * M, Sub(U, TEXT("arma")).IsValid() ? TEXT("Trocar") : TEXT("Dar arma"),
+					Lista(U, TEXT("pode_dar")).Num() > 0 || Sim(Sub(U, TEXT("arma")), TEXT("sua")) ? TFunction<void()>([Z, Id]()
+					{
+						Z->ArmandoQuem = Id;
+						Z->PaginaDeArmas = 0;
+					}) : TFunction<void()>());
+				C += 64.f * S;
+			}
+			else if (Sim(G, TEXT("palavras")) && Id != Z->MeuIdPublico())
 			{
 				// só existe depois que alguém, em algum lugar, pagou uma dívida de verdade
 				const FString Laco = Txt(U, TEXT("palavra"));
@@ -122,6 +143,62 @@ void ACardinalHud::Grupo(ACardinalZona* Z, float W, float H)
 		Botao(TEXT("Voltar a ouvir"), X + L - M - 150.f * S, Y + A - 102.f * S, 150.f * S, 32.f * S, false, [Z, Id]() { Z->VoltarAOuvir(Id); });
 	}
 	if (G.IsValid()) Botao(TEXT("Sair do grupo"), X + M, Y + A - 58.f * S, 160.f * S, 36.f * S, false, [Z]() { Z->NoGrupo(TEXT("sair"), FString()); });
+	if (Armando.IsValid()) EscolherArmaDe(Z, Armando, W, H);
+	else Z->ArmandoQuem.Empty();                                // ele saiu do grupo com a janela aberta
+}
+
+ACardinalHud::FMaterialNaTela ACardinalHud::ArmaDoCompanheiro(const FObj& Quem) const
+{
+	const FObj Dela = Sub(Quem, TEXT("arma"));
+	const int32 Comum = Int(Quem, TEXT("dano_comum"));
+	FMaterialNaTela O;
+	if (Dela.IsValid())
+	{
+		O.Nome = Txt(Dela, TEXT("nome"));
+		O.Vista = Txt(Dela, TEXT("vista"));
+		O.Proprio = Txt(Dela, TEXT("icone"));
+		O.Linha = FString::Printf(TEXT("dano %d  ·  com a da estrada seria %d"), Int(Dela, TEXT("dano")), Comum);
+		return O;
+	}
+	O.Nome = TEXT("Arma da estrada");
+	O.Vista = Txt(Quem, TEXT("vista_comum"));
+	O.bApagada = true;
+	O.Linha = FString::Printf(TEXT("dano %d"), Comum) + (Lista(Quem, TEXT("pode_dar")).Num() > 0 ? TEXT("  ·  você tem uma que serve") : TEXT("  ·  forje uma espada ou uma faca para dar"));
+	return O;
+}
+
+void ACardinalHud::EscolherArmaDe(ACardinalZona* Z, const FObj& Quem, float W, float H)
+{
+	const FString Id = Txt(Quem, TEXT("id"));
+	const FObj Dela = Sub(Quem, TEXT("arma"));
+	const int32 Comum = Int(Quem, TEXT("dano_comum")), Hoje = Dela.IsValid() ? Int(Dela, TEXT("dano")) : Comum;
+	TArray<FMaterialNaTela> Escolhas;
+	for (const FObj& U : Lista(Quem, TEXT("pode_dar")))
+	{
+		FMaterialNaTela O;
+		const int32 Dano = Int(U, TEXT("dano"));
+		O.Id = FString::FromInt(Int(U, TEXT("id")));
+		O.Nome = Txt(U, TEXT("nome"));
+		O.Vista = Txt(U, TEXT("vista"));
+		O.Proprio = Txt(U, TEXT("icone"));
+		O.Linha = FString::Printf(TEXT("dano %d  (hoje %d)"), Dano, Hoje);
+		O.bApagada = Dano <= Hoje;
+		O.Detalhe = TEXT("de ") + DitoDoMetal(Txt(U, TEXT("material"))) + FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(U, TEXT("nota"))));
+		Escolhas.Add(O);
+	}
+	if (Sim(Dela, TEXT("sua")))
+	{
+		FMaterialNaTela O;
+		O.Id = TEXT("0");
+		O.Nome = TEXT("Pedir de volta");
+		O.Vista = Txt(Quem, TEXT("vista_comum"));
+		O.Linha = FString::Printf(TEXT("dano %d  (hoje %d)"), Comum, Hoje);
+		O.bApagada = true;
+		O.Detalhe = TEXT("volta para a sua bolsa");
+		Escolhas.Add(O);
+	}
+	EscolherMaterial(TEXT("Uma arma para ") + Txt(Quem, TEXT("apelido")), Escolhas, FString(), Z->PaginaDeArmas, W, H,
+		[Z, Id](const FString& Qual) { Z->Armar(Id, FCString::Atoi(*Qual)); }, [Z](int32 Para) { Z->PaginaDeArmas = Para; }, [Z]() { Z->ArmandoQuem.Empty(); });
 }
 
 void ACardinalHud::TelaDeQueda(ACardinalZona* Z, float W, float H)

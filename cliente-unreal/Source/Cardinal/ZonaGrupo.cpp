@@ -22,6 +22,7 @@ void ACardinalZona::AbrirGrupo()
 		return;
 	}
 	Painel = EPainel::Grupo;
+	ArmandoQuem.Empty();
 	SomDaTela(TEXT("alvo"));
 	NoGrupo(FString(), FString());
 	VoltarAOuvir(FString());
@@ -46,6 +47,20 @@ void ACardinalZona::NoGrupo(const FString& Acao, const FString& Quem)
 			ConviteVisto = Novo;
 		},
 		[this, Acao](const FString& Motivo) { if (!Acao.IsEmpty()) MostrarErro(Motivo); }, !Acao.IsEmpty());
+}
+
+void ACardinalZona::Armar(const FString& Quem, int32 Obra)
+{
+	PedirComChave(TEXT("/api/grupo/armar"), TEXT(",\"id\":") + Aspas(Quem) + FString::Printf(TEXT(",\"obra\":%d"), Obra),
+		[this, Obra](const FObj& G)
+		{
+			MeuGrupo = G;
+			ArmandoQuem.Empty();
+			Registrar(Txt(G, TEXT("texto")), DoGrupo, EAba::Grupo);
+			SomDaTela(TEXT("bigorna"), Obra > 0 ? 1.5f : 0.8f);
+			BuscarPerfil();                                        // a peça saiu da sua bolsa, ou voltou para ela
+		},
+		[this](const FString& Motivo) { MostrarErro(Motivo); });
 }
 
 const ACriatura* ACardinalZona::AliadoCaido(float Alcance) const

@@ -436,6 +436,9 @@ JORNADA = (
     ("A porta",
      "Fogo aceso, ferro bom, caminho escolhido. A porta do Depósito está onde sempre esteve. Hoje ela não treme. Parece que escuta.",
      "A pedra está morna na sua mão. Do outro lado, bem no fundo, alguém continua trabalhando."),
+    ("Pão para três",
+     "Há duas pessoas sentadas diante da porta, com jeito de quem espera há dias. Uma afia uma espada que não tem mais o que afiar. O outro olha para o escuro e não diz nada.",
+     "Soeiro parte o pão em três antes de alguém pedir. \"Ele desceu sozinho\", diz Mécia, de pé. \"Foi a única coisa que fez com pressa.\""),
 )
 
 # O que fazer, dito sem rodeio, na mesma ordem. É a letra grande da tela, e a única da jornada em que cabe número: a história fica embaixo, sem nenhum.
@@ -463,6 +466,7 @@ FAZER = (
     "Derrube 3 javalis na Lombada de Ferro",
     "Escolha a sua classe nas árvores (T)",
     "Vá até a porta do Depósito",
+    "Chame Mécia e Soeiro para o grupo (G)",
 )
 
 # As duas partes do capítulo que alguém oferece, e que se pode recusar: (título, a oferta, aceitar, recusar, o que se ouve de quem recusou), na ordem de jornada.PARTES
@@ -504,6 +508,33 @@ PROCURE = ("Fale com Ória, no Pouso", "Fale com a Mestra, na vila")      # a ta
 FALTA_NIVEL = {"prova": "Chegue ao nível {n} para provar um caminho", "classe": "Chegue ao nível {n} para escolher a sua classe"}
 FIM_DO_CAPITULO = ("A porta do Depósito", "Fim do primeiro capítulo")
 DEPOIS_DO_CAPITULO = "Reúna gente (G) e desça ao Depósito"
+
+# A dupla que espera na porta do Depósito (dupla.py). Mécia fala demais e Soeiro fala o que precisa. Nenhum dos dois sabe o que há lá embaixo.
+DUPLA = {
+    "cedo": {"Mécia": "Vai descer? Você ainda nem sabe como luta.",
+             "Soeiro": "Volte quando souber. A gente espera. Disso a gente entende."},
+    "cedo_convite": {"Mécia": "Ainda não. Escolha primeiro a sua classe. A gente não sai daqui.",
+                     "Soeiro": "Ainda não. Escolha a sua classe e volte."},
+    "pronta": {"Mécia": "Olha só. Agora você luta do seu jeito. Chame a gente para o seu grupo, e descemos juntos.",
+               "Soeiro": "Trouxe pão para três. Ele levou para um só."},
+    "de_dentro": {"Mécia": "Assim não, cada um de um lado da porta. Suba, e a gente desce junto.",
+                  "Soeiro": "Suba primeiro. Daqui para baixo se vai junto."},
+    "pede_arma": {"Mécia": "Minha espada é a da estrada, igual à de todo mundo. Se você me forjar uma melhor, eu uso. Se não, desço assim mesmo. Só vai ser pior.",
+                  "Soeiro": "A minha também. Com uma lâmina boa eu aguento mais tempo na frente de vocês. Sem ela, aguento menos."},
+    "ja_tem": {"Mécia": "Ainda estou com a que você me deu. Vamos.",
+               "Soeiro": "A lâmina que você me deu continua inteira."},
+    "recebeu": {"Mécia": "Pesa do jeito certo. Agora, sim.",
+                "Soeiro": "Esta não vai entortar. Obrigado."},
+    "trocou": {"Mécia": "Esta eu fico. Tome a outra de volta.",
+               "Soeiro": "Fico com esta. A outra é sua."},
+    "devolveu": {"Mécia": "É sua. Volto para a da estrada, então.",
+                 "Soeiro": "Ela sempre foi sua."},
+    "la_embaixo": {"Mécia": "A gente continua aqui embaixo, no mesmo lugar. Desça!",
+                   "Soeiro": "Ninguém saiu do lugar. Pode vir."},
+}
+# A tarefa de quem já tem os dois no grupo: letra grande da tela, sem rodeio
+DUPLA_FAZER = {"armar": "Arme Mécia e Soeiro no grupo (G), ou desça assim mesmo", "descer": "Desça ao Depósito com Mécia e Soeiro"}
+DUPLA_NAO = {"longe": "chame os dois para o grupo antes de entregar uma arma", "na_mao": "essa é a arma que está na sua mão. Guarde-a antes de entregar", "nada": "não há nada seu na mão de {nome}"}
 
 # --- o registro fala como o mundo: o número fica na barra, na bolsa e no painel --------------------------------------------
 _TOMBA = {

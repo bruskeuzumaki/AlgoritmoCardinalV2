@@ -919,6 +919,7 @@ void ACardinalZona::Teclas()
 		const FVestigio* V = VestigioAoAlcance();
 		if (AliadoCaido(400.f)) Reanimar();           // quem caiu vem antes de tudo
 		else if (Painel == EPainel::Guilda || Painel == EPainel::Informante) ContinuarNaConversa();
+		else if (Painel == EPainel::Grupo && !ArmandoQuem.IsEmpty()) ArmandoQuem.Empty();      // um passo de cada vez
 		else if (Painel != EPainel::Nenhum) Fechar();
 		else if (PertoDaMestra()) AbrirGuilda();
 		else if (PertoDaForja()) Forja->Abrir();
@@ -1069,6 +1070,7 @@ bool ACardinalZona::PertoDaMestra(float Folga) const
 void ACardinalZona::Fechar()
 {
 	bNosJeitos = false;
+	ArmandoQuem.Empty();
 	if (Painel == EPainel::Personagem) ClasseNova.Reset();       // fechou depois de ler o aviso da classe
 	Painel = EPainel::Nenhum;
 	ObraParaVender = 0;

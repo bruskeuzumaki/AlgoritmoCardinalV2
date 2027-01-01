@@ -103,6 +103,12 @@ Veldrava é um projeto em construção, ainda sem versão para baixar. O objetiv
 
 O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: passou nos testes automáticos, e ainda falta ver no jogo.
 
+### 1º de janeiro de 2027
+
+| | O que mudou | Situação |
+|---|---|---|
+| **Ninguém precisa descer sozinho** | Duas pessoas esperam na porta do Depósito. Elas só descem com quem já sabe como luta, e carregam a mesma espada que todo mundo. A que você forjar para elas, elas usam. | Na bancada |
+
 ### 31 de dezembro de 2026
 
 | | O que mudou | Situação |

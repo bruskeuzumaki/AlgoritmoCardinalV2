@@ -39,7 +39,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | X | guarda e saca a espada |
 | Ctrl esquerdo (segurar) ou V (ligar) | passo leve: anda devagar e sem barulho |
 | T | as suas árvores, de combate e de ofício, e a aba "As classes": conhecer, provar e escolher a sua; no nível 7 do Normal, escolher o jeito |
-| G | grupo: quem está por perto, convidar, sair |
+| G | grupo: quem está por perto, convidar, sair, e dar uma arma sua a um companheiro simulado |
 | Y, N | aceitar ou recusar um convite, ou um chamado |
 | R | caído, desistir de esperar e voltar à vila |
 | O | opções: volume, câmera, tamanho da interface, tremor, dicas |
@@ -89,7 +89,7 @@ A bancada fica na vila, ao lado da oficina (a leste da bigorna, uns 6 m adiante)
 
 O frasco só mostra o que se vê de fora: aspecto, textura, cheiro. A temperatura e a nota ficam com o servidor. No fim, venda à Guilda ou unte a lâmina que você empunha. Quem já fez um frasco ao vivo pode pôr um lote na fila (sem mexer na bancada): ele anda com os dias do mundo, e você retira o pronto na mesma tela.
 
-Para ter companhia: `py companheiro.py --quantos 2` em outro terminal. Convide-os com **G**: eles aceitam, seguem você, lutam ao lado e levantam quem cair.
+Para ter Mécia e Soeiro esperando na porta do Depósito: `py servidor.py --dupla`. Para outra companhia: `py companheiro.py --quantos 2` em outro terminal. Convide-os com **G**: eles aceitam, seguem você, lutam ao lado e levantam quem cair.
 
 Endereço do servidor, tipo de personagem e apelido ficam em `Config/DefaultGame.ini`. O que você muda nas opções fica em `Saved/opcoes.ini`. O personagem salvo fica em `Saved/personagem_guerreiro.txt`; apagar o arquivo começa outro.
 

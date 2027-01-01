@@ -15,7 +15,7 @@ import math
 from typing import Any, Iterable, Optional
 
 from . import andar, estrada, informante, mapa, masmorra
-from .historia import CINZAL_SABE, DEPOIS_DO_CAPITULO, FALTA_NIVEL, FAZER, FAZER_NO_CINZAL, FIM_DO_CAPITULO, JORNADA, MESTRA_E_O_NO, OFERTAS, PROCURE
+from .historia import CINZAL_SABE, DEPOIS_DO_CAPITULO, FALTA_NIVEL, FAZER, FAZER_NO_CINZAL, FIM_DO_CAPITULO, JORNADA, MESTRA_E_O_NO, NO_FUNDO_COM_ELES, OFERTAS, PROCURE
 
 MESTRA, OFICINA = (p for _, _, p in mapa.DA_VILA)
 PERTO_DA_MESTRA = 4.6
@@ -26,14 +26,14 @@ LAMINAS = ("faca", "espada_curta", "cajado", "arco", "sino")      # a arma de ca
 VERSAO = 3                                                      # 2: o passo do veio entrou no índice 3. 3: as partes que se oferecem, e a conta de cada campo
 TUTORIAL = ("mestra", "caca", "venda", "veio", "lamina", "lobo", "fornalha", "caravana", "oria")
 PASSOS = (*TUTORIAL, "fogo_pouso", "campina", "cinzal", "fogo_lago", "prova", "bosque", "dentes", "pedreira",
-          "melhor", "charneca", "livro", "lombada", "classe", "porta", "dupla")      # passo novo entra no fim: o personagem guarda o índice
+          "melhor", "charneca", "livro", "lombada", "classe", "porta", "dupla", "fundo")      # passo novo entra no fim: o personagem guarda o índice
 VEIO_NO_INDICE = PASSOS.index("veio")
 PARTES: tuple[tuple[str, str, int, int], ...] = (               # (id, quem oferece, do passo, até antes do passo)
     ("ferreiro", "oria", len(TUTORIAL), PASSOS.index("melhor")), ("volta", "mestra", PASSOS.index("melhor"), len(PASSOS)))
 CACA = {"campina": (6, 12), "bosque": (5, 24), "dentes": (5, 34), "charneca": (6, 12), "lombada": (3, 20)}      # campo: (quantos do bicho dele, moedas), como no chamado de lá
 PAGA = {**{c: m for c, (_, m) in CACA.items()}, "cinzal": 28}      # moedas ao cumprir: as do chamado do mesmo campo, que descansa enquanto isso
 FOGO = {"fogo_pouso": "pouso", "fogo_lago": "lago", "pedreira": "pedreira"}
-TREMEM = ("mestra", "fogo_lago")                                # o que se diz ao cumprir fala do chão que bate, e ele bate
+TREMEM = ("mestra", "fogo_lago", "fundo")                                # o que se diz ao cumprir fala do chão que bate, e ele bate
 BOA = estrada.BOA                                               # quem já começou com uma peça boa não precisa vencê-la: qualquer outra inteira serve
 PERTO_DA_PORTA = 6.0
 DA_DUPLA = 2                                                    # "Pão para três" se cumpre com os dois da porta no grupo
@@ -44,7 +44,7 @@ ONDE: dict[str, tuple[andar.Ponto, float]] = {                 # a marca: um pon
     "mestra": (MESTRA, 0.0), "caca": (_R["baixada"].centro, _R["baixada"].raio), "venda": (MESTRA, 0.0), "veio": (andar.VEIOS[0].pos, 0.0), "lamina": (OFICINA, 0.0),
     "lobo": (_R["mata"].centro, _R["mata"].raio), "fornalha": (_F["encruzilhada"].pos, 0.0), "oria": (informante.POSTO, 0.0),
     **{c: (_R[c].centro, _R[c].raio) for c in PAGA}, **{p: (_F[f].pos, 0.0) for p, f in FOGO.items()},
-    "melhor": (OFICINA, 0.0), "livro": (MESTRA, 0.0), "porta": (masmorra.DIANTE_DA_BOCA, 0.0), "dupla": (masmorra.DIANTE_DA_BOCA, 0.0)}      # provar e escolher se fazem em qualquer lugar: sem marca
+    "melhor": (OFICINA, 0.0), "livro": (MESTRA, 0.0), "porta": (masmorra.DIANTE_DA_BOCA, 0.0), "dupla": (masmorra.DIANTE_DA_BOCA, 0.0), "fundo": (masmorra.DIANTE_DA_BOCA, 0.0)}      # provar e escolher se fazem em qualquer lugar: sem marca
 
 
 def nova() -> dict[str, Any]:
@@ -68,6 +68,11 @@ def agora(dela: dict[str, Any]) -> str:
     """O nome do passo em que a pessoa está andando; vazio se acabou, se dispensou ou se a parte ainda espera um sim."""
     n = dela["passo"]
     return PASSOS[n] if n < len(PASSOS) and not dela["dispensada"] and _aceita(dela, n) else ""
+
+
+def no_fundo(dela: dict[str, Any]) -> bool:
+    """O que falta é o que há no fundo do Depósito? Quem desceu sem chamar a dupla também está aqui."""
+    return agora(dela) in ("dupla", "fundo")
 
 
 def parte_de(n: int) -> Optional[int]:
@@ -123,7 +128,7 @@ def bateu_no_veio(dela: dict[str, Any], veio: str) -> None:
 
 
 def _feito(passo: str, dela: dict[str, Any], abates: int, moedas: int, obras: Iterable[dict[str, Any]], pid: str, fornalhas: Iterable[str], ouvido: dict[str, Any], ferro: bool = False,
-           subida: Optional[dict[str, Any]] = None, pos: Optional[andar.Ponto] = None, chamados: int = 0) -> bool:
+           subida: Optional[dict[str, Any]] = None, pos: Optional[andar.Ponto] = None, chamados: int = 0, martelo: bool = False) -> bool:
     if passo in dela["fatos"]:
         return True
     if passo in CACA:
@@ -135,7 +140,9 @@ def _feito(passo: str, dela: dict[str, Any], abates: int, moedas: int, obras: It
     if passo == "porta":
         return pos is not None and math.dist(pos, masmorra.DIANTE_DA_BOCA) <= PERTO_DA_PORTA
     if passo == "dupla":
-        return chamados >= DA_DUPLA
+        return chamados >= DA_DUPLA or martelo                   # quem já foi ao fundo sem eles não volta à porta para chamá-los
+    if passo == "fundo":                                         # a jornada só anda no campo: isto se cumpre ao voltar
+        return martelo
     if passo == "caca":
         return abates >= ABATES
     if passo == "venda":
@@ -202,17 +209,19 @@ NIVEL = {"prova": estrada.PROVA, "classe": estrada.ESCOLHE}
 
 
 def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None, abates: int = 0, metros: float = 0.0, nivel: int = estrada.ESCOLHE,
-             fornalhas: Iterable[str] = (), chamados: int = 0, depois: str = "", ha_dupla: bool = True) -> Optional[dict[str, Any]]:
+             fornalhas: Iterable[str] = (), chamados: int = 0, com_eles: str = "", ha_dupla: bool = True) -> Optional[dict[str, Any]]:
     """O passo de agora, a oferta que espera resposta, ou nada, se a pessoa dispensou a guia.
 
-    `depois`: a tarefa de quem acabou o capítulo, quando há uma melhor que a de sempre.
+    `com_eles`: a tarefa de quem já tem a dupla no grupo (armar, ou descer); vazia, se não tem.
     `quieta`: a oferta foi recusada. Fica no mapa e na boca de quem a fez, e sai do caminho."""
     n, p = dela["passo"], parte_de(dela["passo"])
     if dela["dispensada"] and p is None:
         return None
-    if acabou(n, ha_dupla):                                      # o capítulo acabou: a tela não fica vazia, aponta para baixo
+    if n >= len(PASSOS):                                         # o capítulo acabou: a tela não fica vazia, e não manda a lugar nenhum
         titulo, _, texto = JORNADA[-1]
-        return _ver("depois", 1, 1, titulo, texto, depois or DEPOIS_DO_CAPITULO, (0, 1), ONDE["porta"])
+        return _ver("depois", 1, 1, titulo, NO_FUNDO_COM_ELES[1] if com_eles else texto, DEPOIS_DO_CAPITULO, (0, 1), None)
+    if PASSOS[n] == "dupla" and not ha_dupla and _aceita(dela, n):      # onde ninguém espera na porta, a tela não manda chamar quem não existe
+        n += 1
     if p is not None and not _aceita(dela, n):
         titulo, texto, sim, nao, recusou = OFERTAS[p]
         quem = PARTES[p][1]
@@ -225,13 +234,10 @@ def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None, abate
     onde = (caravana, 0.0) if passo == "caravana" and caravana is not None else ONDE.get(passo)
     if passo == "cinzal" and (pede := _no_cinzal(dela)) is not None:
         fazer, onde = pede, (ONDE[passo][0], 0.0)                # o meio da cinza, que ela já viu: não é segredo
+    if passo == "fundo" and com_eles:
+        fazer, texto = com_eles, NO_FUNDO_COM_ELES[0]
     pergunta = _pergunta(dela, passo)
     return {**_ver(passo, n - de + 1, ate - de, titulo, texto, fazer, _quanto(passo, dela, abates, metros, nivel, fornalhas, chamados), onde), **({"pergunta": pergunta} if pergunta else {})}
-
-
-def acabou(n: int, ha_dupla: bool) -> bool:
-    """Onde ninguém espera na porta, o capítulo acaba nela: a tela não manda chamar quem não existe. Se um dia a dupla chegar, o passo aparece."""
-    return n >= len(PASSOS) or PASSOS[n] == "dupla" and not ha_dupla
 
 
 def _ver(qual: str, passo: int, total: int, titulo: str, texto: str, fazer: str, quanto: tuple[int, int], onde: Optional[tuple[andar.Ponto, float]]) -> dict[str, Any]:
@@ -241,19 +247,23 @@ def _ver(qual: str, passo: int, total: int, titulo: str, texto: str, fazer: str,
 
 def tarefa_cumprida(dela: dict[str, Any], quantos: int = 1) -> str:
     """O que se acabou de fazer, nas mesmas palavras em que foi pedido. Quem já tinha feito vários passos ouve os três últimos."""
+    if dela["passo"] == len(PASSOS):                             # quem desceu sem a dupla não a chamou: no fim, só o fim
+        quantos = 1
     return " · ".join(FAZER[max(0, dela["passo"] - min(quantos, 3)):dela["passo"]])
 
 
-def ao_cumprir(dela: dict[str, Any], quantos: int = 1) -> str:
+def ao_cumprir(dela: dict[str, Any], quantos: int = 1, com_eles: bool = False) -> str:
     """O que o mundo diz do último passo cumprido. No caminho do ferreiro, dos dois últimos: cada lugar guarda um pedaço da história."""
     n = dela["passo"]
+    if n == len(PASSOS):                                         # o fim fala sozinho: o passo de antes não se mistura com ele
+        return NO_FUNDO_COM_ELES[1] if com_eles else JORNADA[-1][2]
     if n <= len(TUTORIAL):                                       # quem caçou antes de falar com a Mestra ainda precisa saber de quem desceu
         return " ".join(JORNADA[i][2] for i in ([0] if 1 < n == quantos else []) + [n - 1])
     return " ".join(JORNADA[i][2] for i in range(max(len(TUTORIAL), n - min(quantos, 2)), n)) + (
         " " + MESTRA_E_O_NO if "livro" in PASSOS[n - quantos:n] and _cinzal(dela)["fim"] == "terminou" else "")      # só quem trouxe o nó ouve isto
 
 
-def cumpriu(dela: dict[str, Any], quantos: int, ha_dupla: bool = True) -> dict[str, Any]:
+def cumpriu(dela: dict[str, Any], quantos: int, com_eles: bool = False) -> dict[str, Any]:
     """O evento de quem acabou de cumprir `quantos` passos, e o que ele paga. O prêmio do tutorial é um só, mesmo se a lista crescer."""
     n = dela["passo"]
     feitos = PASSOS[n - quantos:n]
@@ -261,7 +271,7 @@ def cumpriu(dela: dict[str, Any], quantos: int, ha_dupla: bool = True) -> dict[s
     if n >= len(TUTORIAL) and "fim" not in dela["fatos"]:
         dela["fatos"].append("fim")
         moedas += MOEDAS_NO_FIM
-    fim = acabou(n, ha_dupla)
-    return {"texto": ao_cumprir(dela, quantos), "tarefa": tarefa_cumprida(dela, quantos), "fim": fim, "moedas": moedas, "treme": any(p in TREMEM for p in feitos),
+    fim = n >= len(PASSOS)
+    return {"texto": ao_cumprir(dela, quantos, com_eles), "tarefa": tarefa_cumprida(dela, quantos), "fim": fim, "moedas": moedas, "treme": any(p in TREMEM for p in feitos),
             **(dict(zip(("sabe", "falta"), CINZAL_SABE["avental"])) if feitos and feitos[-1] == "cinzal" and _cinzal(dela)["fim"] else {}),
             **({"letreiro": FIM_DO_CAPITULO[0], "letreiro_menor": FIM_DO_CAPITULO[1]} if fim else {})}

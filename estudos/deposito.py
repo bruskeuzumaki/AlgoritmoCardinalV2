@@ -41,7 +41,9 @@ with contextlib.redirect_stdout(buf):
         rei_=next((x for x in vivas if x["id"]=="rei" and x["estado"]=="combate"),None); de_pe=[k for k,i_ in zip(mm.COLUNAS,m["colunas"]) if i_]
         isca=c.no_salao_do_rei(r,chao,pos,v.pid) if rei_ and rei_["alvo_de"]==v.pid and os.environ.get("ELA")!="parada" else None      # mirou nela: ela leva a pancada à coluna, e continua batendo
         if os.environ.get("ELA")=="parada": luta,vivas,caido,m=[],[],None,{**m,"portas":[{"aberta":False}]*2}
+        abrigo=c.onde_se_abrigar(r,pos,None) if os.environ.get("ELA")!="parada" else None
         if j["caido"]: pass
+        elif abrigo: mov=(abrigo,.3)
         elif perigo: mov=(c.fugir(chao,pos,perigo["pos"]),0)
         elif caido and len(luta)<2:
             if math.dist(pos,caido["pos"])>2.5: mov=(caido["pos"],2.0)
@@ -64,12 +66,14 @@ with contextlib.redirect_stdout(buf):
             if math.dist(pos,placa)>3: mov=(placa,2.6)
             else: ent.append({"tipo":"usar","t":t,"id":viva.ordem[len(viva.acesas)]})
         else: mov=((0.0,78.0),.5)
-        if isca and not perigo and math.dist(pos,isca)>.6: mov=(isca,.3)
+        if isca and not perigo and not abrigo and math.dist(pos,isca)>.6: mov=(isca,.3)
         if mov: pos=c.andar(chao,pos,mov[0],mov[1]); ent.append({"tipo":"posicao","t":t,"x":pos[0],"z":pos[1]})
         try: r=s.entradas_da_zona(z["zona_viva"],eu,ent,desde)
         except Exception as e: sys.stderr.write(repr(e)+"\n"); break
         for e in r["eventos"]:
             desde=max(desde,e["n"])
+            if e["tipo"] in ("conta_caiu","empurrou"): marcos[e["tipo"]]=marcos.get(e["tipo"],0)+1
+            if e["tipo"]=="conta_caiu": marcos["fora do abrigo"]=marcos.get("fora do abrigo",0)+len(viva.jogadores)-len(e["seguros"])
             if e["tipo"]=="jogador_caiu": quedas[e["jogador"]]=quedas.get(e["jogador"],0)+1
         for nome,ok in (("sala dos mineiros",viva.portas["minerio"]),("placas",viva.portas["medidas"]),("rei",viva.vencida)):
             if ok and nome not in marcos: marcos[nome]=round(time.monotonic()-t0)

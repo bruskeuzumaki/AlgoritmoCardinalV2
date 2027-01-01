@@ -1,4 +1,5 @@
 #include "Masmorra.h"
+#include "Cinzal.h"
 #include "Leitura.h"
 #include "Mundo.h"
 #include "Components/PointLightComponent.h"
@@ -117,6 +118,8 @@ void AMasmorra::Abrir(const FObj& Planta)
 			L->SetLightColor(FLinearColor(1.f, 0.45f, 0.16f));
 			L->SetAttenuationRadius(1900.f);
 			L->SetCastShadows(false);
+			const TArray<TSharedPtr<FJsonValue>>* P = nullptr;
+			if (V->TryGetArray(P) && P && P->Num() >= 2 && (*P)[1]->AsNumber() > 66.0) DoSalao.Add(Luzes.Num());
 			Luzes.Add(L);
 		}
 		OndeGongo = PontoDe(Planta, TEXT("gongo"));
@@ -132,6 +135,25 @@ void AMasmorra::Abrir(const FObj& Planta)
 				C->SetCastShadow(false);
 				Lista_->Add(C);
 			}
+		// o lugar seguro: anel dourado, porque é para entrar, e não para sair
+		for (int32 i = 0; i < Colunas.Num(); ++i)
+		{
+			UStaticMeshComponent* C = Peca(TEXT("anel"), Centro, false);
+			C->SetCastShadow(false);
+			Refugios.Add(C);
+		}
+		// o martelo do ferreiro, de pé contra a parede do fundo, com a cabeça no chão
+		const FLinearColor Ferro(0.10f, 0.10f, 0.11f), Madeira(0.16f, 0.085f, 0.04f);
+		const TCHAR* const Cubo = TEXT("/Engine/BasicShapes/Cube.Cube");
+		const TCHAR* const Tubo = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
+		const FVector Ali = PontoDe(Planta, TEXT("martelo"));
+		if (!Ali.IsZero())
+		{
+			Martelo.Add(ACinzal::Peca(this, Raiz, Cubo, Ferro, FVector::ZeroVector, FRotator::ZeroRotator, FVector(24.0, 44.0, 24.0)));
+			Martelo.Add(ACinzal::Peca(this, Raiz, Tubo, Madeira, FVector::ZeroVector, FRotator::ZeroRotator, FVector(7.0, 7.0, 92.0)));
+			Martelo[0]->SetWorldLocation(Ali + FVector(0.0, 0.0, 12.0));
+			Martelo[1]->SetWorldLocation(Ali + FVector(0.0, 0.0, 66.0));
+		}
 	}
 	if (bDentro)
 	{
@@ -140,7 +162,7 @@ void AMasmorra::Abrir(const FObj& Planta)
 	}
 	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Pecas, &Portas, &Colunas})
 		for (UStaticMeshComponent* C : *Quais) C->SetVisibility(bDentro);
-	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Escombros, &Bordas, &Miolos})
+	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Escombros, &Bordas, &Miolos, &Refugios, &Martelo})
 		for (UStaticMeshComponent* C : *Quais) C->SetVisibility(false);
 	for (UPointLightComponent* L : Luzes) L->SetVisibility(bDentro);
 	if (Gongo) Gongo->SetVisibility(bDentro);
@@ -150,7 +172,9 @@ void AMasmorra::Abrir(const FObj& Planta)
 		P.Sinal->SetVisibility(bDentro);
 	}
 	for (float& A : Abertura) A = 0.f;
-	Racha = 0.f;
+	Racha = ContaResta = 0.f;
+	bNoAbrigo = false;
+	Fazer.Empty();
 	bPortaDoMinerio = bPortaDasMedidas = bVencida = false;
 }
 
@@ -164,6 +188,23 @@ void AMasmorra::Receber(const FObj& M)
 	Restam = Int(M, TEXT("restam"));
 	Racha = static_cast<float>(Num(M, TEXT("rachada")));
 	Inscricao = Txt(M, TEXT("inscricao"));
+	Fazer = Txt(M, TEXT("fazer"));
+	for (UStaticMeshComponent* C : Martelo) C->SetVisibility(bVencida);
+
+	const FObj Conta = Sub(M, TEXT("conta"));
+	ContaResta = static_cast<float>(Num(Conta, TEXT("resta")));
+	ContaTotal = FMath::Max(0.1f, static_cast<float>(Num(Conta, TEXT("total"))));
+	bNoAbrigo = Sim(Conta, TEXT("seguro"));
+	const TArray<TSharedPtr<FJsonValue>> Seguros = Valores(Conta, TEXT("abrigos"));
+	for (int32 i = 0; i < Refugios.Num(); ++i)
+	{
+		const bool bTem = ContaResta > 0.f && i < Seguros.Num();
+		Refugios[i]->SetVisibility(bTem);
+		if (!bTem) continue;
+		const double Raio = Num(Conta, TEXT("raio")) / 1.05;
+		Refugios[i]->SetWorldLocation(Ponto(Seguros[i]));
+		Refugios[i]->SetWorldScale3D(FVector(Raio, Raio, 1.8));
+	}
 
 	const TArray<TSharedPtr<FJsonValue>> Inteiras = Valores(M, TEXT("colunas"));
 	for (int32 i = 0; i < FMath::Min(Inteiras.Num(), Colunas.Num()); ++i)
@@ -203,7 +244,8 @@ void AMasmorra::Receber(const FObj& M)
 		}
 	}
 
-	const TArray<FObj> Pancadas = Lista(M, TEXT("pancadas"));
+	TArray<FObj> Pancadas = Lista(M, TEXT("pancadas"));
+	if (const FObj Bracada = Sub(M, TEXT("bracada")); Bracada.IsValid()) Pancadas.Insert(Bracada, 0);      // o braço que ele recua: o mesmo anel, em volta dele
 	for (int32 i = 0; i < Bordas.Num(); ++i)
 	{
 		const bool bTem = i < Pancadas.Num();
@@ -239,9 +281,11 @@ bool AMasmorra::NaSaida(const FVector& Onde) const
 FString AMasmorra::Objetivo() const
 {
 	if (!bDentro) return FString();
+	if (!Fazer.IsEmpty()) return Fazer;
 	if (bVencida) return TEXT("O depósito está em silêncio. Dá para sair pelo fundo do salão ou pela entrada");
 	if (!bPortaDoMinerio) return Restam == 1 ? FString(TEXT("Falta um trabalhador de pedra para a porta abrir")) : FString::Printf(TEXT("Os trabalhadores de pedra guardam a porta: faltam %d"), Restam);
 	if (!bPortaDasMedidas) return TEXT("Gravado sobre a porta:   ") + Inscricao;
+	if (FechandoAConta()) return bNoAbrigo ? TEXT("Aqui você está a salvo. Não saia!") : TEXT("O teto vai descer! Vá para trás de uma coluna");
 	if (Rachada()) return TEXT("A couraça rachou! Bata agora");
 	return TEXT("A couraça do capataz quase não cede. O que nesta sala pesa mais do que a sua espada?");
 }
@@ -252,7 +296,14 @@ void AMasmorra::Tick(float DeltaSeconds)
 	if (!bDentro) return;
 	const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
 	for (int32 i = 0; i < Luzes.Num(); ++i)
-		Luzes[i]->SetIntensity(11000.f + 1500.f * FMath::Sin(T * 7.f + i * 1.9f) + 900.f * FMath::Sin(T * 15.f + i * 4.1f));
+	{
+		// enquanto ele ergue os braços, as tochas do salão se apagam, uma a uma; a última, pouco antes de o teto cair
+		const int32 Qual = DoSalao.IndexOfByKey(i);
+		const bool bApagada = Qual != INDEX_NONE && ContaResta > 0.f && 1.f - ContaResta / ContaTotal > 0.9f * static_cast<float>(Qual + 1) / static_cast<float>(DoSalao.Num());
+		Luzes[i]->SetIntensity(bApagada ? 350.f : 11000.f + 1500.f * FMath::Sin(T * 7.f + i * 1.9f) + 900.f * FMath::Sin(T * 15.f + i * 4.1f));
+	}
+	// entre um aviso do servidor e outro, o tempo continua a correr na tela
+	ContaResta = FMath::Max(0.f, ContaResta - DeltaSeconds);
 	for (int32 i = 0; i < Portas.Num(); ++i)
 	{
 		const bool bAberta = i == 0 ? bPortaDoMinerio : bPortaDasMedidas;

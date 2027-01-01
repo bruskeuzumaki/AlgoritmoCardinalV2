@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 import companheiro
-from cardinal import dupla, estrada, historia, jornada, masmorra, obras, previsao
+from cardinal import dupla, estrada, historia, jornada, masmorra, obras, previsao, vestigios
 from cardinal.persistencia import Banco
 from cardinal.servico import ErroDoServico, Servico
 from testes.test_divida import Jogo, _Relogio
@@ -226,17 +226,17 @@ class TestGrupo(unittest.TestCase):
         for o in g.deles.values():
             g.s.sair_do_grupo(o.token)
         g.ouvir(1.0)
-        self.assertEqual(g.r_["jornada"]["fazer"], historia.DEPOIS_DO_CAPITULO)
+        self.assertEqual((g.r_["jornada"]["qual"], g.r_["jornada"]["fazer"]), ("fundo", historia.FAZER[-1]))
 
-    def test_onde_nao_ha_dupla_o_capitulo_acaba_na_porta_e_ninguem_manda_chamar_ninguem(self):
+    def test_onde_nao_ha_dupla_ninguem_manda_chamar_ninguem(self):
         g = Porta(passo="porta")
         for o in g.deles.values():
             g.s._fechar_zona(next(k for k, z in g.s.zonas_vivas.items() if z["token"] == o.token))
         g.por(g.v, masmorra.DIANTE_DA_BOCA)
         g.ouvir(1.0)
-        self.assertEqual((g.r_["jornada"]["qual"], g.r_["jornada"]["fazer"]), ("depois", historia.DEPOIS_DO_CAPITULO))
+        self.assertEqual((g.r_["jornada"]["qual"], g.r_["jornada"]["fazer"]), ("fundo", historia.FAZER[-1]))
         fim = [e for e in g.s.zonas_compartilhadas["campo_aberto"]["viva"].eventos if e["tipo"] == "jornada"][-1]
-        self.assertEqual((fim["fim"], fim["letreiro"]), (True, historia.FIM_DO_CAPITULO[0]))
+        self.assertFalse(fim["fim"])
         g.s.entrar_na_zona(g.deles["Mécia"].token, "campo_aberto")      # um dia a dupla chega
         g.ouvir(1.0)
         self.assertEqual(g.r_["jornada"]["qual"], "dupla")
@@ -437,6 +437,90 @@ class TestEsperaDoPrograma(unittest.TestCase):
         self.assertEqual(f({"zona": "campo_aberto", "sumiu_la": True}, "dungeon", 5.0, 300.0), (True, 5.0))
         self.assertEqual(f({"zona": ""}, "dungeon", 5.0, 5.0 + dupla.ESPERA), (False, 5.0))                      # cansaram
         self.assertEqual(f({"zona": "dungeon"}, "dungeon", 5.0, 300.0), (False, None))
+
+
+class TestUltimoPasso(unittest.TestCase):
+    def descer(self, armar=False):
+        g = Porta()
+        g.juntar()
+        if armar:
+            for i, n in enumerate(dupla.NOMES):
+                g.dar_a_ela(id=i + 1)
+                g.s.armar(g.t, g.deles[n].pid, i + 1)
+        g.ouvir(9.0)
+        g.por(g.v, masmorra.BOCA)
+        g.entrar("dungeon")
+        for o in g.deles.values():
+            g.por(o, masmorra.BOCA)
+            g.s.entrar_na_zona(o.token, "dungeon")
+        g.ouvir(9.0)
+        return g, next(z["viva"] for k, z in g.s.zonas_compartilhadas.items() if k.startswith("dungeon"))
+
+    def test_o_martelo_so_aparece_com_o_capataz_resolvido_e_o_passo_se_cumpre_no_campo(self):
+        g, viva = self.descer()
+        onde = next(x for x in vestigios.VESTIGIOS if x.id == vestigios.MARTELO).pos
+        perto = (onde[0], onde[1] - 1.5)
+        self.assertTrue(viva.terreno.livre(perto))
+        viva.jogadores[g.v.pid].pos = viva.jogadores[g.v.pid].desejado = perto
+        g.ouvir(.5)
+        self.assertEqual(g.r_["vestigios"], [])
+        with self.assertRaises(ErroDoServico):
+            g.s.examinar(g.zid, g.t, vestigios.MARTELO)
+        with g.s.trava:
+            viva._ferir(viva.jogadores[g.v.pid], viva.criatura(masmorra.REI), 1e6, "x")
+        ditos = g.ouvir(9.0)
+        self.assertEqual([x[2] for x in ditos], [dito(n, "acabou") for n in dupla.NOMES])
+        self.assertEqual(g.r_["masmorra"]["fazer"], historia.LA_DENTRO[0])
+        achado = g.s.examinar(g.zid, g.t, vestigios.MARTELO)
+        self.assertTrue(achado["sabe"] and achado["falta"])
+        g.ouvir(.5)
+        self.assertEqual(g.r_["masmorra"]["fazer"], historia.LA_DENTRO[1])
+        self.assertEqual(jornada.PASSOS[g.v.jornada["passo"]], "fundo")       # ainda não: falta voltar
+        g.entrar("campo_aberto")
+        g.ouvir(.5)
+        self.assertEqual(g.r_["jornada"]["qual"], "depois")
+        fim = [e for e in g.s.zonas_compartilhadas["campo_aberto"]["viva"].eventos if e["tipo"] == "jornada"][-1]
+        self.assertEqual((fim["fim"], fim["treme"], fim["letreiro"], fim["tarefa"]), (True, True, historia.FIM_DO_CAPITULO[0], historia.FAZER[-1]))
+        self.assertEqual(fim["texto"], historia.NO_FUNDO_COM_ELES[1])
+
+    def test_quem_foi_ao_fundo_sem_eles_nao_e_mandado_chama_los(self):
+        g = Porta()
+        g.v.vestigios.append(vestigios.MARTELO)
+        g.ouvir(.5)
+        self.assertEqual(g.r_["jornada"]["qual"], "depois")
+        fim = [e for e in g.s.zonas_compartilhadas["campo_aberto"]["viva"].eventos if e["tipo"] == "jornada"][-1]
+        self.assertEqual((fim["tarefa"], fim["texto"]), (historia.FAZER[-1], historia.JORNADA[-1][2]))
+        self.assertNotIn("Soeiro", fim["texto"])
+
+    def test_quando_todos_caem_eles_dizem_por_que(self):
+        for armar, qual in ((False, "perdeu_estrada"), (True, "perdeu_armada")):
+            g, viva = self.descer(armar)
+            c = viva.criatura("t1")
+            viva._provocar(c, g.v.pid, 1.0)
+            for j in viva.jogadores.values():
+                j.hp = .1
+                viva._acertar(c, j, 1.0, "ataque")
+            self.assertEqual([x[2] for x in g.ouvir(9.0)], [dito(n, qual) for n in dupla.NOMES])
+
+    def test_as_tochas_os_dois_avisam_a_tempo(self):
+        g, viva = self.descer()
+        viva.ao_dizer("tochas")
+        self.assertEqual([x[2] for x in g.ouvir(3.0)], [dito(n, "tochas") for n in dupla.NOMES])      # antes de o teto cair
+
+
+class TestAbrigo(unittest.TestCase):
+    def r(self, dela=None, resta=4.0, caido=False):
+        return {"masmorra": {"conta": {"resta": resta, "abrigos": [[-10.0, 73.0], [10.0, 73.0]]}},
+                "outros": [{"id": "ela", "pos": dela, "caido": caido}] if dela else []}
+
+    def test_vai_para_a_coluna_dela_se_da_tempo_ou_para_a_mais_perto(self):
+        vai = companheiro.onde_se_abrigar
+        self.assertEqual(vai(self.r(), [-5.0, 80.0], "ela"), [-10.0, 73.0])
+        self.assertEqual(vai(self.r([8.0, 74.0]), [-2.0, 80.0], "ela"), [10.0, 73.0])
+        self.assertEqual(vai(self.r([8.0, 74.0], resta=1.0), [-5.0, 80.0], "ela"), [-10.0, 73.0])
+        self.assertEqual(vai(self.r([8.0, 74.0], caido=True), [-5.0, 80.0], "ela"), [-10.0, 73.0])
+        self.assertIsNone(vai({"masmorra": {"conta": None}, "outros": []}, [0.0, 80.0], "ela"))
+        self.assertIsNone(vai({"outros": []}, [0.0, 80.0], "ela"))
 
 
 class TestNoSalaoDoRei(unittest.TestCase):

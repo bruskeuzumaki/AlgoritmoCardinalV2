@@ -164,6 +164,9 @@ class TestMasmorra(unittest.TestCase):
         mm.por_colunas(z.terreno, [True] * 4)                                # ele as ergue de volta
         self.assertEqual(z.terreno.linhas, mm.terreno_da_planta().linhas)
 
+    def test_o_martelo_da_tela_e_o_que_se_examina(self):
+        self.assertEqual(next(v.pos for v in VESTIGIOS if v.id == "martelo"), mm.MARTELO)
+
     def test_cada_deposito_tem_as_suas_colunas(self):
         um, outro = self.rei()[0], self.rei()[0]
         um._cair_a_pancada({"pos": mm.COLUNAS[0], "ate": um.t})
@@ -198,6 +201,150 @@ class TestMasmorra(unittest.TestCase):
     def test_textos(self):
         for t in (*MASMORRA_VENCIDA, MASMORRA_EM_PAZ, NOTICIA_VENCIDA, NOTICIA_EM_PAZ, *(v.texto for v in VESTIGIOS if v.zona == "dungeon")):
             self.assertNotRegex(t.lower(), r"\d|sorte|juramentad|\btrincos?\b|velkar|faísca|três batidas|três toques")
+
+
+class TestContaFechada(unittest.TestCase):
+    """O golpe que derruba de vida cheia: aviso, resposta que qualquer um dá, e a primeira vez é lição."""
+
+    def em_luta(self, n=2, vida=.6):
+        z = nova(n)
+        for p in z.portas:
+            z.portas[p] = True
+        rei = z.criatura(REI)
+        for i in range(n):
+            por(z, f"p{i}", (0.0, 80.0))
+        z._provocar(rei, "p0", 1.0)
+        rei.vida = rei.vida_total * vida
+        rei.proximo_ataque = z.t + 99.0
+        return z, rei
+
+    def fechar(self, z):
+        """Até o teto cair."""
+        while z.conta_ate < 0:
+            z.avancar(z.t + .05)
+        while z.conta_ate > 0:
+            z.avancar(z.t + .05)
+
+    def test_so_vem_ferido_e_com_coluna_de_pe(self):
+        z, _ = self.em_luta(vida=.9)
+        z.avancar(z.t + 2.0)
+        self.assertNotIn("conta", tipos(z))
+        z, rei = self.em_luta()
+        z.colunas = [False] * 4
+        z.avancar(z.t + 2.0)
+        self.assertNotIn("conta", tipos(z))
+        z.colunas[0] = True
+        z.avancar(z.t + .2)
+        self.assertIn("conta", tipos(z))
+        self.assertGreaterEqual(z.conta_total, mm.AVISO_DA_CONTA)
+        self.assertGreaterEqual(rei.atordoada_ate, z.conta_ate)         # de braços erguidos, não anda nem bate
+
+    def test_a_primeira_tira_metade_e_a_segunda_derruba(self):
+        z, rei = self.em_luta()
+        j = z.jogadores["p0"]
+        z.jogadores["p1"].hp = 5.0
+        self.fechar(z)
+        self.assertAlmostEqual(j.hp, j.vida / 2, delta=j.vida * .05)
+        self.assertGreaterEqual(z.jogadores["p1"].hp, 1.0)               # quem já estava ferido também fica de pé
+        self.assertLess(z.rachada_ate, z.t)                              # ninguém se abrigou: nada se abre
+        z.conta_em = z.t
+        rei.proximo_ataque = z.t + 99.0
+        por(z, "p1", mm.abrigos(rei.pos, z.colunas)[0])
+        j.hp, j.escudo_ate, j.escudo_resta, j.defesa_ate, j.defesa_vale = j.vida, z.t + 99, 500.0, z.t + 99, .8
+        self.fechar(z)
+        self.assertTrue(j.caido(z.t))                                    # nem escudo nem guarda seguram um teto
+        self.assertFalse(z.jogadores["p1"].caido(z.t))
+
+    def test_quem_se_abriga_abre_a_couraca_sem_gastar_a_coluna(self):
+        z, rei = self.em_luta()
+        for i in (0, 1):
+            por(z, f"p{i}", mm.abrigos(rei.pos, z.colunas)[2])           # cabem os dois atrás da mesma
+        vida = [j.hp for j in z.jogadores.values()]
+        self.fechar(z)
+        self.assertEqual([j.hp >= v for j, v in zip(z.jogadores.values(), vida)], [True, True])
+        self.assertGreater(z.rachada_ate, z.t + mm.TEMPO_RACHADA - .2)
+        self.assertEqual(z.colunas, [True] * 4)
+        self.assertGreater(z.conta_em, z.t + mm.ENTRE_CONTAS - .2)
+        self.assertIsNone(z.retrato("p0")["masmorra"]["conta"])
+
+    def test_o_circulo_que_a_tela_mostra_e_seguro_inteiro(self):
+        for dele in ((0.0, 84.0), (-5.0, 77.0), (9.0, 80.0), (3.0, 94.0), (-12.0, 88.0), (8.0, 86.5)):
+            lugares = mm.abrigos(dele, [True] * 4)
+            self.assertEqual(len(lugares), 4)
+            for a in lugares:
+                self.assertTrue(mm.terreno_da_planta().livre(a), (dele, a))
+                for k in range(16):
+                    p = (a[0] + mm.ABRIGO[1] * math.cos(k / 16 * math.tau), a[1] + mm.ABRIGO[1] * math.sin(k / 16 * math.tau))
+                    self.assertTrue(mm.abrigado(dele, p, [True] * 4), (dele, a, p))
+        self.assertFalse(mm.abrigado((0.0, 84.0), (-4.0, 79.5), [True] * 4))       # na frente da coluna não é atrás
+        self.assertFalse(mm.abrigado((0.0, 84.0), (-10.0, 72.8), [False, True, True, True]))
+
+    def test_da_tempo_de_chegar_a_coluna_que_resta(self):
+        z, rei = self.em_luta()
+        z.colunas = [True, False, False, False]
+        por(z, "p0", (14.0, 97.0))
+        z.avancar(z.t + .1)
+        a = mm.abrigos(rei.pos, z.colunas)[0]
+        self.assertGreater(z.conta_total, math.dist((14.0, 97.0), a) / 6.0 + .5)
+
+    def test_a_luta_que_recomeca_esquece_a_conta_mas_nao_a_licao(self):
+        z, rei = self.em_luta()
+        self.fechar(z)
+        self.assertEqual(z.viram, {"p0", "p1"})
+        z.conta_em = z.t
+        for j in z.jogadores.values():
+            j.hp = .1
+            z._acertar(rei, j, 1.0, "ataque")
+        z.avancar(z.t + 1.0)
+        self.assertEqual((z.conta_ate, z.conta_em, z.bracada_ate), (-1.0, -1.0, -1.0))
+        self.assertEqual(z.viram, {"p0", "p1"})
+
+    def test_quem_espera_fora_do_salao_nao_apanha(self):
+        z, _ = self.em_luta()
+        j = por(z, "p1", (0.0, 60.0))
+        self.fechar(z)
+        self.assertEqual(j.hp, j.vida)
+
+
+class TestBracada(unittest.TestCase):
+    def dar(self, onde, firme=False, dele=(0.0, 84.0)):
+        z, rei = TestContaFechada().em_luta(1, .9)
+        rei.pos = dele
+        j = por(z, "p0", onde)
+        rei.ataques = 4
+        self.assertTrue(z._golpe_armado(rei, j))
+        self.assertIsNotNone(z.retrato("p0")["masmorra"]["bracada"])
+        j.firme_ate = z.t + 5.0 if firme else -1.0
+        z._cair_a_bracada()
+        return z, j
+
+    def test_joga_para_tras_e_firmar_o_pe_segura(self):
+        z, j = self.dar((0.0, 82.0))
+        self.assertAlmostEqual(j.pos[1], 82.0 - mm.EMPURRA)
+        self.assertEqual(len(j.trajeto), 2)
+        self.assertIn("empurrou", tipos(z))
+        self.assertLess(j.hp, j.vida)
+        z, j = self.dar((0.0, 82.0), firme=True)
+        self.assertEqual(j.pos, (0.0, 82.0))
+        self.assertIn("firmou", tipos(z))
+        self.assertNotIn("empurrou", tipos(z))
+
+    def test_longe_nao_pega_e_parede_segura(self):
+        z, j = self.dar((0.0, 79.0))
+        self.assertEqual((j.pos, j.hp), ((0.0, 79.0), j.vida))
+        for dele, onde in (((-12.5, 84.0), (-15.0, 84.0)), ((-8.0, 78.5), (-8.0, 76.9)), ((0.0, 70.0), (0.0, 67.5))):
+            z, j = self.dar(onde, dele=dele)
+            self.assertTrue(z.terreno.livre(j.pos), (dele, j.pos))
+            self.assertGreaterEqual(j.pos[1], mm.PORTAS["medidas"])
+
+    def test_um_em_cada_quatro_comuns(self):
+        z, rei = TestContaFechada().em_luta(1, .9)
+        armou = []
+        for n in range(1, 25):
+            rei.ataques = n
+            if n % 3 and z._golpe_armado(rei, z.jogadores["p0"]):
+                armou.append(n)
+        self.assertEqual(armou, [4, 10, 16, 22])
 
 
 class TestNoServico(unittest.TestCase):

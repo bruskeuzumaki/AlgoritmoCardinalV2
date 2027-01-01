@@ -403,6 +403,22 @@ def no_salao_do_rei(r, chao, pos, eu):
     return next((s for s in saidas if chao.livre(tuple(s))), list(pos))
 
 
+PERTO_DO_ABRIGO = 6.0        # m: se a pessoa já está a esta distância de um abrigo, é para trás da mesma coluna que eles vão
+
+
+def onde_se_abrigar(r, pos, lider):
+    """O teto vai descer: para trás de qual coluna correr; nada, se ele não está fechando a conta. Vão para a da pessoa, ou para a mais perto."""
+    conta = (r.get("masmorra") or {}).get("conta")
+    if not conta or not conta["abrigos"]:
+        return None
+    dela = next((o["pos"] for o in r["outros"] if o["id"] == lider and not o["caido"]), None)
+    if dela is not None:
+        a = min(conta["abrigos"], key=lambda a: math.dist(a, dela))
+        if math.dist(a, dela) <= PERTO_DO_ABRIGO and math.dist(a, pos) <= VELOCIDADE * 0.8 * conta["resta"]:
+            return a
+    return min(conta["abrigos"], key=lambda a: math.dist(a, pos))
+
+
 def espera_por_quem_sumiu(lider, zona, desde, t):
     """Da dupla: (fica parada aqui?, desde quando espera). `lider`: quem a chamou, como o grupo mostra; nada, se ninguém a chamou.
 
@@ -531,6 +547,9 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                             pass
                 else:
                     pos = andar(chao, pos, PEDREIRA, 3.5)
+                entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
+            elif not j["caido"] and (abrigo := onde_se_abrigar(r, pos, lider)) is not None:
+                pos = andar(chao, pos, abrigo, 0.3)
                 entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
             elif not j["caido"] and perigo:
                 pos = andar(chao, pos, fugir(chao, pos, perigo["pos"]), 0.0)

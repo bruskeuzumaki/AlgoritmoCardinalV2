@@ -47,7 +47,7 @@ from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLOCO_SUBIU, NOTICIA_FASE, NOTICIA_GUARDIAO_CAIU, NOTICIA_GUARDIAO_PAZ, PEDREIRA_ELO,
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
-                       INFORMANTE_CARAVANA, INFORMANTE_NOME, DANO_VEM, DUPLA_NAO, campo_mudou,
+                       INFORMANTE_CARAVANA, INFORMANTE_NOME, DANO_VEM, DUPLA_NAO, LA_DENTRO, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, MESTRA_REFAZ, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
@@ -2584,6 +2584,16 @@ class Servico:
 
         if zona == "dungeon":
             zc["viva"] = masmorra.Masmorra(self.rng.randrange(1, 2 ** 31), ao_abater, ao_cair, grupo_de, ao_vencer)
+
+            def ao_dizer(quando: str) -> None:
+                """O que acontece lá dentro dá à dupla motivo para falar. Quem os chamou ouve; e se perderam, eles dizem por quê."""
+                aqui = [self.visitantes[t] for t in (self.pids.get(p, "") for p in zc["viva"].jogadores) if t in self.visitantes]
+                for v in [x for x in aqui if not x.companheiro]:
+                    for o in [x for x in aqui if x.da_porta and self._mesmo_grupo(v, x)]:
+                        qual = quando if quando != "perdeu" else "perdeu_armada" if self._na_mao(o) is not None else "perdeu_estrada"
+                        self._falar(v, o, qual, 0.2 if quando == "tochas" else 3.0, 1.3 if quando == "tochas" else dupla.ENTRE_FALAS)
+
+            zc["viva"].ao_dizer = ao_dizer
         elif zona == "fundo":
             zc["viva"] = self._salao(ao_cair, grupo_de)
         else:
@@ -2873,7 +2883,10 @@ class Servico:
             r["janela"] = self._chamar(ses, viva, carroca)
             r["chamados"] = chamados.em_curso(self.visitantes[ses["token"]].aceitos)
         self._ouvir_a_dupla(ses, viva)
-        r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), self.visitantes[ses["token"]].vestigios)
+        v = self.visitantes[ses["token"]]
+        r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), v.vestigios, getattr(viva, "vencida", False))
+        if "masmorra" in r and viva.vencida and jornada.no_fundo(v.jornada):
+            r["masmorra"]["fazer"] = LA_DENTRO[vestigios.MARTELO in v.vestigios]
         return r
 
     def _na_jornada(self, ses: dict[str, Any], viva: zv.ZonaViva, carroca: Optional[caravana.Caravana]) -> Optional[dict[str, Any]]:
@@ -2883,16 +2896,16 @@ class Servico:
         dela = v.jornada
         deles = self._companheiros_dela(v)
         chamados_, ha_dupla = sum(bool(o.da_porta) for o in deles), True
-        if dela["passo"] >= len(jornada.PASSOS) - 2:             # só no fim do capítulo isto importa
+        if dela["passo"] >= jornada.PASSOS.index("porta"):       # só no fim do capítulo isto importa
             ha_dupla = any(z["token"] in self.visitantes and self.visitantes[z["token"]].da_porta for z in self.zonas_vivas.values())
         if dela["passo"] < len(jornada.PASSOS):
             if carroca is not None and carroca.juntos.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
                 jornada.viver(dela, "caravana")
             antes = dela["passo"]
             if quantos := jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido, ferro=any(i[0] in minerio.METAIS for i in v.inventario),
-                                             subida=v.estrada, pos=viva.jogadores[ses["pid"]].pos, chamados=chamados_):
+                                             subida=v.estrada, pos=viva.jogadores[ses["pid"]].pos, chamados=chamados_, martelo=vestigios.MARTELO in v.vestigios):
                 self._viver(v, sum(jornada.XP_DA_PARTE if jornada.parte_de(n) is not None else estrada.POR_PASSO for n in range(antes, dela["passo"])))
-                e = jornada.cumpriu(dela, quantos, ha_dupla)
+                e = jornada.cumpriu(dela, quantos, chamados_ >= jornada.DA_DUPLA)
                 v.moedas += e["moedas"]
                 for campo in jornada.PASSOS[antes:dela["passo"]]:       # o chamado do mesmo campo descansa: ninguém pede duas vezes a mesma coisa
                     for c in chamados.CHAMADOS:
@@ -2996,7 +3009,7 @@ class Servico:
             j = self.zonas_compartilhadas[z["zona"]]["viva"].jogadores[z["pid"]]
             v = self._visitante(token)
             achado = None if j.caido(self.zonas_compartilhadas[z["zona"]]["viva"].t) else \
-                vestigios.examinar(vestigio, z["lugar"], j.pos, v.vestigios)
+                vestigios.examinar(vestigio, z["lugar"], j.pos, v.vestigios, getattr(self.zonas_compartilhadas[z["zona"]]["viva"], "vencida", False))
             if achado is None:
                 raise ErroDoServico("não há nada assim aqui perto")
             self._notar(v, "vestigio", vestigio)
@@ -3524,10 +3537,10 @@ class Servico:
             self._falar(v, o, quando)
             return {**self.grupo(token), "texto": f"{o.apelido} agora usa {obra['nome']}." if obra_id else f"{o.apelido} devolveu a sua arma."}
 
-    def _falar(self, ouve: Visitante, quem: Visitante, quando: str, daqui_a: float = 0.4) -> None:
+    def _falar(self, ouve: Visitante, quem: Visitante, quando: str, daqui_a: float = 0.4, entre: float = dupla.ENTRE_FALAS) -> None:
         if quem.da_porta:                                       # outro companheiro de teste não tem o que dizer
             fila = self._falas[ouve.token] = [f for f in self._falas.get(ouve.token, []) if f[1] != quem.token]      # o que ele ia dizer já não vem ao caso
-            depois_da_outra = fila[-1][0] + dupla.ENTRE_FALAS if fila else 0.0      # um fala, e só então o outro
+            depois_da_outra = fila[-1][0] + entre if fila else 0.0      # um fala, e só então o outro
             fila.append((max(self.relogio() + daqui_a, depois_da_outra), quem.token, dupla.fala(dupla.nome_de(quem.da_porta), quando)))
 
     def _companheiros_dela(self, v: Visitante) -> list[Visitante]:

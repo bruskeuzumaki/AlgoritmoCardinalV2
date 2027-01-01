@@ -56,7 +56,7 @@ class TestTextos(unittest.TestCase):
         self.assertEqual(jornada.CACA, {k: dele[k] for k in jornada.CACA})
 
     def test_as_partes_cobrem_tudo_depois_do_tutorial(self):
-        self.assertEqual([jornada.parte_de(n) for n in range(len(jornada.PASSOS) + 1)], [None] * 9 + [0] * 8 + [1] * 7 + [None])
+        self.assertEqual([jornada.parte_de(n) for n in range(len(jornada.PASSOS) + 1)], [None] * 9 + [0] * 8 + [1] * 8 + [None])
 
 
 class TestOferta(unittest.TestCase):
@@ -144,7 +144,7 @@ class TestCaminho(unittest.TestCase):
         r = g.ver()
         self.assertEqual((r["qual"], r["oferta"]["quem"]), ("oferta", "mestra"))
         s.responder_oferta(g.t, "volta", True)
-        self.assertEqual((g.qual(), g.ver()["passo"], g.ver()["total"]), ("melhor", 1, 7))
+        self.assertEqual((g.qual(), g.ver()["passo"], g.ver()["total"]), ("melhor", 1, 8))
         jornada.forjou(v.jornada, 40.0)
         self.assertEqual(g.qual(), "charneca")
         g.cacar("charneca", 6)
@@ -157,11 +157,13 @@ class TestCaminho(unittest.TestCase):
         e["degrau"] = "normal"
         self.assertEqual(g.qual(), "porta")
         g.por(v, masmorra.DIANTE_DA_BOCA)
-        self.assertEqual((g.qual(), g.ver()["fazer"]), ("depois", historia.DEPOIS_DO_CAPITULO))
+        self.assertEqual((g.qual(), g.ver()["fazer"]), ("fundo", historia.FAZER[-1]))
+        v.vestigios.append("martelo")                            # foi lá embaixo, e voltou ao campo
+        self.assertEqual((g.qual(), g.ver()["fazer"], g.ver()["marca"]), ("depois", historia.DEPOIS_DO_CAPITULO, None))
         fins = g.fins()
         self.assertEqual([x["fim"] for x in fins], [False] * (len(fins) - 1) + [True])
         self.assertEqual(fins[-1]["letreiro"], historia.FIM_DO_CAPITULO[0])
-        self.assertEqual([x["treme"] for x in fins].count(True), 1)
+        self.assertEqual([x["treme"] for x in fins].count(True), 2)
         json.dumps(v.jornada)
 
     def test_quem_ja_acendeu_o_fogo_ouve_os_dois_lugares(self):

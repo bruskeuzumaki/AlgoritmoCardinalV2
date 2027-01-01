@@ -442,7 +442,13 @@ JORNADA = (
     ("Pão para três",
      "Há duas pessoas sentadas diante da porta, com jeito de quem espera há dias. Uma afia uma espada que não tem mais o que afiar. O outro olha para o escuro e não diz nada.",
      "Soeiro parte o pão em três antes de alguém pedir. \"Ele desceu sozinho\", diz Mécia, de pé. \"Foi a única coisa que fez com pressa.\""),
+    ("O que ficou no fundo",
+     "O barulho lá do fundo não muda de ritmo. Quem trabalha há tanto tempo já não levanta os olhos para quem chega.",
+     "Você deixou o martelo no lugar. Quem guarda uma ferramenta assim pretende voltar por ela. Atrás de você, a porta treme outra vez."),
 )
+# O último passo de quem tem a dupla no grupo: o que Soeiro faz e diz entra na cena. Sem ele, valem os de cima
+NO_FUNDO_COM_ELES = ("Soeiro encosta a porta por dentro, sem bater. O barulho lá do fundo não muda de ritmo. Quem trabalha há tanto tempo já não levanta os olhos para quem chega.",
+                     "Você deixou o martelo no lugar. Quem guarda uma ferramenta assim pretende voltar por ela. \"Ninguém larga isso por descuido\", diz Soeiro. Atrás de vocês, a porta treme outra vez.")
 
 # O que fazer, dito sem rodeio, na mesma ordem. É a letra grande da tela, e a única da jornada em que cabe número: a história fica embaixo, sem nenhum.
 FAZER = (
@@ -470,7 +476,9 @@ FAZER = (
     "Escolha a sua classe nas árvores (T)",
     "Vá até a porta do Depósito",
     "Chame Mécia e Soeiro para o grupo (G)",
+    "Passe pelo Rei Golem e veja o que há no fundo do salão",
 )
+LA_DENTRO = ("Veja o que há no fundo do salão (E)", "Volte ao campo, pelo fundo do salão ou pela entrada (E)")      # a tarefa do último passo, com o capataz resolvido: antes e depois do martelo
 
 # As duas partes do capítulo que alguém oferece, e que se pode recusar: (título, a oferta, aceitar, recusar, o que se ouve de quem recusou), na ordem de jornada.PARTES
 OFERTAS = (
@@ -509,8 +517,8 @@ MESTRA_E_O_NO = "Ela pega o que você trouxe e passa o dedo no nó. \"Este nó �
 PROCURE = ("Fale com Ória, no Pouso", "Fale com a Mestra, na vila")      # a tarefa enquanto a oferta espera resposta
 # Enquanto falta nível: o que se pede vira o caminho até lá. Tarefa, e por isso com número.
 FALTA_NIVEL = {"prova": "Chegue ao nível {n} para provar um caminho", "classe": "Chegue ao nível {n} para escolher a sua classe"}
-FIM_DO_CAPITULO = ("A porta do Depósito", "Fim do primeiro capítulo")
-DEPOIS_DO_CAPITULO = "Reúna gente (G) e desça ao Depósito"
+FIM_DO_CAPITULO = ("O que ficou no fundo", "Fim do primeiro capítulo")
+DEPOIS_DO_CAPITULO = "O Andar está aberto: siga por onde quiser"
 
 # A dupla que espera na porta do Depósito (dupla.py). Mécia fala demais e Soeiro fala o que precisa. Nenhum dos dois sabe o que há lá embaixo.
 DUPLA = {
@@ -534,6 +542,14 @@ DUPLA = {
                  "Soeiro": "Ela sempre foi sua."},
     "la_embaixo": {"Mécia": "A gente continua aqui embaixo, no mesmo lugar. Desça!",
                    "Soeiro": "Ninguém saiu do lugar. Pode vir."},
+    "tochas": {"Mécia": "As tochas! Para trás da coluna, agora!",
+               "Soeiro": "Escondam-se. Vai cair tudo."},
+    "perdeu_estrada": {"Mécia": "A minha espada entortou antes de ele sentir. Forje uma para mim, e a gente volta.",
+                       "Soeiro": "Com esta lâmina eu não seguro. Preciso de uma sua."},
+    "perdeu_armada": {"Mécia": "Foi quase. Quando a pedra abriu, a gente devia ter batido mais.",
+                      "Soeiro": "Fiquem mais perto de mim na próxima."},
+    "acabou": {"Mécia": "Ele parou. Achei que eu ia ficar feliz.",
+               "Soeiro": "Ele só trabalhava."},
 }
 # A tarefa de quem já tem os dois no grupo: letra grande da tela, sem rodeio
 DUPLA_FAZER = {"armar": "Arme Mécia e Soeiro no grupo (G), ou desça assim mesmo", "descer": "Desça ao Depósito com Mécia e Soeiro"}

@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass
 from typing import Any, Iterable, Optional
 
+ONDE_O_MARTELO = (5.6, 97.0)      # o mesmo de masmorra.MARTELO
 ALCANCE = 3.6          # m: dá para examinar
 VISTA = 16.0           # m: o brilho aparece
 
@@ -26,6 +27,9 @@ class Vestigio:
     inscricao: str = ""
     palavra: str = ""
     palpite: str = ""
+    sabe: str = ""                 # o que a pessoa passa a saber, e a pergunta que fica: só no que a jornada manda olhar
+    falta: str = ""
+    so_vencida: bool = False       # só aparece com o dono do lugar já resolvido
 
 
 VESTIGIOS = (
@@ -59,7 +63,11 @@ VESTIGIOS = (
     Vestigio("mesa", "dungeon", "A mesa do turno da noite", (8.2, 45.0),
              "Canecas de pedra, uma para cada trabalhador, viradas para baixo. A do capataz é maior e está de pé, seca. Pelo "
              "pó, faz muito tempo que ele espera alguém vir dizer que podem parar."),
+    Vestigio("martelo", "dungeon", "O martelo", ONDE_O_MARTELO,
+             "Um martelo de ferreiro, encostado na parede, de pé. Ninguém o deixou cair. O cabo está gasto no formato de uma mão só. "
+             "Não há mais nada aqui, e não há mais ninguém.", sabe="O ferreiro velho chegou até aqui.", falta="Por onde ele seguiu sem o martelo?", so_vencida=True),
 )
+MARTELO = "martelo"
 
 PALAVRAS = tuple(v.palavra for v in VESTIGIOS if v.palavra)
 ULTIMA = "drava"
@@ -72,13 +80,13 @@ def _de(vid: Any) -> Optional[Vestigio]:
     return next((v for v in VESTIGIOS if v.id == vid), None)
 
 
-def perto(zona: str, pos: tuple[float, float], vistos: Iterable[str]) -> list[dict[str, Any]]:
+def perto(zona: str, pos: tuple[float, float], vistos: Iterable[str], vencida: bool = False) -> list[dict[str, Any]]:
     """O que o jogador enxerga daqui. `ao_alcance` é o que ele pode examinar agora."""
     vistos = set(vistos)
     out = []
     for v in VESTIGIOS:
         d = math.dist(pos, v.pos)
-        if v.zona == zona and d <= VISTA:
+        if v.zona == zona and d <= VISTA and (vencida or not v.so_vencida):
             out.append({"id": v.id, "nome": v.nome, "pos": list(v.pos), "visto": v.id in vistos, "ao_alcance": d <= ALCANCE})
     return out
 
@@ -101,16 +109,16 @@ def diario(vistos: Iterable[str]) -> dict[str, Any]:
     return {"vestigios": anotados, "palavras": palavras, "completo": entendeu_tudo(vistos)}
 
 
-def examinar(vid: Any, zona: str, pos: tuple[float, float], vistos: list[str]) -> Optional[dict[str, Any]]:
+def examinar(vid: Any, zona: str, pos: tuple[float, float], vistos: list[str], vencida: bool = False) -> Optional[dict[str, Any]]:
     """Examina um vestígio ao alcance e o anota em `vistos`. None se não há nada assim aqui."""
     v = _de(vid)
-    if v is None or v.zona != zona or math.dist(pos, v.pos) > ALCANCE:
+    if v is None or v.zona != zona or math.dist(pos, v.pos) > ALCANCE or v.so_vencida and not vencida:
         return None
     novo = v.id not in vistos
     antes = entendeu_tudo(vistos)
     if novo:
         vistos.append(v.id)
-    out = {"id": v.id, "nome": v.nome, "texto": v.texto, "inscricao": v.inscricao, "novo": novo, "batidas": 0}
+    out = {"id": v.id, "nome": v.nome, "texto": v.texto, "inscricao": v.inscricao, "novo": novo, "batidas": 0, **({"sabe": v.sabe, "falta": v.falta} if v.sabe else {})}
     # a frase só se fecha diante da soleira, com todas as outras palavras já encontradas
     if v.palavra == ULTIMA and entendeu_tudo(vistos):
         out["revelacao"], out["batidas"] = REVELACAO, 3

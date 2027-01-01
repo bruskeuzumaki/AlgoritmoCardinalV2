@@ -623,7 +623,7 @@ void ACardinalHud::DrawHUD()
 		const FString Objetivo = D->Objetivo();
 		const float Largo = (Objetivo.Len() * 10.6f + 50.f) * S, OY = 158.f * S;
 		DrawRect(FLinearColor(0.012f, 0.013f, 0.020f, 0.62f), W / 2.f - Largo / 2.f, OY, Largo, 36.f * S);
-		Escrever(Objetivo, W / 2.f, OY + 7.f * S, 18.f, D->Rachada() ? FLinearColor(1.f, 0.6f, 0.15f) : Claro, true);
+		Escrever(Objetivo, W / 2.f, OY + 7.f * S, 18.f, D->FechandoAConta() ? (D->bNoAbrigo ? FLinearColor(0.45f, 0.9f, 0.4f) : FLinearColor(1.f, 0.35f, 0.25f)) : D->Rachada() ? FLinearColor(1.f, 0.6f, 0.15f) : Claro, true);
 	}
 	NoFundo(Z, W, H);
 	Letreiro(Z, W, H);

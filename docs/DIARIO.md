@@ -14,6 +14,9 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **O que você carrega, numa janela só** | A bolsa e as armas agora moram juntas. Escolha uma peça e veja de onde vem a força dela, ao lado da que está na sua mão. | Vista no jogo |
 | **Os dois não atrapalham mais lá embaixo** | Quem desce com você deixou de atrapalhar a luta lá do fundo. | Vista no jogo |
 | **Pedra caída não esconde ninguém** | No fundo do Depósito, quem lutava de longe atrás de uma coluna já quebrada não acertava nada. Agora acerta. | Na bancada |
+| **O fundo do Depósito ficou perigoso de verdade** | Quando as tochas começam a se apagar, não fique onde está. | Na bancada |
+| **Alguém passou por lá antes** | A história do primeiro capítulo agora acaba onde prometia acabar: lá embaixo. | Na bancada |
+| **Os dois dizem o que faltou** | Se a descida der errado, Mécia e Soeiro têm opinião. Vale ouvir. | Na bancada |
 
 ### 31 de dezembro de 2026
 

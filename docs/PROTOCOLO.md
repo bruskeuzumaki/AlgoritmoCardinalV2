@@ -205,8 +205,10 @@ dentro. Voltar é entrar em `campo_aberto`: o jogador sai diante da boca.
 
 - **Resposta da entrada:** traz `planta` (`salas` em `[x0, z0, x1, z1]`, `colunas`, `portas`, `gongo`, `saida`, `fundo`, `luzes`), em metros próprios da masmorra.
 - **Retrato:** traz `masmorra`: `portas` (`id`, `aberta`), `inscricao`, `placas` (`palavra`, `pos`, `acesa`), `colunas` (inteira ou não), `rachada`
-  (segundos que faltam para a couraça fechar), `pancadas` (`pos`, `raio`, `resta`, `total`), `vencida` e `restam` (trabalhadores de pé).
-- **Eventos:** `porta`, `placa` (`certa`), `gongo`, `pancada` (o aviso), `pancada_caiu`, `coluna` (desabou sobre o chefe), `chamado`, `refez`
+  (segundos que faltam para a couraça fechar), `pancadas` (`pos`, `raio`, `resta`, `total`), `bracada` (o mesmo formato, em volta do chefe; nulo sem braçada), `conta` (o teto vai
+  descer no salão inteiro: `resta`, `total`, `abrigos` [[x, z]] e `raio` dos lugares seguros, e `seguro`, se você está a salvo onde está; nulo fora disso), `fazer` (a tarefa do último passo
+  da jornada, com o chefe resolvido), `vencida` e `restam` (trabalhadores de pé).
+- **Eventos:** `bracada` (o aviso), `empurrou {jogador}`, `conta {ate, total}`, `conta_caiu {seguros, rachou}`, `porta`, `placa` (`certa`), `gongo`, `pancada` (o aviso), `pancada_caiu`, `coluna` (desabou sobre o chefe), `chamado`, `refez`
   (todos caíram: a sala do chefe volta ao começo) e `masmorra_vencida` (`texto`, `em_paz`).
 - A vida do chefe cresce com o número de pessoas. O perfil guarda `conquistas` por zona.
 

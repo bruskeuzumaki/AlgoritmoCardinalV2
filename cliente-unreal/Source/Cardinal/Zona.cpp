@@ -680,7 +680,7 @@ void ACardinalZona::Evento(const FObj& E)
 	{
 		if (C) C->Bote();
 		const FString Golpe = Txt(E, TEXT("golpe"));
-		const bool bPesado = Golpe == TEXT("golpe_pesado") || Golpe == TEXT("salto");
+		const bool bPesado = Golpe == TEXT("golpe_pesado") || Golpe == TEXT("salto") || Golpe == TEXT("conta") || Golpe == TEXT("licao");
 		if (Eu)
 		{
 			Eu->Figura->Ferido();
@@ -695,7 +695,9 @@ void ACardinalZona::Evento(const FObj& E)
 			}
 			Flutuar(TEXT("-") + FString::FromInt(NaTela(Valor)), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), Rubro, bPesado ? 32.f : 24.f);
 		}
-		if (bPesado) Registrar(NomeDela + TEXT(" acertou um golpe pesado: ") + FString::FromInt(NaTela(Valor)) + TEXT("."), Rubro, EAba::Combate);
+		if (Golpe == TEXT("licao")) Registrar(TEXT("O teto levou metade da sua vida. Da próxima vez, ele derruba."), Rubro, EAba::Combate);
+		else if (Golpe == TEXT("conta")) Registrar(TEXT("O teto caiu em cima de você."), Rubro, EAba::Combate);
+		else if (bPesado) Registrar(NomeDela + TEXT(" acertou um golpe pesado: ") + FString::FromInt(NaTela(Valor)) + TEXT("."), Rubro, EAba::Combate);
 		else Registrar(NomeDela + FString::Printf(TEXT(" acerta você: %d."), NaTela(Valor)), Rubro, EAba::Combate, true);
 	}
 	else if (Tipo == TEXT("acertou"))
@@ -1394,6 +1396,27 @@ bool ACardinalZona::EventoDaMasmorra(const FString& Tipo, const FObj& E)
 		Registrar(TEXT("A coluna desabou sobre o capataz. A couraça rachou!"), Aviso_, EAba::Combate);
 		SomDaTela(TEXT("desaba"));
 		if (Eu) Eu->Tremer(18.f);
+	}
+	else if (Tipo == TEXT("bracada"))
+	{
+		if (Efeitos) Efeitos->SomDaTela(TEXT("aviso"), 1.1f);
+	}
+	else if (Tipo == TEXT("empurrou"))
+	{
+		if (Txt(E, TEXT("jogador")) == MeuId && Eu) Eu->Tremer(14.f);
+	}
+	else if (Tipo == TEXT("conta"))
+	{
+		Registrar(TEXT("O capataz ergue os dois braços, e as tochas começam a se apagar."), Rubro, EAba::Combate);
+		if (Efeitos) Efeitos->SomDaTela(TEXT("aviso"), 0.5f);
+		SomDaTela(TEXT("gongo"), 0.5f);
+	}
+	else if (Tipo == TEXT("conta_caiu"))
+	{
+		const bool bRachou = Sim(E, TEXT("rachou"));
+		Registrar(bRachou ? TEXT("O teto desceu, e caiu nele também. A couraça rachou!") : TEXT("O teto desceu no salão inteiro. Ninguém estava atrás de uma coluna."), bRachou ? Aviso_ : Rubro, EAba::Combate);
+		SomDaTela(TEXT("desaba"));
+		if (Eu) Eu->Tremer(24.f);
 	}
 	else if (Tipo == TEXT("chamado")) Registrar(TEXT("O capataz bate no peito, e um trabalhador larga a carga e vem."), Rubro, EAba::Combate);
 	else if (Tipo == TEXT("refez")) Registrar(TEXT("O capataz ergue as colunas de volta, uma por uma, e retoma o trabalho."), Areia, EAba::Combate);

@@ -336,6 +336,10 @@ class ZonaViva(Artes):
         """No lugar do golpe pesado; verdadeiro se a zona cuidou dele."""
         return c.trato is not None and c.trato.golpe(self, c, j)
 
+    def _golpe_armado(self, c: Criatura, j: Jogador) -> bool:
+        """No lugar de um golpe comum; verdadeiro se a zona o armou, com aviso, e vai cuidar dele quando a hora chegar."""
+        return False
+
     def _raio_para(self, c: Criatura, j: Jogador) -> float:
         """A que distância este bicho repara nesta pessoa. `faro`: o campo em que os bichos a conhecem, e quanto isso muda."""
         return self._raio(c) * self.faro.get(j.pid, {}).get(c.regiao, 1.0)
@@ -1009,6 +1013,8 @@ class ZonaViva(Artes):
                     return
                 c.pesado_ate = t + TEMPO_DO_GOLPE_PESADO + (MAIS_AVISO if t < c.marcada_ate else 0.0)
                 self._ev("monstro_conjurando", criatura=c.id, nome="Golpe pesado", fim=round(c.pesado_ate, 3), jogador=j.pid)
+                return
+            if self._golpe_armado(c, j):
                 return
             if c.surpresa and c.ataques == 1 and j.pid in self.avisados:
                 self._ev("hesitou", para=j.pid, criatura=c.id)          # quem deve um golpe não leva o dos outros

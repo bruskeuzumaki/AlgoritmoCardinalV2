@@ -52,8 +52,15 @@ public:
 	const FVector& OndeSeSai() const { return Saida; }
 	FString Objetivo() const;
 	bool Rachada() const { return Racha > 0.f; }
+	/** O teto vai descer no salão inteiro: só escapa quem está atrás de uma coluna de pé. */
+	bool FechandoAConta() const { return ContaResta > 0.f; }
 
 	float Racha = 0.f;
+	float ContaResta = 0.f;
+	float ContaTotal = 4.f;
+	bool bNoAbrigo = false;
+	/** A tarefa de quem tem algo a ver no fundo; vazia, vale a de sempre. */
+	FString Fazer;
 	int32 Restam = 3;
 	bool bPortaDoMinerio = false, bPortaDasMedidas = false, bVencida = false;
 	FString Inscricao;
@@ -70,6 +77,9 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Bordas;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Miolos;
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Luzes;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Refugios;      // os anéis dourados atrás das colunas
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Martelo;
+	TArray<int32> DoSalao;                                                       // quais das luzes são as tochas do salão do capataz
 	UPROPERTY(Transient) TArray<FPlacaDePedra> Placas;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Gongo;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Boca;

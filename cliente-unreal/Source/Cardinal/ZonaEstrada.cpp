@@ -34,6 +34,12 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 		SomDaTela(TEXT("bigorna"), 1.5f);
 		return true;
 	}
+	if (Tipo == TEXT("firmou"))
+	{
+		if (Eu) Flutuar(TEXT("Firme!"), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), FLinearColor(0.65f, 0.82f, 1.f), 24.f);
+		SomDaTela(TEXT("bigorna"), 0.9f);
+		return true;
+	}
 	if (Tipo == TEXT("borda"))
 	{
 		// Quem encostou no fim das terras (ou na borda de onde não se cruza em luta) ouve por quê: uma frase curta sobre o personagem e a inteira na caixa. O servidor só manda uma a cada 8 s.

@@ -84,7 +84,7 @@ class Artes:
         return self.t >= j.firme_ate
 
     def _empurrar(self, j: "Jogador", para: tuple[float, float], trajeto: Optional[list[tuple[float, float]]] = None) -> bool:
-        """A única porta para o que empurra uma pessoa (nenhum bicho empurra ainda): quem firmou o pé não sai do lugar."""
+        """A única porta para o que empurra uma pessoa (hoje, só o Rei Golem): quem firmou o pé não sai do lugar."""
         if not self._pode_empurrar(j):
             self._ev("firmou", para=j.pid, jogador=j.pid)
             return False

@@ -64,6 +64,7 @@ O cliente nunca manda dano, nota ou recompensa. Manda o que a mão fez, e o serv
 - [Núcleo](NUCLEO.md): cada regra do mundo, o motivo dela e os limites conhecidos.
 - [Protocolo](PROTOCOLO.md): as rotas do servidor e o que cada cliente manda e recebe.
 - [Arquitetura](ARQUITETURA.md): o que o Python aguenta, medido, e as decisões para o futuro.
+- [Diário](DIARIO.md): cada novidade entra aqui, no mesmo commit, com a situação dela. Na página principal ficam só o que já se joga, a etapa de agora e as últimas novidades.
 - [Módulos](modulos/README.md): as fronteiras do jogo e as regras de cada parte.
 - [Simulações](SIMULACAO.md): os números de anos de mundo simulado.
 

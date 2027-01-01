@@ -61,7 +61,7 @@ from .ferraria import ao_vivo as forja_ao_vivo
 from .ferraria.ao_vivo import ErroDeProtocoloDaForja
 from . import alquimia
 from . import raridade as raridade_
-from .oficio import qualidade_da_nota as oficio_qualidade
+from .oficio import dita as qualidade_dita, qualidade_da_nota as oficio_qualidade
 from . import serie
 from .alquimia import ao_vivo as alq_ao_vivo
 from .alquimia.ao_vivo import ErroDeProtocoloDaAlquimia
@@ -149,6 +149,7 @@ PEDIDO_LENTO = 1.5                                  # segundos: acima disso o se
 
 NOTAS_DA_OFICINA = (30.0, 90.0)          # da peça que saiu mal à que saiu bem: é a faixa que a tela da forja promete
 BICHOS_DA_OFICINA = ("lobo_cinzento", "javali_de_ferro", "golem_de_minerio")
+RARIDADE_COM_ACENTO = {"epica": "épica", "lendaria": "lendária"}
 VISTA_COMUM = {arma: obras.vista(obras.completar({"id": 0, "receita": r, "material": "ferro_bruto", "nota": 0, "trincou": False, "nascenca": 0, "titulo": ""}, "normal"))      # a arma igual à de todo mundo
                for arma, r in (("espada", "espada_curta"), ("cajado", "cajado"), ("arco", "arco"), ("sino", "sino"))}
 NA_MAO_DITA = {"espada": "a espada", "cajado": "o cajado", "arco": "o arco", "sino": "o sino"}
@@ -978,7 +979,7 @@ class Servico:
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
-                "obras": [dict(o) for o in [x for x in v.obras if not x.get("entregue")][-8:]], "frascos": [dict(f) for f in v.frascos], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
+                "obras": [{**o, "qualidade": qualidade_dita(o.get("qualidade", ""))} for o in [x for x in v.obras if not x.get("entregue")][-8:]], "frascos": [{**f, "qualidade": qualidade_dita(f.get("qualidade", ""))} for f in v.frascos], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
                 "arma_comum": {"nome": ARMA_COMUM[CAMINHOS[v.preset].na_mao], "vista": VISTA_COMUM[CAMINHOS[v.preset].na_mao], "dano": previsao.na_tela(previsao.dano(v.combatente, 1.0))},
                 "moedas": v.moedas, "cabe_na_bolsa": CONSTITUICAO.bolsa_max, "casa": bool(v.casa["nivel"]), "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
                 "inventario": self._mostrar_itens(v.inventario),
@@ -1163,7 +1164,7 @@ class Servico:
         soltas, de_lote = [o for o in boas if not o.get("em_serie")], [o for o in boas if o.get("em_serie")]
         mostra = [o for o in boas if o["id"] == v.empunhada or o in soltas[-9:] or o in de_lote[-9:]]      # as de lote têm cota própria: senão as antigas nunca chegam à venda
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
-                | {"na_mao": o["id"] == v.empunhada and not naos[o["id"]], "porque_nao": naos[o["id"]], "arma": obras.ARMA_DE[o["receita"]], "fio": round(obras.fio(o), 2),
+                | {"qualidade": qualidade_dita(o["qualidade"]), "na_mao": o["id"] == v.empunhada and not naos[o["id"]], "porque_nao": naos[o["id"]], "arma": obras.ARMA_DE[o["receita"]], "fio": round(obras.fio(o), 2),
                    "dano": 0 if naos[o["id"]] else previsao.na_tela(previsao.dano(v.combatente, obras.fio(o))), "complemento": COMPLEMENTO_NOME.get(o.get("complemento"), ""), "complemento_faz": COMPLEMENTO_FAZ.get(o.get("complemento"), ""), "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "conta": [] if naos[o["id"]] else self._conta_do_dano(v, o), "ganho": 0.0 if naos[o["id"]] else round(100 * (obras.fio(o) - 1.0), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
 
@@ -1175,7 +1176,7 @@ class Servico:
         partes["metal"] += cheio - previsao.na_tela(comum) - sum(partes.values())
         dito = {"metal": DANO_VEM["metal"].format(metal=OFICINA_METAL[o["material"]][0].lower() if o["material"] in OFICINA_METAL else "ferro bruto"),
                 "nota": DANO_VEM["sua_mao" if o["autor"] == v.pid else "outra_mao"].format(nota=round(o["nota"])),
-                "raridade": DANO_VEM["raridade"].format(raridade={"epica": "épica", "lendaria": "lendária"}.get(o["raridade"], o["raridade"])), "desgaste": DANO_VEM["desgaste"]}
+                "raridade": DANO_VEM["raridade"].format(raridade=RARIDADE_COM_ACENTO.get(o["raridade"], o["raridade"])), "desgaste": DANO_VEM["desgaste"]}
         return [{"de": DANO_VEM["estrada"], "quanto": previsao.na_tela(comum)}, *({"de": dito[k], "quanto": n} for k, n in partes.items() if n)]
 
     @staticmethod
@@ -1643,7 +1644,7 @@ class Servico:
             self._viver(v, 0.0, estrada.forjou(v.estrada, item.score, item.trincou))
             eco, respondeu = eco_da_forja(item.score, item.trincou, obra["id"])
             del self.forjas[f.id]
-            return {"obra": obra["id"], "nome": obra["nome"], "de_empunhar": obras.pode_empunhar(obra) and not self._porque_nao_empunha(v, obra), "complemento": preso, "raridade": obra["raridade"],
+            return {"obra": obra["id"], "nome": obra["nome"], "de_empunhar": obras.pode_empunhar(obra) and not self._porque_nao_empunha(v, obra), "complemento": preso, "raridade": obra["raridade"], "raridade_dita": RARIDADE_COM_ACENTO.get(obra["raridade"], obra["raridade"]),
                     "item": {"nota": item.score, "qualidade": item.tier, "forma": item.forma, "dureza": item.dureza,
                              "tenacidade": item.tenacidade, "acabamento": item.acabamento, "trincou": item.trincou,
                              "golpes": item.golpes, "tempo": item.tempo_total, "valor": item.valor},
@@ -1930,7 +1931,7 @@ class Servico:
         o = l["obra"]
         dono = "Guilda" if l["vendedor"] == leilao.GUILDA else "você" if l["vendedor"] == v.pid else "um aventureiro"
         return {"id": l["id"], "obra": {"receita": o["receita"], "titulo": o["titulo"], "nome": o.get("nome", ""), "raridade": o["raridade"], "nota": o["nota"],
-                                        "qualidade": o["qualidade"], "durabilidade": o["durabilidade"], "vista": obras.vista({**o, "nascenca": l["id"]}),
+                                        "qualidade": qualidade_dita(o["qualidade"]), "durabilidade": o["durabilidade"], "vista": obras.vista({**o, "nascenca": l["id"]}),
                                         "historia": bool(o.get("encanto") or o.get("palavras"))},
                 "vendedor": dono, "meu": l["vendedor"] == v.pid, "valor": leilao.valor_de_referencia(o),
                 "lance": l["lance"], "lidero": l["lance_de"] == v.pid, "proximo_lance": None if l["minimo"] is None else leilao.proximo_lance_minimo(l),
@@ -2889,7 +2890,8 @@ class Servico:
         v = self.visitantes[ses["token"]]
         r["vestigios"] = vestigios.perto(ses["lugar"], tuple(r["jogador"]["pos"]), v.vestigios, getattr(viva, "vencida", False))
         if "masmorra" in r and viva.vencida and jornada.no_fundo(v.jornada):
-            r["masmorra"]["fazer"] = LA_DENTRO[vestigios.MARTELO in v.vestigios]
+            visto = vestigios.MARTELO in v.vestigios
+            r["masmorra"]["fazer"], r["masmorra"]["falta_ver"] = LA_DENTRO[visto], not visto
         return r
 
     def _na_jornada(self, ses: dict[str, Any], viva: zv.ZonaViva, carroca: Optional[caravana.Caravana]) -> Optional[dict[str, Any]]:

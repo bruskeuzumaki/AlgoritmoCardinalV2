@@ -93,23 +93,24 @@ void ACinzal::Medir(const FString& Id, USceneComponent* G)
 		}
 		return;
 	}
-	for (USceneComponent* Filho : G->GetAttachChildren())
-	{
-		const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(Filho);
-		if (!C || !C->GetStaticMesh()) continue;
-		const FBox Caixa = C->GetStaticMesh()->GetBoundingBox();
-		const FVector Centro = Caixa.GetCenter(), Meia = Caixa.GetExtent();
-		const bool bQuina = C->GetStaticMesh()->GetName() == TEXT("Cube");      // o que não é cubo ganha um contorno arredondado
-		for (int32 X = -1; X <= 1; ++X)
-			for (int32 Y = -1; Y <= 1; ++Y)
-				for (int32 Z = -1; Z <= 1; ++Z)
-				{
-					if (bQuina ? X * Y * Z == 0 : X == 0 && Y == 0 && Z == 0) continue;
-					FVector Lado(X, Y, Z);
-					if (!bQuina) Lado.Normalize();
-					Pontos.Add(C->GetComponentTransform().TransformPosition(Centro + Lado * Meia));
-				}
-	}
+	for (USceneComponent* Filho : G->GetAttachChildren()) PontosDaPeca(Cast<UStaticMeshComponent>(Filho), Pontos);
+}
+
+void ACinzal::PontosDaPeca(const UStaticMeshComponent* C, TArray<FVector>& Pontos)
+{
+	if (!C || !C->GetStaticMesh()) return;
+	const FBox Caixa = C->GetStaticMesh()->GetBoundingBox();
+	const FVector Centro = Caixa.GetCenter(), Meia = Caixa.GetExtent();
+	const bool bQuina = C->GetStaticMesh()->GetName() == TEXT("Cube");      // o que não é cubo ganha um contorno arredondado
+	for (int32 X = -1; X <= 1; ++X)
+		for (int32 Y = -1; Y <= 1; ++Y)
+			for (int32 Z = -1; Z <= 1; ++Z)
+			{
+				if (bQuina ? X * Y * Z == 0 : X == 0 && Y == 0 && Z == 0) continue;
+				FVector Lado(X, Y, Z);
+				if (!bQuina) Lado.Normalize();
+				Pontos.Add(C->GetComponentTransform().TransformPosition(Centro + Lado * Meia));
+			}
 }
 
 const TArray<FVector>* ACinzal::Contorno(const FString& Id, bool& bRoda) const

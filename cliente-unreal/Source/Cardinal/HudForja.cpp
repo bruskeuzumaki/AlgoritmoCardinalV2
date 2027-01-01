@@ -154,7 +154,9 @@ void ACardinalHud::ForjaFim(AForja* F, float W, float H)
 	Caixa(X, Y, L, A);
 	Escrever(bTrincou ? FString(TEXT("A peça trincou")) : FString::Printf(TEXT("%s  ·  nota %d"), *Txt(I, TEXT("qualidade")), FMath::RoundToInt32(Num(I, TEXT("nota")))), W / 2.f, Y + 26.f * S, 36.f, CorTitulo, true);
 	const FString NomeDaObra = Txt(R, TEXT("nome"));
-	Escrever(NomeDaObra.IsEmpty() ? F->Titulo : NomeDaObra + TEXT("   ·   ") + F->Titulo, W / 2.f, Y + 76.f * S, 17.f, CorFraca, true);
+	// a qualidade, em cima, é a da mão; a raridade é outra coisa, e aqui se diz qual é
+	const FString Raridade = bTrincou || Txt(R, TEXT("raridade_dita")).IsEmpty() ? FString() : TEXT("   ·   raridade ") + Txt(R, TEXT("raridade_dita"));
+	Escrever((NomeDaObra.IsEmpty() ? F->Titulo : NomeDaObra + TEXT("   ·   ") + F->Titulo) + Raridade, W / 2.f, Y + 76.f * S, 17.f, CorFraca, true);
 	if (!Txt(R, TEXT("complemento")).IsEmpty()) Escrever(TEXT("Complemento equipado: ") + Txt(R, TEXT("complemento")), W / 2.f, Y + 98.f * S, 15.f, CorTexto, true);
 	float C = Y + 126.f * S;
 	C += Paragrafo(Txt(R, TEXT("eco")), X + M, C, L - 2.f * M, 19.f, FLinearColor(1.f, 0.8f, 0.52f)) + 18.f * S;

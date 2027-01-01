@@ -93,5 +93,20 @@ class TestTrocouDeClasse(unittest.TestCase):
         self.assertEqual([x["apagado"] for x in i], [False, True, False, False])
 
 
+class TestPalavraDaQualidade(unittest.TestCase):
+    def test_qualidade_e_raridade_nao_dividem_palavra(self):
+        from cardinal import oficio, raridade
+        nomes = {nome.lower() for _, nome in oficio.TIERS}
+        self.assertFalse(nomes & set(raridade.RARIDADES))
+
+    def test_peca_antiga_muda_de_palavra_so_na_tela(self):
+        g = Porta("guerreiro")
+        o = g.dar_a_ela(id=1, nota=78)
+        o["qualidade"] = "Rara"
+        p = g.s.perfil(g.t)
+        self.assertEqual((p["armas"][0]["qualidade"], p["armas"][0]["raridade"], p["obras"][0]["qualidade"]), ("Ótima", o["raridade"], "Ótima"))
+        self.assertEqual(o["qualidade"], "Rara")
+
+
 if __name__ == "__main__":
     unittest.main()

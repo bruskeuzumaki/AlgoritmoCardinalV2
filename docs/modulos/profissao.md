@@ -5,7 +5,7 @@ A forja por gestos, as oficinas e a separação entre raridade e qualidade.
 ## Regras
 
 1. A nota vem da técnica, calculada no servidor a partir dos gestos.
-2. Raridade vem da classe e do material; qualidade, da mão. Uma não compra a outra.
+2. Raridade vem da classe e do material; qualidade, da mão. Uma não compra a outra, e **as duas não dividem palavra**: a qualidade é Refugo, Comum, Boa, Ótima ou Mestre (`oficio.TIERS`). Até 01/01/2027 a quarta era "Rara", e o autor leu "Rara · nota 78" numa arma normal.
 3. O jogador vê a cor do metal, nunca a temperatura.
 4. Todo defeito aponta a etapa em que nasceu.
 5. Mouse, teclado e VR chegam a notas parecidas.

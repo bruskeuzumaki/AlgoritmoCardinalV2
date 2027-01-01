@@ -339,6 +339,7 @@ void ACardinalHud::Minimapa(ACardinalZona* Z, float W)
 	if (const AAlquimia* Alq = Z->Alquimista()) Marcar(Alq->Bancada(), FLinearColor(0.35f, 0.9f, 0.5f), 16.f, false);
 	if (bNoSalao) Marcar(Salao->OndeSeSai(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
 	else if (Fundo_) Marcar(bMasmorra ? Fundo_->OndeSeSai() : Fundo_->OndeSeEntra(), FLinearColor(0.75f, 0.35f, 1.f), 16.f, true);
+	if (bMasmorra && Fundo_ && Fundo_->CampoAceso()) Marcar(Fundo_->OndeDoCampo(), FLinearColor(1.f, 0.86f, 0.58f), 18.f, true);
 	if (const ACavaleiro* D = Z->Cavaleiro(); D && D->bChamando) Marcar(D->Altar, FLinearColor(0.72f, 0.76f, 0.85f), 18.f, true);
 	for (const FVector& Um : Z->RastroLido) Marcar(Um, FLinearColor(0.62f, 0.85f, 0.35f), 11.f, false);
 	for (const FVector& Um : Z->RastroUnico) Marcar(Um, FLinearColor(1.f, 0.35f, 0.9f), 17.f, true);
@@ -558,6 +559,7 @@ void ACardinalHud::DrawHUD()
 	PlacaDaInformante(Z);
 	RumoDaMissao(Z, W, H);
 	SinaisDoCinzal(Z);
+	SinaisDoMundo(Z);
 
 	for (const FFlutuante& F : Z->Flutuantes)
 	{
@@ -631,7 +633,7 @@ void ACardinalHud::DrawHUD()
 	Divida(Z, W, H);
 	NaEstrada(Z, W);
 	Aliados(Z);
-	Convite(Z, W);
+	if (Z->Painel != EPainel::Saida) Convite(Z, W);      // as duas respondem com Y e N: uma de cada vez
 	Minimapa(Z, W);
 	Contratos(Z, W, ChamadosEmCurso(Z, W, PassoDaJornada(Z, W, 354.f * S)));
 	Janelas(Z, W, H);
@@ -660,6 +662,7 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Diario) Diario(Z, H);
 	else if (Z->Painel == EPainel::Guilda) Guilda(Z, W, H);
 	else if (Z->Painel == EPainel::Vestigio) Vestigio(Z, W, H);
+	else if (Z->Painel == EPainel::Saida) SaidaDaMasmorra(Z, W, H);
 	else if (Z->Painel == EPainel::Escolha) EscolhaNoCinzal(Z, W, H);
 	else if (Z->Painel == EPainel::Opcoes) Opcoes(Z, W, H);
 	else if (Z->Painel == EPainel::Grupo) Grupo(Z, W, H);

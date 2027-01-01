@@ -30,7 +30,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | Rolagem | aproxima e afasta |
 | Tab ou clique esquerdo | escolhe o alvo (o clique também usa os botões e as habilidades) |
 | 1, 2, 3... | habilidades (usar uma também começa o ataque automático) |
-| E | levanta um aliado caído; fala com a Mestra; usa a bigorna; acende uma fornalha ou viaja por ela; abre o casebre da encruzilhada; fala com Ória, no Pouso; olha o bloco da Pedreira Calada, e puxa as correntes lá embaixo; entra e sai da masmorra; toca placas e gongo; examina; fecha o painel aberto |
+| E | levanta um aliado caído; fala com a Mestra; usa a bigorna; acende uma fornalha ou viaja por ela; abre o casebre da encruzilhada; fala com Ória, no Pouso; olha o bloco da Pedreira Calada, e puxa as correntes lá embaixo; entra na masmorra e pede para sair; toca placas e gongo; examina; fecha o painel aberto |
 | M | mapa: o que você já viu, as regiões de caça e as suas missões. Botões Perto, Longe e Tudo. Clique para pôr uma bandeira |
 | C | você: nível, atributos e o que cada um muda. Com **Shift**, o + e o − andam de cinco em cinco |
 | B | equipamento: o que você usa, a bolsa e a ficha do item escolhido, comparado com o seu. Dali se equipa, guarda, prende um complemento, engasta um núcleo, conserta (perto da bigorna), vende ou leva ao leilão |
@@ -40,7 +40,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | Ctrl esquerdo (segurar) ou V (ligar) | passo leve: anda devagar e sem barulho |
 | T | as suas árvores, de combate e de ofício, e a aba "As classes": conhecer, provar e escolher a sua; no nível 7 do Normal, escolher o jeito |
 | G | grupo: quem está por perto, convidar, sair, e dar uma arma sua a um companheiro simulado |
-| Y, N | aceitar ou recusar um convite, ou um chamado |
+| Y, N | aceitar ou recusar um convite, ou um chamado; confirmar ou não a saída da masmorra |
 | R | caído, desistir de esperar e voltar à vila |
 | O | opções: volume, câmera, tamanho da interface, tremor, dicas |
 | Espaço | pula |

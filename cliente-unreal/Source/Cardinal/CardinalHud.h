@@ -109,12 +109,16 @@ private:
 	// --- HudCinzal.cpp ---
 	void EscolhaNoCinzal(ACardinalZona* Z, float W, float H);
 	void SinaisDoCinzal(ACardinalZona* Z);
-	/** Contorno tracejado do que a missão manda examinar, só com o cursor em cima. `bRoda`: os pontos já dão a volta no chão. `bNoNome`: o cursor está no nome, e vale igual. */
-	void Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto, bool bNoNome);
+	/** Contorno tracejado do que a missão manda examinar, só com o cursor em cima. `bRoda`: os pontos já dão a volta no chão. `bNoNome`: o cursor está no nome, e vale igual. Devolve se traçou. */
+	bool Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto, bool bNoNome);
 	/** Um trecho do tracejado. `Andado` é o quanto já se traçou, para o traço continuar na quina. */
 	void Tracejar(const FVector2D& De, const FVector2D& Ate, const FLinearColor& Cor, float Grossura, float& Andado);
 	/** "Você sabe" e "Falta saber". Devolve a altura; nada, se o servidor não mandou. */
 	float SabeEFalta(const FString& Sabe, const FString& Falta, float X, float Y, float Largura, bool bSoMedir = false);
+	// --- HudSinais.cpp ---
+	/** O contorno de tudo o que se usa com E: fica no que está ao alcance da mão, e aparece com o cursor no resto. */
+	void SinaisDoMundo(ACardinalZona* Z);
+	void SaidaDaMasmorra(ACardinalZona* Z, float W, float H);
 	// --- HudCavaleiro.cpp ---
 	void Divida(ACardinalZona* Z, float W, float H);
 	// --- HudMapa.cpp ---

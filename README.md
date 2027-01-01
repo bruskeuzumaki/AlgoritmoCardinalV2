@@ -84,7 +84,7 @@ Veldrava está em construção, ainda sem versão para baixar. O objetivo é um 
 ● já visto funcionando no jogo &nbsp; ○ pronto e testado no servidor, falta conferir na tela
 
 **Uma história do primeiro passo à porta**
-- ● Vinte e quatro missões que levam de uma à outra: da estrada onde você acorda, pela vila e pelo sul, até a descida.
+- ● Vinte e cinco missões que levam de uma à outra: da estrada onde você acorda, pela vila e pelo sul, até o fundo do Depósito.
 - ● A tarefa de agora em letra grande, com a conta do que falta e a marca de onde ir.
 - ● O Cinzal, um campo com o que examinar, alguém à espera e uma escolha que ele não esquece.
 - ● Chamados que aparecem onde você está: aceita-se com uma tecla e cumpre-se ali mesmo.
@@ -125,8 +125,8 @@ Agora, uma coisa só: **deixar pronto o caminho da estrada até o fundo do Depó
 | Forjar bem muda a luta | pronta |
 | Atributos e escolha da classe | pronta |
 | Companheiros para descer | pronta |
-| **A luta do fundo e o fim do capítulo** | **em obra** |
-| Um lugar que mete medo | a fazer |
+| A luta do fundo e o fim do capítulo | pronta |
+| **Um lugar que mete medo** | **em obra** |
 | Consertar o que ainda trava | a fazer |
 | A primeira visita de fora | a fazer |
 

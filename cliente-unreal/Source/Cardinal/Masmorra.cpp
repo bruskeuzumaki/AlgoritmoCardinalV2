@@ -2,6 +2,7 @@
 #include "Cinzal.h"
 #include "Leitura.h"
 #include "Mundo.h"
+#include "Sinal.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -14,6 +15,8 @@ using namespace Leitura;
 
 namespace
 {
+	/** Quanto se pode estar longe do meio do campo de luz para sair por ele; o anel no chão tem este tamanho. */
+	constexpr double RaioDoCampo = 220.0;
 	/** [x, z] da planta -> o lugar dela no Unreal. */
 	FVector Ponto(const TSharedPtr<FJsonValue>& V)
 	{
@@ -142,7 +145,27 @@ void AMasmorra::Abrir(const FObj& Planta)
 			C->SetCastShadow(false);
 			Refugios.Add(C);
 		}
-
+		// a saída do fundo: só se acende com o capataz resolvido
+		UStaticMeshComponent* Roda = Peca(TEXT("anel"), Centro, false);
+		Roda->SetCastShadow(false);
+		Campo.Add(Roda);
+		UMaterialInterface* Luz = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Cena/Materiais/M_clarao.M_clarao"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		for (int32 i = 0; Luz && i < 2; ++i)
+		{
+			UStaticMeshComponent* Facho = ACinzal::Peca(this, Raiz, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), FLinearColor::White, FVector::ZeroVector, FRotator::ZeroRotator, FVector(100.0));
+			UMaterialInstanceDynamic* Tinta = UMaterialInstanceDynamic::Create(Luz, Facho);
+			Tinta->SetVectorParameterValue(FName("Cor"), FLinearColor(1.f, 0.86f, 0.58f));
+			Tinta->SetScalarParameterValue(FName("Forca"), i == 0 ? 0.016f : 0.030f);
+			Facho->SetMaterial(0, Tinta);
+			Facho->SetCastShadow(false);
+			Campo.Add(Facho);
+		}
+		LuzDoCampo = NewObject<UPointLightComponent>(this);
+		LuzDoCampo->SetupAttachment(Raiz);
+		LuzDoCampo->RegisterComponent();
+		LuzDoCampo->SetLightColor(FLinearColor(1.f, 0.86f, 0.62f));
+		LuzDoCampo->SetAttenuationRadius(1100.f);
+		LuzDoCampo->SetCastShadows(false);
 	}
 	if (bDentro)
 	{
@@ -151,10 +174,14 @@ void AMasmorra::Abrir(const FObj& Planta)
 	}
 	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Pecas, &Portas, &Colunas})
 		for (UStaticMeshComponent* C : *Quais) C->SetVisibility(bDentro);
-	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Escombros, &Bordas, &Miolos, &Refugios, &Martelo})
+	for (const TArray<TObjectPtr<UStaticMeshComponent>>* Quais : {&Escombros, &Bordas, &Miolos, &Refugios, &Martelo, &Campo})
 		for (UStaticMeshComponent* C : *Quais) C->SetVisibility(false);
 	for (UPointLightComponent* L : Luzes) L->SetVisibility(bDentro);
 	if (Gongo) Gongo->SetVisibility(bDentro);
+	if (LuzDoCampo) LuzDoCampo->SetVisibility(false);
+	if (LuzDoMartelo) LuzDoMartelo->SetVisibility(false);
+	CampoCresce = 0.f;
+	bFaltaVer = false;
 	for (FPlacaDePedra& P : Placas)
 	{
 		P.Base->SetVisibility(bDentro);
@@ -178,6 +205,7 @@ void AMasmorra::Receber(const FObj& M)
 	Racha = static_cast<float>(Num(M, TEXT("rachada")));
 	Inscricao = Txt(M, TEXT("inscricao"));
 	Fazer = Txt(M, TEXT("fazer"));
+	bFaltaVer = Sim(M, TEXT("falta_ver"));
 	if (bVencida && Martelo.Num() == 0 && Valores(M, TEXT("martelo")).Num() >= 2)
 	{
 		// o martelo do ferreiro, de pé contra a parede do fundo, com a cabeça no chão
@@ -188,8 +216,19 @@ void AMasmorra::Receber(const FObj& M)
 		Martelo.Add(ACinzal::Peca(this, Raiz, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), Madeira, FVector::ZeroVector, FRotator::ZeroRotator, FVector(7.0, 7.0, 92.0)));
 		Martelo[0]->SetWorldLocation(Ali + FVector(0.0, 0.0, 12.0));
 		Martelo[1]->SetWorldLocation(Ali + FVector(0.0, 0.0, 66.0));
+		LuzDoMartelo = NewObject<UPointLightComponent>(this);
+		LuzDoMartelo->SetupAttachment(Raiz);
+		LuzDoMartelo->RegisterComponent();
+		LuzDoMartelo->SetWorldLocation(Ali + FVector(-70.0, 0.0, 170.0));
+		LuzDoMartelo->SetLightColor(FLinearColor(0.62f, 0.80f, 1.f));
+		LuzDoMartelo->SetAttenuationRadius(420.f);
+		LuzDoMartelo->SetIntensity(3500.f);
+		LuzDoMartelo->SetCastShadows(false);
 	}
 	for (UStaticMeshComponent* C : Martelo) C->SetVisibility(bVencida);
+	if (LuzDoMartelo) LuzDoMartelo->SetVisibility(bVencida && bFaltaVer);      // depois de visto, não chama mais
+	for (UStaticMeshComponent* C : Campo) C->SetVisibility(bVencida);
+	if (LuzDoCampo) LuzDoCampo->SetVisibility(bVencida);
 
 	const FObj Conta = Sub(M, TEXT("conta"));
 	ContaResta = static_cast<float>(Num(Conta, TEXT("resta")));
@@ -273,16 +312,46 @@ FString AMasmorra::AoAlcance(const FVector& Onde) const
 	return FString();
 }
 
+void AMasmorra::Sinais(const FVector& Aqui, double Ate, TArray<FSinal>& Achados) const
+{
+	const FString NaMao = AoAlcance(Aqui);
+	if (!bPortaDasMedidas)
+		for (const FPlacaDePedra& P : Placas)
+		{
+			if (P.bAcesa || FVector::Dist2D(P.Onde, Aqui) > Ate) continue;
+			FSinal& Um = Achados.AddDefaulted_GetRef();
+			Um.Nome = TEXT("Placa de pedra");
+			Um.Onde = P.Onde + FVector(0.0, 0.0, 120.0);
+			ACinzal::PontosDaPeca(P.Base, Um.Pontos);
+			Um.bNaMao = NaMao == P.Palavra;
+		}
+	if (!bVencida && Gongo && FVector::Dist2D(OndeGongo, Aqui) < Ate)
+	{
+		FSinal& Um = Achados.AddDefaulted_GetRef();
+		Um.Nome = TEXT("O gongo");
+		Um.Onde = OndeGongo + FVector(0.0, 0.0, 260.0);
+		ACinzal::PontosDaPeca(Gongo, Um.Pontos);
+		Um.bNaMao = NaMao == TEXT("gongo");
+		Um.bDeLuta = true;
+	}
+}
+
+void AMasmorra::SinalDoMartelo(FSinal& Um) const
+{
+	for (const UStaticMeshComponent* C : Martelo) ACinzal::PontosDaPeca(C, Um.Pontos);
+	if (Martelo.Num() > 1) Um.Onde = Martelo[1]->GetComponentLocation() + FVector(0.0, 0.0, 55.0);
+}
+
 bool AMasmorra::NaSaida(const FVector& Onde) const
 {
-	return bDentro && (FVector::Dist2D(Saida, Onde) < 320.0 || (bVencida && FVector::Dist2D(Fundo, Onde) < 300.0));
+	return bDentro && (FVector::Dist2D(Saida, Onde) < 320.0 || (bVencida && FVector::Dist2D(Fundo, Onde) < RaioDoCampo));
 }
 
 FString AMasmorra::Objetivo() const
 {
 	if (!bDentro) return FString();
 	if (!Fazer.IsEmpty()) return Fazer;
-	if (bVencida) return TEXT("O depósito está em silêncio. Dá para sair pelo fundo do salão ou pela entrada");
+	if (bVencida) return TEXT("O depósito está em silêncio. Para sair, entre na luz, no fundo do salão");
 	if (!bPortaDoMinerio) return Restam == 1 ? FString(TEXT("Falta um trabalhador de pedra para a porta abrir")) : FString::Printf(TEXT("Os trabalhadores de pedra guardam a porta: faltam %d"), Restam);
 	if (!bPortaDasMedidas) return TEXT("Gravado sobre a porta:   ") + Inscricao;
 	if (FechandoAConta()) return bNoAbrigo ? TEXT("Aqui você está a salvo. Não saia!") : TEXT("O teto vai descer! Vá para trás de uma coluna");
@@ -312,6 +381,26 @@ void AMasmorra::Tick(float DeltaSeconds)
 		if (Antes == Abertura[i]) continue;
 		const FVector P = Portas[i]->GetComponentLocation();
 		Portas[i]->SetWorldLocation(FVector(P.X, P.Y, -440.0 * Abertura[i]));       // afunda no chão
+	}
+	if (bVencida && Campo.Num() > 0)
+	{
+		// o campo se abre devagar quando a luta acaba, e depois respira
+		CampoCresce = FMath::Min(1.f, CampoCresce + DeltaSeconds / 2.5f);
+		const double Abre = 1.0 - FMath::Square(1.0 - static_cast<double>(CampoCresce)), Respira = 1.0 + 0.03 * FMath::Sin(T * 1.8);
+		const double Largo = RaioDoCampo / 100.0 * Abre;
+		Campo[0]->SetWorldLocation(Fundo);
+		Campo[0]->SetWorldScale3D(FVector(Largo / 1.05 * Respira, Largo / 1.05 * Respira, 1.8));
+		for (int32 i = 1; i < Campo.Num(); ++i)
+		{
+			const double Grosso = 2.0 * Largo * (i == 1 ? 0.96 : 0.55) * Respira, Alto = 4.2 * Abre;      // as formas do motor têm um metro
+			Campo[i]->SetWorldLocation(Fundo + FVector(0.0, 0.0, Alto * 50.0));
+			Campo[i]->SetWorldScale3D(FVector(FMath::Max(0.01, Grosso), FMath::Max(0.01, Grosso), FMath::Max(0.01, Alto)));
+		}
+		if (LuzDoCampo)
+		{
+			LuzDoCampo->SetWorldLocation(Fundo + FVector(0.0, 0.0, 190.0));
+			LuzDoCampo->SetIntensity(static_cast<float>(16000.0 * Abre * Respira));
+		}
 	}
 	Balanco = FMath::Max(0.f, Balanco - DeltaSeconds * 0.45f);
 	if (Gongo) Gongo->SetWorldRotation(FRotator(0.f, 0.f, 5.f * Balanco * FMath::Sin(T * 11.f)));

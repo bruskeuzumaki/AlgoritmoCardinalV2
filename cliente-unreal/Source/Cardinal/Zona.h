@@ -21,6 +21,7 @@ class AJogador;
 class ACaravana;
 class ATerras;
 struct FForno;
+struct FSinal;
 struct FVeio;
 class AMestra;
 class APlayerController;
@@ -66,7 +67,7 @@ struct FLinhaDoChat
 	}
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio, Escolha };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio, Escolha, Saida };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -354,6 +355,13 @@ public:
 	bool LutandoNoCinzal() const;
 	/** Verdadeiro se é um dos rastros da missão, e não um vestígio que se descobre sozinho. */
 	static bool EhDoCinzal(const FVestigio& Um);
+	/** Tudo o que se usa com E e está perto, na ordem da tecla (ZonaSinais.cpp). */
+	void Sinais(TArray<FSinal>& Achados) const;
+	/** Sair da masmorra pede um sim: a janela, e a resposta. */
+	void PerguntarSeSai();
+	/** Está numa das saídas do Depósito ou do salão da pedreira. */
+	bool NaSaidaDeBaixo() const;
+	void SairDaMasmorra();
 	const TArray<FVector>* ContornoDoCinzal(const FVestigio& Um, bool& bRoda) const;
 	FString EscolhaDito, EscolhaSabe, EscolhaFalta;
 	/** Quem caiu diante da loba acorda na beira do campo, e não na vila. */

@@ -13,9 +13,12 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **O Depósito voltou a ser para um grupo** | Os bichos de lá perdiam quase toda a vida no primeiro golpe de quem os feria de longe. Não perdem mais, e agora batem como quem guarda alguma coisa. | Vista no jogo |
 | **O que você carrega, numa janela só** | A bolsa e as armas agora moram juntas. Escolha uma peça e veja de onde vem a força dela, ao lado da que está na sua mão. | Vista no jogo |
 | **Os dois não atrapalham mais lá embaixo** | Quem desce com você deixou de atrapalhar a luta lá do fundo. | Vista no jogo |
-| **Pedra caída não esconde ninguém** | No fundo do Depósito, quem lutava de longe atrás de uma coluna já quebrada não acertava nada. Agora acerta. | Na bancada |
-| **O fundo do Depósito ficou perigoso de verdade** | O Rei Golem aprendeu a fazer valer o lugar onde trabalha. Desça acordado. | Na bancada |
-| **Alguém passou por lá antes** | A história do primeiro capítulo agora acaba onde prometia acabar: lá embaixo. | Na bancada |
+| **Pedra caída não esconde ninguém** | No fundo do Depósito, quem lutava de longe atrás de uma coluna já quebrada não acertava nada. Agora acerta. | Vista no jogo |
+| **O fundo do Depósito ficou perigoso de verdade** | O Rei Golem aprendeu a fazer valer o lugar onde trabalha. Desça acordado. | Vista no jogo |
+| **Alguém passou por lá antes** | A história do primeiro capítulo agora acaba onde prometia acabar: lá embaixo. | Vista no jogo |
+| **O que se pode usar se mostra** | Gente, oficinas, portas e achados ganharam o mesmo contorno dourado. Ao alcance da mão, ele se acende sozinho. | Na bancada |
+| **A saída do Depósito** | Quando a luta acaba, uma luz se abre no fundo do salão. É por ela que se volta, e o jogo pergunta antes. | Na bancada |
+| **Peça boa não é peça rara** | A forja chamava de "Rara" a peça bem feita, mesmo quando a arma era normal. Agora ela diz "Ótima", e a raridade aparece ao lado. | Na bancada |
 | **Os dois dizem o que faltou** | Se a descida der errado, Mécia e Soeiro têm opinião. Vale ouvir. | Na bancada |
 
 ### 31 de dezembro de 2026

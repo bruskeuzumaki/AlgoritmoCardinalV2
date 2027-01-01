@@ -34,7 +34,7 @@ class TestNucleoComum(unittest.TestCase):
     def test_a_qualidade_tem_o_mesmo_nome_em_todo_oficio(self):
         from cardinal.ferraria import avaliacao
         self.assertIs(avaliacao.TIERS, oficio.TIERS)
-        self.assertEqual([oficio.qualidade_da_nota(n) for n in (0, 35, 55, 72, 85, 100)], ["Refugo", "Comum", "Boa", "Rara", "Mestre", "Mestre"])
+        self.assertEqual([oficio.qualidade_da_nota(n) for n in (0, 35, 55, 72, 85, 100)], ["Refugo", "Comum", "Boa", "Ótima", "Mestre", "Mestre"])
 
     def test_erro_de_cada_oficio_e_filho_do_comum(self):
         self.assertTrue(issubclass(forja_ao_vivo.ErroDeProtocoloDaForja, oficio.ErroDeProtocoloDeOficio))

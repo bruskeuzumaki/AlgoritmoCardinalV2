@@ -819,9 +819,10 @@ void ACardinalZona::Tick(float DeltaSeconds)
 	}
 	if (Efeitos && T >= ProximoBrilho)
 	{
-		// o que ainda não foi examinado solta um brilho azul de vez em quando; o que uma missão manda examinar tem contorno (HudCinzal.cpp)
+		// o que ainda não foi examinado solta um brilho azul de vez em quando; o contorno é de tudo o que se usa com E (HudSinais.cpp)
 		ProximoBrilho = T + 0.55f;
 		for (const FVestigio& V : Vestigios) if (!V.bVisto && !EhDoCinzal(V)) Efeitos->Faiscas(V.Onde, ETipoDeFaisca::Azul, 3, 0.28f);
+		if (Masmorra && Masmorra->CampoAceso()) Efeitos->Faiscas(Masmorra->OndeDoCampo() + FVector(FMath::FRandRange(-140.0, 140.0), FMath::FRandRange(-140.0, 140.0), 40.0), ETipoDeFaisca::Ouro, 3, 0.35f);
 	}
 	if (bAtivo) Dicas(DeltaSeconds);
 	if (T - CumpridaEm < CumpridaFica && TelaOcupada()) CumpridaEm += DeltaSeconds;      // coberto por uma janela, o aviso espera
@@ -905,7 +906,12 @@ void ACardinalZona::Teclas()
 	if (TeclasDoCavaleiro(C)) return;
 	if (bCaido && C->WasInputKeyJustPressed(EKeys::R)) VoltarAVila();
 	const TArray<FObj> Convites = Lista(MeuGrupo, TEXT("convites"));
-	if (Convites.Num() > 0 && !Sub(MeuGrupo, TEXT("grupo")).IsValid())
+	if (Painel == EPainel::Saida)
+	{
+		if (C->WasInputKeyJustPressed(EKeys::Y)) SairDaMasmorra();
+		else if (C->WasInputKeyJustPressed(EKeys::N)) Fechar();
+	}
+	else if (Convites.Num() > 0 && !Sub(MeuGrupo, TEXT("grupo")).IsValid())
 	{
 		if (C->WasInputKeyJustPressed(EKeys::Y)) NoGrupo(TEXT("aceitar"), Txt(Convites[0], TEXT("grupo")));
 		if (C->WasInputKeyJustPressed(EKeys::N)) NoGrupo(TEXT("recusar"), Txt(Convites[0], TEXT("grupo")));
@@ -928,7 +934,7 @@ void ACardinalZona::Teclas()
 		else if (PertoDaAlquimia()) Alquimia->Abrir();
 		else if (Masmorra && Eu && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Masmorra->AoAlcance(Eu->GetActorLocation()));
 		else if (Salao && Eu && !Salao->AoAlcance(Eu->GetActorLocation()).IsEmpty()) Tocar(Salao->AoAlcance(Eu->GetActorLocation()));
-		else if (Salao && Eu && Salao->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
+		else if (Salao && Eu && Salao->NaSaida(Eu->GetActorLocation())) PerguntarSeSai();
 		else if (PertoDaPedreira()) NaPedreira(TEXT("ver"));
 		else if (Fornalha()) NaFornalha();
 		else if (Veio()) NoVeio();
@@ -936,7 +942,7 @@ void ACardinalZona::Teclas()
 		else if (PertoDaInformante()) NaInformante(TEXT("ouvir"));
 		else if (DoCinzal && DoCinzal->Pode == TEXT("decidir")) AbrirEscolha();
 		else if (V) Examinar(V->Id);
-		else if (Masmorra && Eu && Masmorra->NaSaida(Eu->GetActorLocation())) IrPara(TEXT("campo_aberto"));
+		else if (Masmorra && Eu && Masmorra->NaSaida(Eu->GetActorLocation())) PerguntarSeSai();
 		else if (Masmorra && Eu && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) IrPara(TEXT("dungeon"));
 	}
 	const FKey Numeros[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero};
@@ -1243,6 +1249,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	bool bAlgoBrilha = false;
 	for (const FVestigio& Um : Vestigios) bAlgoBrilha |= !Um.bVisto && !EhDoCinzal(Um);
 	Dica.Empty();
+	if (Painel == EPainel::Saida && (bCaido || !NaSaidaDeBaixo())) Painel = EPainel::Nenhum;      // andou para longe, ou caiu: não quer mais sair
 	if (const ACriatura* Caido = AliadoCaido(400.f))
 	{
 		Dica = ConjurandoId == TEXT("reanimar") ? FString(TEXT("Segurando a mão de ")) + Caido->Nome + TEXT(". Não se mexa") : TEXT("E   levantar ") + Caido->Nome;
@@ -1274,7 +1281,7 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (PertoDaInformante()) Dica = TEXT("E   falar com Ória, a que escuta");
 	else if (DoCinzal && DoCinzal->Pode == TEXT("decidir")) Dica = TEXT("E   decidir o que fazer com ela");
 	else if (Vestigio) Dica = TEXT("E   examinar: ") + Vestigio->Nome;
-	else if (Masmorra && Masmorra->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   voltar ao Campo Aberto");
+	else if (Masmorra && Masmorra->NaSaida(Eu->GetActorLocation())) Dica = TEXT("E   sair do Depósito, de volta ao campo");
 	else if (Masmorra && !Masmorra->Dentro() && Masmorra->NaBoca(Eu->GetActorLocation())) Dica = TEXT("E   descer ao Depósito do Rei Golem");
 	else if (!O.bDicas) return;
 	else if (!(V & Andou)) Dica = TEXT("W A S D para andar");

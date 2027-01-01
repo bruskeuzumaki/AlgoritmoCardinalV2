@@ -470,11 +470,11 @@ class TestUltimoPasso(unittest.TestCase):
             viva._ferir(viva.jogadores[g.v.pid], viva.criatura(masmorra.REI), 1e6, "x")
         ditos = g.ouvir(9.0)
         self.assertEqual([x[2] for x in ditos], [dito(n, "acabou") for n in dupla.NOMES])
-        self.assertEqual(g.r_["masmorra"]["fazer"], historia.LA_DENTRO[0])
+        self.assertEqual((g.r_["masmorra"]["fazer"], g.r_["masmorra"]["falta_ver"]), (historia.LA_DENTRO[0], True))
         achado = g.s.examinar(g.zid, g.t, vestigios.MARTELO)
         self.assertTrue(achado["sabe"] and achado["falta"])
         g.ouvir(.5)
-        self.assertEqual(g.r_["masmorra"]["fazer"], historia.LA_DENTRO[1])
+        self.assertEqual((g.r_["masmorra"]["fazer"], g.r_["masmorra"]["falta_ver"]), (historia.LA_DENTRO[1], False))
         self.assertEqual(jornada.PASSOS[g.v.jornada["passo"]], "fundo")       # ainda não: falta voltar
         g.entrar("campo_aberto")
         g.ouvir(.5)

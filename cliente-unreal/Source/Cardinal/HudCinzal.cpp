@@ -95,7 +95,7 @@ void ACardinalHud::Tracejar(const FVector2D& De, const FVector2D& Ate, const FLi
 	}
 }
 
-void ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto, bool bNoNome)
+bool ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPerto, bool bNoNome)
 {
 	const FVector2D Cursor(MouseX, MouseY);
 	TArray<FVector2D> Tela, Area;
@@ -103,14 +103,14 @@ void ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPe
 	for (const FVector& Um : Pontos)
 	{
 		const FVector P = Project(Um, false);
-		if (P.Z <= 0.0 && !bRoda) return;                          // metade atrás da câmera: não há contorno que preste
+		if (P.Z <= 0.0 && !bRoda) return false;                          // metade atrás da câmera: não há contorno que preste
 		Tela.Add(FVector2D(P.X, P.Y));
 		Vale.Add(P.Z > 0.0);
 	}
 	if (!bRoda)
 	{
 		Tela = Laco(Tela);
-		if (Tela.Num() < 3) return;
+		if (Tela.Num() < 3) return false;
 		FVector2D Meio = FVector2D::ZeroVector;
 		for (const FVector2D& P : Tela) Meio += P;
 		Meio /= static_cast<double>(Tela.Num());
@@ -124,7 +124,7 @@ void ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPe
 	}
 	else
 		for (int32 i = 0; i < Tela.Num(); ++i) if (Vale[i]) Area.Add(Tela[i]);
-	if (!bNoNome && !Dentro(Area, Cursor)) return;
+	if (!bNoNome && !Dentro(Area, Cursor)) return false;
 	const FLinearColor Ouro = bPerto ? FLinearColor(1.f, 0.95f, 0.55f) : FLinearColor(1.f, 0.80f, 0.16f), Sombra(0.f, 0.f, 0.f, 0.55f);
 	const float Comeca = static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds() * 8.0, 13.0)) * S;      // o traço anda devagar em volta
 	for (int32 Mao = 0; Mao < 2; ++Mao)                           // uma sombra por baixo, para aparecer na cinza clara e na sombra
@@ -136,6 +136,7 @@ void ACardinalHud::Contornar(const TArray<FVector>& Pontos, bool bRoda, bool bPe
 			if (Vale[i] && Vale[k]) Tracejar(Tela[i], Tela[k], Mao == 0 ? Sombra : Ouro, (Mao == 0 ? 3.2f : 1.8f) * S, Andado);
 		}
 	}
+	return true;
 }
 
 void ACardinalHud::SinaisDoCinzal(ACardinalZona* Z)

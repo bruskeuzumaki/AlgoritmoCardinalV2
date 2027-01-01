@@ -10,6 +10,8 @@ class UMaterialInterface;
 class UPointLightComponent;
 class UStaticMeshComponent;
 
+struct FSinal;
+
 USTRUCT()
 struct FCorrenteDoTeto
 {
@@ -42,11 +44,14 @@ public:
 	void Balancar(const FString& Corrente);
 
 	bool Dentro() const { return bDentro; }
+	bool TemPedreira() const { return bTemPedreira; }
 	bool NaPedreira(const FVector& Onde) const { return bTemPedreira && FVector::Dist2D(Onde, Pedreira) < 580.0; }
 	bool NaSaida(const FVector& Onde) const { return bDentro && FVector::Dist2D(Onde, Saida) < 320.0; }
 	/** A corrente ao alcance da mão, ou vazio. */
 	FString AoAlcance(const FVector& Onde) const;
 	const FVector& OndeSeSai() const { return Saida; }
+	/** As correntes que se podem puxar, a menos de `Ate` cm. */
+	void Sinais(const FVector& Aqui, double Ate, TArray<FSinal>& Achados) const;
 	const FVector& OndeSeEntra() const { return Pedreira; }
 
 	// --- o que o HUD lê ---

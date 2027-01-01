@@ -478,7 +478,7 @@ FAZER = (
     "Chame Mécia e Soeiro para o grupo (G)",
     "Passe pelo Rei Golem e veja o que há no fundo do salão",
 )
-LA_DENTRO = ("Veja o que há no fundo do salão (E)", "Volte ao campo, pelo fundo do salão ou pela entrada (E)")      # a tarefa do último passo, com o capataz resolvido: antes e depois do martelo
+LA_DENTRO = ("Examine o martelo, no fundo do salão (E)", "Volte ao campo: entre na luz, no fundo do salão (E)")      # a tarefa do último passo, com o capataz resolvido: antes e depois do martelo
 
 # As duas partes do capítulo que alguém oferece, e que se pode recusar: (título, a oferta, aceitar, recusar, o que se ouve de quem recusou), na ordem de jornada.PARTES
 OFERTAS = (

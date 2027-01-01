@@ -6,6 +6,7 @@
 #include "Masmorra.generated.h"
 
 class ACriatura;
+struct FSinal;
 class FJsonObject;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
@@ -51,6 +52,14 @@ public:
 	const FVector& OndeSeEntra() const { return Entrada; }
 	const FVector& OndeSeSai() const { return Saida; }
 	FString Objetivo() const;
+	bool TemBoca() const { return bTemBoca; }
+	/** O que dá para usar lá dentro, a menos de `Ate` cm: as placas e o gongo. */
+	void Sinais(const FVector& Aqui, double Ate, TArray<FSinal>& Achados) const;
+	void SinalDoMartelo(FSinal& Um) const;
+	bool TemMartelo() const { return bDentro && bVencida && Martelo.Num() > 1; }
+	/** A luz da saída, no fundo do salão, com o capataz resolvido. */
+	bool CampoAceso() const { return bDentro && bVencida; }
+	const FVector& OndeDoCampo() const { return Fundo; }
 	bool Rachada() const { return Racha > 0.f; }
 	/** O teto vai descer no salão inteiro: só escapa quem está atrás de uma coluna de pé. */
 	bool FechandoAConta() const { return ContaResta > 0.f; }
@@ -61,6 +70,8 @@ public:
 	bool bNoAbrigo = false;
 	/** A tarefa de quem tem algo a ver no fundo; vazia, vale a de sempre. */
 	FString Fazer;
+	/** Há algo no fundo que a missão manda olhar, e a pessoa ainda não olhou. */
+	bool bFaltaVer = false;
 	int32 Restam = 3;
 	bool bPortaDoMinerio = false, bPortaDasMedidas = false, bVencida = false;
 	FString Inscricao;
@@ -79,6 +90,10 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Luzes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Refugios;      // os anéis dourados atrás das colunas
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Martelo;
+	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> LuzDoMartelo;
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Campo;         // a saída: um anel no chão e dois fachos de luz
+	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> LuzDoCampo;
+	float CampoCresce = 0.f;
 	TArray<int32> DoSalao;                                                       // quais das luzes são as tochas do salão do capataz
 	UPROPERTY(Transient) TArray<FPlacaDePedra> Placas;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Gongo;

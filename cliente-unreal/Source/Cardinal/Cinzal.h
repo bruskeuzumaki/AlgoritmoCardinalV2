@@ -35,6 +35,9 @@ public:
 	/** Uma forma simples do motor, com a cor do pano. Medidas em cm. */
 	static UStaticMeshComponent* Peca(AActor* Dono, USceneComponent* Pai, const TCHAR* Forma, const FLinearColor& Cor, const FVector& Onde, const FRotator& Giro, const FVector& Medida);
 
+	/** Os pontos em volta de uma peça, do tamanho dela. Servem ao contorno de tudo o que se usa com E. */
+	static void PontosDaPeca(const UStaticMeshComponent* C, TArray<FVector>& Pontos);
+
 	/** Pontos na cena em volta de uma destas coisas, para o HUD traçar o contorno. `bRoda`: já vêm em ordem, numa volta pelo chão. Nulo se ela ainda não está na cena. */
 	const TArray<FVector>* Contorno(const FString& Id, bool& bRoda) const;
 

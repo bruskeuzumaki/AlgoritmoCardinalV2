@@ -20,7 +20,7 @@ from testes.test_oficinas import pedido_de
 
 
 def item(score=80.0, trincou=False, valor=100) -> ItemForjado:
-    tier = "Mestre" if score >= 85 else "Rara" if score >= 72 else "Boa" if score >= 55 else "Comum"
+    tier = "Mestre" if score >= 85 else "Ótima" if score >= 72 else "Boa" if score >= 55 else "Comum"
     return ItemForjado("espada_curta", "aco", score, tier, 1, 1, 1, 1, 1, 0, trincou, valor, 1.5, 10, 100)
 
 
@@ -201,7 +201,7 @@ class TestEquipamento(unittest.TestCase):
         self.assertEqual("normal", base.raridade)
         self.assertEqual("rara", raro.raridade)
         self.assertEqual(100 * 4, raro.valor)
-        self.assertEqual("Rara", raro.qualidade)  # qualidade (técnica) != raridade
+        self.assertEqual("Ótima", raro.qualidade)  # qualidade (técnica) != raridade
         self.assertIn("rara", raro.nome_completo)
 
     def test_mesma_raridade_valor_depende_da_tecnica(self):

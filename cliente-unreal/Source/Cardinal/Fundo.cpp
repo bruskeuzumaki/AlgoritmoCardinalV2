@@ -1,4 +1,5 @@
 #include "Fundo.h"
+#include "Sinal.h"
 #include "Leitura.h"
 #include "Mundo.h"
 #include "Components/PointLightComponent.h"
@@ -244,6 +245,22 @@ FString AFundo::AoAlcance(const FVector& Onde) const
 		for (const FCorrenteDoTeto& C : Correntes)
 			if (C.bPronta && FVector::Dist2D(C.Onde, Onde) < 300.0) return C.Id;
 	return FString();
+}
+
+void AFundo::Sinais(const FVector& Aqui, double Ate, TArray<FSinal>& Achados) const
+{
+	if (!bDentro || bVencido) return;
+	const FString NaMao = AoAlcance(Aqui);
+	for (const FCorrenteDoTeto& C : Correntes)
+	{
+		if (!C.bPronta || FVector::Dist2D(C.Onde, Aqui) > Ate) continue;
+		FSinal& Um = Achados.AddDefaulted_GetRef();
+		Um.Nome = TEXT("Corrente");
+		Um.Onde = FVector(C.Onde.X, C.Onde.Y, Aqui.Z + 130.0);
+		Um.Pontos = FSinal::Volume(FVector(C.Onde.X, C.Onde.Y, Aqui.Z + 20.0), FVector(45.0, 45.0, 120.0));
+		Um.bNaMao = C.Id == NaMao;
+		Um.bDeLuta = true;
+	}
 }
 
 void AFundo::Balancar(const FString& Corrente)

@@ -4,6 +4,7 @@ import unittest
 
 from cardinal import obras, previsao
 from cardinal.caminhos import CAMINHOS
+from cardinal.servico import ErroDoServico
 from testes.test_dupla import Porta
 
 CLASSES = {"guerreiro": "espada_curta", "guardiao": "espada_curta", "mago": "cajado", "cacador": "arco", "sacerdotisa": "sino"}
@@ -59,6 +60,37 @@ class TestArmaComum(unittest.TestCase):
             self.assertEqual(c["dano"], previsao.na_tela(previsao.dano(g.v.combatente, 1.0)))
             self.assertIn("comum", c["nome"])
             self.assertEqual(obras.ARMA_DE[c["vista"].split("|")[0]], CAMINHOS[classe].na_mao, c["vista"])
+
+
+class TestTrocouDeClasse(unittest.TestCase):
+    """A espada do Aprendiz não fica presa na mão de quem virou Mago."""
+
+    def test_ela_sai_da_mao_e_pode_ser_dada_ou_leiloada(self):
+        g = Porta("guerreiro")
+        o = g.dar_a_ela(id=1, nota=80)
+        g.v.inventario.append(("couro_da_loba", "incomum"))
+        g.s.empunhar(g.t, 1)
+        g.s.prender(g.t, 1, "couro_da_loba")
+        with self.assertRaisesRegex(ErroDoServico, "guarde"):
+            g.s.leilao_anunciar(g.t, 1, 2)
+        g.v.preset = "mago"
+        a = g.s.perfil(g.t)["armas"][0]
+        self.assertFalse(a["na_mao"])
+        self.assertEqual(a["complemento"] != "", True)
+        g.s.prender(g.t, 1, "")                                  # de outra classe, e o couro sai inteiro
+        self.assertIsNone(o["complemento"])
+        self.assertEqual(g.s._id_na_mao(g.v), 0)
+        g.juntar()
+        self.assertIn(1, [p["id"] for p in g.dele("Mécia")["pode_dar"]])
+        g.s.leilao_anunciar(g.t, 1, 2)
+
+    def test_o_couro_nao_tem_preco_e_o_apagado_se_diz(self):
+        g = Porta("mago")
+        g.v.inventario[:] = [("couro_da_loba", "incomum"), ("presa_afiada", "normal"), ("presa_afiada", "incomum"), ("pele_de_lobo", "normal")]
+        i = g.s.perfil(g.t)["inventario"]
+        self.assertEqual(i[0]["valor"], 0)
+        self.assertGreater(i[3]["valor"], 0)
+        self.assertEqual([x["apagado"] for x in i], [False, True, False, False])
 
 
 if __name__ == "__main__":

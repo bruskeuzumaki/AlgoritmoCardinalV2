@@ -454,6 +454,12 @@ class TestNoSalaoDoRei(unittest.TestCase):
         for k in masmorra.COLUNAS:
             self.assertTrue(self.CHAO.livre(tuple(companheiro.no_salao_do_rei(self.r("eu", tuple(x == k for x in masmorra.COLUNAS)), self.CHAO, [0.0, 80.0], "eu"))))
 
+    def test_com_a_pancada_no_ar_ninguem_volta_para_dentro_dela(self):
+        for mira in ("eu", "ela"):
+            r = self.r(mira)
+            r["masmorra"]["pancadas"] = [{"pos": [-5.0, 80.0], "raio": 4.5}]
+            self.assertEqual(companheiro.no_salao_do_rei(r, self.CHAO, [-3.0, 75.0], "eu"), [-3.0, 75.0])
+
     def test_mirou_noutra_pessoa_ele_abre_espaco(self):
         for x, z in ((1.0, 83.0), (0.0, 86.0), (-2.0, 84.0), (0.0, 81.5)):
             onde = companheiro.no_salao_do_rei(self.r("ela"), self.CHAO, [x, z], "eu")

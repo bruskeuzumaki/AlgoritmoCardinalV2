@@ -648,12 +648,13 @@ void ACardinalHud::DrawHUD()
 		Escrever(Z->Dica, W / 2.f, DY + 7.f * S, 19.f, Claro, true);
 	}
 
-	if (Z->Painel == EPainel::Personagem)
+	if (Z->Painel == EPainel::Personagem || Z->Painel == EPainel::Bolsa)
 	{
-		// é a janela mais larga: em tela estreita, ou com a interface grande, encolhe só ela, para o "Confirmar" nunca sair da tela
+		// são as janelas mais largas: em tela estreita, ou com a interface grande, encolhem só elas, para botão nenhum sair da tela
 		const float AntesS = S;
 		S = FMath::Min3(S, W / 1448.f, H / 838.f);
-		Personagem(Z, W, H);
+		if (Z->Painel == EPainel::Bolsa) Equipamento(Z, W, H);
+		else Personagem(Z, W, H);
 		S = AntesS;
 	}
 	else if (Z->Painel == EPainel::Diario) Diario(Z, H);
@@ -662,7 +663,6 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Escolha) EscolhaNoCinzal(Z, W, H);
 	else if (Z->Painel == EPainel::Opcoes) Opcoes(Z, W, H);
 	else if (Z->Painel == EPainel::Grupo) Grupo(Z, W, H);
-	else if (Z->Painel == EPainel::Bolsa) Equipamento(Z, W, H);
 	else if (Z->Painel == EPainel::Mapa) Mapa(Z, W, H);
 	else if (Z->Painel == EPainel::Fornalha) Fornalha(Z, W, H);
 	else if (Z->Painel == EPainel::Casa) Casa(Z, W, H);

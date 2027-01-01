@@ -168,8 +168,9 @@ private:
 	void Equipamento(ACardinalZona* Z, float W, float H);
 	void EquipamentoEmUso(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, float X, float Y, float L, float Fim);
 	/** O dano da arma ao lado do da sua, e de onde ele vem. Devolve onde acabou. */
-	float FichaDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, int32 MeuDano, float X, float Y, float L);
-	void BotoesDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, float X, float L, float Fim);
+	float FichaDaArma(const TSharedPtr<FJsonObject>& Arma, int32 MeuDano, float X, float Y, float L, float Limite);
+	/** Os botões, presos ao pé da ficha. Devolve onde começam: o texto não passa dali. */
+	float BotoesDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, float X, float L, float Fim);
 	/** O botão grande do pé da ficha; apagado, se não vale agora. */
 	void AcaoDaFicha(const FString& Texto, float X, float Y, float L, bool bVale, TFunction<void()> Faz);
 	static TArray<FString> JuntarPalavras(const FString& Vista);

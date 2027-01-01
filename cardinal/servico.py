@@ -435,7 +435,7 @@ class Servico:
             dito, ajudou, recebeu = "", guardiao.tem_parte(g, v.pid), "guardiao_premio" in v.conquistas
             if acao == "elo":
                 try:
-                    guardiao.por_elo(g, v.pid, next((o for o in v.obras if isinstance(obra, int) and not isinstance(obra, bool) and o["id"] == obra), None), v.empunhada)
+                    guardiao.por_elo(g, v.pid, next((o for o in v.obras if isinstance(obra, int) and not isinstance(obra, bool) and o["id"] == obra), None), self._id_na_mao(v))
                 except guardiao.ErroDaPedreira as e:
                     raise ErroDoServico(str(e)) from None
                 self._trocou_com_o_mundo(ja=True)                    # a peça some das mãos e vira corrente
@@ -459,7 +459,7 @@ class Servico:
                 recebeu = True
             return {**guardiao.para_ver(g, self.ciclo.mundo.saberes), "dito": dito, "ajudou": guardiao.tem_parte(g, v.pid), "venceu": v.pid in g["venceram"], "gravado": v.pid in g["nomes"],
                     "receber": g["estado"] == guardiao.VENCIDO and guardiao.tem_parte(g, v.pid) and not recebeu,
-                    "servem": [{"id": o["id"], "nome": o["nome"] or o["titulo"], "nota": o["nota"]} for o in guardiao.servem_de_elo(v.obras, v.empunhada)], "jogador": self._perfil(v)}
+                    "servem": [{"id": o["id"], "nome": o["nome"] or o["titulo"], "nota": o["nota"]} for o in guardiao.servem_de_elo(v.obras, self._id_na_mao(v))], "jogador": self._perfil(v)}
 
     def _porta_do_fundo(self, token: str, antes: Optional[dict[str, Any]]) -> str:
         gid = self.grupo_de_token.get(token)
@@ -1032,8 +1032,8 @@ class Servico:
             return {"texto": texto, **self._perfil(v)}
 
     def _mostrar_itens(self, itens: list) -> list[dict[str, Any]]:
-        return [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r), "prende": m in obras.COMPLEMENTOS,
-                 "valor": self.ciclo.armazem.preco_de_compra(r), **descrever(m)} for m, r in itens]
+        return [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r), "prende": m in obras.COMPLEMENTOS, "apagado": m in obras.ENCANTOS and not obras.serve_de_nucleo(m, r),
+                 "valor": 0 if m in casebre.DE_UMA_VEZ else self.ciclo.armazem.preco_de_compra(r), **descrever(m)} for m, r in itens]
 
     # --- o casebre da encruzilhada ---------------------------------------------------------------
     def casebre(self, token: Any, zid: Any, acao: Any = "ver", material: Any = None, raridade: Any = None, quantos: Any = 1) -> dict[str, Any]:
@@ -1149,6 +1149,11 @@ class Servico:
     def _na_mao(self, v: Visitante) -> Optional[dict[str, Any]]:
         o = next((o for o in v.obras if o["id"] == v.empunhada and obras.pode_empunhar(o)), None)
         return None if o is None or self._porque_nao_empunha(v, o) else o
+
+    def _id_na_mao(self, v: Visitante) -> int:
+        """O que não se vende, não se dá e não se entrega. Quem trocou de classe não segura mais a arma antiga, mesmo que `empunhada` ainda a aponte."""
+        o = self._na_mao(v)
+        return o["id"] if o is not None else 0
 
     def _armas(self, v: Visitante) -> list[dict[str, Any]]:
         """As lâminas que dá para empunhar: a da mão sempre, e as mais novas."""
@@ -1796,7 +1801,7 @@ class Servico:
                 raise ErroDoServico("essa obra já saiu das suas mãos")
             if not o.get("em_serie"):
                 raise ErroDoServico("a Guilda só compra peças de lote: obra de assinatura é para encomenda ou para você")
-            if v.empunhada == o["id"]:
+            if self._id_na_mao(v) == o["id"]:
                 raise ErroDoServico("guarde essa arma antes de vendê-la")
             if o.get("complemento"):
                 raise ErroDoServico("remova antes o complemento desta arma")
@@ -1965,7 +1970,7 @@ class Servico:
                 raise ErroDoServico("essa lembrança não se leiloa")
             if not tem_historia and o["autor"] != v.pid:
                 raise ErroDoServico("só quem fez a peça a leiloa")
-            if v.empunhada == o["id"]:
+            if self._id_na_mao(v) == o["id"]:
                 raise ErroDoServico("guarde essa arma antes de leiloá-la")
             if o.get("complemento"):
                 raise ErroDoServico("remova antes o complemento desta arma")
@@ -2192,7 +2197,7 @@ class Servico:
             o = next((x for x in v.obras if type(obra_id) is int and x["id"] == obra_id), None)
             if o is None:
                 raise ErroDoServico("essa obra não está na sua lista")
-            if v.empunhada == o["id"]:
+            if self._id_na_mao(v) == o["id"]:
                 raise ErroDoServico("guarde essa arma antes de entregá-la")
             if o.get("complemento"):
                 raise ErroDoServico("remova antes o complemento desta arma")
@@ -3223,13 +3228,13 @@ class Servico:
                 self._trocou_com_o_mundo()
             return self.quadro_da_guilda(token)
 
-    @staticmethod
-    def _para_entregar(v: Visitante, a: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    def _para_entregar(self, v: Visitante, a: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """(as obras que atendem à encomenda, as que a Guilda pode levar). A lâmina da mão, a que tem núcleo e a que
         ganhou palavra nunca vão embora por engano."""
         servem = [o for o in v.obras if o["receita"] == a["receita"] and not o.get("entregue")
                   and not o.get("trincou") and o["nota"] >= a["total"]]
-        return servem, [o for o in servem if o["id"] != v.empunhada and not o.get("encanto") and not o.get("palavras") and not o.get("complemento")]
+        na_mao = self._id_na_mao(v)
+        return servem, [o for o in servem if o["id"] != na_mao and not o.get("encanto") and not o.get("palavras") and not o.get("complemento")]
 
     def entregar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
         with self.trava:
@@ -3247,7 +3252,7 @@ class Servico:
                 if not servem:
                     raise ErroDoServico("nenhuma obra sua atende à encomenda (receita e nota)")
                 if not boas:
-                    if any(o.get("complemento") and o["id"] != v.empunhada and not o.get("encanto") and not o.get("palavras") for o in servem):
+                    if any(o.get("complemento") and o["id"] != self._id_na_mao(v) and not o.get("encanto") and not o.get("palavras") for o in servem):
                         raise ErroDoServico("remova antes o complemento desta arma")
                     raise ErroDoServico("a única que serve é a sua arma, e essa a Guilda não leva: forje outra")
                 obra = max(boas, key=lambda o: o["nota"])
@@ -3473,7 +3478,8 @@ class Servico:
         def peca(p: dict[str, Any]) -> dict[str, Any]:
             return {k: p[k] for k in ("id", "nome", "titulo", "material", "nota", "raridade")} | {
                 "vista": obras.vista(p), "dano": previsao.na_tela(previsao.dano(o.combatente, obras.fio(p))), "icone": self._o_que_a_faz_unica(p)["icone"]}
-        cabem = [p for p in quem_ve.obras if obras.pode_empunhar(p) and not self._porque_nao_empunha(o, p) and p["id"] != quem_ve.empunhada]
+        minha = self._id_na_mao(quem_ve)
+        cabem = [p for p in quem_ve.obras if obras.pode_empunhar(p) and not self._porque_nao_empunha(o, p) and p["id"] != minha]
         return {"companheiro": True, "classe": PRESETS[o.preset]["nome"], "dano_comum": previsao.na_tela(previsao.dano(o.combatente, 1.0)), "vista_comum": VISTA_COMUM[CAMINHOS[o.preset].na_mao],
                 "arma": {**peca(na_mao), "sua": na_mao.get("de") == quem_ve.pid} if na_mao is not None else None,
                 "pode_dar": sorted(map(peca, cabem), key=lambda p: (-p["dano"], -p["nota"]))[:36]}
@@ -3496,7 +3502,7 @@ class Servico:
                 obra = next((x for x in v.obras if x["id"] == obra_id and obras.pode_empunhar(x)), None)
                 if obra is None or (nao := self._porque_nao_empunha(o, obra)):
                     raise ErroDoServico("essa peça não serve para empunhar" if obra is None else f"{o.apelido} luta com {NA_MAO_DITA[CAMINHOS[o.preset].na_mao]}")
-                if obra_id == v.empunhada:
+                if obra_id == self._id_na_mao(v):
                     raise ErroDoServico(DUPLA_NAO["na_mao"])
                 quando = "recebeu" if antes is None else "trocou" if antes.get("de") == v.pid else "recebeu"
             if antes is not None:

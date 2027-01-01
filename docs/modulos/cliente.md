@@ -67,7 +67,7 @@ O que o jogador vê, ouve e toca. Fica em `cliente-unreal`.
 34. **Uma janela só para o que se carrega** (`HudEquipamento.cpp`, 01/01/2027; o autor queria a tela das armas melhor e achava "pouquíssima diferença de um item craftado para o base normal"; aprovou o desenho). Ela tomou o lugar da Bolsa e das Armas: B abre em tudo, K abre nas armas. À esquerda, o que a pessoa usa; no meio, a bolsa em grade, com aba por tipo e página; à direita, a ficha do escolhido.
     Toda arma se compara com a que está na mão (a da estrada, se não há outra), e a ficha mostra de onde vem o dano em parcelas que somam o número grande. As parcelas vêm do servidor (`armas[].conta`).
     Na grade, três marcas: "+" para a mais forte que a sua, "E" para a equipada, "x" para a de outra classe. A legenda fica embaixo.
-    O lugar da armadura aparece apagado e diz por quê: ninguém na vila sabe fazer. Trocar o núcleo desfaz o que estava lá, e a ficha avisa antes.
+    O lugar da armadura aparece apagado e diz por quê: ninguém na vila sabe fazer. Trocar o núcleo desfaz o que estava lá, e a ficha avisa antes. Prende-se e engasta-se só na arma equipada, para o botão nunca deixar dúvida de qual é; tirar um complemento vale para qualquer uma, também de outra classe. O texto da ficha para onde começam os botões.
 
 ## Como acrescentar
 

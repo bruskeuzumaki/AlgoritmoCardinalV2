@@ -390,6 +390,8 @@ def no_salao_do_rei(r, chao, pos, eu):
     de_pe = [k for k, inteira in zip(masmorra.COLUNAS, m["colunas"]) if inteira] if m else []
     if rei is None or not de_pe or m["rachada"] > 0.0:
         return None
+    if m.get("pancadas"):
+        return list(pos)                                  # com uma no ar, quem saiu de baixo espera fora: voltar à coluna seria entrar nela
     if rei["alvo_de"] == eu:
         k = min(de_pe, key=lambda k: math.dist(pos, k))
         d = math.dist(k, MEIO_DO_SALAO)
@@ -549,6 +551,9 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                         lugar = chefe["pos"]
                 if posto is not None and lider is None and c is None:
                     lugar = posto
+                onde = no_salao_do_rei(r, chao, pos, j["id"]) if posto is not None and z["zona"] == "dungeon" else None
+                if onde is not None:
+                    lugar = None                          # no salão quem manda é o Rei: os dois passos se anulariam
                 if lugar and math.dist(pos, lugar) > (LONGE_DO_LIDER if c else 0.6 if lugar is posto else 1.5):
                     c = None
                     pos = andar(chao, pos, lugar, 0.3)
@@ -569,7 +574,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                             entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
                     else:
                         trajeto = []
-                if posto is not None and z["zona"] == "dungeon" and (onde := no_salao_do_rei(r, chao, pos, j["id"])) is not None:
+                if onde is not None:
                     ajudante = next((x for x in r["criaturas"] if x["id"] != "rei" and x["estado"] == "combate"), None)
                     mira_nele = any(x["id"] == "rei" and x["contra_voce"] for x in r["criaturas"])
                     c = ajudante if not mira_nele else None       # o trabalhador que ele chamou apanha; ele, não

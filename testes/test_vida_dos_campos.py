@@ -35,7 +35,8 @@ class TestVidaDosCampos(unittest.TestCase):
         g = Jogo()
         cb = g.novo("guerreiro")[2].combatente
         aqui, la = previsao.luta(cb, 1.0, LOBO), previsao.luta(cb, 1.0, LOBO, masmorra.VIDA_DAQUI, masmorra.MAO_DAQUI)
-        self.assertGreaterEqual(la.golpes, 2 * aqui.golpes - 1)
+        self.assertGreaterEqual(la.golpes, masmorra.VIDA_DAQUI * (aqui.golpes - 1))
+        self.assertGreater(la.golpes, aqui.golpes)
 
 
 if __name__ == "__main__":

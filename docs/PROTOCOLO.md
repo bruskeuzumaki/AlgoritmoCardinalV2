@@ -315,7 +315,7 @@ Implementação: `cardinal/obras.py`. Cada obra traz `autor`, `nascenca` (um nú
 `encanto` (o núcleo que recebeu), `complemento` (o id do que está preso nela, ou nulo), `vividos` e `palavras`. O metal, a nota e a raridade mudam o golpe
 (`armas[].ganho`, em %, já com o desgaste, `armas[].fio`, o multiplicador, e `armas[].dano`, o de um ataque comum; 0 se não vale para a pessoa). O resto é aparência.
 `armas[].conta` diz de onde vem esse dano, em parcelas `{de, quanto}` que somam `armas[].dano`: a primeira é a da arma que todos recebem, e as outras, o que o metal, a mão e a raridade
-somam e o desgaste tira (parcela zero não vem; lista vazia se a arma não vale para a pessoa). `arma_comum {nome, vista, dano}`, no perfil, é a que se usa sem nenhuma forjada na mão.
+somam e o desgaste tira (parcela zero não vem; lista vazia se a arma não vale para a pessoa). No `inventario`, `apagado` marca o núcleo que só serviria se fosse mais raro, e `valor` 0, o que a Guilda não compra. `arma_comum {nome, vista, dano}`, no perfil, é a que se usa sem nenhuma forjada na mão.
 
 | rota | corpo | resposta |
 |---|---|---|

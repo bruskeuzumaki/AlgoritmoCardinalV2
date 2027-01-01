@@ -74,7 +74,7 @@ namespace
 			I.Id = Int(U, TEXT("id"));
 			I.Chave = FString::Printf(TEXT("a%d"), I.Id);
 			I.Nome = Txt(U, TEXT("nome"));
-			I.Linha = Txt(U, TEXT("titulo")) + TEXT(" de ") + EqDito(Txt(U, TEXT("material")));
+			I.Linha = Txt(U, TEXT("titulo")) + TEXT(" de ") + EqDito(Txt(U, TEXT("material"))) + TEXT(", ") + EqDito(Txt(U, TEXT("raridade"))) + FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(U, TEXT("nota"))));
 			I.Raridade = Txt(U, TEXT("raridade"));
 			I.Vista = Txt(U, TEXT("vista"));
 			I.Icone = Txt(U, TEXT("icone"));
@@ -266,22 +266,29 @@ void ACardinalHud::Equipamento(ACardinalZona* Z, float W, float H)
 		N1 += 21.f * S;
 	}
 	C = FMath::Max(C + Retrato * S, N1) + 14.f * S;
-	if (V.Tipo == EEqTipo::Arma) C = FichaDaArma(Z, V.Dado, MeuDano, X0, C, D3);
-	else if (V.Tipo == EEqTipo::Material)
+	if (V.Tipo == EEqTipo::Arma)
+	{
+		const float Limite = BotoesDaArma(Z, V.Dado, X0, D3, Fim);
+		C = FichaDaArma(V.Dado, MeuDano, X0, C, D3, Limite);
+		// o que não cabe acima dos botões não se escreve por cima deles: a história vem antes do que ela viveu
+		for (const FString& Frase : {V.Historia, EqVividos(V.Dado)})
+		{
+			if (Frase.IsEmpty() || C + Paragrafo(Frase, X0, C, D3, 15.f, EqFraco, true) > Limite) continue;
+			C += Paragrafo(Frase, X0, C, D3, 15.f, EqFraco) + 6.f * S;
+		}
+		return;
+	}
+	if (V.Tipo == EEqTipo::Material)
 	{
 		C += Paragrafo(V.bPrende ? TEXT("Vai preso no cabo de uma arma, um por vez. Dá para tirar quando quiser, e ele volta inteiro.")
-			: V.bEngasta ? TEXT("Serve de núcleo: dá brilho a uma arma, no fogo da oficina. Uma vez engastado, não sai mais.") : TEXT("Não se prende em arma nenhuma."), X0, C, D3, 16.f, EqTexto) + 10.f * S;
-		Escrever(FString::Printf(TEXT("A Guilda paga %d por um"), Int(V.Dado, TEXT("valor"))), X0, C, 16.f, EqChama);
+			: V.bEngasta ? TEXT("Serve de núcleo: dá brilho a uma arma, no fogo da oficina. Uma vez engastado, não sai mais.") : Sim(V.Dado, TEXT("apagado")) ? TEXT("Apagado demais para uma arma. Um mais raro serviria de núcleo.") : TEXT("Não se prende em arma nenhuma."), X0, C, D3, 16.f, EqTexto) + 10.f * S;
+		const int32 Paga = Int(V.Dado, TEXT("valor"));
+		Escrever(Paga > 0 ? FString::Printf(TEXT("A Guilda paga %d por um"), Paga) : FString(TEXT("A Guilda não compra")), X0, C, 16.f, Paga > 0 ? EqChama : EqFraco);
 		C += 34.f * S;
 	}
 	if (!V.Historia.IsEmpty()) Paragrafo(V.Historia, X0, C, D3, 15.f, EqFraco);
 
 	// ---------------------------------------------------------------- o que dá para fazer
-	if (V.Tipo == EEqTipo::Arma)
-	{
-		BotoesDaArma(Z, V.Dado, X0, D3, Fim);
-		return;
-	}
 	if (!V.bPrende && !V.bEngasta) return;
 	const FString Ocupado = Sua ? Txt(Sua->Dado, V.bPrende ? TEXT("complemento") : TEXT("encanto")) : FString();
 	const bool bFalta = !Sua || (V.bPrende ? !Ocupado.IsEmpty() : !Z->PertoDaForja());
@@ -368,6 +375,8 @@ void ACardinalHud::EquipamentoEmUso(ACardinalZona* Z, const TSharedPtr<FJsonObje
 		DrawRect(EqEscuro, PX, C, LP, 42.f * S);
 		Escrever(Partes[i], PX + LP / 2.f, C + 12.f * S, 14.f, EqApagado, true);
 	}
+	if (Nucleo.IsEmpty())
+		Paragrafo(bTem ? TEXT("Presas e núcleos incomuns, ou mais raros, dão brilho à arma. Lobos e javalis carregam alguns.") : TEXT("Na oficina da vila, forje a sua: nenhuma sai igual à outra."), X, C + 58.f * S, L, 14.f, EqFraco);
 	const float R = Fim - 60.f * S;
 	DrawRect(EqBorda, X, R - 10.f * S, L, 1.5f * S);
 	Escrever(TEXT("Dano por golpe"), X, R, 15.f, EqFraco);
@@ -376,7 +385,7 @@ void ACardinalHud::EquipamentoEmUso(ACardinalZona* Z, const TSharedPtr<FJsonObje
 	Escrever(FString::FromInt(NaTela(Z->VidaMaxima)), X + L / 2.f, R + 19.f * S, 32.f, EqTexto);
 }
 
-float ACardinalHud::FichaDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, int32 MeuDano, float X, float Y, float L)
+float ACardinalHud::FichaDaArma(const TSharedPtr<FJsonObject>& Arma, int32 MeuDano, float X, float Y, float L, float Limite)
 {
 	float C = Y;
 	const FString Nao = Txt(Arma, TEXT("porque_nao"));
@@ -418,21 +427,23 @@ float ACardinalHud::FichaDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>&
 		}
 		C += 8.f * S;
 	}
-	if (!Txt(Arma, TEXT("encanto")).IsEmpty())
+	// os da arma equipada já estão à esquerda
+	const bool bGuardada = !Sim(Arma, TEXT("na_mao"));
+	if (bGuardada && !Txt(Arma, TEXT("encanto")).IsEmpty())
 	{
 		Escrever(TEXT("Núcleo: ") + Txt(Arma, TEXT("encanto")), X, C, 15.f, EqTexto);
 		C += 23.f * S;
 	}
-	if (!Txt(Arma, TEXT("complemento")).IsEmpty())
+	if (bGuardada && !Txt(Arma, TEXT("complemento")).IsEmpty())
 		C += Paragrafo(TEXT("Complemento: ") + Txt(Arma, TEXT("complemento")) + TEXT(". ") + Txt(Arma, TEXT("complemento_faz")), X, C, L, 15.f, EqTexto) + 5.f * S;
 	const FString Palavras = FString::Join(JuntarPalavras(Txt(Arma, TEXT("vista"))), TEXT("   "));
-	if (!Palavras.IsEmpty())
+	if (!Palavras.IsEmpty() && C + 34.f * S <= Limite)
 	{
 		Escrever(Palavras, X, C, 22.f, EqGravado);
 		Escrever(TEXT("ninguém gravou isto"), X + L - 138.f * S, C + 8.f * S, 13.f, EqFraco);
 		C += 34.f * S;
 	}
-	return C + Paragrafo(EqVividos(Arma), X, C, L, 15.f, EqFraco) + 6.f * S;
+	return C;
 }
 
 TArray<FString> ACardinalHud::JuntarPalavras(const FString& Vista)
@@ -441,25 +452,35 @@ TArray<FString> ACardinalHud::JuntarPalavras(const FString& Vista)
 	return FLamina::Ler(Vista, Lida) ? Lida.Palavras : TArray<FString>();
 }
 
-void ACardinalHud::BotoesDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, float X, float L, float Fim)
+float ACardinalHud::BotoesDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, float X, float L, float Fim)
 {
 	const int32 Id = Int(Arma, TEXT("id")), Conserto = Int(Arma, TEXT("conserto"));
 	const bool bNaMao = Sim(Arma, TEXT("na_mao")), bSerie = Sim(Arma, TEXT("em_serie")), bHistoria = Sim(Arma, TEXT("com_historia")), bMinha = Sim(Arma, TEXT("minha"));
 	struct FOutra { FString Texto; TFunction<void()> Faz; };
 	TArray<FOutra> Outras;
-	if (Conserto > 0 && Z->PertoDaForja()) Outras.Add({FString::Printf(TEXT("Consertar: %d moedas"), Conserto), [Z, Id]() { Z->Consertar(Id); }});
-	if (!bNaMao && bSerie && !bHistoria) Outras.Add({TEXT("Vender à Guilda"), [Z, Id]() { Z->VenderLote(Id); }});
-	else if (!bNaMao && !bSerie && (bMinha || bHistoria)) Outras.Add({TEXT("Pôr no leilão"), [Z, Id]() { Z->PorNoLeilao(Id); }});
+	if (Conserto > 0 && Z->PertoDaForja()) Outras.Add({FString::Printf(TEXT("Consertar por %d"), Conserto), [Z, Id]() { Z->Consertar(Id); }});
+	// com complemento, ou se é lembrança de alguém, o servidor recusaria
+	const bool bSai = !bNaMao && Txt(Arma, TEXT("complemento")).IsEmpty() && Txt(Arma, TEXT("historia")).IsEmpty();
+	if (bSai && bSerie && !bHistoria) Outras.Add({TEXT("Vender à Guilda"), [Z, Id]() { Z->VenderLote(Id); }});
+	else if (bSai && !bSerie && (bMinha || bHistoria)) Outras.Add({TEXT("Pôr no leilão"), [Z, Id]() { Z->PorNoLeilao(Id); }});
 	bool bHaQuemReceba = false;
 	if (!bNaMao)
 		for (const FObj& U : Lista(Sub(Z->MeuGrupo, TEXT("grupo")), TEXT("membros")))
 			for (const FObj& Peca : Lista(U, TEXT("pode_dar"))) bHaQuemReceba |= Int(Peca, TEXT("id")) == Id;
 	if (bHaQuemReceba) Outras.Add({TEXT("Dar no grupo (G)"), [Z]() { Z->AbrirGrupo(); }});
-	const int32 Quantas = FMath::Min(2, Outras.Num());
-	const float BY = Fim - 44.f * S, LB = (L - 10.f * S * static_cast<float>(FMath::Max(0, Quantas - 1))) / static_cast<float>(FMath::Max(1, Quantas));
-	for (int32 i = 0; i < Quantas; ++i) Botao(Outras[i].Texto, X + static_cast<float>(i) * (LB + 10.f * S), BY, LB, 44.f * S, false, MoveTemp(Outras[i].Faz));
-	const float AY = (Quantas > 0 ? BY - 64.f * S : Fim - 54.f * S);
-	if (Conserto > 0 && !Z->PertoDaForja()) Escrever(FString::Printf(TEXT("O fio está em %d%%. Na vila, por %d moedas."), FMath::RoundToInt32(Num(Arma, TEXT("durabilidade")) * 100.0), Conserto), X, AY - 28.f * S, 15.f, EqChama);
+	if (!bNaMao && !Txt(Arma, TEXT("complemento")).IsEmpty()) Outras.Add({TEXT("Tirar complemento"), [Z, Id]() { Z->PrenderNaArma(Id, FString()); }});
+	// duas por linha, a primeira linha em cima; a que sobra sozinha ocupa a largura toda
+	const int32 Quantas = Outras.Num(), Linhas = (Quantas + 1) / 2;
+	const float AB = Linhas > 1 ? 36.f * S : 44.f * S, Passo = AB + 8.f * S, BY = Fim - static_cast<float>(Linhas) * Passo + 8.f * S, Meio = (L - 10.f * S) / 2.f;
+	for (int32 i = 0; i < Quantas; ++i)
+	{
+		const bool bSozinha = i % 2 == 0 && i + 1 == Quantas;
+		Botao(Outras[i].Texto, X + static_cast<float>(i % 2) * (Meio + 10.f * S), BY + static_cast<float>(i / 2) * Passo, bSozinha ? L : Meio, AB, false, MoveTemp(Outras[i].Faz));
+	}
+	const float AY = Quantas > 0 ? BY - 64.f * S : Fim - 54.f * S;
+	const bool bAvisaFio = Conserto > 0 && !Z->PertoDaForja();
+	if (bAvisaFio) Escrever(FString::Printf(TEXT("O fio está em %d%%. Na vila, por %d moedas."), FMath::RoundToInt32(Num(Arma, TEXT("durabilidade")) * 100.0), Conserto), X, AY - 28.f * S, 15.f, EqChama);
 	const bool bPode = Txt(Arma, TEXT("porque_nao")).IsEmpty();
 	AcaoDaFicha(!bPode ? TEXT("É de outra classe") : bNaMao ? TEXT("Guardar") : TEXT("Equipar"), X, AY, L, bPode, [Z, Id, bNaMao]() { Z->Empunhar(bNaMao ? 0 : Id); });
+	return AY - (bAvisaFio ? 34.f : 8.f) * S;
 }

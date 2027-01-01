@@ -1020,6 +1020,8 @@ class ZonaViva(Artes):
         if j.caido(self.t):
             return                                                      # quem já está no chão não cai de novo: nem conta, nem reinicia a espera
         dano *= j.jeito.get("toma", 1.0)
+        if not (c.cobra or self._sempre_velha):
+            dano /= j.cb.aguenta
         if self.t < j.escudo_ate and j.escudo_resta > 0:
             seguro = min(dano, j.escudo_resta)
             dano -= seguro

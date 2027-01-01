@@ -100,6 +100,9 @@ void ACardinalZona::AbrirArvores()
 	}
 	Painel = EPainel::Arvores;
 	CaminhoCerto.Empty();
+	ClasseVista.Empty();
+	HabilidadeVista = 0;
+	bNasClasses = Int(Estrada, TEXT("nivel")) >= 6;             // quem já pode provar abre direto nas classes
 	SomDaTela(TEXT("pagina"), 0.9f);
 	BuscarPerfil();
 }

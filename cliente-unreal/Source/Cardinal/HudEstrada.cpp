@@ -69,10 +69,23 @@ float ACardinalHud::Arvore(const FString& Titulo, const TArray<TSharedPtr<FJsonO
 
 void ACardinalHud::Arvores(ACardinalZona* Z, float W, float H)
 {
+	const bool bAprendiz = Lista(Sub(Z->Perfil, TEXT("estrada")), TEXT("caminhos")).Num() > 0;      // só quem ainda não escolheu recebe as classes
+	if (bAprendiz && Z->bNasClasses)
+	{
+		const float AntesS = S;
+		S = FMath::Min3(S, W / 1448.f, H / 838.f);          // larga como a janela "Você": encolhe só ela em tela estreita
+		Classes(Z, W, H);
+		S = AntesS;
+		return;
+	}
 	const float L = FMath::Min(1160.f * S, W - 40.f * S), A = 880.f * S, X = (W - L) / 2.f, Y = (H - A) / 2.f, M = 30.f * S, Col = (L - 3.f * M) / 2.f;
 	Caixa(X, Y, L, A);
-	Escrever(TEXT("As suas árvores"), X + M, Y + 20.f * S, 28.f, ChamaDaArvore);
-	Botao(TEXT("X"), X + L - 60.f * S, Y + 20.f * S, 36.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
+	if (bAprendiz) AbasDasArvores(Z, X, Y, L);
+	else
+	{
+		Escrever(TEXT("As suas árvores"), X + M, Y + 20.f * S, 28.f, ChamaDaArvore);
+		Botao(TEXT("X"), X + L - 60.f * S, Y + 20.f * S, 36.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
+	}
 	const FObj E = Sub(Z->Perfil, TEXT("estrada"));
 	if (!E.IsValid())
 	{
@@ -141,35 +154,13 @@ void ACardinalHud::Arvores(ACardinalZona* Z, float W, float H)
 		}
 	}
 
-	const TArray<FObj> Quais = Lista(E, TEXT("caminhos"));
-	if (Quais.Num() == 0) return;
-	const bool bProva = Sim(E, TEXT("pode_provar")), bEscolhe = Sim(E, TEXT("pode_escolher"));
-	const float CY = Y + 478.f * S, Larga = (L - 2.f * M - 4.f * 12.f * S) / 5.f, Alta = 320.f * S;
-	Escrever(TEXT("Os caminhos"), X + M, CY, 22.f, ChamaDaArvore);
-	Escrever(bEscolhe ? TEXT("Escolha um. Daqui em diante, ele é seu.") : bProva ? TEXT("Prove quantos quiser. No nível 8, um deles fica.") : TEXT("No nível 6 você pode provar cada um. No 8, escolher."), X + M + 170.f * S, CY + 5.f * S, 15.f, PalidoDaArvore);
-	const FString Provando = Txt(E, TEXT("prova"));
-	for (int32 i = 0; i < FMath::Min(Quais.Num(), 5); ++i)
-	{
-		const FObj K = Quais[i];
-		const FString Id = Txt(K, TEXT("id"));
-		const bool bEste = Id == Provando;
-		const float KX = X + M + i * (Larga + 12.f * S), KY = CY + 38.f * S;
-		DrawRect(bEste ? FLinearColor(0.20f, 0.10f, 0.04f, 0.95f) : FLinearColor(0.05f, 0.045f, 0.045f, 0.9f), KX, KY, Larga, Alta);
-		DrawRect(bEste ? ChamaDaArvore : FLinearColor(1.f, 1.f, 1.f, 0.12f), KX, KY, Larga, 3.f * S);
-		Escrever(Txt(K, TEXT("nome")), KX + 12.f * S, KY + 14.f * S, 17.f, bEste ? ChamaDaArvore : PapelDaArvore);
-		Paragrafo(Txt(K, TEXT("dom")), KX + 12.f * S, KY + 44.f * S, Larga - 24.f * S, 13.f, PalidoDaArvore);
-		const TArray<TSharedPtr<FJsonValue>>* Sabe = nullptr;
-		if (K->TryGetArrayField(TEXT("habilidades"), Sabe) && Sabe)
-			for (int32 k = 0; k < Sabe->Num(); ++k) Imagem(FName(*(*Sabe)[k]->AsString()), KX + 12.f * S + k * 50.f * S, KY + 164.f * S, 44.f * S, 44.f * S);
-		if (bProva) Botao(bEste ? FString(TEXT("Devolver")) : FString(TEXT("Provar")), KX + 12.f * S, KY + 222.f * S, Larga - 24.f * S, 36.f * S, false, [Z, Id, bEste]() { Z->Trilhar(TEXT("provar"), bEste ? FString(TEXT("aprendiz")) : Id); });
-		if (bEscolhe)
-		{
-			const bool bCerteza = Z->CaminhoCerto == Id;            // não tem volta: pede dois cliques
-			Botao(bCerteza ? FString(TEXT("Tenho certeza")) : FString(TEXT("Escolher")), KX + 12.f * S, KY + 268.f * S, Larga - 24.f * S, 38.f * S, true, [Z, Id, bCerteza]()
-			{
-				if (bCerteza) Z->Trilhar(TEXT("escolher"), Id);
-				else Z->CaminhoCerto = Id;
-			});
-		}
-	}
+	if (!bAprendiz) return;
+	// a metade de baixo ainda é vazia para quem não tem classe: diz o que vem, e leva até lá
+	const float CY = Y + 500.f * S;
+	DrawRect(FLinearColor(0.05f, 0.045f, 0.045f, 0.9f), X + M, CY, L - 2.f * M, 132.f * S);
+	DrawRect(ChamaDaArvore, X + M, CY, 4.f * S, 132.f * S);
+	Escrever(TEXT("A sua primeira classe"), X + M + 24.f * S, CY + 18.f * S, 22.f, ChamaDaArvore);
+	Paragrafo(Sim(E, TEXT("pode_escolher")) ? TEXT("Chegou a hora: escolha a sua classe.") : Sim(E, TEXT("pode_provar")) ? TEXT("Você já pode provar cada uma das cinco classes. No nível 8, escolhe a sua.") : TEXT("São cinco, e você pode conhecer todas desde já. No nível 6 você prova; no 8, escolhe a sua."),
+		X + M + 24.f * S, CY + 54.f * S, L - 2.f * M - 320.f * S, 17.f, PapelDaArvore);
+	Botao(TEXT("Ver as classes"), X + L - M - 250.f * S, CY + 41.f * S, 226.f * S, 50.f * S, true, [Z]() { Z->bNasClasses = true; });
 }

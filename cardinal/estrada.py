@@ -38,6 +38,7 @@ POR_PASSO, POR_PEDIDO = 3.0, 2.0                  # experiência de um passo da 
 OFICIO = "ferreiro"
 OFICIO_PEDE = {"incomum": {"forjou_boa": 12}, "rara": {"forjou_excelente": 20, "forjou_boa": 40}}
 BOA, EXCELENTE = 60, 80
+FICHA = ("papel", "luta", "so", "grupo", "atencao")      # o que a pessoa lê antes de escolher a classe: claro, sem poesia
 NOME_DO_DEGRAU = {"aprendiz": "aprendiz", "normal": "comum", "incomum": "incomum", "rara": "rara"}
 NOME_DO_OFICIO = {"normal": "Ferreiro", "incomum": "Ferreiro", "rara": "Mestre Ferreiro"}
 
@@ -48,8 +49,12 @@ class ErroDaEstrada(ValueError):
 
 def conferir(xs: Any) -> dict[str, dict[str, Any]]:
     out = {}
-    for x in acervo.fichas(xs, "caminho da estrada", {"golpe_firme": bool, "aprende": list, "jeitos": list, "pede": dict, "escolheu": str, "sobe": dict}, ()):
+    for x in acervo.fichas(xs, "caminho da estrada", {"golpe_firme": bool, "ficha": dict, "aprende": list, "jeitos": list, "pede": dict, "escolheu": str, "sobe": dict}, ()):
         quem = f"estrada {x['id']!r}"
+        if set(x["ficha"]) != set(FICHA) or not all(isinstance(t, str) and t for t in x["ficha"].values()):
+            raise acervo.ErroNoAcervo(f"{quem}: a ficha da tela de escolha tem {', '.join(FICHA)}")
+        if sem := [h for d, _, h in x["aprende"] if d == "normal" and h in HABILIDADES and not HABILIDADES[h].faz] + [h for h in x["jeitos"] if h in HABILIDADES and not HABILIDADES[h].faz]:
+            raise acervo.ErroNoAcervo(f"{quem}: falta dizer o que faz {', '.join(sem)} (campo `faz` em habilidades.json)")
         if x["id"] not in CAMINHOS or set(x["pede"]) != {"incomum", "rara"} or set(x["sobe"]) != {"incomum", "rara"}:
             raise acervo.ErroNoAcervo(f"{quem}: caminho ou degrau desconhecido")
         for d, n, h in x["aprende"]:
@@ -341,6 +346,23 @@ def _subida(nomes: dict[str, str], x: dict[str, Any], traz: Any) -> list[dict[st
     return nos + [_no("", "", "veu")]
 
 
+def _para_escolher(e: dict[str, Any], c: str) -> dict[str, Any]:
+    """Uma classe na tela da escolha: como ela luta, o que se aprende até o fim do comum e o que muda para quem a escolher.
+    As habilidades aparecem todas (decisão do autor, 31/12/2026): é escolha sem volta, e ninguém escolhe bem no escuro. O véu fica nos degraus seguintes."""
+    f, k = ESTRADAS[c], CAMINHOS[c]
+    aprende = [{"nivel": n, "id": h, "nome": HABILIDADES[h].nome, "faz": HABILIDADES[h].faz} for d, n, h in f["aprende"] if d == "normal"]
+    jeitos = " ".join(f"{HABILIDADES[h].nome.removeprefix('Jeito: ')}: {HABILIDADES[h].faz}." for h in f["jeitos"])
+    aprende.append({"nivel": JEITO_NO, "id": "", "nome": "O seu jeito", "faz": "Você escolhe um de dois, e pode trocar quando quiser. " + jeitos})
+    da_espada, dela = k.na_mao == "espada", atributos.principal({}, c)
+    tem, mais = atributos.total(e), atributos.POR_NIVEL["normal"]
+    return {"id": c, "nome": k.nome, "dom": k.dom, "habilidades": [h for d, n, h in f["aprende"] if (d, n) == ("normal", 1)], **f["ficha"],
+            "na_mao": k.na_mao, "alcance": k.toque.alcance if k.toque else 0.0, "aprende": sorted(aprende, key=lambda x: x["nivel"]),
+            "arma": "A mesma de hoje. A espada que você forjou continua valendo." if da_espada else f"Você recebe um {k.na_mao} comum e pode forjar um melhor. As espadas ficam guardadas, para vender ou dar.",
+            "atributo": atributos.NOMES[dela], "atributo_faz": atributos.do_principal(dela, c),
+            "nivel": f"Os seus {tem} pontos de atributo voltam livres, com mais {mais}, para você distribuir de novo." if e["nivel"] >= ESCOLHE else "Os pontos de atributo que você ganhar até lá voltam livres, para distribuir de novo.",
+            "fica": "Golpe Firme, Guarda, Fôlego e Passo para o Lado." if f["golpe_firme"] else "Guarda, Fôlego e Passo para o Lado. O Golpe Firme é da espada e fica para trás."}
+
+
 def para_ver(e: dict[str, Any], caminho: str) -> dict[str, Any]:
     """As duas árvores, só com o que a pessoa já sabe."""
     if not e:                                            # quem já existia com um caminho pronto
@@ -367,4 +389,4 @@ def para_ver(e: dict[str, Any], caminho: str) -> dict[str, Any]:
             "maestria": round(e.get("maestria", 0.0), 1), "titulo": next((n for m, n in reversed(MAESTRIA) if e.get("maestria", 0.0) >= m), ""),
             **({"convite": {k: HIBRIDOS[e["convite"]][k] for k in ("id", "nome", "chama", "preco", "herancas")}} if e.get("convite") else {}),
             "combate": combate, "oficio": _subida(NOME_DO_OFICIO, o, lambda d, n: []) if o else [],
-            "caminhos": [{"id": c, "nome": CAMINHOS[c].nome, "dom": CAMINHOS[c].dom, "habilidades": [h for d, n, h in ESTRADAS[c]["aprende"] if (d, n) == ("normal", 1)]} for c in ESTRADAS] if aprendiz else []}
+            "caminhos": [_para_escolher(e, c) for c in ESTRADAS] if aprendiz else []}

@@ -68,6 +68,7 @@ class Habilidade:
     gesto: Optional[str] = None       # gesto da VR que a ativa (a validar no simulador de combate)
     no_mundo: bool = False
     texto: str = ""
+    faz: str = ""                     # o que ela faz, sem poesia, para quem está escolhendo a classe; {duracao} vem da técnica
     tecnica: Optional[Tecnica] = None
     jeito: Optional[dict[str, float]] = field(default=None, compare=False, hash=False)   # só nas habilidades de efeito "jeito" (passivas): o que mudam, ver JEITOS
 
@@ -81,7 +82,7 @@ def conferir(xs: Any) -> dict[str, Habilidade]:
     campos = {f: None for f in Tecnica.__dataclass_fields__}
     out = {}
     for x in acervo.fichas(xs, "habilidade", {"nome": str, "tipo": str, "potencia": numero},
-                           ("custo_calor", "exige_obra_propria", "arma_minima", "gesto", "no_mundo", "texto", "tecnica", "jeito")):
+                           ("custo_calor", "exige_obra_propria", "arma_minima", "gesto", "no_mundo", "texto", "faz", "tecnica", "jeito")):
         quem, t = f"habilidade {x['id']!r}", x.get("tecnica")
         if x["tipo"] not in ("combate", "oficio", "hibrida"):
             raise acervo.ErroNoAcervo(f"{quem}: tipo desconhecido")
@@ -113,6 +114,10 @@ def conferir(xs: Any) -> dict[str, Habilidade]:
             raise acervo.ErroNoAcervo(f"{quem}: área que dura precisa dizer quanto fere a cada segundo (valor)")
         if t is not None and t.get("efeito") == "represa" and not (t.get("duracao", 0) > 0 and t.get("valor", 0) > 0):
             raise acervo.ErroNoAcervo(f"{quem}: a represa precisa de duração e valor")
+        try:
+            x = {**x, "faz": x.get("faz", "").format(**{"duracao": f"{(t or {})['duracao']:g}".replace(".", ",")} if "duracao" in (t or {}) else {})}
+        except (KeyError, ValueError, IndexError):
+            raise acervo.ErroNoAcervo(f"{quem}: `faz` só pode citar {{duracao}}, e a técnica precisa ter uma") from None
         out[x["id"]] = Habilidade(**{**x, "tecnica": Tecnica(**t) if t is not None else None})
     return out
 

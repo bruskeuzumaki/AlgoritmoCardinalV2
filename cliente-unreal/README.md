@@ -38,7 +38,7 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | J | diário: vitórias, quedas, as suas obras e o que você examinou |
 | X | guarda e saca a espada |
 | Ctrl esquerdo (segurar) ou V (ligar) | passo leve: anda devagar e sem barulho |
-| T | as suas árvores: combate e ofício, provar e escolher um caminho; no nível 7 do Normal, escolher o jeito |
+| T | as suas árvores, de combate e de ofício, e a aba "As classes": conhecer, provar e escolher a sua; no nível 7 do Normal, escolher o jeito |
 | G | grupo: quem está por perto, convidar, sair |
 | Y, N | aceitar ou recusar um convite, ou um chamado |
 | R | caído, desistir de esperar e voltar à vila |

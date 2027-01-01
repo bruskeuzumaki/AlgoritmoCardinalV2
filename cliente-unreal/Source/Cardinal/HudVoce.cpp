@@ -39,7 +39,7 @@ namespace
 
 	FString DitoDoEfeito(const FObj& E, double Valor)
 	{
-		if (Txt(E, TEXT("como")) == TEXT("cedo") && Valor < 0.05) return TEXT("no tempo normal");
+		if (Txt(E, TEXT("como")) == TEXT("cedo") && Valor < 0.05) return Txt(E, TEXT("zero"));
 		return ComVirgula(Valor) + Txt(E, TEXT("depois"));
 	}
 }

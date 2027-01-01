@@ -41,6 +41,8 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
     - Força medida com um Aprendiz de nível 5 simulado, em quatro jeitos de jogar e com quatro lâminas: (medida de novo em 31/12/2026, com lâmina de ferro bruto) quem usa o Passo para o Lado e o Golpe Firme vence sempre, em uns 33 s, com 52 a 63 de vida em 100; quem só bate, desvia e usa o Fôlego vence com 25 a 48, em uns 41 s; quem reage tarde, com 24 a 39, e cai se levou a espada da estrada; com lâmina de aço a luta dura uns 20 s; quem fica parado e ignora os avisos cai sempre. Boneco simulado não erra a tecla nem se assusta: gente de verdade vai achar mais difícil.
     - `couro_da_loba` só vem uma vez (`casebre.DE_UMA_VEZ`): a Mestra não o compra e a bolsa cheia não o troca. Ele se prende no cabo de uma arma (profissao, regra 9). A vida da loba subiu de 2,0 para 2,8 com a regra nova da lâmina (31/12/2026): com ferro bruto mediano a luta continua em cerca de 33 s.
 
+- **Famílias de bichos** (plano do autor, 31/12/2026, para depois do MVP): os monstros se separam em grupos (bandidos, lobos, javalis e outros), cada um com as suas habilidades básicas. O Monstro Nomeado de cada grupo tem essas mesmas habilidades bem evoluídas, e mais algumas só dele. Quem criar golpe de bicho até lá pensa nele como do grupo, e não de um bicho só.
+
 ## Como acrescentar
 
 - Missão funda nova: `cinzal.py` é o modelo. O estado vai em `jornada[<passo>]`, no personagem; o encontro vive na sessão, e tem de aguentar queda, conexão perdida, troca de zona e a pessoa que vai embora no meio.

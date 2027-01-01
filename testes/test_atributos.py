@@ -328,3 +328,71 @@ class DaRevisao(unittest.TestCase):
             self.assertEqual(estrada.pontos_do_proximo(quem(degrau, 1)), at.POR_NIVEL[degrau])
         fundiu = {**quem("rara", 6), "hibrido": {"id": next(iter(estrada.HIBRIDOS)), "nivel": 1, "xp": 0.0}}
         self.assertEqual(estrada.pontos_do_proximo(fundiu), at.total({**fundiu, "hibrido": {**fundiu["hibrido"], "nivel": 2}}) - at.total(fundiu))
+
+
+class TestGuardiaoDoAco(unittest.TestCase):
+    """O autor, 31/12/2026: o atributo principal dele dá menos dano que o dos outros, e mais defesa."""
+
+    def test_menos_golpe_e_mais_defesa_do_que_o_guerreiro_com_os_mesmos_pontos(self):
+        e = quem("normal", 8, forca=45)
+        dele, outro = at.dons(e, "guardiao", 100.0), at.dons(e, "guerreiro", 100.0)
+        self.assertLess(dele["golpe"], outro["golpe"])
+        self.assertGreater(dele["golpe"], 1.0)
+        self.assertEqual(outro["aguenta"], 1.0)
+        self.assertAlmostEqual(dele["aguenta"], 1.36)
+
+    def test_a_defesa_vale_no_campo_e_nao_nas_lutas_da_regra_velha(self):
+        g = Jogo()
+        g.s.normal_de_teste = ("guardiao", 8)
+        t, _, v = g.novo("aprendiz")
+        viva, j = g.s.zonas_compartilhadas["campo_aberto"]["viva"], g.j(v)
+        levou = {}
+        for cobra in (False, True):
+            for aguenta in (1.0, 2.0):
+                c = viva.criaturas[0]
+                c.cobra, j.cb.aguenta, j.hp = cobra, aguenta, j.vida
+                viva._sofrer(c, j, 10.0, "comum")
+                levou[cobra, aguenta] = j.vida - j.hp
+        viva.criaturas[0].cobra = False
+        self.assertAlmostEqual(levou[False, 2.0], levou[False, 1.0] / 2)
+        self.assertAlmostEqual(levou[True, 2.0], levou[True, 1.0])
+
+    def test_a_janela_diz_o_que_ele_ganha(self):
+        g = Jogo()
+        g.s.normal_de_teste = ("guardiao", 1)
+        t, _, _ = g.novo("aprendiz")
+        a = g.s.perfil(t)["atributos"]
+        linha = next(x for x in a["efeitos"] if x["depois"] == "% menos")
+        self.assertEqual((linha["de"], linha["zero"]), ("forca", "tudo"))
+        self.assertIn("apanha menos", next(x for x in a["lista"] if x["principal"])["faz"])
+
+
+class TestFichasDasClasses(unittest.TestCase):
+    """A tela em que se escolhe a classe."""
+
+    def test_cada_classe_diz_tudo_o_que_se_aprende_ate_o_nivel_8(self):
+        p = estrada.para_ver({**estrada.nova(), "nivel": 8}, "aprendiz")
+        self.assertEqual(len(p["caminhos"]), 5)
+        for c in p["caminhos"]:
+            self.assertEqual({x["id"] for x in c["aprende"] if x["id"]}, {h for d, _, h in estrada.ESTRADAS[c["id"]]["aprende"] if d == "normal"})
+            self.assertEqual([x["nivel"] for x in c["aprende"]], sorted(x["nivel"] for x in c["aprende"]))
+            self.assertTrue(all(x["nome"] and x["faz"] and "{" not in x["faz"] for x in c["aprende"]))
+            self.assertIn("35 pontos", c["nivel"])
+
+    def test_o_que_vem_depois_do_comum_continua_escondido(self):
+        p = json.dumps(estrada.para_ver({**estrada.nova(), "nivel": 8}, "aprendiz"), ensure_ascii=False)
+        for f in estrada.ESTRADAS.values():
+            for d, _, h in f["aprende"]:
+                if d != "normal":
+                    self.assertNotIn(HABILIDADES[h].nome, p)
+            self.assertNotIn(f["escolheu"], p)
+        self.assertNotRegex(p, r"(?i)incomum|abates|interrompeu")
+
+    def test_toda_arte_do_nivel_1_funciona_com_a_arma_que_se_recebe(self):
+        from cardinal.combate import _aplicavel
+        for c, f in estrada.ESTRADAS.items():
+            e = {**estrada.nova(), "degrau": "normal"}
+            for d, n, h in f["aprende"]:
+                if d == "normal":
+                    self.assertTrue(_aplicavel(HABILIDADES[h], estrada.arma(e, c), 0.0), f"{c}: {h} não funciona na classe comum")
+

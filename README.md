@@ -111,6 +111,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **Cada caminho forja a sua arma** | O Mago faz o cajado, o Caçador faz o arco e a Sacerdotisa faz o sino, cada um com o seu jeito de sair errado. | Na bancada |
 | **A tela da forja é outra** | Você escolhe a peça numa lista, vê o que cada metal pede e o que falta, e compara o dano dela com o da arma que está usando, antes de acender o fogo. | Vista no jogo |
 | **Cada nível deixa uma marca** | Subir de nível agora dá pontos para repartir entre Força, Destreza, Inteligência, Espírito e Vitalidade, e classes de qualidade maior dão mais. Você vê o que muda antes de confirmar, e a Mestra da Guilda os devolve se você se arrepender. | Na bancada |
+| **Escolher a classe virou uma decisão, e não um chute** | Cada classe tem a sua página: como luta, de que distância, o que se aprende em cada nível e o que muda para você. Dá para olhar desde o primeiro dia. | Na bancada |
 | **O que se prende na arma** | Certos achados cabem no cabo de uma arma, um por vez, e saem inteiros quando você quiser. | Na bancada |
 
 ### 30 de dezembro de 2026

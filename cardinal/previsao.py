@@ -39,7 +39,7 @@ def _apanha(cb: Combatente, bicho: Monstro, segundos: float) -> float:
     """O que o bicho tira nesse tempo: a cada terceiro ataque ele ergue um golpe pesado, como na zona."""
     M = poder_do_monstro(bicho.perigo, bicho.patamar)
     fere = CAMINHOS[cb.caminho].fere if cb.caminho in CAMINHOS else 1.0
-    um = DANO_DO_MONSTRO * M / math.sqrt(max(0.5, cb.poder)) * FATOR_DE_DANO_DO_MONSTRO * fere * _soma(cb, "toma")
+    um = DANO_DO_MONSTRO * M / math.sqrt(max(0.5, cb.poder)) * FATOR_DE_DANO_DO_MONSTRO * fere * _soma(cb, "toma") / cb.aguenta
     espera, t, n, total = max(1.2, 2.8 - bicho.perigo), PRIMEIRO_ATAQUE, 0, 0.0
     while t <= segundos:
         n += 1

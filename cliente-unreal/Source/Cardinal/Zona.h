@@ -169,6 +169,12 @@ public:
 	TSharedPtr<FJsonObject> Estrada;
 	/** O caminho em que você já clicou uma vez para escolher. */
 	FString CaminhoCerto;
+	/** Na janela T do Aprendiz: a aba das classes, a classe aberta e qual habilidade dela se lê. */
+	bool bNasClasses = false;
+	FString ClasseVista;
+	int32 HabilidadeVista = 0;
+	void VerClasse(const FString& Qual) { ClasseVista = Qual; HabilidadeVista = 0; SomDaTela(TEXT("alvo")); }
+	void VerHabilidade(int32 Qual) { HabilidadeVista = Qual; SomDaTela(TEXT("alvo"), 1.15f); }
 	void AbrirArvores();
 	/** provar ou escolher. Provar "aprendiz" devolve o que foi emprestado. */
 	void Trilhar(const FString& Acao, const FString& Caminho);

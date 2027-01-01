@@ -64,6 +64,12 @@ private:
 	void MeuNivel(ACardinalZona* Z);
 	/** O próximo prêmio da subida, em uma linha. Falso se não há nenhum a mostrar. */
 	bool ProximoPremio(ACardinalZona* Z, float Y, bool bSoVer);
+	// --- HudClasses.cpp ---
+	/** As cinco classes, para quem ainda é Aprendiz: conhecer, provar e escolher. */
+	void Classes(ACardinalZona* Z, float W, float H);
+	/** A última pergunta: escolher a classe não tem volta. */
+	void CertezaDaClasse(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Q, float W, float H);
+	void AbasDasArvores(ACardinalZona* Z, float X, float Y, float L);
 	// --- HudMestra.cpp ---
 	/** A janela da Mestra: a conversa, com poucas escolhas, ou a página dos contratos. */
 	void Guilda(ACardinalZona* Z, float W, float H);

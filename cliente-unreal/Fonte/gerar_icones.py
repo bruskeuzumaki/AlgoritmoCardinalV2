@@ -534,7 +534,20 @@ def ic_coracao(c):
     pintar(c, 40, 226, (1, 1, 1), ACO, (.46, .52, .62)); c.new_path(); c.arc(84, 92, 24, math.pi, math.pi * 1.6); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(11); c.set_source_rgba(1, 1, 1, .9); c.stroke()
 
 
-BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, ic_coracao, couro_da_loba)})
+def ic_bicho(c):
+    """Um bicho de perfil, claro, para tingir: o outro lado da régua de distância."""
+    forma(c, [(20, 196), (34, 120), (58, 76), (112, 66), (160, 72), (182, 34), (196, 62), (212, 36), (216, 80), (246, 116), (238, 138), (200, 146), (190, 200), (164, 200), (158, 152), (86, 154), (74, 200), (46, 200), (46, 164)], (1, 1, 1), (.80, .80, .80), contorno=8)
+
+
+def ic_jeito(c):
+    """Um caminho que se abre em dois: a escolha do nível 7."""
+    for larg, cor in ((40, ESCURO), (20, (1, .84, .42))):
+        for s in (-1, 1):
+            c.new_path(); c.move_to(128, 222); c.line_to(128, 150); c.curve_to(128, 100, 128 + s * 30, 84, 128 + s * 66, 72); c.set_line_width(larg); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_source_rgb(*cor); c.stroke()
+    for s in (-1, 1): forma(c, [(128 + s * 54, 36), (128 + s * 106, 60), (128 + s * 68, 104)], (1, .94, .70), (1, .72, .26), contorno=7)
+
+
+BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, ic_coracao, ic_bicho, ic_jeito, couro_da_loba)})
 
 
 def dardo_de_brasa(c):

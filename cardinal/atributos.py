@@ -17,6 +17,8 @@ INICIO = 10                      # com quanto todos acordam em cada um; o efeito
 PRINCIPAL = {"mago": "inteligencia", "cacador": "destreza", "sacerdotisa": "espirito"}      # os outros caminhos lutam com lâmina: Força
 SUGERIDO = 0.6                   # parte do principal na distribuição sugerida; o resto vai para a Vitalidade
 GOLPE, VIDA = 0.01, 3.0          # por ponto: no golpe (atributo principal) e na vida (Vitalidade)
+GOLPE_DE = {"guardiao": 0.004}      # o Guardião do aço cresce em defesa, e menos em golpe (decisão do autor, 31/12/2026)
+DEFESA_DE = {"guardiao": 0.008}     # por ponto do principal: o que ele apanha é dividido por 1 + isto x pontos
 GUARDA, GUARDA_MAX = 0.002, 0.95      # por ponto de Força: quanto a mais do golpe a Guarda segura, e até onde
 PASSO, HABILIDADE, CURA = 0.005, 0.003, 0.01      # por ponto: o Passo (Destreza) e as outras habilidades (Inteligência) voltam mais cedo; o que se cura (Espírito)
 REFAZER = 1                      # moedas por ponto já posto, para a Mestra devolver tudo
@@ -122,25 +124,35 @@ def preco_de_refazer(e: dict[str, Any]) -> int:
 
 def dons(e: dict[str, Any], caminho: str, vida: float) -> dict[str, float]:
     """O que os pontos mudam na luta, já em multiplicadores. `vida`: a de quem não pôs nenhum ponto."""
-    return {"golpe": 1.0 + GOLPE * postos(e, principal(e, caminho)), "vida": vida + VIDA * postos(e, "vitalidade"), "guarda_mais": GUARDA * postos(e, "forca"),
+    dela = postos(e, principal(e, caminho))
+    return {"golpe": 1.0 + GOLPE_DE.get(caminho, GOLPE) * dela, "aguenta": 1.0 + DEFESA_DE.get(caminho, 0.0) * dela, "vida": vida + VIDA * postos(e, "vitalidade"), "guarda_mais": GUARDA * postos(e, "forca"),
             "passo": 1.0 + PASSO * postos(e, "destreza"), "artes": 1.0 + HABILIDADE * postos(e, "inteligencia"), "cura": 1.0 + CURA * postos(e, "espirito")}
+
+
+def do_principal(qual: str, caminho: str, arma: str = "") -> str:
+    """O que o atributo principal faz por quem o tem."""
+    if caminho in DEFESA_DE:
+        return f"Você apanha menos, e o golpe com {arma or GOLPE_COM[qual]} aumenta um pouco. " + FAZ[qual]
+    return ("Aumenta a cura e o golpe com o sino. " if qual == "espirito" else f"Aumenta o golpe com {arma or GOLPE_COM[qual]}. ") + FAZ[qual]
 
 
 def para_ver(e: dict[str, Any], caminho: str, dano: float, arma: str, vida: float, guarda: float, passo: float, folego: float, proximo: int = 0) -> dict[str, Any]:
     """A janela da pessoa. `efeitos` diz como refazer cada número enquanto ela experimenta: de = o atributo, cheio x (1 + por x pontos) se
     `como` é "cresce", cheio / (1 + por x pontos) se é "volta", e a parte que se poupa, em %, se é "cedo". Até `ate`, quando há limite.
+    `zero` é o que se escreve quando "cedo" ainda não poupa nada.
     `proximo`: quantos pontos o próximo nível traz, zero no topo (estrada.pontos_do_proximo)."""
     if not e:
         return {"tem": False, "livres": 0, "principal": "", "lista": [], "efeitos": [], "sugerido": {}, "por_nivel": 0, "proximo": 0, "refazer": 0, "arma": arma}
     dela = principal(e, caminho)
     lista = [{"id": k, "nome": nome, "valor": INICIO + postos(e, k), "principal": k == dela,
-              "faz": (("Aumenta a cura e o golpe com o sino. " if k == "espirito" else f"Aumenta o golpe com {GOLPE_COM[k] if not e.get('prova') else 'a arma emprestada'}. ") if k == dela else "") + FAZ[k]} for k, nome in NOMES.items()]
-    ef = lambda nome, de, cheio, por_ponto, como="cresce", depois="", ate=0.0: {"nome": nome, "de": de, "postos": postos(e, de), "cheio": round(cheio, 4), "por": round(por_ponto, 6), "como": como, "depois": depois, "ate": ate}
+              "faz": do_principal(k, caminho, "a arma emprestada" if e.get("prova") else "") if k == dela else FAZ[k]} for k, nome in NOMES.items()]
+    ef = lambda nome, de, cheio, por_ponto, como="cresce", depois="", ate=0.0, zero="": {"nome": nome, "de": de, "postos": postos(e, de), "cheio": round(cheio, 4), "por": round(por_ponto, 6), "como": como, "depois": depois, "ate": ate, "zero": zero}
     return {"tem": True, "livres": livres(e), "principal": dela, "lista": lista, "sugerido": sugerir(e, caminho), "por_nivel": POR_NIVEL["rara" if e.get("hibrido") else e["degrau"]], "proximo": proximo,
             "refazer": preco_de_refazer(e), "arma": arma,
-            "efeitos": [ef("Golpe com a arma emprestada" if e.get("prova") else f"Golpe com {GOLPE_COM[dela]}", dela, dano, GOLPE, depois=" de dano"), ef("Vida", "vitalidade", vida, VIDA / vida),
+            "efeitos": [ef("Golpe com a arma emprestada" if e.get("prova") else f"Golpe com {GOLPE_COM[dela]}", dela, dano, GOLPE_DE.get(caminho, GOLPE), depois=" de dano"),
+                        *([ef("De cada golpe, você apanha", dela, 100.0, DEFESA_DE[caminho], "cedo", "% menos", zero="tudo")] if caminho in DEFESA_DE else []), ef("Vida", "vitalidade", vida, VIDA / vida),
                         ef("A Guarda segura", "forca", 100 * guarda, GUARDA / guarda, depois="%", ate=100 * GUARDA_MAX), ef("O Passo para o Lado volta em", "destreza", passo, PASSO, "volta", " s"),
-                        ef("As habilidades voltam", "inteligencia", 100.0, HABILIDADE, "cedo", "% mais cedo"), ef("O Fôlego devolve", "espirito", folego, CURA, depois=" de vida")]}
+                        ef("As habilidades voltam", "inteligencia", 100.0, HABILIDADE, "cedo", "% mais cedo", zero="no tempo normal"), ef("O Fôlego devolve", "espirito", folego, CURA, depois=" de vida")]}
 
 
 def ganhos(antes: int, e: dict[str, Any]) -> Optional[dict[str, int]]:

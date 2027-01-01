@@ -7,15 +7,15 @@ from cardinal.zona_viva import _porque_nao_serve
 
 
 class TestMotivosDeRecusa(unittest.TestCase):
-    def test_couraca_pede_arma_rara_e_diz_a_que_tem(self):
-        h = HABILIDADES["couraca_de_ferro"]
+    def test_lamina_eterna_pede_arma_epica_e_diz_a_que_tem(self):
+        h = HABILIDADES["lamina_eterna"]
         m = _porque_nao_serve(h, Arma("incomum", 60.0), 0.0)
-        self.assertIn("rara ou melhor", m)
+        self.assertIn("épica ou melhor", m)
         self.assertIn("incomum", m)
         self.assertIn(h.nome, m)
 
     def test_sem_arma_conta_como_a_arma_padrao(self):
-        self.assertIn("a sua é normal", _porque_nao_serve(HABILIDADES["couraca_de_ferro"], None, 0.0))
+        self.assertIn("a sua é normal", _porque_nao_serve(HABILIDADES["lamina_eterna"], None, 0.0))
 
     def test_obra_propria(self):
         h = HABILIDADES["brasa_na_lamina"]

@@ -1,5 +1,6 @@
 """A dupla da porta do Depósito: quem ela espera, o que responde, a arma que recebe e a espera por quem sumiu lá dentro."""
 import json
+import math
 import re
 import tempfile
 import unittest
@@ -77,7 +78,6 @@ class TestTextos(unittest.TestCase):
                     self.assertNotIn(p, x.lower(), x)
 
     def test_o_lugar_deles_fica_ao_lado_da_porta(self):
-        import math
         for _, onde in dupla.QUEM.values():
             self.assertLess(math.dist(onde, masmorra.DIANTE_DA_BOCA), dupla.PERTO)
 
@@ -437,3 +437,30 @@ class TestEsperaDoPrograma(unittest.TestCase):
         self.assertEqual(f({"zona": "campo_aberto", "sumiu_la": True}, "dungeon", 5.0, 300.0), (True, 5.0))
         self.assertEqual(f({"zona": ""}, "dungeon", 5.0, 5.0 + dupla.ESPERA), (False, 5.0))                      # cansaram
         self.assertEqual(f({"zona": "dungeon"}, "dungeon", 5.0, 300.0), (False, None))
+
+
+class TestNoSalaoDoRei(unittest.TestCase):
+    """O autor, 01/01/2027: "não foi possível fazer a mecânica porque os dois do grupo ficavam batendo no close-range com ele"."""
+    CHAO = masmorra.terreno_da_planta()
+
+    def r(self, mira, colunas=(True,) * 4, rachada=0.0, estado="combate"):
+        return {"masmorra": {"colunas": list(colunas), "rachada": rachada}, "criaturas": [{"id": "rei", "estado": estado, "alvo_de": mira, "pos": [0.0, 84.0]}]}
+
+    def test_mirou_nele_ele_leva_a_pancada_a_uma_coluna_de_pe(self):
+        onde = companheiro.no_salao_do_rei(self.r("eu", (False, True, True, True)), self.CHAO, [-3.0, 80.0], "eu")
+        perto = min(((math.dist(onde, k), i) for i, k in enumerate(masmorra.COLUNAS)))
+        self.assertNotEqual(perto[1], 0)                         # a que já caiu não serve
+        self.assertLess(perto[0], masmorra.RAIO_DA_PANCADA + masmorra.RAIO_DA_COLUNA - 1.0)
+        for k in masmorra.COLUNAS:
+            self.assertTrue(self.CHAO.livre(tuple(companheiro.no_salao_do_rei(self.r("eu", tuple(x == k for x in masmorra.COLUNAS)), self.CHAO, [0.0, 80.0], "eu"))))
+
+    def test_mirou_noutra_pessoa_ele_abre_espaco(self):
+        for x, z in ((1.0, 83.0), (0.0, 86.0), (-2.0, 84.0), (0.0, 81.5)):
+            onde = companheiro.no_salao_do_rei(self.r("ela"), self.CHAO, [x, z], "eu")
+            self.assertGreaterEqual(math.dist(onde, (0.0, 84.0)), companheiro.LONGE_DO_REI)
+            self.assertTrue(self.CHAO.livre(tuple(onde)))
+
+    def test_rachou_ou_acabaram_as_colunas_e_eles_batem(self):
+        self.assertIsNone(companheiro.no_salao_do_rei(self.r("eu", rachada=5.0), self.CHAO, [0.0, 80.0], "eu"))
+        self.assertIsNone(companheiro.no_salao_do_rei(self.r("eu", (False,) * 4), self.CHAO, [0.0, 80.0], "eu"))
+        self.assertIsNone(companheiro.no_salao_do_rei(self.r("eu", estado="ociosa"), self.CHAO, [0.0, 80.0], "eu"))

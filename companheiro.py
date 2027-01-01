@@ -376,6 +376,31 @@ def personagem(servidor, nome, preset, da_porta=False):
         return token
 
 
+LONGE_DO_REI, JUNTO_DA_COLUNA = 7.5, 3.0
+MEIO_DO_SALAO = (0.0, 82.5)
+
+
+def no_salao_do_rei(r, chao, pos, eu):
+    """Onde ficar enquanto a couraça do Rei Golem está inteira e há coluna de pé; nada, se é hora de lutar como sempre.
+
+    Bater na couraça inteira quase não serve, e segura o alvo dele. Por isso a dupla não bate: se ele mira num deles, esse o leva até uma coluna e
+    sai de baixo da pancada; se mira em outra pessoa, eles abrem espaço, e quem decide onde a pancada cai é ela. Rachou, todos batem."""
+    m = r.get("masmorra")
+    rei = next((c for c in r["criaturas"] if c["id"] == "rei" and c["estado"] == "combate"), None)
+    de_pe = [k for k, inteira in zip(masmorra.COLUNAS, m["colunas"]) if inteira] if m else []
+    if rei is None or not de_pe or m["rachada"] > 0.0:
+        return None
+    if rei["alvo_de"] == eu:
+        k = min(de_pe, key=lambda k: math.dist(pos, k))
+        d = math.dist(k, MEIO_DO_SALAO)
+        return [k[i] + (MEIO_DO_SALAO[i] - k[i]) * JUNTO_DA_COLUNA / d for i in (0, 1)]
+    if math.dist(pos, rei["pos"]) >= LONGE_DO_REI:
+        return list(pos)
+    a = math.atan2(pos[1] - rei["pos"][1], pos[0] - rei["pos"][0])
+    saidas = [[rei["pos"][0] + (LONGE_DO_REI + 0.5) * math.cos(a + k), rei["pos"][1] + (LONGE_DO_REI + 0.5) * math.sin(a + k)] for k in (0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6)]
+    return next((s for s in saidas if chao.livre(tuple(s))), list(pos))
+
+
 def espera_por_quem_sumiu(lider, zona, desde, t):
     """Da dupla: (fica parada aqui?, desde quando espera). `lider`: quem a chamou, como o grupo mostra; nada, se ninguém a chamou.
 
@@ -544,6 +569,15 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                             entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
                     else:
                         trajeto = []
+                if posto is not None and z["zona"] == "dungeon" and (onde := no_salao_do_rei(r, chao, pos, j["id"])) is not None:
+                    ajudante = next((x for x in r["criaturas"] if x["id"] != "rei" and x["estado"] == "combate"), None)
+                    mira_nele = any(x["id"] == "rei" and x["contra_voce"] for x in r["criaturas"])
+                    c = ajudante if not mira_nele else None       # o trabalhador que ele chamou apanha; ele, não
+                    if c is None and math.dist(pos, onde) > 0.4:
+                        pos = andar(chao, pos, onde, 0.2)
+                        entradas.append({"tipo": "posicao", "t": t, "x": pos[0], "z": pos[1]})
+                    if c is None and j["atacando"]:
+                        entradas += [{"tipo": "arma", "t": t, "guardada": g_} for g_ in (True, False)]      # guardar larga o alvo; sacar de novo só põe a espada na mão
                 alvo = c["id"] if c else None
                 if c:
                     d = math.dist(pos, c["pos"])

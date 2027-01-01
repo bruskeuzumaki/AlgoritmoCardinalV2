@@ -3,7 +3,7 @@
     python3 -m estudos.deposito CLASSE ARMA_DELA ARMA_DA_DUPLA [SEGUNDOS]      # arma: ferro_bruto, ferro_refinado, aco, ou - para a da estrada
     VIDA=2.0 MAO=1.5 python3 -m estudos.deposito mago aco aco                   # experimenta outra força dos bichos de lá
 
-O jogador simples desvia da pancada e levanta quem cai, e não sabe levar a pancada até uma coluna: gente atenta vai melhor do que ele.
+O jogador simples desvia da pancada, levanta quem cai e leva a pancada até uma coluna quando o Rei mira nele. ELA=parada: ela desce e não faz nada.
 Várias ao mesmo tempo num computador lento atrasam a mão de todos."""
 import sys,threading,time,math,io,contextlib
 import companheiro as c
@@ -37,6 +37,9 @@ with contextlib.redirect_stdout(buf):
         caido=next((o for o in r["outros"] if o["caido"] and o["levantavel"]),None)
         vivas=[x for x in r["criaturas"] if x["estado"] not in("morta","voltando")]
         luta=[x for x in vivas if x["estado"]=="combate"]
+        rei_=next((x for x in vivas if x["id"]=="rei" and x["estado"]=="combate"),None); de_pe=[k for k,i_ in zip(mm.COLUNAS,m["colunas"]) if i_]
+        isca=c.no_salao_do_rei(r,chao,pos,v.pid) if rei_ and rei_["alvo_de"]==v.pid and os.environ.get("ELA")!="parada" else None      # mirou nela: ela leva a pancada à coluna, e continua batendo
+        if os.environ.get("ELA")=="parada": luta,vivas,caido,m=[],[],None,{**m,"portas":[{"aberta":False}]*2}
         if j["caido"]: pass
         elif perigo: mov=(c.fugir(chao,pos,perigo["pos"]),0)
         elif caido and len(luta)<2:
@@ -60,6 +63,7 @@ with contextlib.redirect_stdout(buf):
             if math.dist(pos,placa)>3: mov=(placa,2.6)
             else: ent.append({"tipo":"usar","t":t,"id":viva.ordem[len(viva.acesas)]})
         else: mov=((0.0,78.0),.5)
+        if isca and not perigo and math.dist(pos,isca)>.6: mov=(isca,.3)
         if mov: pos=c.andar(chao,pos,mov[0],mov[1]); ent.append({"tipo":"posicao","t":t,"x":pos[0],"z":pos[1]})
         try: r=s.entradas_da_zona(z["zona_viva"],eu,ent,desde)
         except Exception as e: sys.stderr.write(repr(e)+"\n"); break
@@ -70,4 +74,4 @@ with contextlib.redirect_stdout(buf):
             if ok and nome not in marcos: marcos[nome]=round(time.monotonic()-t0)
         time.sleep(.12)
     rei=viva.criatura("rei"); parar.set()
-print(f"x{mm.VIDA_DAQUI}/{mm.MAO_DAQUI} {classe:12} ela={minha:12} dupla={deles:12} {marcos} rei com {max(0,rei.vida)/rei.vida_total:.0%} quedas {quedas and sorted(quedas.values())} {'VENCEU' if viva.vencida else 'não venceu'} em {round(time.monotonic()-t0)}s")
+print(f"x{mm.VIDA_DAQUI}/{mm.MAO_DAQUI} {classe:12} ela={minha:12} dupla={deles:12} {marcos} colunas caídas {viva.colunas.count(False)} rei com {max(0,rei.vida)/rei.vida_total:.0%} quedas {quedas and sorted(quedas.values())} {'VENCEU' if viva.vencida else 'não venceu'} em {round(time.monotonic()-t0)}s")

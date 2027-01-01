@@ -50,7 +50,7 @@ RAIO_DA_PANCADA = 4.5
 AVISO_DA_PANCADA = 1.8
 FORCA_DA_PANCADA = 2.8
 FORCA_DO_REI = 0.6                # os golpes comuns dele são lentos e descuidados: o perigo é a pancada
-VIDA_DAQUI, MAO_DAQUI = 2.0, 1.5      # quanto os bichos de lá têm e batem, comparados aos do campo. Provisório (01/01/2027): veja docs/modulos/combate.md
+VIDA_DAQUI, MAO_DAQUI = 1.5, 1.2      # quanto os bichos de lá têm e batem, comparados aos do campo. Provisório (01/01/2027): veja docs/modulos/combate.md
 CHAMADOS = (0.6, 0.3)             # frações de vida em que ele chama trabalhadores
 
 REI = "rei"

@@ -144,7 +144,6 @@ private:
 	/** O nome do lugar, grande, quando você entra nele. */
 	void Letreiro(ACardinalZona* Z, float W, float H);
 	// --- HudBolsa.cpp ---
-	void Bolsa(ACardinalZona* Z, float H);
 	/** O quadrado de um item: fundo, brilho, o que estiver dentro (Desenho) e a borda da raridade. Verdadeiro se o mouse está nele. */
 	bool Espaco(float X, float Y, float Lado, const FString& Raridade, bool bUnica, TFunction<void()> Desenho);
 	/** O ícone de uma lâmina, montado com as mesmas peças que aparecem na mão; ou o desenho próprio das que vieram da história. */
@@ -164,8 +163,16 @@ private:
 	void EscolherMaterial(const FString& Titulo, const TArray<FMaterialNaTela>& Escolhas, const FString& Escolhido, int32 Pagina, float W, float H,
 		TFunction<void(const FString&)> Pegar, TFunction<void(int32)> Virar, TFunction<void()> Voltar);
 	void IconeDaReceita(const FString& Receita, const FLinearColor& Metal, float X, float Y, float Lado);
-	// --- HudArmas.cpp ---
-	void Armas(ACardinalZona* Z, float H);
+	// --- HudEquipamento.cpp ---
+	/** O que você usa, a bolsa em grade e a ficha do item escolhido. */
+	void Equipamento(ACardinalZona* Z, float W, float H);
+	void EquipamentoEmUso(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, float X, float Y, float L, float Fim);
+	/** O dano da arma ao lado do da sua, e de onde ele vem. Devolve onde acabou. */
+	float FichaDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, int32 MeuDano, float X, float Y, float L);
+	void BotoesDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>& Arma, float X, float L, float Fim);
+	/** O botão grande do pé da ficha; apagado, se não vale agora. */
+	void AcaoDaFicha(const FString& Texto, float X, float Y, float L, bool bVale, TFunction<void()> Faz);
+	static TArray<FString> JuntarPalavras(const FString& Vista);
 	// --- HudGrupo.cpp ---
 	void Aliados(ACardinalZona* Z);
 	void Convite(ACardinalZona* Z, float W);

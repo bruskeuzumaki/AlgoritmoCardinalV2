@@ -139,6 +139,16 @@ def vista(obra: Optional[dict[str, Any]]) -> str:
                      ENCANTOS[e["material"]] if e else "", ",".join(obra["palavras"]), *([obra["complemento"]] if obra.get("complemento") else [])))
 
 
+def de_onde_vem(obra: dict[str, Any]) -> dict[str, float]:
+    """O ganho do fio em partes: metal, nota, raridade e o que o desgaste tira (negativo). Somadas, dão `fio(obra) - 1`."""
+    metal = obra["material"] if obra["material"] in METAL else "ferro_bruto"
+    nota, rara = NOTA * max(0.0, min(100.0, obra["nota"])) / 100.0, RARIDADE * indice(obra["raridade"])
+    cabe = min(1.0, CAPRICHO.get(metal, 1.0) / (nota + rara)) if nota + rara > 0 else 1.0      # o teto corta as duas por igual
+    t = TAMANHO.get(obra["receita"], 1.0)
+    cheio = {"metal": METAL[metal] * t, "nota": nota * cabe * t, "raridade": rara * cabe * t}
+    return {**cheio, "desgaste": fio(obra) - 1.0 - sum(cheio.values())}
+
+
 def engastar(obra: dict[str, Any], material: str, raridade: str, teto: str) -> None:
     """Põe um núcleo na lâmina. O anterior, se havia, se desfaz no fogo."""
     if not pode_empunhar(obra):

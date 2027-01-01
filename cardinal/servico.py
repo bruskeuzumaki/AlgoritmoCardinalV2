@@ -47,7 +47,7 @@ from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLOCO_SUBIU, NOTICIA_FASE, NOTICIA_GUARDIAO_CAIU, NOTICIA_GUARDIAO_PAZ, PEDREIRA_ELO,
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
-                       INFORMANTE_CARAVANA, INFORMANTE_NOME, DUPLA_NAO, campo_mudou,
+                       INFORMANTE_CARAVANA, INFORMANTE_NOME, DANO_VEM, DUPLA_NAO, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, MESTRA_REFAZ, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
@@ -149,7 +149,8 @@ PEDIDO_LENTO = 1.5                                  # segundos: acima disso o se
 
 NOTAS_DA_OFICINA = (30.0, 90.0)          # da peça que saiu mal à que saiu bem: é a faixa que a tela da forja promete
 BICHOS_DA_OFICINA = ("lobo_cinzento", "javali_de_ferro", "golem_de_minerio")
-VISTA_DA_ESTRADA = obras.vista(obras.completar({"id": 0, "receita": "espada_curta", "material": "ferro_bruto", "nota": 0, "trincou": False, "nascenca": 0, "titulo": ""}, "normal"))      # a espada igual à de todo mundo
+VISTA_COMUM = {arma: obras.vista(obras.completar({"id": 0, "receita": r, "material": "ferro_bruto", "nota": 0, "trincou": False, "nascenca": 0, "titulo": ""}, "normal"))      # a arma igual à de todo mundo
+               for arma, r in (("espada", "espada_curta"), ("cajado", "cajado"), ("arco", "arco"), ("sino", "sino"))}
 NA_MAO_DITA = {"espada": "a espada", "cajado": "o cajado", "arco": "o arco", "sino": "o sino"}
 
 class ErroDoServico(Exception):
@@ -977,6 +978,7 @@ class Servico:
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
                 "obras": [dict(o) for o in [x for x in v.obras if not x.get("entregue")][-8:]], "frascos": [dict(f) for f in v.frascos], "armas": self._armas(v), "empunhada": v.empunhada, "conquistas": dict(v.conquistas),
+                "arma_comum": {"nome": ARMA_COMUM[CAMINHOS[v.preset].na_mao], "vista": VISTA_COMUM[CAMINHOS[v.preset].na_mao], "dano": previsao.na_tela(previsao.dano(v.combatente, 1.0))},
                 "moedas": v.moedas, "cabe_na_bolsa": CONSTITUICAO.bolsa_max, "casa": bool(v.casa["nivel"]), "observa": bool(v.observa), "diario": vestigios.diario(v.vestigios),
                 "inventario": self._mostrar_itens(v.inventario),
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
@@ -1156,8 +1158,19 @@ class Servico:
         mostra = [o for o in boas if o["id"] == v.empunhada or o in soltas[-9:] or o in de_lote[-9:]]      # as de lote têm cota própria: senão as antigas nunca chegam à venda
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
                 | {"na_mao": o["id"] == v.empunhada and not naos[o["id"]], "porque_nao": naos[o["id"]], "arma": obras.ARMA_DE[o["receita"]], "fio": round(obras.fio(o), 2),
-                   "dano": 0 if naos[o["id"]] else previsao.na_tela(previsao.dano(v.combatente, obras.fio(o))), "complemento": COMPLEMENTO_NOME.get(o.get("complemento"), ""), "complemento_faz": COMPLEMENTO_FAZ.get(o.get("complemento"), ""), "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": 0.0 if naos[o["id"]] else round(100 * (obras.fio(o) - 1.0), 1), "vista": obras.vista(o), **self._desgaste(v, o),
+                   "dano": 0 if naos[o["id"]] else previsao.na_tela(previsao.dano(v.combatente, obras.fio(o))), "complemento": COMPLEMENTO_NOME.get(o.get("complemento"), ""), "complemento_faz": COMPLEMENTO_FAZ.get(o.get("complemento"), ""), "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "conta": [] if naos[o["id"]] else self._conta_do_dano(v, o), "ganho": 0.0 if naos[o["id"]] else round(100 * (obras.fio(o) - 1.0), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
+
+    @staticmethod
+    def _conta_do_dano(v: Visitante, o: dict[str, Any]) -> list[dict[str, Any]]:
+        """O dano da tela em parcelas que fecham: o que o arredondamento deixa sobrar vai para o metal."""
+        comum, cheio = previsao.dano(v.combatente, 1.0), previsao.na_tela(previsao.dano(v.combatente, obras.fio(o)))
+        partes = {k: previsao.na_tela(comum * x) for k, x in obras.de_onde_vem(o).items()}
+        partes["metal"] += cheio - previsao.na_tela(comum) - sum(partes.values())
+        dito = {"metal": DANO_VEM["metal"].format(metal=OFICINA_METAL[o["material"]][0].lower() if o["material"] in OFICINA_METAL else "ferro bruto"),
+                "nota": DANO_VEM["sua_mao" if o["autor"] == v.pid else "outra_mao"].format(nota=round(o["nota"])),
+                "raridade": DANO_VEM["raridade"].format(raridade={"epica": "épica", "lendaria": "lendária"}.get(o["raridade"], o["raridade"])), "desgaste": DANO_VEM["desgaste"]}
+        return [{"de": DANO_VEM["estrada"], "quanto": previsao.na_tela(comum)}, *({"de": dito[k], "quanto": n} for k, n in partes.items() if n)]
 
     @staticmethod
     def _desgaste(v: Visitante, o: dict[str, Any]) -> dict[str, Any]:
@@ -3461,7 +3474,7 @@ class Servico:
             return {k: p[k] for k in ("id", "nome", "titulo", "material", "nota", "raridade")} | {
                 "vista": obras.vista(p), "dano": previsao.na_tela(previsao.dano(o.combatente, obras.fio(p))), "icone": self._o_que_a_faz_unica(p)["icone"]}
         cabem = [p for p in quem_ve.obras if obras.pode_empunhar(p) and not self._porque_nao_empunha(o, p) and p["id"] != quem_ve.empunhada]
-        return {"companheiro": True, "classe": PRESETS[o.preset]["nome"], "dano_comum": previsao.na_tela(previsao.dano(o.combatente, 1.0)), "vista_comum": VISTA_DA_ESTRADA,
+        return {"companheiro": True, "classe": PRESETS[o.preset]["nome"], "dano_comum": previsao.na_tela(previsao.dano(o.combatente, 1.0)), "vista_comum": VISTA_COMUM[CAMINHOS[o.preset].na_mao],
                 "arma": {**peca(na_mao), "sua": na_mao.get("de") == quem_ve.pid} if na_mao is not None else None,
                 "pode_dar": sorted(map(peca, cabem), key=lambda p: (-p["dano"], -p["nota"]))[:36]}
 

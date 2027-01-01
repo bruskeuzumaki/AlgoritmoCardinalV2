@@ -131,6 +131,9 @@ OFICINA_DE_OUTRO = "Você não pode equipar esta arma. Forje-a para dar a algué
 OFICINA_DE_QUEM = {"espada": "Guerreiro e Guardião do aço", "cajado": "Mago", "arco": "Caçador", "sino": "Sacerdotisa"}
 OFICINA_DE_NINGUEM = "Todo caminho pode fazer. Não se equipa: serve para treinar a mão e cumprir encomendas."
 OFICINA_VEREDITO = {"sim": "Melhor que a sua, mesmo se sair mal.", "talvez": "Só fica melhor que a sua se sair boa.", "igual": "Quase igual à sua.", "nao": "A sua já é melhor."}
+# De onde vem o dano de uma arma, linha a linha, na ficha dela. É explicação, e não história: por isso diz nota e raridade
+DANO_VEM = {"estrada": "A arma da estrada já daria", "metal": "O metal: {metal}", "sua_mao": "A sua mão na forja: nota {nota}", "outra_mao": "A mão de quem forjou: nota {nota}",
+            "raridade": "A raridade: {raridade}", "desgaste": "O fio gasto"}
 ARMA_COMUM = {"espada": "Espada comum", "cajado": "Cajado comum", "arco": "Arco comum", "sino": "Sino comum"}
 
 # --- o que fica no ar quando a peça sai da bigorna -----------------------------------------------------------

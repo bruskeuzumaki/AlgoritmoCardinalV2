@@ -66,7 +66,7 @@ struct FLinhaDoChat
 	}
 };
 
-enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Armas, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio, Escolha };
+enum class EPainel : uint8 { Nenhum, Personagem, Diario, Guilda, Vestigio, Opcoes, Grupo, Bolsa, Mapa, Fornalha, Casa, Informante, Pedreira, Arvores, Comercio, Escolha };
 
 /** Algo que se pode examinar; o servidor só conta os que estão perto. */
 struct FVestigio
@@ -394,8 +394,9 @@ public:
 	void Engastar(int32 Obra, const FString& Material, const FString& Raridade);
 	/** Prende um achado na arma; material vazio tira o que está nela. */
 	void PrenderNaArma(int32 Obra, const FString& Material);
-	/** Qual lâmina o painel mostra de perto; 0 = a da mão, ou a mais nova. */
-	int32 ObraEscolhida = 0;
+	int32 AbaDaBolsa = 0;                  // 0 tudo, 1 armas, 2 materiais, 3 utilidades
+	int32 PaginaDaBolsa = 0;
+	FString ItemVisto;                     // o item da ficha; vazio, a arma da mão
 	// --- grupo (ZonaGrupo.cpp) ---
 	void AbrirGrupo();
 	/** Acao: convidar (Quem = apelido), aceitar ou recusar (Quem = grupo), sair, ou vazio para só reler. */

@@ -717,7 +717,7 @@ void ACardinalZona::Evento(const FObj& E)
 		Registrar(FString::Printf(TEXT("Experiência: +%.1f."), Num(E, TEXT("xp"))), Verde, EAba::Combate, true);
 		Flutuar(FString::Printf(TEXT("+%.1f XP"), Num(E, TEXT("xp"))), OndeEsta(Txt(E, TEXT("criatura"))), Verde, 20.f);
 		NaGuilda(FString(), FString());                     // o contrato pode ter andado
-		if (Painel == EPainel::Personagem || Painel == EPainel::Armas || Painel == EPainel::Bolsa) BuscarPerfil();
+		if (Painel == EPainel::Personagem || Painel == EPainel::Bolsa) BuscarPerfil();
 		const float Falta = FMath::Max(Eu ? Eu->Figura->AteOContato() : 0.f, MeuTiroChega - static_cast<float>(GetWorld()->GetTimeSeconds()));
 		Depois(Falta + 0.06f, [this]() { SomDaTela(TEXT("abate")); });      // depois da pancada que o derrubou
 	}
@@ -1412,15 +1412,15 @@ bool ACardinalZona::EventoDaMasmorra(const FString& Tipo, const FObj& E)
 
 void ACardinalZona::AbrirArmas()
 {
-	if (Painel == EPainel::Armas)
+	// a mesma janela da bolsa, já nas armas
+	if (Painel == EPainel::Bolsa && AbaDaBolsa == 1)
 	{
 		Fechar();
 		return;
 	}
-	Painel = EPainel::Armas;
-	ObraEscolhida = 0;
-	SomDaTela(TEXT("alvo"));
-	BuscarPerfil();
+	if (Painel != EPainel::Bolsa) AbrirBolsa();
+	AbaDaBolsa = 1;
+	PaginaDaBolsa = 0;
 }
 
 void ACardinalZona::AbrirBolsa()
@@ -1431,6 +1431,8 @@ void ACardinalZona::AbrirBolsa()
 		return;
 	}
 	Painel = EPainel::Bolsa;
+	AbaDaBolsa = PaginaDaBolsa = 0;
+	ItemVisto.Empty();
 	SomDaTela(TEXT("pagina"), 0.8f);
 	BuscarPerfil();
 }

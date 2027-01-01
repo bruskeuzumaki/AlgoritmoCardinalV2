@@ -33,8 +33,8 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | E | levanta um aliado caído; fala com a Mestra; usa a bigorna; acende uma fornalha ou viaja por ela; abre o casebre da encruzilhada; fala com Ória, no Pouso; olha o bloco da Pedreira Calada, e puxa as correntes lá embaixo; entra e sai da masmorra; toca placas e gongo; examina; fecha o painel aberto |
 | M | mapa: o que você já viu, as regiões de caça e as suas missões. Botões Perto, Longe e Tudo. Clique para pôr uma bandeira |
 | C | você: nível, atributos e o que cada um muda. Com **Shift**, o + e o − andam de cinco em cinco |
-| B | bolsa: equipamento, obras e materiais. Clique numa lâmina para empunhar |
-| K | suas armas: empunhar, guardar, prender ou tirar um achado, engastar um núcleo e, perto da bigorna, consertar |
+| B | equipamento: o que você usa, a bolsa e a ficha do item escolhido, comparado com o seu. Dali se equipa, guarda, prende um complemento, engasta um núcleo, conserta (perto da bigorna), vende ou leva ao leilão |
+| K | a mesma janela, já aberta nas armas |
 | J | diário: vitórias, quedas, as suas obras e o que você examinou |
 | X | guarda e saca a espada |
 | Ctrl esquerdo (segurar) ou V (ligar) | passo leve: anda devagar e sem barulho |
@@ -127,7 +127,7 @@ O `atualizar.bat` copia, uma vez só, o corpo humano e as animações que já v�
 | `Alquimia`, `HudAlquimia` | a bancada do alquimista e a fila de lotes |
 | `HudMestra` | a conversa com a Mestra e a página dos contratos |
 | `ZonaComercio`, `HudComercio` | leilão, encomendas e fundição (botão "Leilão e encomendas" no painel da Guilda) |
-| `Lamina`, `HudArmas`, `HudBolsa` | a aparência de cada lâmina (na mão e no ícone), o painel delas e a bolsa |
+| `Lamina`, `HudEquipamento`, `HudBolsa` | a aparência de cada lâmina (na mão e no ícone), a janela de equipamento e o quadrado de um item |
 | `Masmorra` | a boca no campo e o Depósito do Rei Golem por dentro |
 | `Cavaleiro`, `ZonaCavaleiro`, `HudCavaleiro` | a capela sem porta e o que acontece nela |
 | `ZonaMapa`, `HudMapa` | o mapa, as regiões e as missões marcadas |

@@ -398,10 +398,9 @@ void ACardinalHud::Abas(ACardinalZona* Z, float X, float Y, float L)
 {
 	const EPainel Aqui = Z->Painel;
 	Botao(TEXT("Você (C)"), X + 22.f * S, Y + 20.f * S, 92.f * S, 36.f * S, Aqui == EPainel::Personagem, [Z, Aqui]() { if (Aqui != EPainel::Personagem) Z->AbrirPersonagem(); });
-	Botao(TEXT("Bolsa (B)"), X + 119.f * S, Y + 20.f * S, 96.f * S, 36.f * S, Aqui == EPainel::Bolsa, [Z, Aqui]() { if (Aqui != EPainel::Bolsa) Z->AbrirBolsa(); });
-	Botao(TEXT("Armas (K)"), X + 220.f * S, Y + 20.f * S, 98.f * S, 36.f * S, Aqui == EPainel::Armas, [Z, Aqui]() { if (Aqui != EPainel::Armas) Z->AbrirArmas(); });
-	Botao(TEXT("Diário (J)"), X + 323.f * S, Y + 20.f * S, 98.f * S, 36.f * S, Aqui == EPainel::Diario, [Z, Aqui]() { if (Aqui != EPainel::Diario) Z->AbrirDiario(); });
-	Botao(TEXT("Opções (O)"), X + 426.f * S, Y + 20.f * S, 104.f * S, 36.f * S, false, [Z]() { Z->AbrirOpcoes(); });
+	Botao(TEXT("Equipamento (B)"), X + 119.f * S, Y + 20.f * S, 154.f * S, 36.f * S, Aqui == EPainel::Bolsa, [Z, Aqui]() { if (Aqui != EPainel::Bolsa) Z->AbrirBolsa(); });
+	Botao(TEXT("Diário (J)"), X + 278.f * S, Y + 20.f * S, 98.f * S, 36.f * S, Aqui == EPainel::Diario, [Z, Aqui]() { if (Aqui != EPainel::Diario) Z->AbrirDiario(); });
+	Botao(TEXT("Opções (O)"), X + 381.f * S, Y + 20.f * S, 104.f * S, 36.f * S, false, [Z]() { Z->AbrirOpcoes(); });
 	Botao(TEXT("X"), X + L - 60.f * S, Y + 20.f * S, 36.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
 }
 
@@ -663,8 +662,7 @@ void ACardinalHud::DrawHUD()
 	else if (Z->Painel == EPainel::Escolha) EscolhaNoCinzal(Z, W, H);
 	else if (Z->Painel == EPainel::Opcoes) Opcoes(Z, W, H);
 	else if (Z->Painel == EPainel::Grupo) Grupo(Z, W, H);
-	else if (Z->Painel == EPainel::Armas) Armas(Z, H);
-	else if (Z->Painel == EPainel::Bolsa) Bolsa(Z, H);
+	else if (Z->Painel == EPainel::Bolsa) Equipamento(Z, W, H);
 	else if (Z->Painel == EPainel::Mapa) Mapa(Z, W, H);
 	else if (Z->Painel == EPainel::Fornalha) Fornalha(Z, W, H);
 	else if (Z->Painel == EPainel::Casa) Casa(Z, W, H);

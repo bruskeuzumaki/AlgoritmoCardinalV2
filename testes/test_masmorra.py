@@ -149,6 +149,27 @@ class TestMasmorra(unittest.TestCase):
         self.assertEqual(rei.vida, rei.vida_total)
         self.assertEqual(j.pos, mm.CHEGADA)
 
+    def test_a_coluna_que_caiu_nao_esconde_mais_ninguem(self):
+        """O autor, 01/01/2027: atrás da coluna quebrada, quem batia de longe ouvia que havia algo no caminho."""
+        z, rei = self.rei()
+        for i, (x, y) in enumerate(mm.COLUNAS):
+            a, b = (x - 3.0, y), (x + 3.0, y)
+            self.assertFalse(z._longe_ve(a, b))
+            z._cair_a_pancada({"pos": (x, y), "ate": z.t})
+            self.assertFalse(z.colunas[i])
+            self.assertTrue(z._longe_ve(a, b))
+            self.assertTrue(z.terreno.livre((x, y)))
+            for onde, inteira in zip(mm.COLUNAS, z.colunas):                 # as outras continuam a esconder
+                self.assertEqual(z.terreno.livre(onde), not inteira)
+        mm.por_colunas(z.terreno, [True] * 4)                                # ele as ergue de volta
+        self.assertEqual(z.terreno.linhas, mm.terreno_da_planta().linhas)
+
+    def test_cada_deposito_tem_as_suas_colunas(self):
+        um, outro = self.rei()[0], self.rei()[0]
+        um._cair_a_pancada({"pos": mm.COLUNAS[0], "ate": um.t})
+        self.assertTrue(um.terreno.livre(mm.COLUNAS[0]))
+        self.assertFalse(outro.terreno.livre(mm.COLUNAS[0]))
+
     def test_o_outro_jeito(self):
         vencidas = []
         z, rei = self.rei(ao_vencer=lambda pids, paz: vencidas.append((pids, paz)) or {})

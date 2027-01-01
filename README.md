@@ -108,10 +108,11 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | | O que mudou | Situação |
 |---|---|---|
 | **Ninguém precisa descer sozinho** | Duas pessoas esperam na porta do Depósito. Elas só descem com quem já sabe como luta, e carregam a mesma espada que todo mundo. A que você forjar para elas, elas usam. | Vista no jogo |
-| **Forjar bem aparece no número** | Cada metal pesa mais que o anterior, e a mão de quem forja também. Os bichos longe da vila aguentam mais, e quem chega lá com a espada de todo mundo sente. | Na bancada |
-| **O Depósito voltou a ser para um grupo** | Os bichos de lá perdiam quase toda a vida no primeiro golpe de quem os feria de longe. Não perdem mais, e agora batem como quem guarda alguma coisa. | Na bancada |
-| **O que você carrega, numa janela só** | A bolsa e as armas agora moram juntas. Escolha uma peça e veja de onde vem a força dela, ao lado da que está na sua mão. | Na bancada |
-| **Os dois não atrapalham mais lá embaixo** | Quem desce com você deixou de atrapalhar a luta lá do fundo. | Na bancada |
+| **Forjar bem aparece no número** | Cada metal pesa mais que o anterior, e a mão de quem forja também. Os bichos longe da vila aguentam mais, e quem chega lá com a espada de todo mundo sente. | Vista no jogo |
+| **O Depósito voltou a ser para um grupo** | Os bichos de lá perdiam quase toda a vida no primeiro golpe de quem os feria de longe. Não perdem mais, e agora batem como quem guarda alguma coisa. | Vista no jogo |
+| **O que você carrega, numa janela só** | A bolsa e as armas agora moram juntas. Escolha uma peça e veja de onde vem a força dela, ao lado da que está na sua mão. | Vista no jogo |
+| **Os dois não atrapalham mais lá embaixo** | Quem desce com você deixou de atrapalhar a luta lá do fundo. | Vista no jogo |
+| **Pedra caída não esconde ninguém** | No fundo do Depósito, quem lutava de longe atrás de uma coluna já quebrada não acertava nada. Agora acerta. | Na bancada |
 
 ### 31 de dezembro de 2026
 

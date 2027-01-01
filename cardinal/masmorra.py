@@ -94,6 +94,20 @@ def terreno_da_planta() -> Terreno:
     return Terreno((ox, oz), CELULA, linhas)
 
 
+def _em_volta(ter: Terreno, onde: tuple[float, float]) -> list[tuple[int, int]]:
+    """As células que só uma coluna ocupa: nada mais do salão encosta nelas."""
+    r = RAIO_DA_COLUNA + CORPO
+    (i0, j0), (i1, j1) = ter._celula((onde[0] - r, onde[1] - r)), ter._celula((onde[0] + r, onde[1] + r))
+    return [(i, j) for i in range(i0, i1 + 1) for j in range(j0, j1 + 1) if math.dist(ter._centro((i, j)), onde) <= r]
+
+
+def por_colunas(ter: Terreno, colunas: list[bool]) -> None:
+    """Põe no chão livre só as colunas de pé. A que caiu não segura passo, nem flecha, nem magia: na tela ela já não está lá."""
+    for onde, inteira in zip(COLUNAS, colunas):
+        for i, j in _em_volta(ter, onde):
+            ter.linhas[i][j] = not inteira
+
+
 class Masmorra(ZonaViva):
     paredes = True
 
@@ -279,6 +293,7 @@ class Masmorra(ZonaViva):
         for i, (inteira, onde) in enumerate(zip(self.colunas, COLUNAS)):
             if inteira and _dist(onde, p["pos"]) <= RAIO_DA_PANCADA + RAIO_DA_COLUNA:
                 self.colunas[i] = False
+                por_colunas(self.terreno, self.colunas)
                 self.rachada_ate = self.t + TEMPO_RACHADA
                 rei.atordoada_ate = self.t + TONTO
                 self._ev("coluna", qual=i)
@@ -298,6 +313,7 @@ class Masmorra(ZonaViva):
                 self._cair_a_pancada(p)
         if antes == "combate" and rei.estado == "voltando":                  # ninguém de pé: ele arruma a casa e espera
             self.colunas = [True] * len(COLUNAS)
+            por_colunas(self.terreno, self.colunas)
             self.pancadas, self.chamados, self.rachada_ate, self._toques = [], 0, -1.0, []
             for cid in AJUDANTES:
                 self.criatura(cid).estado = "morta"

@@ -421,7 +421,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
     post(servidor, "/api/observatorio", {"token": token, "aceita": True, "teste": True})      # entra nas contagens, do lado dos testes
     z = post(servidor, "/api/zona/entrar", {"token": token, "zona": "campo_aberto"})
     inicio = time.monotonic()
-    chao = terreno.da_zona("campo_aberto")
+    chao, de_pe = terreno.da_zona("campo_aberto"), None
     barra, r, desde = z["barra"], z["retrato"], 0
     pos, alvo, descanso = list(r["jogador"]["pos"]), None, 0.0
     lider, ver_grupo, fundo = None, 0.0, None
@@ -503,6 +503,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                     else:
                         print(f"{z['apelido']} foi para o {z['nome']}.")
                         fundo = NoFundo(rng, z["barra"], espera=True) if z["zona"] == "fundo" else None
+                        de_pe = [True] * len(masmorra.COLUNAS)
                         inicio, chao = time.monotonic(), fundo.chao if fundo else masmorra.terreno_da_planta() if z["zona"] == "dungeon" else terreno.da_zona(z["zona"])
                         limite = None if limite is None else max(0.0, limite - t)
                         r, desde, alvo, descanso, ver_grupo = z["retrato"], 0, None, 0.0, 1.5
@@ -513,6 +514,9 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                 pos = list(j["pos"])                      # o servidor manda: renasceu, investiu ou ficou para trás
             caido = min((o for o in r["outros"] if o["grupo"] and o["caido"]), key=lambda o: math.dist(pos, o["pos"]), default=None)
             chefe = next((o for o in r["outros"] if o["id"] == lider), None)
+            if chao and z["zona"] == "dungeon" and (colunas := r.get("masmorra", {}).get("colunas")) not in (None, de_pe):
+                masmorra.por_colunas(chao, colunas)               # por onde a coluna caiu já se passa
+                de_pe = list(colunas)
             perigo = next((p for p in r.get("masmorra", {}).get("pancadas", []) if math.dist(p["pos"], pos) < p["raio"] + 0.6), None)
             if fundo is not None and "guardiao" in r:
                 pos, feitas = fundo.decidir(r, pos, t)

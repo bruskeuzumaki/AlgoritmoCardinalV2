@@ -1269,11 +1269,11 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	if (Lado != INDEX_NONE) Dica = FString::Printf(TEXT("%d   Passo para o Lado"), (Lado + 1) % 10);
 	else if (VaiSaltar()) Dica = TEXT("Corra de lado");
 	else if (Devedor && Devedor->bAjoelhado) Dica = TEXT("Não se mexa");
-	else if (DoCavaleiro == TEXT("golpear")) Dica = Erguida() >= 0.f ? TEXT("Solte E para golpear") : TEXT("Segure E para erguer a espada. Quanto mais alto, mais forte. Ou vá embora");
+	else if (DoCavaleiro == TEXT("golpear")) Dica = Erguida() >= 0.f ? TEXT("Solte E para golpear") : TEXT("Segure E para erguer a arma. Quanto mais alto, mais forte. Ou vá embora");
 	else if (DoCavaleiro == TEXT("ajoelhar")) Dica = TEXT("E   ajoelhar diante dele");
 	else if (DoCavaleiro == TEXT("desafiar")) Dica = TEXT("E   cruzar espadas com ele");
 	else if (PertoDaMestra()) Dica = TEXT("E   falar com a Mestra da Guilda");
-	else if (PertoDaForja()) Dica = LaminaPedeConserto() ? TEXT("E   usar a bigorna        K   consertar a sua lâmina") : TEXT("E   usar a bigorna");
+	else if (PertoDaForja()) Dica = LaminaPedeConserto() ? TEXT("E   usar a bigorna        K   consertar a sua arma") : TEXT("E   usar a bigorna");
 	else if (PertoDaAlquimia()) Dica = TEXT("E   usar a bancada do alquimista");
 	else if (Masmorra && !Masmorra->AoAlcance(Eu->GetActorLocation()).IsEmpty())
 		Dica = Masmorra->AoAlcance(Eu->GetActorLocation()) == TEXT("gongo") ? TEXT("E   tocar o gongo") : TEXT("E   pressionar a placa");
@@ -1294,13 +1294,13 @@ void ACardinalZona::Dicas(float DeltaSeconds)
 	else if (!(V & Andou)) Dica = TEXT("W A S D para andar");
 	else if (!(V & Girou)) Dica = TEXT("Segure o botão direito e mova o mouse para olhar em volta");
 	else if (!(V & Mirou) && bCriaturaPerto) Dica = TEXT("Tab escolhe a criatura mais próxima");
-	else if (!(V & Bateu) && !Alvo.IsEmpty()) Dica = TEXT("Botão direito na criatura, ou F, começa o ataque. As teclas 1, 2 e 3 são as suas habilidades");
-	else if (!(V & Empunhou) && Lista(Perfil, TEXT("armas")).Num() > 0) Dica = TEXT("Você tem uma lâmina que você mesmo forjou. K para empunhar");
+	else if (!(V & Bateu) && !Alvo.IsEmpty()) Dica = TEXT("Botão direito na criatura, ou F, começa o ataque. Os números do teclado usam as suas habilidades");
+	else if (!(V & Empunhou) && Lista(Perfil, TEXT("armas")).Num() > 0) Dica = TEXT("Você tem uma arma que você mesmo forjou. K para empunhar");
 	else if (!(V & Agrupou) && Jogadores.Num() > 0) Dica = TEXT("Tem mais gente no campo. G mostra quem está por perto e convida para um grupo");
 	else if (!(V & Examinou) && bAlgoBrilha) Dica = TEXT("Alguma coisa brilha em azul aqui perto. Vá olhar");
 	else if (!(V & Falou)) Dica = TEXT("A Mestra da Guilda, ao lado do quadro de avisos, tem trabalho para você");
 	else if (Embaixo()) return;
-	else if (!(V & Guardou) && !bCriaturaPerto && (V & Bateu)) Dica = TEXT("X guarda e saca a espada. Nem todo lugar pede uma na mão");
+	else if (!(V & Guardou) && !bCriaturaPerto && (V & Bateu)) Dica = TEXT("X guarda e saca a arma. Nem todo lugar pede uma na mão");
 	else if (!(V & Forjou) && FVector::Dist2D(Eu->GetActorLocation(), Forja ? Forja->Bigorna() : FVector::ZeroVector) < 1800.0) Dica = TEXT("A oficina da vila está aberta. O fogo é de quem quiser usar");
 }
 
@@ -1332,9 +1332,22 @@ void ACardinalZona::PedirComChave(const FString& Rota, const FString& Campos, FR
 		});
 }
 
+// o motivo que só interessa a quem programa (servico.py, MOTIVO_TECNICO) não vai para a tela: fica no registro do Unreal e no terminal do servidor
+FString ACardinalZona::SemMotivoTecnico(const FString& Motivo)
+{
+	static const TCHAR* const Marcas[] = {TEXT("desconhecid"), TEXT("malformad"), TEXT("ação do futuro"), TEXT("ação antiga demais"), TEXT("entradas demais")};
+	for (const TCHAR* const Marca : Marcas)
+		if (Motivo.Contains(Marca))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Cardinal: o servidor recusou: %s"), *Motivo);
+			return TEXT("Alguma coisa deu errado. Tente de novo.");
+		}
+	return Motivo;
+}
+
 FString ACardinalZona::FraseDaJanela(const FString& Motivo)
 {
-	FString T = Motivo.TrimStartAndEnd();
+	FString T = SemMotivoTecnico(Motivo).TrimStartAndEnd();
 	if (T.IsEmpty() || T == TEXT("sem resposta"))
 		return TEXT("O servidor não respondeu a tempo. Veja se ele está ligado e tente de novo em instantes.");
 	T = T.Left(1).ToUpper() + T.Mid(1);
@@ -1407,7 +1420,7 @@ bool ACardinalZona::EventoDaMasmorra(const FString& Tipo, const FObj& E)
 	}
 	else if (Tipo == TEXT("coluna"))
 	{
-		Registrar(TEXT("A coluna desabou sobre o capataz. A couraça rachou!"), Aviso_, EAba::Combate);
+		Registrar(TEXT("A coluna desabou sobre o Rei Golem. A couraça rachou!"), Aviso_, EAba::Combate);
 		SomDaTela(TEXT("desaba"));
 		if (Eu) Eu->Tremer(18.f);
 	}
@@ -1421,7 +1434,7 @@ bool ACardinalZona::EventoDaMasmorra(const FString& Tipo, const FObj& E)
 	}
 	else if (Tipo == TEXT("conta"))
 	{
-		Registrar(TEXT("O capataz ergue os dois braços, e as tochas começam a se apagar."), Rubro, EAba::Combate);
+		Registrar(TEXT("O Rei Golem ergue os dois braços, e as tochas começam a se apagar."), Rubro, EAba::Combate);
 		if (Efeitos) Efeitos->SomDaTela(TEXT("aviso"), 0.5f);
 		SomDaTela(TEXT("gongo"), 0.5f);
 	}
@@ -1432,8 +1445,8 @@ bool ACardinalZona::EventoDaMasmorra(const FString& Tipo, const FObj& E)
 		SomDaTela(TEXT("desaba"));
 		if (Eu) Eu->Tremer(24.f);
 	}
-	else if (Tipo == TEXT("chamado")) Registrar(TEXT("O capataz bate no peito, e um trabalhador larga a carga e vem."), Rubro, EAba::Combate);
-	else if (Tipo == TEXT("refez")) Registrar(TEXT("O capataz ergue as colunas de volta, uma por uma, e retoma o trabalho."), Areia, EAba::Combate);
+	else if (Tipo == TEXT("chamado")) Registrar(TEXT("O Rei Golem bate no peito, e um trabalhador larga a carga e vem."), Rubro, EAba::Combate);
+	else if (Tipo == TEXT("refez")) Registrar(TEXT("O Rei Golem ergue as colunas de volta, uma por uma, e retoma o trabalho."), Areia, EAba::Combate);
 	else if (Tipo == TEXT("masmorra_vencida"))
 	{
 		if (Sim(E, TEXT("em_paz")))
@@ -1492,7 +1505,7 @@ void ACardinalZona::Engastar(int32 Obra, const FString& Material, const FString&
 		{
 			Perfil = P;
 			SomDaTela(TEXT("chiado"));
-			Registrar(TEXT("O núcleo se desfez na lâmina, e ficou."), FLinearColor(1.f, 0.72f, 0.3f));
+			Registrar(TEXT("O núcleo se desfez na arma, e ficou."), FLinearColor(1.f, 0.72f, 0.3f));
 			if (Eu) Eu->Figura->Pulsar();
 		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); });
@@ -1651,6 +1664,7 @@ void ACardinalZona::MostrarErro(const FString& Texto)
 		}
 		return;
 	}
-	Erro = Texto.Left(1).ToUpper() + Texto.Mid(1);
+	Erro = SemMotivoTecnico(Texto);
+	Erro = Erro.Left(1).ToUpper() + Erro.Mid(1);
 	ErroEm = GetWorld()->GetTimeSeconds();
 }

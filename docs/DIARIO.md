@@ -16,6 +16,7 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **Pedra caída não esconde ninguém** | No fundo do Depósito, quem lutava de longe atrás de uma coluna já quebrada não acertava nada. Agora acerta. | Vista no jogo |
 | **O fundo do Depósito ficou perigoso de verdade** | O Rei Golem aprendeu a fazer valer o lugar onde trabalha. Desça acordado. | Vista no jogo |
 | **Alguém passou por lá antes** | A história do primeiro capítulo agora acaba onde prometia acabar: lá embaixo. | Vista no jogo |
+| **Os textos foram revistos** | Cada coisa tem um nome só: classe, missão, Depósito do Rei Golem. E as histórias do ferreiro velho agora combinam. | Na bancada |
 | **Há um lugar de que os javalis têm medo** | Longe da estrada, o chão aparece riscado em linha reta. A vila fala disso baixo, e cada um conta um pedaço. Vá acompanhado, ou vá para ver. | Vista no jogo |
 | **Duas coisas novas para prender na arma** | Nenhuma das duas se compra, e nenhuma se acha duas vezes. | Na bancada |
 | **O que se pode usar se mostra** | Gente, oficinas, portas e achados ganharam o mesmo contorno dourado. Ao alcance da mão, ele se acende sozinho. | Vista no jogo |

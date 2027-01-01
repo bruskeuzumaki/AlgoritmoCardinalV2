@@ -303,6 +303,7 @@ public:
 	EPainel PainelDoAviso = EPainel::Nenhum;
 	/** Frase inteira e legível: o servidor às vezes manda "sem resposta" ou um texto sem ponto. */
 	static FString FraseDaJanela(const FString& Motivo);
+	static FString SemMotivoTecnico(const FString& Motivo);
 	FString FiltroDaPeca, FiltroDaRaridade;          // vazio = todas
 	bool bCompreJa = true;
 	/** O pedido que se escreve. O piso e o teto do ouro vêm do servidor. */

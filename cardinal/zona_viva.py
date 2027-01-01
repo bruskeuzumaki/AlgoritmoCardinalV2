@@ -628,11 +628,11 @@ class ZonaViva(Artes):
         if j.caido(self.t):
             motivo = "você caiu"
         elif o is None or not o.caido(self.t):
-            motivo = "não há ninguém caído para reanimar"
+            motivo = "não há ninguém caído para levantar"
         elif o not in self._aliados(j.pid):
-            motivo = "só dá para reanimar alguém do seu grupo"
+            motivo = "só dá para levantar alguém do seu grupo"
         elif _dist(j.pos, o.pos) > ALCANCE_DE_REANIMAR:
-            motivo = "chegue mais perto para reanimar"
+            motivo = "chegue mais perto para levantar"
         elif j.conj is not None:
             motivo = "já está conjurando"
         elif not self._levantavel(o):
@@ -876,7 +876,7 @@ class ZonaViva(Artes):
                     if o is not None and o.caido(t) and _dist(j.pos, o.pos) <= ALCANCE_DE_REANIMAR + 0.5 and self._levantavel(o):
                         self._erguer(j, o, o.vida * VIDA_AO_REANIMAR)
                     else:
-                        self._ev("falhou", para=j.pid, id="reanimar", motivo="não deu para reanimar")
+                        self._ev("falhou", para=j.pid, id="reanimar", motivo="não deu para levantar")
                 else:
                     h = HABILIDADES[conj["id"]]
                     alvo = self._alvo_de(j, conj["alvo"])

@@ -47,7 +47,7 @@ VESTIGIOS = (
              "palavrinha que vinha antes de cada um. Ninguém perde tempo com as palavras pequenas.", "AL · AL · AL", "al", "a, o?"),
     Vestigio("martelada", "campo_aberto", "A marca na pedra", (9.5, 16.0),
              "Um afundamento redondo, liso como o fundo de uma tigela. Parece marca de martelo. Só que, para deixar uma "
-             "marca deste tamanho, o ferreiro teria de ser mais alto que a torre da vila, e a pancada teria de vir de baixo."),
+             "marca deste tamanho, o ferreiro teria de ser mais alto que a capela, e a pancada teria de vir de baixo."),
     Vestigio("soleira", "campo_aberto", "A soleira das ruínas", (6.0, 76.2),
              "As folhas de pedra não encostam uma na outra. Pela fresta passa luz e passa calor, mas não passa vento. No alto "
              "do arco, cada palavra tem a altura de um homem.", "VEL KAR · VEL ANDRO · AL DRAVA", "drava", ""),
@@ -68,7 +68,7 @@ VESTIGIOS = (
              "pó, faz muito tempo que ele espera alguém vir dizer que podem parar."),
     Vestigio("martelo", "dungeon", "O martelo", ONDE_O_MARTELO,
              "Um martelo de ferreiro, encostado na parede, de pé. Ninguém o deixou cair. O cabo está gasto no formato de uma mão só. "
-             "Não há mais nada aqui, e não há mais ninguém.", sabe="O ferreiro velho chegou até aqui.", falta="Por onde ele seguiu sem o martelo?", so_vencida=True),
+             "Não há mais nada aqui.", sabe="O ferreiro velho chegou até aqui.", falta="Por onde ele seguiu sem o martelo?", so_vencida=True),
 )
 MARTELO = "martelo"
 

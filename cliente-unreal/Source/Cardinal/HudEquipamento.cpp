@@ -280,8 +280,8 @@ void ACardinalHud::Equipamento(ACardinalZona* Z, float W, float H)
 	}
 	if (V.Tipo == EEqTipo::Material)
 	{
-		C += Paragrafo(V.bPrende ? TEXT("Vai preso no cabo de uma arma, um por vez. Dá para tirar quando quiser, e ele volta inteiro.")
-			: V.bEngasta ? TEXT("Serve de núcleo: dá brilho a uma arma, no fogo da oficina. Uma vez engastado, não sai mais.") : Sim(V.Dado, TEXT("apagado")) ? TEXT("Apagado demais para uma arma. Um mais raro serviria de núcleo.") : TEXT("Não se prende em arma nenhuma."), X0, C, D3, 16.f, EqTexto) + 10.f * S;
+		C += Paragrafo(V.bPrende ? TEXT("Equipe numa arma, um por vez. Dá para tirar quando quiser, e ele volta inteiro.")
+			: V.bEngasta ? TEXT("Serve de núcleo: dá brilho a uma arma, no fogo da oficina. Uma vez engastado, não sai mais.") : Sim(V.Dado, TEXT("apagado")) ? TEXT("Apagado demais para uma arma. Um mais raro serviria de núcleo.") : TEXT("Não serve de complemento nem de núcleo."), X0, C, D3, 16.f, EqTexto) + 10.f * S;
 		const int32 Paga = Int(V.Dado, TEXT("valor"));
 		Escrever(Paga > 0 ? FString::Printf(TEXT("A Guilda paga %d por um"), Paga) : FString(TEXT("A Guilda não compra")), X0, C, 16.f, Paga > 0 ? EqChama : EqFraco);
 		C += 34.f * S;
@@ -298,7 +298,7 @@ void ACardinalHud::Equipamento(ACardinalZona* Z, float W, float H)
 	const int32 IdDela = Sua ? Sua->Id : 0;
 	const FString Material = V.Material, Raridade = V.Raridade;
 	const bool bPrender = V.bPrende;
-	AcaoDaFicha(bPrender ? TEXT("Prender na sua arma") : TEXT("Engastar na sua arma"), X0, Fim - 54.f * S, D3, !bFalta, [Z, IdDela, Material, Raridade, bPrender]()
+	AcaoDaFicha(bPrender ? TEXT("Equipar na sua arma") : TEXT("Engastar na sua arma"), X0, Fim - 54.f * S, D3, !bFalta, [Z, IdDela, Material, Raridade, bPrender]()
 	{
 		if (bPrender) Z->PrenderNaArma(IdDela, Material);
 		else Z->Engastar(IdDela, Material, Raridade);
@@ -479,7 +479,7 @@ float ACardinalHud::BotoesDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>
 	}
 	const float AY = Quantas > 0 ? BY - 64.f * S : Fim - 54.f * S;
 	const bool bAvisaFio = Conserto > 0 && !Z->PertoDaForja();
-	if (bAvisaFio) Escrever(FString::Printf(TEXT("O fio está em %d%%. Na vila, por %d moedas."), FMath::RoundToInt32(Num(Arma, TEXT("durabilidade")) * 100.0), Conserto), X, AY - 28.f * S, 15.f, EqChama);
+	if (bAvisaFio) Escrever(FString::Printf(TEXT("A arma está em %d%%. Conserte na vila, por %d moedas."), FMath::RoundToInt32(Num(Arma, TEXT("durabilidade")) * 100.0), Conserto), X, AY - 28.f * S, 15.f, EqChama);
 	const bool bPode = Txt(Arma, TEXT("porque_nao")).IsEmpty();
 	AcaoDaFicha(!bPode ? TEXT("É de outra classe") : bNaMao ? TEXT("Guardar") : TEXT("Equipar"), X, AY, L, bPode, [Z, Id, bNaMao]() { Z->Empunhar(bNaMao ? 0 : Id); });
 	return AY - (bAvisaFio ? 34.f : 8.f) * S;

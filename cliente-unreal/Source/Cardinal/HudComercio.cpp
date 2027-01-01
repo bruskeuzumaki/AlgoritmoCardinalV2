@@ -198,7 +198,7 @@ void ACardinalHud::Comercio(ACardinalZona* Z, float W, float H)
 	Linha(TEXT("Ouro"), FString::Printf(TEXT("%d (%d-%d)"), Z->EncOuro, Z->EncPiso, Z->EncTeto), [Z](int32 D) { Z->EncOuro = FMath::Clamp(Z->EncOuro + 10 * D, Z->EncPiso, Z->EncTeto); });
 	Linha(TEXT("Para"), Z->EncPara.IsEmpty() ? FString(TEXT("quem aceitar")) : Z->EncPara, [Z, Amigos](int32 D) { Z->EncPara = CmProximo(Amigos, Z->EncPara, D); });
 	C += 6.f * S;
-	C += Paragrafo(TEXT("O ouro e o ferro ficam guardados até a entrega, e voltam se o pedido vencer. Para um ferreiro do mundo (quem já forjou): ele tem 2 dias; se recusar, o pedido vai ao quadro."), X + M, C, Meio - 20.f * S, 13.f, CmFraco) + 8.f * S;
+	C += Paragrafo(TEXT("O ouro e o ferro ficam guardados até a entrega. Se o prazo acabar, voltam para você. Se escolher um ferreiro, ele tem 2 dias para responder. Se não aceitar, o pedido vai para o quadro."), X + M, C, Meio - 20.f * S, 13.f, CmFraco) + 8.f * S;
 	Botao(FString::Printf(TEXT("Publicar: %d moedas"), Z->EncOuro), X + M, C, 260.f * S, 38.f * S, Z->EncOuro > 0, [Z]() { Z->NasEncomendas(TEXT("publicar")); });
 
 	// à direita, o que está no quadro

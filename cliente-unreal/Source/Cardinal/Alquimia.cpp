@@ -170,7 +170,7 @@ void AAlquimia::Preparar()
 			A->Estado = EAlquimia::Bancada;
 			A->Receber(Sub(I, TEXT("retrato")));
 		},
-		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = Motivo + TEXT("."); } });
+		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = ACardinalZona::FraseDaJanela(Motivo); } });
 }
 
 // --- o que se faz na bancada ----------------------------------------------------------------------------------
@@ -383,7 +383,7 @@ void AAlquimia::Vender()
 			if (A->Estado == EAlquimia::Fim) A->Estado = EAlquimia::Escolha;      // quem já saiu da tela não a vê reabrir
 			A->BuscarFila();
 		},
-		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = Motivo + TEXT("."); } });
+		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = ACardinalZona::FraseDaJanela(Motivo); } });
 }
 
 void AAlquimia::Usar()
@@ -398,12 +398,12 @@ void AAlquimia::Usar()
 			AAlquimia* A = Eu.Get();
 			if (!A || !A->Zona.IsValid()) return;
 			A->bPedindo = false;
-			A->Zona->AtualizarPerfil(P, TEXT("O óleo entrou no fio da lâmina."));
+			A->Zona->AtualizarPerfil(P, TEXT("O óleo fez efeito: a arma está menos gasta."));
 			A->Resultado.Reset();
 			if (A->Estado == EAlquimia::Fim) A->Estado = EAlquimia::Escolha;      // quem já saiu da tela não a vê reabrir
 			A->BuscarFila();
 		},
-		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = Motivo + TEXT("."); } });
+		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = ACardinalZona::FraseDaJanela(Motivo); } });
 }
 
 // --- a fila de lotes ------------------------------------------------------------------------------------------
@@ -414,7 +414,7 @@ void AAlquimia::BuscarFila()
 	const TWeakObjectPtr<AAlquimia> Eu(this);
 	Zona->PedirComChave(TEXT("/api/producao"), FString(),
 		[Eu](const FObj& R) { if (AAlquimia* A = Eu.Get()) A->Fila = R; },
-		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) A->Problema = Motivo + TEXT("."); });
+		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) A->Problema = ACardinalZona::FraseDaJanela(Motivo); });
 }
 
 void AAlquimia::MaisPecas(int32 Passo)
@@ -443,7 +443,7 @@ void AAlquimia::IniciarLote()
 			A->AposFila(R);
 			A->Problema = TEXT("Lote na fila. Ele anda com os dias do mundo, com você aqui ou longe.");
 		},
-		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = Motivo + TEXT("."); } });
+		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = ACardinalZona::FraseDaJanela(Motivo); } });
 }
 
 void AAlquimia::RetirarLote(int32 Posicao)
@@ -461,7 +461,7 @@ void AAlquimia::RetirarLote(int32 Posicao)
 			A->Problema = R->HasField(TEXT("obras")) ? FString::Printf(TEXT("%d peças foram para a sua lista de obras."), Quantas) : FString::Printf(TEXT("%d frascos foram para a sua mochila."), Quantas);
 			if (A->Zona.IsValid()) A->Zona->SomDaTela(TEXT("abate"), 0.9f);
 		},
-		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = Motivo + TEXT("."); } });
+		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = ACardinalZona::FraseDaJanela(Motivo); } });
 }
 
 void AAlquimia::CancelarLote(int32 Posicao)
@@ -477,7 +477,7 @@ void AAlquimia::CancelarLote(int32 Posicao)
 			A->AposFila(R);
 			A->Problema = FString::Printf(TEXT("Lote cancelado. Voltaram %d ingredientes para a mochila."), Int(R, TEXT("devolvidos")));
 		},
-		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = Motivo + TEXT("."); } });
+		[Eu](const FString& Motivo) { if (AAlquimia* A = Eu.Get()) { A->bPedindo = false; A->Problema = ACardinalZona::FraseDaJanela(Motivo); } });
 }
 
 // --- o relógio ------------------------------------------------------------------------------------------------

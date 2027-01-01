@@ -145,7 +145,7 @@ def escolher_jeito(e: dict[str, Any], caminho: str, jeito: str) -> dict[str, Any
     if not e or e.get("hibrido") or e["degrau"] == "aprendiz" or caminho not in ESTRADAS or not _tem_jeito(e):
         raise ErroDaEstrada("ainda não é hora de escolher um jeito")
     if jeito not in ESTRADAS[caminho]["jeitos"]:
-        raise ErroDaEstrada("esse jeito não é do seu caminho")
+        raise ErroDaEstrada("esse jeito não é da sua classe")
     e["jeito"] = jeito
     h = HABILIDADES[jeito]
     return {"titulo": h.nome, "texto": h.texto, "aprendeu": [h.nome]}
@@ -253,7 +253,7 @@ def fundir(e: dict[str, Any], qual: str) -> dict[str, Any]:
 def _do_nivel(e: dict[str, Any]) -> str:
     if e["degrau"] != "aprendiz":
         return "A mão está mais certa do que ontem."
-    return {PROVA: "Na estrada há quem empreste o cajado, o arco, o sino. Abra as suas árvores (T) e prove um caminho.",
+    return {PROVA: "Na estrada há quem empreste o cajado, o arco, o sino. Abra as suas árvores (T) e prove uma classe.",
             ESCOLHE: "Você já não é só alguém que acordou na estrada. Abra as suas árvores (T) e escolha."}.get(e["nivel"], "Um pouco menos perdido.")
 
 
@@ -282,21 +282,21 @@ def forjou(e: dict[str, Any], nota: float, trincou: bool) -> list[dict[str, Any]
 def provar(e: dict[str, Any], caminho: str) -> None:
     """Andar com a arma de outro caminho, com a força que já se tem. `aprendiz` devolve o que foi emprestado."""
     if not e or e["degrau"] != "aprendiz":
-        raise ErroDaEstrada("o seu caminho já foi escolhido")
+        raise ErroDaEstrada("a sua classe já foi escolhida")
     if e["nivel"] < PROVA:
         raise ErroDaEstrada("ninguém empresta uma arma a quem chegou ontem")
     if caminho != "aprendiz" and caminho not in ESTRADAS:
-        raise ErroDaEstrada("esse caminho não se prova")
+        raise ErroDaEstrada("essa classe não se prova")
     e["prova"] = "" if caminho == "aprendiz" else caminho
 
 
 def escolher(e: dict[str, Any], caminho: str) -> dict[str, Any]:
     if not e or e["degrau"] != "aprendiz":
-        raise ErroDaEstrada("o seu caminho já foi escolhido")
+        raise ErroDaEstrada("a sua classe já foi escolhida")
     if e["nivel"] < ESCOLHE:
         raise ErroDaEstrada("ainda é cedo para escolher")
     if caminho not in ESTRADAS:
-        raise ErroDaEstrada("esse caminho não se escolhe aqui")
+        raise ErroDaEstrada("essa classe não se escolhe aqui")
     e["prova"], e["contas"] = "", {k: v for k, v in e["contas"].items() if k.startswith("forjou")}        # o que conta para a classe se vive nela
     tinha = atributos.total(e)
     _virar(e, "normal")
@@ -313,7 +313,7 @@ def proximo(e: dict[str, Any], caminho: str) -> Optional[dict[str, Any]]:
     elif e["degrau"] == "aprendiz":
         vem = [(n, HABILIDADES[h].nome) for h, n in FERRAMENTAS if n > e["nivel"]] + [(ESCOLHE, "Escolher a sua classe")]
         if not e["prova"] and e["nivel"] <= PROVA:
-            vem.append((PROVA, "Provar um caminho"))
+            vem.append((PROVA, "Provar uma classe"))
     else:
         vem = [(n, HABILIDADES[h].nome) for d, n, h in ESTRADAS.get(caminho, {"aprende": ()})["aprende"] if d == e["degrau"] and n > e["nivel"]]
         if e["degrau"] == "normal" and caminho in ESTRADAS and not e.get("jeito"):

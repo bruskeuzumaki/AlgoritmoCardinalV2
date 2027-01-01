@@ -212,7 +212,7 @@ class TestLoteDeArmas(unittest.TestCase):
         v.inventario += [("ferro_bruto", "normal")] * 4
         with self.assertRaises(ErroDoServico) as e:
             self.s.iniciar_lote(t, "ferradura", 1)
-        self.assertIn("ao vivo", str(e.exception))
+        self.assertIn("próprias mãos", str(e.exception))
         self.assertEqual(len(v.inventario), 4 + len([x for x in v.inventario if x[0] != "ferro_bruto"]))
 
     def test_o_lote_da_forja_sobrevive_a_salvar_e_voltar(self):

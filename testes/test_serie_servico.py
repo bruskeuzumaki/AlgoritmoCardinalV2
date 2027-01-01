@@ -25,7 +25,7 @@ class TestAntesDaProva(unittest.TestCase):
         com_ingredientes(s, t, 3)
         with self.assertRaises(ErroDoServico) as e:
             s.iniciar_lote(t, "oleo_de_lamina", 3)
-        self.assertIn("ao vivo", str(e.exception))
+        self.assertIn("próprias mãos", str(e.exception))
         self.assertEqual(len(s.visitantes[t].inventario), 9)
 
     def test_a_peca_ao_vivo_abre_a_porta_e_ensina(self):

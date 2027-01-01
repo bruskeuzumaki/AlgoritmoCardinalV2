@@ -124,7 +124,7 @@ class TestCaminho(unittest.TestCase):
         g.ver()
         r = g.ver()
         self.assertEqual(r["qual"], "prova")
-        self.assertEqual((r["fazer"], r["total_do_passo"], r["marca"]), ("Chegue ao nível 6 para provar um caminho", 6, None))
+        self.assertEqual((r["fazer"], r["total_do_passo"], r["marca"]), ("Chegue ao nível 6 para provar uma classe", 6, None))
         e["nivel"] = 6
         self.assertEqual(g.ver()["fazer"], historia.FAZER[jornada.PASSOS.index("prova")])
         estrada.provar(e, "mago")

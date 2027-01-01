@@ -47,7 +47,7 @@ void ACardinalHud::NoFundo(ACardinalZona* Z, float W, float H)
 	else if (F->Pedido > 0.f)
 	{
 		const bool bJa = F->AvisoDoPedido <= 0.f;
-		Agora = bJa ? TEXT("SILÊNCIO") : TEXT("Pare. Guarde a espada (X)");
+		Agora = bJa ? TEXT("SILÊNCIO") : TEXT("Pare. Guarde a arma (X)");
 		Cor = bJa && F->Barulho > F->Ouve ? Perigo : Frio;
 		Parte = bJa ? F->Pedido / 3.f : F->AvisoDoPedido / 2.6f;
 	}
@@ -148,7 +148,7 @@ void ACardinalHud::PainelDaPedreira(ACardinalZona* Z, float W, float H)
 		Medidor(X + M, C + 30.f * S, Largo, 18.f * S, static_cast<float>(Num(K, TEXT("resta"))), FLinearColor(0.42f, 0.5f, 0.62f));
 		C += 66.f * S;
 		C += Paragrafo(TEXT("Ele só cai de uma vez: se todos caírem, as feridas dele se fecham. Desça com gente, dez no mínimo. Ele caça pelo som, e a vitória é de quem estiver lá embaixo."), X + M, C, Largo, 16.f, Texto) + 10.f * S;
-		Paragrafo(TEXT("Ctrl esquerdo anda sem barulho, V deixa o passo leve. X guarda a espada."), X + M, C, Largo, 16.f, Frio);
+		Paragrafo(TEXT("Ctrl esquerdo anda sem barulho, V deixa o passo leve. X guarda a arma."), X + M, C, Largo, 16.f, Frio);
 	}
 	else if (bDepois)
 	{

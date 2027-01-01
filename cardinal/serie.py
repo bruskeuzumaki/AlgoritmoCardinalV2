@@ -178,7 +178,7 @@ def iniciar(s: dict[str, Any], receita: str, categoria: str, itens: list[list[tu
     if categoria not in CATEGORIAS:
         raise ErroDeSerie("categoria desconhecida")
     if prova(s, receita) < 0:
-        raise ErroDeSerie("faça esta receita ao vivo ao menos uma vez antes de pôr em lote")
+        raise ErroDeSerie("faça esta receita com as próprias mãos ao menos uma vez antes de pôr em lote")
     if not 1 <= len(itens) <= LOTE_MAXIMO:
         raise ErroDeSerie(f"um lote tem de 1 a {LOTE_MAXIMO} peças")
     if len(s["fila"]) >= s["vagas"]:

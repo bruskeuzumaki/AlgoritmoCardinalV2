@@ -33,8 +33,8 @@ namespace
 		const TCHAR* Dito;
 	};
 	const FAba AbasDaLista[] = {
-		{TEXT("sua"), TEXT("Para você"), TEXT("As armas que o seu caminho equipa.")},
-		{TEXT("simples"), TEXT("Utilidades"), TEXT("Peças que todo caminho pode fazer.")},
+		{TEXT("sua"), TEXT("Para você"), TEXT("As armas que a sua classe equipa.")},
+		{TEXT("simples"), TEXT("Utilidades"), TEXT("Peças que toda classe pode fazer.")},
 		{TEXT("outra"), TEXT("Para outros"), TEXT("Armas que você não equipa. São para dar, vender ou cumprir encomendas.")}};
 
 	FString DitoDaRaridade(const FString& Id)

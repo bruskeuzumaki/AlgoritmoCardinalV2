@@ -605,7 +605,7 @@ void ACardinalHud::DrawHUD()
 		SobVoce = PY + 28.f * S;
 		const bool bAcabou = Z->bForaDaLuta, bUltima = !bAcabou && Z->LevantadasRestam == 0;
 		DrawRect(Fundo, 24.f * S, PY, 320.f * S, 28.f * S);
-		const FString Frase = bAcabou ? FString(TEXT("Fora da luta até ela acabar")) : bUltima ? FString(TEXT("Sem socorro: a próxima queda tira você")) : FString::Printf(TEXT("Socorros nesta luta: %d"), Z->LevantadasRestam);
+		const FString Frase = bAcabou ? FString(TEXT("Fora da luta até ela acabar")) : bUltima ? FString(TEXT("Se cair de novo, você sai da luta")) : FString::Printf(TEXT("Socorros nesta luta: %d"), Z->LevantadasRestam);
 		Escrever(Frase, 40.f * S, PY + 5.f * S, 15.f, bAcabou || bUltima ? FLinearColor(1.f, 0.5f, 0.35f) : Claro);
 		if (!bAcabou) for (int32 k = 0; k < 2; ++k) DrawRect(k < Z->LevantadasRestam ? FLinearColor(1.f, 0.76f, 0.34f) : FLinearColor(1.f, 1.f, 1.f, 0.18f), 300.f * S + k * 22.f * S, PY + 9.f * S, 16.f * S, 10.f * S);
 	}

@@ -85,7 +85,10 @@ TIPOS_PUBLICOS = ("rumor", "estouro", "mare", "mutacao", "feito")
 UMA_NOTICIA_A_CADA = 60.0           # segundos: mais que isso e ninguém lê nenhuma
 PESO_DA_NOTICIA = {"estouro": 3, "feito": 2, "mare": 2, "mutacao": 1}      # quando várias esperam a mesma vez, fica a que pesa mais
 
-NOMES = {"campo_aberto": "Campo Aberto", "dungeon": "Dungeon do Rei Golem", "ruinas_antigas": "Ruínas Antigas",
+PARA_OS_OUTROS = "Este pedido é para outros aventureiros."
+# O que só interessa a quem programa. O jogo mostra "Alguma coisa deu errado" (Zona.cpp, FraseDaJanela) e reconhece estas palavras, por isso elas não mudam aqui
+MOTIVO_TECNICO = re.compile(r"desconhecid|malformad|ação do futuro|ação antiga demais|entradas demais")
+NOMES = {"campo_aberto": "Campo Aberto", "dungeon": "Depósito do Rei Golem", "ruinas_antigas": "Ruínas Antigas",
          "abismo_da_forja": "Abismo da Forja", "coracao_da_forja": "Coração da Forja", "fundo": "Fundo da Pedreira"}
 
 PRESETS: dict[str, dict[str, Any]] = {                        # os caminhos de quem acorda (mundos/<mundo>/caminhos.json)
@@ -156,6 +159,11 @@ RARIDADE_COM_ACENTO = {"epica": "épica", "lendaria": "lendária"}
 VISTA_COMUM = {arma: obras.vista(obras.completar({"id": 0, "receita": r, "material": "ferro_bruto", "nota": 0, "trincou": False, "nascenca": 0, "titulo": ""}, "normal"))      # a arma igual à de todo mundo
                for arma, r in (("espada", "espada_curta"), ("cajado", "cajado"), ("arco", "arco"), ("sino", "sino"))}
 NA_MAO_DITA = {"espada": "a espada", "cajado": "o cajado", "arco": "o arco", "sino": "o sino"}
+
+def _sem_aldric(texto: str) -> str:
+    """Mundo antigo ainda tem pedidos no nome do ferreiro velho, que desceu. Quem assina por ele é a oficina."""
+    return texto.replace("Ferreiro Aldric", "Oficina da Vila")
+
 
 class ErroDoServico(Exception):
     def __init__(self, mensagem: str, status: int = 400) -> None:
@@ -842,7 +850,7 @@ class Servico:
                 zonas.append({"id": z, "nome": NOMES[z], "poder_minimo": PODER_MINIMO_DA_ZONA[z],
                               "mare": z in ab.mare, "estouro": z in ab.transbordando,
                               "mutacao": ab.mutacao.get(z, 0), "monstros": monstros})
-            pedidos = [{"id": p.id, "texto": p.texto, "emissor": p.emissor, "recompensa": p.recompensa,
+            pedidos = [{"id": p.id, "texto": _sem_aldric(p.texto), "emissor": _sem_aldric(p.emissor), "recompensa": p.recompensa,
                         "expira_em": p.expira_em, "tipo": p.tipo, "zona": (p.coleta or {}).get("zona", "")}
                        for p in c.guilda.abertos()[:6]]
             return {"dia": c.dia, "zonas": zonas, "marcos": c.imoveis.marcos_no_mapa(),
@@ -1155,7 +1163,7 @@ class Servico:
         minha, desta = CAMINHOS[v.preset].na_mao, obras.ARMA_DE.get(obra["receita"], "espada")
         if minha == desta:
             return ""
-        return f"O seu caminho luta com {NA_MAO_DITA[minha]}, e esta peça não vale nele. Guarde-a, venda-a ou dê a quem luta com {NA_MAO_DITA[desta]}."
+        return f"A sua classe luta com {NA_MAO_DITA[minha]}, e esta peça não vale nela. Guarde-a, venda-a ou dê a quem luta com {NA_MAO_DITA[desta]}."
 
     def _na_mao(self, v: Visitante) -> Optional[dict[str, Any]]:
         o = next((o for o in v.obras if o["id"] == v.empunhada and obras.pode_empunhar(o)), None)
@@ -1366,7 +1374,7 @@ class Servico:
     @staticmethod
     def _so_no_mundo(v: Visitante) -> None:
         if CAMINHOS[v.preset].no_mundo:
-            raise ErroDoServico("este caminho ainda não tem gestos: ele se joga no mundo aberto")
+            raise ErroDoServico("esta classe ainda não tem gestos: ela se joga no mundo aberto")
 
     def iniciar_luta(self, token: str, zona: str, chefe: bool = False) -> dict[str, Any]:
         with self.trava:
@@ -1525,7 +1533,7 @@ class Servico:
             disp = dispositivo if _e_um(dispositivo, DISPOSITIVOS) else "mouse"     # só para telemetria; não muda regra
             self._conferir_metal(self.visitantes[token], receita, material)
             if complemento and not (_e_um(complemento, obras.COMPLEMENTOS) and receita in obras.ARMA_DE and minerio.quantos(self.visitantes[token].inventario, complemento)):
-                raise ErroDoServico("isso não dá para prender nesta peça")
+                raise ErroDoServico("isso não serve de complemento nesta peça")
             f = Forja(secrets.token_hex(6), token, receita, material, disp, self.relogio(), complemento=complemento or "")
             self.forjas[f.id] = f
             self._varrer()
@@ -3076,10 +3084,10 @@ class Servico:
             v = self._visitante(token)
             m = self._chamado_de(token)
             if not isinstance(aceitar, bool):
-                raise ErroDoServico("diga se aceita o chamado")
+                raise ErroDoServico("diga se aceita a missão")
             c = m["aberta"]
             if c is None or chamados.PREFIXO + c["id"] != cid or self.relogio() >= m["ate"]:
-                raise ErroDoServico("esse chamado já passou", HTTPStatus.CONFLICT)
+                raise ErroDoServico("essa missão já passou", HTTPStatus.CONFLICT)
             if aceitar and len(v.aceitos) >= MAX_ACEITOS:
                 raise ErroDoServico(f"no máximo {MAX_ACEITOS} pedidos ao mesmo tempo")
             chamados.fechar(m, self.relogio(), "aceitou" if aceitar else "recusou")
@@ -3240,7 +3248,7 @@ class Servico:
         return next((p for p in self.ciclo.guilda.pedidos if p.id == n), None)
 
     def _info_pedido(self, p, v: Visitante) -> dict[str, Any]:
-        info = {"id": f"pedido:{p.id}", "emissor": p.emissor, "texto": p.texto, "recompensa": p.recompensa,
+        info = {"id": f"pedido:{p.id}", "emissor": _sem_aldric(p.emissor), "texto": _sem_aldric(p.texto), "recompensa": p.recompensa,
                 "expira_em": p.expira_em, "tipo": p.tipo, "do_mundo": True, "disponivel": True, "motivo": "",
                 "requisito": "", "receita": "", "total": 0}
         if p.exigencia is not None:
@@ -3249,13 +3257,13 @@ class Servico:
                         requisito=f"Forjar {r['titulo'] if r else '?'} com nota {p.exigencia.get('qualidade_minima', 0)} ou mais")
         elif p.coleta is not None:
             if p.coleta.get("chefe"):
-                info.update(disponivel=False, motivo="caçada de chefe: ainda não disponível no cliente")
+                info.update(disponivel=False, motivo=PARA_OS_OUTROS)
             elif p.coleta.get("zona") != "campo_aberto":
-                info.update(disponivel=False, motivo=f"caçada em {NOMES.get(p.coleta.get('zona'), p.coleta.get('zona'))}: só o Campo Aberto está aberto")
+                info.update(disponivel=False, motivo=PARA_OS_OUTROS)
             info.update(total=int(p.coleta.get("abates", 1)),
-                        requisito=f"Abater {p.coleta.get('abates', 1)} criaturas em {NOMES.get(p.coleta.get('zona'), p.coleta.get('zona'))}")
+                        requisito=f"Abater {p.coleta.get('abates', 1)} criaturas {'nas' if p.coleta.get('zona') == 'ruinas_antigas' else 'no'} {NOMES.get(p.coleta.get('zona'), p.coleta.get('zona'))}")
         else:
-            info.update(disponivel=False, motivo="missão de escolta ou entrega: só os aventureiros do mundo, por enquanto")
+            info.update(disponivel=False, motivo=PARA_OS_OUTROS)
         return info
 
     def _progresso_de_caca(self, v: Visitante, zona: str, monstro_id: str) -> list[dict[str, Any]]:
@@ -3416,7 +3424,7 @@ class Servico:
                 c.mundo.necessidade(p.necessidade_id).estado = "atendida"
                 c._log("cumprido", f"Pedido #{p.id} cumprido por um aventureiro visitante ({rend})")
                 mudanca = "O mundo sentiu: o pedido foi cumprido."
-                self._registrar_evento("pedido", f"{p.emissor} recebeu o que pediu: um aventureiro cumpriu o pedido da Guilda.")
+                self._registrar_evento("pedido", f"{_sem_aldric(p.emissor)} recebeu o que pediu: um aventureiro cumpriu o pedido da Guilda.")
             out = self.quadro_da_guilda(token)
             out["entregue"] = {"id": pid, "recompensa": a["recompensa"], "mudanca": mudanca,
                                "obra": obra["titulo"] + f" (nota {obra['nota']})" if obra else ""}
@@ -4262,6 +4270,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.usar_frasco(d.get("token"), d.get("frasco"), d.get("obra")))
                 return self._json({"erro": "não encontrado"}, 404)
             except ErroDoServico as e:
+                if MOTIVO_TECNICO.search(str(e)):
+                    print(f"[recusado] {r}: {e}", file=sys.stderr)
                 try:
                     return self._json({"erro": str(e)}, int(e.status))
                 except ConnectionError:

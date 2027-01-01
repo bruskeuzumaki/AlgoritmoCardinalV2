@@ -178,8 +178,8 @@ void ACardinalZona::SeguirJornada(bool bSeguir)
 		[this, bSeguir](const FObj&)
 		{
 			const FLinearColor Areia(0.85f, 0.76f, 0.58f);
-			if (!bSeguir) Registrar(TEXT("Você segue por conta própria. No mapa (M) dá para chamar a jornada de volta."), Areia);
-			else Registrar(TEXT("A guia voltou, do ponto em que você parou."), Areia);
+			if (!bSeguir) Registrar(TEXT("A missão principal saiu da tela. No mapa (M) dá para mostrá-la de novo."), Areia);
+			else Registrar(TEXT("A missão principal voltou, do ponto em que você parou."), Areia);
 		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); });
 }

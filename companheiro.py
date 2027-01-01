@@ -138,12 +138,13 @@ def _arvore_nova(r, j, prontas, alcanca, usar, contra, c, d, tem, rng, tenho):
     """A1.5: o que um jogador razoável faz com as artes novas do degrau Normal. Só entra quem as tem, e só quando a hora é boa."""
     if c is None:
         return None
+    vida = 100.0 * j["hp"] / j["hp_max"]
     pesado = any(0.0 < x["golpe_pesado"] < 1.2 for x in contra)
     tonto = c.get("atordoada", 0.0) > 0.0
     if "investida" in tenho or "olhar_do_armeiro" in tenho:                          # Guerreiro e Guardião
         if "muralha" in prontas and pesado:
             return usar("muralha")
-        if "ficar" in prontas and j["hp"] < 30 and contra:
+        if "ficar" in prontas and vida < 30 and contra:
             return usar("ficar")
         if "golpe_no_pesado" in prontas and pesado and alcanca("golpe_no_pesado"):
             return usar("golpe_no_pesado", c["id"])
@@ -171,7 +172,7 @@ def _arvore_nova(r, j, prontas, alcanca, usar, contra, c, d, tem, rng, tenho):
     if "canto_morno" in tenho:                                                           # Sacerdotisa
         if "nota_grave" in prontas and pesado and alcanca("nota_grave"):
             return usar("nota_grave", c["id"])
-        if "sino_de_alerta" in prontas and j["hp"] < 70 and contra:
+        if "sino_de_alerta" in prontas and vida < 70 and contra:
             return usar("sino_de_alerta")
         return None
     return None
@@ -186,13 +187,13 @@ def escolher_arte(r, barra, c, pos, rng):
     prontas = {b["id"]: b for b in barra if b["id"] not in em_recarga and b.get("custa", 0.0) <= tem}
     alcanca = lambda i: i in prontas and c is not None and prontas[i]["alcance_min"] <= d <= prontas[i]["alcance_max"] - 0.3
     usar = lambda i, alvo=None: {"tipo": "habilidade", "id": i, "alvo": alvo}
-    contra = [x for x in r["criaturas"] if x["contra_voce"]]
+    contra, vida = [x for x in r["criaturas"] if x["contra_voce"]], 100.0 * j["hp"] / j["hp_max"]
     if contra:                                            # as ferramentas do Aprendiz, que ninguém perde: cada uma tem a sua hora
-        if "guarda" in prontas and (any(0.0 < x["golpe_pesado"] < 1.0 for x in contra) or len(contra) > 1 and j["hp"] < 80) and rng.random() < 0.8:
+        if "guarda" in prontas and (any(0.0 < x["golpe_pesado"] < 1.0 for x in contra) or len(contra) > 1 and vida < 80) and rng.random() < 0.8:
             return usar("guarda")
-        if "folego" in prontas and j["hp"] < 55:
+        if "folego" in prontas and vida < 55:
             return usar("folego")
-        if "passo_para_o_lado" in prontas and len(contra) > 2 and j["hp"] < 45 and "folego" not in prontas:
+        if "passo_para_o_lado" in prontas and len(contra) > 2 and vida < 45 and "folego" not in prontas:
             return usar("passo_para_o_lado")
     nova = _arvore_nova(r, j, prontas, alcanca, usar, contra, c, d, tem, rng, {b["id"] for b in barra})
     if nova:
@@ -406,6 +407,11 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                     except urllib.error.HTTPError:
                         pass                              # a janela já tinha fechado
                 dela = r.get("estrada") or {}
+                if dela.get("pontos") and not j["em_combate"] and not j["caido"]:
+                    try:
+                        post(servidor, "/api/atributos", {"token": token, "acao": "sugerido"})
+                    except urllib.error.HTTPError:
+                        pass                              # uma luta começou: tenta depois
                 if dela.get("degrau") == "Aprendiz" and dela["nivel"] >= 8 and not j["em_combate"] and not j["caido"] and z["zona"] == "campo_aberto":
                     try:
                         p = post(servidor, "/api/estrada", {"token": token, "acao": "escolher", "caminho": rng.choice(sorted(ESTRADAS))})
@@ -478,7 +484,7 @@ def jogar(servidor, nome, preset, parar, limite=None, assalto=0, so=False, vida=
                     entradas.append({"tipo": "reanimar", "t": t, "alvo": caido["id"]})
             elif not j["caido"]:
                 c = None
-                if (t >= descanso or lider) and (j["hp"] > 45 or j["em_combate"] or lider):
+                if (t >= descanso or lider) and (100 * j["hp"] / j["hp_max"] > 45 or j["em_combate"] or lider):
                     c = escolher_alvo(r, pos, alvo, lider, so and lider is None)
                 lugar = None
                 if chefe:

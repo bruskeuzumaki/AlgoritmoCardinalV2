@@ -38,7 +38,7 @@ from .combate import ARMA_PADRAO, _aplicavel, bonus_da_habilidade, poder_do_mons
 from .combate_classico import (ALCANCE_CORPO, ALCANCE_DO_MONSTRO, FATOR_AUTOMATICO, FATOR_DE_DANO_DO_MONSTRO,
                                FOLGA_DE_MOVIMENTO, PRECISAO_CLASSICA, RECARGA_GLOBAL, REDUCAO_DA_COURACA,
                                TOLERANCIA_NA_CONJURACAO, VELOCIDADE_DA_ARMA, VELOCIDADE_DE_CORRIDA, VELOCIDADE_DO_MONSTRO,
-                               tecnica)
+                               recarga_de, tecnica)
 from .combate_gestos import DANO_DO_JOGADOR, DANO_DO_MONSTRO, HP_DO_JOGADOR, NORMAL, VIDA_DO_MONSTRO, Combatente, Ritmo
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES, Habilidade
@@ -200,6 +200,7 @@ class Jogador:
     desejado: tuple[float, float] = INICIO_DO_JOGADOR
     folego: float = 0.0              # m que ainda pode andar agora: enche com o tempo, gasta andando
     hp: float = HP_DO_JOGADOR
+    vida: float = HP_DO_JOGADOR       # a vida cheia: 100, mais a Vitalidade
     calor: float = 0.0
     gcd: float = 0.0
     recargas: dict[str, float] = field(default_factory=dict)
@@ -272,6 +273,8 @@ AoAbater = Callable[[Criatura, list[str]], dict[str, dict[str, Any]]]     # -> {
 
 
 class ZonaViva(Artes):
+    _sempre_velha = False             # o salão do Guardião: ninguém ali sente os atributos
+
     def __init__(self, zona: str, semente: int, escolher: Escolher, ao_abater: AoAbater,
                  ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None,
                  terreno: Optional[Terreno] = None, regioes: tuple = (), por_regiao: int = 3,
@@ -346,7 +349,7 @@ class ZonaViva(Artes):
     def entrar(self, pid: str, cb: Combatente, apelido: str = "", ritmo: Ritmo = NORMAL) -> Jogador:
         if len(self.jogadores) >= MAX_JOGADORES and pid not in self.jogadores:
             raise ValueError("a zona está cheia")
-        j = Jogador(pid, apelido or pid, cb, ritmo, pos=self.chegada, desejado=self.chegada, calor=cb.calor)
+        j = Jogador(pid, apelido or pid, cb, ritmo, pos=self.chegada, desejado=self.chegada, calor=cb.calor, hp=cb.vida, vida=cb.vida)
         j.passivo = sum(h.potencia for h in cb.habilidades if not h.ativa and _aplicavel(h, cb.arma, cb.calor))
         self._refazer_jeito(j)
         f = self.caminho(j).folego
@@ -380,6 +383,8 @@ class ZonaViva(Artes):
             return
         j.passivo = sum(h.potencia for h in j.cb.habilidades if not h.ativa and _aplicavel(h, j.cb.arma, j.cb.calor))
         self._refazer_jeito(j)
+        if j.vida != j.cb.vida:
+            j.hp, j.vida = j.hp / j.vida * j.cb.vida, j.cb.vida        # a mesma parte da vida: mudar os pontos não cura nem derruba
         f = self.caminho(j).folego
         j.reserva = 0.0 if f is None else j.reserva or f.comeca
 
@@ -434,8 +439,17 @@ class ZonaViva(Artes):
         return j.cb.poder * (1.0 + j.cb.tecnica) if de_antes else j.cb.poder
 
     def _fio(self, j: Jogador, c: Criatura) -> float:
-        """O que a peça da mão soma ao golpe (obras.fio). Só ao golpe: quem apanha continua apanhando igual."""
-        return 1.0 if c.cobra else j.cb.fio
+        """O que a peça da mão (obras.fio) e o atributo principal somam ao golpe. Só ao golpe: quem apanha continua apanhando igual."""
+        return 1.0 if c.cobra else j.cb.fio * j.cb.golpe
+
+    # As lutas medidas com a regra velha (o Guardião da Pedreira e o Cavaleiro da Dívida) não sentem os atributos: o golpe fica de fora em `_fio`,
+    # e quem tem mais vida apanha e se cura na mesma proporção. Mudar isto pede medir a luta inteira.
+    def _regra_velha(self, j: Jogador) -> bool:
+        return self._sempre_velha or any(c.cobra and c.dono == j.pid and c.viva for c in self.criaturas)
+
+    def _medida(self, j: Jogador, velha: bool) -> float:
+        """Quanto vale, na vida desta pessoa, um ponto das lutas medidas com 100."""
+        return j.vida / HP_DO_JOGADOR if velha else 1.0
 
     def _tonto(self, j: Jogador, c: Criatura) -> float:
         """O bicho que a investida do Guerreiro deixou tonto apanha mais de quem não foi o Guerreiro."""
@@ -571,7 +585,7 @@ class ZonaViva(Artes):
         j.gcd = self.t + RECARGA_GLOBAL
         j.embainhada = False
         j.calor -= h.custo_calor
-        j.recargas[h.id] = self.t + tc.recarga
+        j.recargas[h.id] = self.t + (tc.recarga if self._regra_velha(j) else recarga_de(j.cb, h, tc))
         if precisa_alvo:
             j.engajado = c.id
             if not tc.a_distancia:
@@ -772,7 +786,7 @@ class ZonaViva(Artes):
 
     def _renascer(self, j: Jogador) -> None:
         j.caido_ate = -1.0
-        j.hp = HP_DO_JOGADOR
+        j.hp = j.vida
         j.escudo_ate = j.ficar_ate = j.protegido_ate = -1.0
         onde, j.acorda_onde = j.acorda_onde or self.ponto_de_renascer, None
         self._levar(j, onde)
@@ -798,8 +812,8 @@ class ZonaViva(Artes):
             if andou > 0.02:
                 j.andou_em, j.rumo = t, math.atan2(j.pos[1] - antes[1], j.pos[0] - antes[0])
             self._passar_as_artes(j, PASSO)
-            if t - j.ultimo_dano > 3.0 and not self.em_combate(j.pid) and j.hp < HP_DO_JOGADOR:
-                j.hp = min(HP_DO_JOGADOR, j.hp + CURA_FORA_DE_COMBATE * PASSO)
+            if t - j.ultimo_dano > 3.0 and not self.em_combate(j.pid) and j.hp < j.vida:
+                j.hp = min(j.vida, j.hp + CURA_FORA_DE_COMBATE * self._medida(j, True) * PASSO)        # quem tem mais vida não espera mais para seguir
         self._passar_o_que_fica()
         for c in self.criaturas:
             self._passo_da_criatura(c)
@@ -819,7 +833,7 @@ class ZonaViva(Artes):
                 if conj["id"] == "reanimar":
                     o = self.jogadores.get(conj["alvo"])
                     if o is not None and o.caido(t) and _dist(j.pos, o.pos) <= ALCANCE_DE_REANIMAR + 0.5 and self._levantavel(o):
-                        self._erguer(j, o, HP_DO_JOGADOR * VIDA_AO_REANIMAR)
+                        self._erguer(j, o, o.vida * VIDA_AO_REANIMAR)
                     else:
                         self._ev("falhou", para=j.pid, id="reanimar", motivo="não deu para reanimar")
                 else:
@@ -1017,6 +1031,7 @@ class ZonaViva(Artes):
         if self.t < j.defesa_ate:
             self._ev("segurou", para=j.pid, jogador=j.pid, criatura=c.id, valor=round(dano * j.defesa_vale, 1), golpe=tipo)
             dano *= 1.0 - j.defesa_vale
+        dano *= self._medida(j, c.cobra or self._sempre_velha)
         j.hp -= dano
         j.ultimo_dano = self.t
         if j.ritmo.piso_hp:
@@ -1058,7 +1073,7 @@ class ZonaViva(Artes):
             luta = None                                           # ninguém está batendo em quem foge
         return {
             "t": round(t, 3),
-            "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": HP_DO_JOGADOR,
+            "jogador": {"id": pid, "apelido": j.apelido, "hp": round(j.hp, 1), "hp_max": round(j.vida, 1),
                         "calor": round(j.calor, 1), "pos": [round(j.pos[0], 3), round(j.pos[1], 3)], "salto": j.salto,
                         "trajeto": [[round(x, 2), round(z, 2)] for x, z in j.trajeto], "caido": caido, "levantadas_restam": self._restam(j), "fora_da_luta": j.fora_da_luta,
                         "renasce_em": round(max(0.0, j.caido_ate - t), 2) if caido else 0.0, "acorda_perto": j.acorda_onde is not None,
@@ -1071,7 +1086,7 @@ class ZonaViva(Artes):
                         "defesa": round(max(0.0, j.defesa_ate - t), 2), "grupo": g or "", "arma": j.arma, "embainhada": j.embainhada, "postura": j.postura,
                         "reserva": self._ver_reserva(j), "estados": self._ver_estados(j)},
             "outros": [{"id": o.pid, "apelido": o.apelido, "pos": [round(o.pos[0], 3), round(o.pos[1], 3)],
-                        "vida": round(o.hp / HP_DO_JOGADOR, 3), "caido": o.caido(t), "levantavel": self._levantavel(o),
+                        "vida": round(o.hp / o.vida, 3), "caido": o.caido(t), "levantavel": self._levantavel(o),
                         "grupo": g is not None and self.grupo_de(o.pid) == g,
                         "conjurando": (o.conj or {}).get("id", ""), "arma": o.arma, "embainhada": o.embainhada, "postura": o.postura, "chama": self._ver_chama(o)}
                        for o in self.jogadores.values() if o.pid != pid and (_dist(o.pos, j.pos) <= VISTA_DAS_PESSOAS or (g is not None and self.grupo_de(o.pid) == g))],

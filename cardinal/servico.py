@@ -49,12 +49,12 @@ from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLO
                        BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
-                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
+                       PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, MESTRA_REFAZ, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
                        NOTICIA_CARAVANA_FERRO, NOTICIA_CARAVANA_PERDIDA)
 from . import combate_classico as classico
 from .persistencia import Banco, ErroDoMundo
 from .rumores import VISITAVEIS, para_a_tela
-from . import acervo, andar, caravana, casebre, chamados, cinzal, conselho, conversa, divida as divida_, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, previsao, silencio, terreno, vestigios
+from . import acervo, andar, atributos, caravana, casebre, chamados, cinzal, conselho, conversa, divida as divida_, encomenda, estrada, guardiao, informante, jornada, leilao, mapa, masmorra, minerio, obras, observatorio, previsao, silencio, terreno, vestigios
 from . import zona_viva as zv
 from .ferraria import RECEITAS, MATERIAIS, ErroDeForja
 from .ferraria import ao_vivo as forja_ao_vivo
@@ -571,6 +571,7 @@ class Servico:
                 v.jornada["fatos"].append("fim")             # já acabou e já recebeu: não recebe de novo
         v.jornada["v"] = jornada.VERSAO
         v.estrada = {**estrada.nova(), **r.get("estrada", {})} if r.get("estrada") else {}
+        atributos.conferir(v.estrada, "atributos" in (r.get("estrada") or {}))
         if v.preset == "aprendiz" and "estrada" not in r:              # o aprendiz de antes não tinha para onde ir: o que viveu conta
             v.estrada = estrada.nova()
             estrada.ganhar(v.estrada, v.preset, v.xp)
@@ -922,7 +923,7 @@ class Servico:
     def _perfil(self, v: Visitante) -> dict[str, Any]:
         # a resposta vira texto depois que a trava é solta: só cópias saem daqui
         p = PRESETS[v.preset]
-        return {"preset": v.preset, "estrada": estrada.para_ver(v.estrada, v.preset), "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2),
+        return {"preset": v.preset, "estrada": estrada.para_ver(v.estrada, v.preset), "nome": p["nome"], "texto": p["texto"], "poder": round(v.combatente.poder, 2), "atributos": self._atributos(v),
                 "id": v.pid, "apelido": v.apelido,
                 "calor": v.combatente.calor, "xp": round(v.xp, 1),
                 "licoes_feitas": [l["id"] for l in LICOES if l["id"] in v.licoes], "vitorias": v.vitorias, "derrotas": v.derrotas,
@@ -931,6 +932,53 @@ class Servico:
                 "inventario": self._mostrar_itens(v.inventario),
                 "habilidades": [{"id": h.id, "nome": h.nome, "gesto": h.gesto, "custo_calor": h.custo_calor}
                                 for h in v.combatente.habilidades if h.gesto]}
+
+    def _atributos(self, v: Visitante) -> dict[str, Any]:
+        cb, na_mao = v.combatente, self._na_mao(v)
+        tc = {h: classico.tecnica(HABILIDADES[h]) for h in ("guarda", "passo_para_o_lado", "folego")}
+        return atributos.para_ver(v.estrada, v.preset, previsao.dano(cb, cb.fio) / cb.golpe, na_mao["nome"] if na_mao is not None else ARMA_COMUM[CAMINHOS[v.preset].na_mao], HP_DO_JOGADOR,
+                                  tc["guarda"].valor, tc["passo_para_o_lado"].recarga, tc["folego"].valor)
+
+    def nos_atributos(self, token: Any, acao: Any, pontos: Any = None) -> dict[str, Any]:
+        """Pôr os pontos livres, ou pedir à Mestra que devolva todos, por moedas. Nunca no meio de uma luta."""
+        with self.trava:
+            v = self._visitante(token)
+            if not _e_um(acao, ("por", "sugerido", "refazer")):
+                raise ErroDoServico("ação desconhecida")
+            perto_dela = False
+            for z in self.zonas_vivas.values():
+                viva = self.zonas_compartilhadas[z["zona"]]["viva"]
+                j = viva.jogadores.get(v.pid) if z["token"] == token else None
+                if j is None:
+                    continue
+                if j.caido(viva.t) or viva.em_combate(v.pid):
+                    raise ErroDoServico("espere a luta acabar", HTTPStatus.CONFLICT)
+                perto_dela = z["lugar"] == "campo_aberto" and math.dist(j.pos, jornada.MESTRA) <= jornada.PERTO_DA_MESTRA
+            texto = ""
+            if acao != "refazer":
+                try:
+                    atributos.por(v.estrada, pontos if acao == "por" else atributos.sugerir(v.estrada, v.preset))
+                except atributos.ErroDosAtributos as e:
+                    raise ErroDoServico(str(e)) from None
+            else:
+                preco = atributos.preco_de_refazer(v.estrada)
+                if not perto_dela:
+                    raise ErroDoServico("só a Mestra da Guilda devolve os pontos, e ela fica na vila")
+                if not preco:
+                    raise ErroDoServico("você ainda não pôs nenhum ponto")
+                if v.moedas < preco:
+                    raise ErroDoServico(f"faltam {preco - v.moedas} moedas")
+                v.moedas -= preco
+                self.ciclo.moedas_de_treino += preco             # sai do mundo, como a taxa de treino
+                self._notar(v, "gasto", "refazer", preco)
+                atributos.devolver(v.estrada)
+                texto = MESTRA_REFAZ
+            self._mostrar_arma(v)
+            for zc in self.zonas_compartilhadas.values():
+                if v.pid in zc["viva"].jogadores:
+                    zc["viva"].mudou(v.pid)
+                    zc["viva"]._ev("atributos", para=v.pid, barra=classico.barra_de_habilidades(v.combatente))      # as recargas mudaram
+            return {"texto": texto, **self._perfil(v)}
 
     def _mostrar_itens(self, itens: list) -> list[dict[str, Any]]:
         return [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r), "prende": m in obras.COMPLEMENTOS,
@@ -1106,6 +1154,8 @@ class Servico:
             cb.poder = poder_base(p["classe"], p["arma"], p["nivel"])
         na_mao = self._na_mao(v)
         cb.fio = obras.fio(na_mao)
+        for dom, vale in atributos.dons(v.estrada, v.preset, HP_DO_JOGADOR).items():
+            setattr(cb, dom, vale)
         cb.tecnica = obras.ganho_da_nota(na_mao) if na_mao is not None and obras.ARMA_DE[na_mao["receita"]] == "espada" else 0.0       # as lutas da regra velha nunca viram um cajado forjado
 
     @staticmethod
@@ -3020,7 +3070,7 @@ class Servico:
             saque = sum(self.ciclo.armazem.preco_de_compra(r) for r in leva)
             fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(leva))
             return {"dia": self.ciclo.dia, "fala": fala, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
-                    "saque": {"itens": len(leva), "valor": saque}, "expirados": expirados}
+                    "saque": {"itens": len(leva), "valor": saque}, "expirados": expirados, "refazer": atributos.preco_de_refazer(v.estrada)}
 
     def aceitar_pedido(self, token: str, pid: Any) -> dict[str, Any]:
         with self.trava:
@@ -3739,6 +3789,8 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                     return self._json(servico.responder_chamado(d.get("token"), d.get("id"), d.get("aceitar")))
                 if r == "/api/estrada":
                     return self._json(servico.na_estrada(d.get("token"), d.get("acao"), d.get("caminho")))
+                if r == "/api/atributos":
+                    return self._json(servico.nos_atributos(d.get("token"), d.get("acao"), d.get("pontos")))
                 if r == "/api/jornada":
                     return self._json(servico.seguir_jornada(d.get("token"), d.get("seguir")))
                 if r == "/api/jornada/oferta":

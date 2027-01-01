@@ -15,7 +15,7 @@ from .bestiario import Monstro
 from .caminhos import CAMINHOS
 from .combate import _aplicavel, poder_do_monstro
 from .combate_classico import FATOR_AUTOMATICO, FATOR_DE_DANO_DO_MONSTRO, VELOCIDADE_DA_ARMA
-from .combate_gestos import DANO_DO_JOGADOR, DANO_DO_MONSTRO, HP_DO_JOGADOR, VIDA_DO_MONSTRO, Combatente
+from .combate_gestos import DANO_DO_JOGADOR, DANO_DO_MONSTRO, VIDA_DO_MONSTRO, Combatente
 from .zona_viva import FATOR_DO_GOLPE_PESADO, TEMPO_DO_GOLPE_PESADO
 
 PRIMEIRO_ATAQUE = 1.0            # s até o bicho dar o primeiro golpe
@@ -58,7 +58,7 @@ def dano(cb: Combatente, fio: float) -> float:
     """Um ataque comum num bicho à altura da pessoa. Contra um muito mais forte, parte do golpe raspa (`zona_viva._golpe`)."""
     toque = CAMINHOS[cb.caminho].toque if cb.caminho in CAMINHOS else None
     passivo = sum(h.potencia for h in cb.habilidades if not h.ativa and _aplicavel(h, cb.arma, cb.calor))
-    return (DANO_DO_JOGADOR * cb.poder * fio * (1.0 + passivo) * (toque.forca if toque else FATOR_AUTOMATICO)
+    return (DANO_DO_JOGADOR * cb.poder * fio * cb.golpe * (1.0 + passivo) * (toque.forca if toque else FATOR_AUTOMATICO)
             * _soma(cb, "dano") * _soma(cb, "dano_um"))
 
 
@@ -71,4 +71,4 @@ def luta(cb: Combatente, fio: float, bicho: Monstro) -> Previsao:
         return Previsao(golpes, False)
     cada = (toque.cada if toque else VELOCIDADE_DA_ARMA) / _soma(cb, "ritmo")
     comeca = PARADO_PARA_TOCAR if toque else 0.0
-    return Previsao(golpes, _apanha(cb, bicho, comeca + (golpes - 1) * cada) < HP_DO_JOGADOR)
+    return Previsao(golpes, _apanha(cb, bicho, comeca + (golpes - 1) * cada) < cb.vida)

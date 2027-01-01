@@ -25,7 +25,6 @@ import math
 from typing import Any, Callable, Optional
 
 from .bestiario import Monstro
-from .combate_gestos import HP_DO_JOGADOR
 from .historia import (GUARDIAO_ACORDA, GUARDIAO_BATIDA, GUARDIAO_CALA, GUARDIAO_DE_OUTROS, GUARDIAO_FASES, GUARDIAO_GRITO, GUARDIAO_PEDE, GUARDIAO_PESO, GUARDIAO_RECOLHE)
 from .terreno import Terreno
 from .zona_viva import PASSO, Criatura, Jogador, ZonaViva, _dist
@@ -133,6 +132,8 @@ def atras_da_pedra(de: tuple[float, float], ate: tuple[float, float], abrigo: tu
 
 
 class Silencio(ZonaViva):
+    _sempre_velha = True              # a luta dele foi medida com 100 de vida e sem atributos (zona_viva._regra_velha)
+
     def __init__(self, semente: int, mundo: dict[str, Any], ao_ferir: Callable[[str, float], None], ao_vencer: Callable[[list[str], bool], dict[str, dict[str, Any]]],
                  ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None, eco: bool = False,
                  ao_chegar_a: Optional[Callable[[float, bool], None]] = None, por_lugar: float = VIDA_POR_LUGAR):
@@ -552,7 +553,7 @@ class Silencio(ZonaViva):
         if t >= ini + AVISO_DO_PEDIDO + PEDIDO_DURA:
             calados = [j for j in dentro if j.pid not in self._atingidos]
             for j in calados:
-                j.hp = min(HP_DO_JOGADOR, j.hp + FOLEGO_DE_QUEM_CALA)
+                j.hp = min(j.vida, j.hp + FOLEGO_DE_QUEM_CALA * self._medida(j, True))
             self._ev("pedido_fim", calados=[j.pid for j in calados])
             self.pedido_em, self._avisou_pedido = t + PEDIDO_CADA, False
             return False
@@ -591,7 +592,7 @@ class Silencio(ZonaViva):
             else:
                 self._bater(j, DO_GRITO, "grito")
         for j in salvos:
-            j.hp = min(HP_DO_JOGADOR, j.hp + FOLEGO_ATRAS_DA_PEDRA)
+            j.hp = min(j.vida, j.hp + FOLEGO_ATRAS_DA_PEDRA * self._medida(j, True))
         de_pe = [i for i, a in enumerate(self.abrigos) if a]
         caiu = max(usados, key=lambda i: usados[i]) if usados else min(de_pe, key=lambda i: _dist(ABRIGOS[i], c.pos)) if de_pe else None
         if caiu is not None:

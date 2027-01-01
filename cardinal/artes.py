@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from .caminhos import CAMINHOS, Caminho
 from .combate import _aplicavel, bonus_da_habilidade
 from .combate_classico import PRECISAO_CLASSICA, tecnica
-from .combate_gestos import HP_DO_JOGADOR
+from .atributos import GUARDA_MAX
 from .constituicao import CONSTITUICAO
 from .habilidades import Habilidade, Tecnica
 
@@ -149,7 +149,7 @@ class Artes:
             return "não dá para ver daqui"
         if tc.efeito == "reparo" and (self.ao_reparar is None or not self.ao_reparar(j.pid, tc.raio, 0.0)):
             return "nenhuma lâmina por perto precisa de você"
-        if tc.efeito == "folego" and j.hp >= HP_DO_JOGADOR - 0.5:
+        if tc.efeito == "folego" and j.hp >= j.vida - 0.5:
             return "você não está ferido"
         if tc.efeito in ("passo", "recuo") and self._para_onde(j, tc.valor) is None:
             return "não há para onde ir"
@@ -166,12 +166,12 @@ class Artes:
         elif caido:
             perto = [o for o in perto if self._levantavel(o)]                       # em luta de chefe, quem já está fora da luta não é levantado
         else:
-            perto = [o for o in perto if caido or o.hp < HP_DO_JOGADOR - 0.5 and not (tc.efeito == "repique" and o.repique_ate > self.t)]
+            perto = [o for o in perto if caido or o.hp < o.vida - 0.5 and not (tc.efeito == "repique" and o.repique_ate > self.t)]
         escolhida = next((o for o in perto if o.pid == alvo_id), None)
         if escolhida is not None or not perto:
             return escolhida
         meus = {j.pid, *(o.pid for o in self._aliados(j.pid))}
-        ordem = (lambda o: (o.pid not in meus, math.dist(o.pos, j.pos), o.pid)) if caido else (lambda o: (o.hp + (0.0 if o.pid in meus else DO_GRUPO_PRIMEIRO), o.pid))
+        ordem = (lambda o: (o.pid not in meus, math.dist(o.pos, j.pos), o.pid)) if caido else (lambda o: (100.0 * o.hp / o.vida + (0.0 if o.pid in meus else DO_GRUPO_PRIMEIRO), o.pid))
         return min(perto, key=ordem)
 
     def _falta_calor(self, o: "Jogador") -> float:
@@ -186,7 +186,7 @@ class Artes:
         perto = [o for o in self._aliados(j.pid) if not o.caido(self.t) and math.dist(o.pos, j.pos) <= tc.alcance_max]
         if tc.efeito == "proteger":
             perto = [o for o in perto if not (o.protegido_por == j.pid and o.protegido_ate > self.t)]
-            ordem = lambda o: (o.hp, o.pid)                                        # quem está mais por um fio
+            ordem = lambda o: (o.hp / o.vida, o.pid)                                        # quem está mais por um fio
         else:
             perto = [o for o in perto if self._falta_calor(o) > 0.5]
             ordem = lambda o: (-self._falta_calor(o), o.pid)                       # quem mais precisa
@@ -221,10 +221,10 @@ class Artes:
         j.reserva += quanto
         if j.reserva > 100.0:
             if f.transborda:
-                j.hp = max(1.0, j.hp - f.transborda)            # queima, e nunca derruba
+                j.hp = max(1.0, j.hp - f.transborda * self._medida(j, self._sempre_velha))            # queima, e nunca derruba
                 j.ultimo_dano = self.t
                 j.reserva = DEPOIS_DE_TRANSBORDAR
-                self._ev("transbordou", jogador=j.pid, valor=f.transborda)
+                self._ev("transbordou", jogador=j.pid, valor=round(f.transborda * self._medida(j, self._sempre_velha), 1))
             else:
                 j.reserva = 100.0
 
@@ -374,6 +374,8 @@ class Artes:
     def _arte_guarda(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         """Curta, para o instante do golpe: quem a usa à toa fica sem ela quando o pesado vem."""
         j.defesa_ate, j.defesa_vale = self.t + tc.duracao, tc.valor
+        if h.id == "guarda" and not self._regra_velha(j):
+            j.defesa_vale = min(GUARDA_MAX, tc.valor + j.cb.guarda_mais)
         self._ev("efeito", para=j.pid, jogador=j.pid, id=h.id, ate=round(j.defesa_ate, 3))
 
     def _arte_reparo(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
@@ -390,10 +392,11 @@ class Artes:
     def _arte_folego(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         self._curar(j, j, tc.valor, h.id)
 
-    def _curar(self, j: "Jogador", o: "Jogador", quanto: float, fonte: str, mostrar: bool = True) -> None:
-        de_fato = min(quanto, HP_DO_JOGADOR - o.hp)
+    def _curar(self, j: "Jogador", o: "Jogador", quanto: float, fonte: str, mostrar: bool = True) -> float:
+        quanto *= 1.0 if self._regra_velha(j) else j.cb.cura
+        de_fato = min(quanto * self._medida(o, self._regra_velha(o)), o.vida - o.hp)
         if o.caido(self.t) or de_fato <= 0:
-            return
+            return 0.0
         o.hp += de_fato
         self._curou(j, o, de_fato)
         if mostrar:
@@ -402,6 +405,7 @@ class Artes:
             if c.estado == "combate" and o.pid in c.ameaca and c.dono in (None, j.pid):      # a que é só dela não repara em mais ninguém
                 c.participantes.add(j.pid)
                 c.ameaca[j.pid] = c.ameaca.get(j.pid, 0.0) + ATENCAO_DA_CURA * self._golpe(j, c) * de_fato / 20.0
+        return de_fato
 
     def _arte_cura(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
         self._curar(j, o, tc.valor * self._represa(j) * j.jeito.get("cura_um", 1.0), h.id)
@@ -419,7 +423,7 @@ class Artes:
         j.cura_em = self.t
 
     def _arte_chamar(self, j, h, tc, c, o, onde, mult, tinha, conj) -> None:
-        self._erguer(j, o, HP_DO_JOGADOR * tc.valor)
+        self._erguer(j, o, o.vida * tc.valor)
         self._curou(j, o, o.hp)
 
     # --- a árvore nova do degrau Normal (A1.2) --------------------------------------------------------------------------
@@ -534,8 +538,7 @@ class Artes:
                 por = self.jogadores.get(j.repique_de)
                 if por is not None:
                     mostra = t >= j.repique_mostra
-                    j.repique_junta += min(j.repique_vale * passo, HP_DO_JOGADOR - j.hp)
-                    self._curar(por, j, j.repique_vale * passo, "repique", False)
+                    j.repique_junta += self._curar(por, j, j.repique_vale * passo, "repique", False)
                     if mostra:
                         if j.repique_junta > 0.5:
                             self._ev("curou", jogador=j.pid, por=por.pid, fonte="repique", valor=round(j.repique_junta, 1))
@@ -548,7 +551,7 @@ class Artes:
         if f is None:
             return
         if j.reserva >= f.em_brasa:
-            j.hp = max(1.0, j.hp - f.brasa_custa * passo)
+            j.hp = max(1.0, j.hp - f.brasa_custa * self._medida(j, self._sempre_velha) * passo)
         if f.do_fogo and t >= j.apagado_ate and j.reserva < f.ate_do_fogo and any(math.dist(j.pos, p) <= PERTO_DO_FOGO for p in self.fogos):
             j.reserva = min(f.ate_do_fogo, j.reserva + f.do_fogo * passo)
         elif self.lutando(j):

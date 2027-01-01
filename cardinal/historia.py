@@ -96,6 +96,7 @@ MESTRA_PRONTO = (
     "Feito? Então a estrada dorme melhor hoje. Pegue o que é seu.",
 )
 MESTRA_CHEIA = "Essa mochila está pesando. Deixe comigo, que eu sei quem paga por isso e não pergunta para quê."
+MESTRA_REFAZ = "\"Feche os olhos e solte os ombros. O que o corpo aprendeu, ele desaprende. Agora comece de novo, do seu jeito.\""      # os pontos de atributo voltam
 MESTRA_DIAS = (
     "O quadro muda todo dia. O que as pessoas pedem diz mais sobre o medo delas do que sobre os lobos.",
     "Se ouvir o chão bater, não corra. Conte as pancadas e venha me dizer. Estou fazendo uma lista.",

@@ -1,15 +1,10 @@
-"""Quanto vale um ponto de atributo, nas cinco classes. Não muda o jogo: só mede, antes de o autor aprovar os números.
+"""Quanto vale um ponto de atributo, nas cinco classes, com as regras do jogo (cardinal/atributos.py). Não muda o jogo: só mede.
 
-    python3 estudos/atributos.py [lutas]          # as lutas
-    python3 estudos/atributos.py --longe          # a conta da qualidade da classe e do custo dos níveis, sem luta
-
-O atributo principal entra como a peça forjada (`Combatente.fio`: só no golpe de quem bate). A Vitalidade entra como vida.
-A cura da Sacerdotisa não cresce aqui, então o Espírito dela está medido só pelo golpe.
+    python3 estudos/atributos.py [lutas]          # as lutas: distribuição sugerida, e tudo num atributo só
+    python3 estudos/atributos.py --longe          # o ciclo de qualidades e o custo dos níveis, sem luta
 """
 import statistics as st
 import sys
-from contextlib import contextmanager
-from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -17,67 +12,59 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from caminhos import lutar, na_estrada  # noqa: E402
 
-from cardinal import artes, estrada  # noqa: E402
-from cardinal import zona_viva as zv  # noqa: E402
+from cardinal import atributos, estrada  # noqa: E402
+from cardinal.combate_gestos import HP_DO_JOGADOR  # noqa: E402
 
-DANO_POR_PONTO = 0.01
-VIDA_POR_PONTO = 3.0
-POR_NIVEL = {"comum": 5, "incomum": 7, "rara": 10, "epica": 14, "lendaria": 20}
-FORMAS = (("hoje", 0.0, 0.0), ("sugerida", 0.6, 0.4), ("tudo no golpe", 1.0, 0.0), ("tudo na vida", 0.0, 1.0))
 LUTAS = (("lobo_cinzento", 1), ("lobo_cinzento", 3), ("javali_de_ferro", 1), ("javali_de_ferro", 2), ("golem_de_minerio", 1))
 
 
-@contextmanager
-def vida(quanto: float):
-    antes, entrar = zv.HP_DO_JOGADOR, zv.ZonaViva.entrar
-
-    def com_vida(self, *a, **k):
-        j = entrar(self, *a, **k)
-        j.hp = quanto
-        return j
-    zv.HP_DO_JOGADOR = artes.HP_DO_JOGADOR = quanto
-    zv.ZonaViva.entrar = com_vida
-    try:
-        yield
-    finally:
-        zv.HP_DO_JOGADOR = artes.HP_DO_JOGADOR = antes
-        zv.ZonaViva.entrar = entrar
+def pessoa(quem: str, degrau: str, nivel: int, forma: str):
+    """`forma`: "nada", "sugerida" ou o nome de um atributo, que recebe todos os pontos."""
+    e = {**estrada.nova(), "degrau": degrau, "nivel": nivel}
+    if degrau != "aprendiz":
+        e["atributos"]["guardados"] = atributos.POR_NIVEL["aprendiz"] * (estrada.NIVEIS["aprendiz"] - 1)
+    if forma != "nada":
+        atributos.por(e, atributos.sugerir(e, quem) if forma == "sugerida" else {forma: atributos.livres(e)})
+    cb = na_estrada(quem, degrau, nivel)
+    for dom, vale in atributos.dons(e, quem, HP_DO_JOGADOR).items():
+        setattr(cb, dom, vale)
+    return cb
 
 
-def medir(quem, degrau, nivel, pontos, no_golpe, na_vida, bicho, quantos, n):
-    cb = replace(na_estrada(quem, degrau, nivel), fio=1.0 + DANO_POR_PONTO * pontos * no_golpe)
-    cheia = 100.0 + VIDA_POR_PONTO * pontos * na_vida
-    with vida(cheia):
-        x = [lutar(quem, bicho, 11 + k, quantos=quantos, cb=cb) for k in range(n)]
-    return st.mean(a for a, _, _ in x), st.mean(max(0.0, b) / cheia for _, b, _ in x), sum(c for _, _, c in x) / n
+def medir(cb, quem, bicho, quantos, n):
+    x = [lutar(quem, bicho, 11 + k, quantos=quantos, cb=cb) for k in range(n)]
+    return st.mean(a for a, _, _ in x), st.mean(max(0.0, b) / cb.vida for _, b, _ in x), sum(c for _, _, c in x) / n
 
 
 def lutas(n: int) -> None:
-    gente = [("aprendiz", "aprendiz", 4, 15), ("aprendiz", "aprendiz", 8, 35)] + [(q, "normal", 1, 35 + 5) for q in estrada.ESTRADAS]
-    for quem, degrau, nivel, pontos in gente:
-        print(f"\n{quem}, {degrau} {nivel}, {pontos} pontos")
-        print(" " * 16 + "".join(f"{b.split('_')[0]} x{q}".rjust(24) for b, q in LUTAS))
-        for nome, g, v in FORMAS:
-            linha = f"  {nome:14}"
+    for quem, degrau, nivel in [("aprendiz", "aprendiz", 4), ("aprendiz", "aprendiz", 8)] + [(q, "normal", 1) for q in estrada.ESTRADAS]:
+        print(f"\n{quem}, {degrau} {nivel}")
+        print(" " * 15 + "".join(f"{b.split('_')[0]} x{q}".rjust(24) for b, q in LUTAS))
+        for forma in ("nada", "sugerida", *atributos.NOMES):
+            cb = pessoa(quem, degrau, nivel, forma)
+            linha = f"  {forma:13}"
             for b, q in LUTAS:
-                t, sobra, cai = medir(quem, degrau, nivel, pontos, g, v, b, q, n)
+                t, sobra, cai = medir(cb, quem, b, q, n)
                 linha += f"{t:5.1f}s sobra{sobra:4.0%} cai{cai:4.0%}".rjust(24)
             print(linha, flush=True)
 
 
 def longe() -> None:
-    print("Pontos e força do golpe com a distribuição sugerida (35 pontos do Aprendiz mais os da classe)")
-    print(f"{'nível':>6}" + "".join(q.rjust(22) for q in POR_NIVEL))
-    for n in (8, 15, 20, 30, 40, 60):
-        p = {q: 35 + r * (n - 8) for q, r in POR_NIVEL.items()}
-        print(f"{n:>6}" + "".join(f"{x:5d} x{1 + DANO_POR_PONTO * .6 * x:4.2f} vida{100 + VIDA_POR_PONTO * .4 * x:4.0f}".rjust(22) for x in p.values()))
-    print("\nCusto dos níveis se cada um custar r vezes o anterior, a partir de 32 (o primeiro nível da classe comum hoje)")
+    print("Distribuição sugerida, 30 níveis em cada qualidade (o nível volta a 1 e os pontos ficam)")
+    pontos, s = 35, atributos.SUGERIDO
+    golpe, vida = (lambda p: 1 + atributos.GOLPE * s * p), (lambda p: HP_DO_JOGADOR + atributos.VIDA * (1 - s) * p)
+    for q in list(atributos.POR_NIVEL)[1:]:
+        r, antes = atributos.POR_NIVEL[q], golpe(pontos)
+        a, b = pontos + r, pontos + 30 * r
+        print(f"  {q:9} nível 1: x{golpe(a):.2f}, vida {vida(a):.0f}   nível 30: x{golpe(b):.2f}, vida {vida(b):.0f}   (+{golpe(b) / antes - 1:.0%} no degrau)")
+        pontos = b
+    print("\nCusto de chegar a um nível da classe comum, se cada um custar r vezes o anterior, a partir de 32")
     for r in (1.10, 1.15, 1.20):
-        print(f"  r={r:.2f}  " + "  ".join(f"até o {8 + k}: {32 * (r ** k - 1) / (r - 1):9.0f}" for k in (7, 12, 22, 32, 52)))
+        print(f"  r={r:.2f}  " + "  ".join(f"nível {n}: {32 * (r ** (n - 1) - 1) / (r - 1):9.0f}" for n in (10, 20, 30, 40)))
 
 
 if __name__ == "__main__":
     if "--longe" in sys.argv:
         longe()
     else:
-        lutas(int(next((a for a in sys.argv[1:] if a.isdigit()), 30)))
+        lutas(int(next((a for a in sys.argv[1:] if a.isdigit()), 24)))

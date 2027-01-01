@@ -225,7 +225,7 @@ class Encontro:
         viva._vestir_criatura(c, m, poder / (0.8 + 3.2 * PERIGO), True)
         c.vida_total *= VIDA_NO_DUELO
         c.vida = c.vida_total
-        j.hp = max(j.hp, 100.0)                     # ele não luta com quem já chegou caindo
+        j.hp = j.vida                     # ele não luta com quem já chegou caindo
         j.embainhada = False
         viva._provocar(c, j.pid, 1.0)
         c.proximo_ataque = viva.t + 2.0

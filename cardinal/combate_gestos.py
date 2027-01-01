@@ -181,6 +181,13 @@ class Combatente:
     heranca: tuple[str, ...] = ()     # o que um híbrido guarda das duas árvores (estrada.HIBRIDOS)
     fio: float = 1.0                  # o que a peça forjada soma ao golpe (obras.fio)
     tecnica: float = 0.0              # o ganho pequeno de antes, só para o Guardião da Pedreira e o Cavaleiro
+    # --- o que os atributos dão (atributos.dons); só a luta no mundo olha ---
+    golpe: float = 1.0                # multiplica o golpe
+    vida: float = HP_DO_JOGADOR       # a vida cheia
+    guarda_mais: float = 0.0          # soma ao que a Guarda segura
+    passo: float = 1.0                # divide a recarga do Passo para o Lado
+    artes: float = 1.0                # divide a recarga das outras habilidades
+    cura: float = 1.0                 # multiplica o que ela cura
 
 
 @dataclass

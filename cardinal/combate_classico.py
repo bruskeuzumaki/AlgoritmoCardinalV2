@@ -63,6 +63,11 @@ def tecnica(h: Habilidade) -> Tecnica:
     return Tecnica(round(4.0 + 10.0 * h.potencia, 1), conj)
 
 
+def recarga_de(cb: Combatente, h: Habilidade, tc: Tecnica) -> float:
+    """A recarga desta pessoa: a Destreza apressa o Passo para o Lado, e a Inteligência, o resto."""
+    return tc.recarga / (cb.passo if h.id == "passo_para_o_lado" else cb.artes)
+
+
 def regras_publicas() -> dict[str, Any]:
     return {"recarga_global": RECARGA_GLOBAL, "alcance_corpo": ALCANCE_CORPO, "velocidade_de_corrida": VELOCIDADE_DE_CORRIDA,
             "velocidade_da_arma": VELOCIDADE_DA_ARMA, "raio_de_aggro": RAIO_DE_AGGRO, "limite": LIMITE_DE_LUTA,
@@ -77,7 +82,7 @@ def barra_de_habilidades(cb: Combatente) -> list[dict[str, Any]]:
         if not h.ativa:
             continue
         tc = tecnica(h)
-        out.append({"id": h.id, "nome": h.nome, "tipo": h.tipo, "custo_calor": h.custo_calor, "recarga": tc.recarga,
+        out.append({"id": h.id, "nome": h.nome, "tipo": h.tipo, "custo_calor": h.custo_calor, "recarga": round(recarga_de(cb, h, tc), 2),
                     "conjuracao": tc.conjuracao, "alcance_min": tc.alcance_min,
                     "alcance_max": min(tc.alcance_max, 999.0), "efeito": tc.efeito,
                     "custa": tc.custa, "ganha": tc.ganha, "raio": tc.raio, "texto": h.texto})

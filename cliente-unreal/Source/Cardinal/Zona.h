@@ -172,6 +172,25 @@ public:
 	void AbrirArvores();
 	/** provar ou escolher. Provar "aprendiz" devolve o que foi emprestado. */
 	void Trilhar(const FString& Acao, const FString& Caminho);
+	// --- os atributos (ZonaEstrada.cpp, HudVoce.cpp) ---
+	/** O aviso da classe que se acabou de escolher, até a pessoa ler; vazio se não há. */
+	TSharedPtr<FJsonObject> ClasseNova;
+	/** Pontos que ela pôs na janela e ainda não confirmou: ficam ali mesmo que ela feche a janela. */
+	int32 PontosEm(const FString& Atributo) const { const int32* N = PorConfirmar.Find(Atributo); return N ? *N : 0; }
+	int32 PontosPorConfirmar() const;
+	/** Põe ou tira, sem passar do que está livre nem do que ela mesma pôs. */
+	void MexerNosPontos(const FString& Atributo, int32 Quantos);
+	void SugerirPontos();
+	void DesfazerPontos() { PorConfirmar.Empty(); }
+	void ConfirmarPontos();
+	/** A Mestra devolve todos, por moedas. O primeiro clique só pergunta. */
+	void RefazerPontos();
+	bool bQuerRefazer = false;
+	/** Uma linha a mais no letreiro: os pontos que o nível novo trouxe. */
+	FString LetreiroPontos;
+	float LetreiroPontosEm = -200.f;
+	bool LetreiroTemPontos() const { return !LetreiroPontos.IsEmpty() && LetreiroPontosEm == LetreiroEm; }
+	float LetreiroFica() const { return LetreiroTemPontos() ? 6.5f : 4.5f; }
 	// --- as janelas de missão (ZonaJanela.cpp) ---
 	/** O chamado que se abriu aqui; vazio se não há nenhum. */
 	TSharedPtr<FJsonObject> Janela;
@@ -527,6 +546,7 @@ private:
 	bool EventoDaCasa(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	FVector Soleira = FVector::ZeroVector;
 	bool bTemSoleira = false;
+	TMap<FString, int32> PorConfirmar;
 	bool bNaCasa = false, bPerguntando = false, bNaPedreira = false, bNoComercio = false;
 	void AbrirFundo(const TSharedPtr<FJsonObject>& I, bool bNoSalao);
 	bool EventoDoGuardiao(const FString& Tipo, const TSharedPtr<FJsonObject>& E);

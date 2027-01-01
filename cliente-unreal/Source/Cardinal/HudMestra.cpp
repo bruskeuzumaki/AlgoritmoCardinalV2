@@ -111,7 +111,8 @@ void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 	const int32 NoQuadro = Lista(Q, TEXT("contratos")).Num() + Lista(Q, TEXT("pedidos")).Num();
 	const FString Recado = !Z->AvisoDaGuilda.IsEmpty() ? Z->AvisoDaGuilda : Itens == 0 && bVende ? FString(TEXT("A mochila está vazia. A caça da Baixada Mansa serve.")) : FString();
 	const float AltoDoRecado = Recado.IsEmpty() ? 0.f : Paragrafo(Recado, 0.f, 0.f, Largo, 16.f, Azul, true) + 10.f * S;
-	const int32 Linhas = 3 + (Itens > 0 ? 1 : 0) + (bTemAssunto ? 1 : 0);
+	const int32 Refazer = Int(Q, TEXT("refazer"));             // quanto custa ter os pontos de atributo de volta; zero se não há nenhum posto
+	const int32 Linhas = 3 + (Itens > 0 ? 1 : 0) + (bTemAssunto ? 1 : 0) + (Refazer > 0 ? 1 : 0);
 	const float A = 78.f * S + AltoDoDito + AltoDoRecado + static_cast<float>(Linhas) * 54.f * S + 16.f * S, Y = (H - A) / 2.f - 30.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Mestra da Guilda"), X + M, Y + 18.f * S, 26.f, Dourado);
@@ -139,6 +140,11 @@ void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 	if (bTemAssunto)
 	{
 		EscolhaDaConversa(TEXT("Sobre o ferreiro velho"), FString(), X + M, C, Largo, false, [Z]() { Z->bQuerOferta = true; });
+		C += 54.f * S;
+	}
+	if (Refazer > 0)
+	{
+		EscolhaDaConversa(Z->bQuerRefazer ? TEXT("Clique de novo para confirmar: todos os pontos voltam") : TEXT("Refazer os meus atributos"), FString::Printf(TEXT("%d moedas"), Refazer), X + M, C, Largo, Z->bQuerRefazer, [Z]() { Z->RefazerPontos(); });
 		C += 54.f * S;
 	}
 	EscolhaDaConversa(TEXT("Leilão e encomendas"), FString(), X + M, C, Largo, false, [Z]() { Z->AbrirComercio(0); });

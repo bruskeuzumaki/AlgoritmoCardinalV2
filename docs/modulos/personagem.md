@@ -29,6 +29,22 @@ Classes, árvore, níveis, habilidades, missões secretas e desavenças.
 
 17. **Cada caminho empunha a sua arma** (pedidos do autor, 20 e 31/12/2026). Aprendiz, Guerreiro, Guardião do aço e Ferreiro empunham lâminas; o Mago, o cajado que se forja; o Caçador, o arco; a Sacerdotisa, o sino (`obras.ARMA_DE`), com o mesmo ganho. A peça de outro caminho continua na lista, com `porque_nao`, e pode ser vendida ou dada. Motivo: o Mago aparecia com uma espada "na mão" e o poder dela, segurando um cajado. Por ora as três saem da forja; o Entalhador e o Sineiro continuam no desenho dos ofícios. Quem lutava assim antes da regra deixa de receber o bônus sem perder a peça.
 
+## Os atributos (31/12/2026)
+
+Desenho aprovado pelo autor em 31/12/2026; a conta mora em `atributos.py`, e a medição em `estudos/atributos.py`.
+
+26. **Cinco atributos**: Força, Destreza, Inteligência, Espírito e Vitalidade. Todos começam em 10, e o efeito conta daí. O principal da classe (Força para quem luta com lâmina, Destreza para o Caçador, Inteligência para o Mago, Espírito para a Sacerdotisa) aumenta o golpe em 1% por ponto; a Vitalidade dá 3 de vida. Os outros servem a qualquer classe, para nenhum ponto ir fora sem a pessoa saber: Força, a Guarda segura mais (até 95%); Destreza, o Passo para o Lado volta mais cedo; Inteligência, as outras habilidades voltam mais cedo; Espírito, o que se cura cura mais. Não há teto por atributo. A sorte fica fora (regra 3).
+27. **A qualidade da classe diz quantos pontos cada nível dá** (decisão do autor): Aprendiz e Comum 5, Incomum 7, Rara 10, Épica 14, Lendária 20. Épica e Lendária são o topo da lista. É por aí que as classes superiores fazem diferença.
+28. **O ciclo**: ao escolher a classe e a cada qualidade nova, o nível volta a 1 e os pontos já ganhos ficam. O autor viu o risco: com o nível mantido, a troca de qualidade recalculava tudo de uma vez e a pessoa disparava na frente. Na escolha da classe os pontos voltam todos à mão, porque o atributo principal pode mudar; depois, só a Mestra os devolve, por uma moeda por ponto posto, fora de luta. Enquanto se prova um caminho, vale como principal o atributo mais alto.
+29. **Missão e inimigo nivelam com a qualidade e o nível, e a experiência é equivalente** (o autor, 31/12/2026: "só para não desmotivar"). Três consequências:
+    - a experiência de um bicho olha o nível e a qualidade, e nunca os atributos nem a arma: quem distribuiu bem ou forjou bem não ganha menos;
+    - nenhum nível se abre sem criatura à altura dele. `testes/test_atributos.py` (`OConteudoAcompanha`) cobra isso de toda classe em todo nível; hoje passa do Aprendiz 1 à Rara 6. Ao criar a Épica, o teste só passa quando houver bicho para ela;
+    - chefe e masmorra se medem com os atributos de quem chega lá, e não com a força do nível. **Ainda não está feito**: com os pontos sugeridos, o golpe de um Comum 8 cresce 45%, e o de uma Rara no topo mais que dobra, então o que foi calibrado antes de 31/12/2026 ficou fácil. O Depósito é o primeiro a medir de novo.
+30. Só o Aprendiz para no nível 8. As outras classes terão subida exponencial, com mais níveis (decisão do autor). **Não está no código**: entra com o conteúdo desses níveis, pela regra 29.
+31. Personagem que nasceu pronto (sem estrada) não tem pontos, e a janela diz por quê. Quem existia antes dos atributos recebeu os pontos do que já viveu, por distribuir.
+
+Medido em 31/12/2026 com robô, 24 lutas por caso, na distribuição sugerida (60% no principal, o resto na Vitalidade): Aprendiz 8 contra dois javalis caía em 96% das lutas e passou a 0%; Mago contra o golem, de 100% para 4%. **O que não se mediu:** o valor da Destreza fora do Caçador e o da Força no Mago, porque o robô quase não usa o Passo e a Guarda. Só gente jogando diz.
+
 ## Números da estrada (18/12/2026)
 
 `python3 estudos/caminhos.py --estrada`. Quedas de quem luta sozinho, com a mão dos companheiros:

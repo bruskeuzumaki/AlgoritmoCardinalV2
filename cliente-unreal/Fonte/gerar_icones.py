@@ -528,7 +528,13 @@ def couro_da_loba(c):
     c.new_path(); c.arc(128, 128, 32, 0, math.tau); pintar(c, 96, 160, (.88, .86, .84), (.48, .46, .46))
 
 
-BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, couro_da_loba)})
+def ic_coracao(c):
+    """A Vitalidade. Claro, para o jogo tingir como os outros atributos."""
+    c.new_path(); c.move_to(128, 226); c.curve_to(18, 150, 22, 44, 84, 40); c.curve_to(110, 40, 126, 62, 128, 80); c.curve_to(130, 62, 146, 40, 172, 40); c.curve_to(234, 44, 238, 150, 128, 226); c.close_path()
+    pintar(c, 40, 226, (1, 1, 1), ACO, (.46, .52, .62)); c.new_path(); c.arc(84, 92, 24, math.pi, math.pi * 1.6); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(11); c.set_source_rgba(1, 1, 1, .9); c.stroke()
+
+
+BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, ic_coracao, couro_da_loba)})
 
 
 def dardo_de_brasa(c):

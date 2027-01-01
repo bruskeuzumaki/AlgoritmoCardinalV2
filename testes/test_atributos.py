@@ -280,5 +280,21 @@ class TestServico(unittest.TestCase):
             self.s.nos_atributos(t, "por", {"forca": 1})
 
 
+class OConteudoAcompanha(unittest.TestCase):
+    """O autor, 31/12/2026: missão e inimigo nivelam com a qualidade da classe e com o nível, e a experiência é equivalente, para não desmotivar."""
+
+    def test_todo_nivel_de_toda_classe_tem_bicho_que_paga_a_experiencia_cheia(self):
+        from cardinal.bestiario import BESTIARIO
+        from cardinal.progressao import xp_de_abate
+        bichos = [m for m in (BESTIARIO.values() if isinstance(BESTIARIO, dict) else BESTIARIO) if not m.chefe]
+        cheia = xp_de_abate(1.0, 99.0, 1.0)
+        for degrau, custo in estrada.CUSTO.items():
+            for caminho in ("aprendiz",) if degrau == "aprendiz" else tuple(estrada.ESTRADAS):
+                for nivel in range(1, len(custo) + 2):
+                    poder = estrada.poder({**estrada.nova(), "degrau": degrau, "nivel": nivel}, caminho)
+                    melhor = max(xp_de_abate(m.perigo, m.patamar, poder) for m in bichos)
+                    self.assertGreaterEqual(melhor, cheia * .99, f"{caminho} {degrau} {nivel}: falta criatura à altura; crie o conteúdo antes de abrir o nível")
+
+
 if __name__ == "__main__":
     unittest.main()

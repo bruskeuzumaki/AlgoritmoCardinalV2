@@ -241,6 +241,8 @@ void ACardinalZona::Comecar(const FObj& I)
 	Fila.Empty();
 	ProntoEm.Empty();
 	Barra.Empty();
+	PorConfirmar.Empty();                                     // pode ser outro personagem
+	ClasseNova.Reset();
 	ProximoEnvio = 0.f;
 	RecargaGlobalAte = 0.f;
 	for (const auto& Par : Criaturas) if (Par.Value) Par.Value->Destroy();
@@ -1058,6 +1060,7 @@ bool ACardinalZona::PertoDaMestra(float Folga) const
 
 void ACardinalZona::Fechar()
 {
+	if (Painel == EPainel::Personagem) ClasseNova.Reset();       // fechou depois de ler o aviso da classe
 	Painel = EPainel::Nenhum;
 	ObraParaVender = 0;
 	AvisoDaJanela.Empty();
@@ -1079,7 +1082,7 @@ void ACardinalZona::AbrirPersonagem()
 void ACardinalZona::AbrirGuilda()
 {
 	Painel = EPainel::Guilda;
-	bNosContratos = bQuerOferta = false;
+	bNosContratos = bQuerOferta = bQuerRefazer = false;
 	DitoDaRecusa.Empty();
 	GuildaEm = static_cast<float>(GetWorld()->GetTimeSeconds());
 	AvisoDaGuilda.Empty();

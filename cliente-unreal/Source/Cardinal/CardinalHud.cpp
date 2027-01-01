@@ -391,60 +391,6 @@ void ACardinalHud::Contratos(ACardinalZona* Z, float W, float Y)
 
 // --- painéis -----------------------------------------------------------------------------------------------
 
-void ACardinalHud::Personagem(ACardinalZona* Z, float H)
-{
-	const float L = 600.f * S, A = 720.f * S, X = 36.f * S, Y = (H - A) / 2.f - 20.f * S, M = 26.f * S;
-	Caixa(X, Y, L, A);
-	Abas(Z, X, Y, L);
-	const FObj P = Z->Perfil;
-	if (!P.IsValid())
-	{
-		Escrever(TEXT("Carregando..."), X + M, Y + 80.f * S, 18.f, Suave);
-		return;
-	}
-	float C = Y + 78.f * S;
-	Escrever(Z->MeuApelido, X + M, C, 28.f, Dourado);
-	C += 36.f * S;
-	Escrever(Txt(P, TEXT("nome")), X + M, C, 18.f, Claro);
-	C += 25.f * S;
-	C += Paragrafo(Txt(P, TEXT("texto")), X + M, C, L - 2.f * M, 14.f, Suave) + 14.f * S;
-
-	const FString Rotulos[] = {TEXT("Poder"), TEXT("Experiência"), TEXT("Vitórias"), TEXT("Quedas")};
-	const FString Valores[] = {FString::Printf(TEXT("%.2f"), Num(P, TEXT("poder"))), FString::Printf(TEXT("%.1f"), Num(P, TEXT("xp"))),
-		FString::FromInt(Int(P, TEXT("vitorias"))), FString::FromInt(Int(P, TEXT("derrotas")))};
-	const float Coluna = (L - 2.f * M) / 4.f;
-	for (int32 i = 0; i < 4; ++i)
-	{
-		DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.04f), X + M + i * Coluna, C, Coluna - 8.f * S, 62.f * S);
-		Escrever(Valores[i], X + M + i * Coluna + Coluna / 2.f - 4.f * S, C + 7.f * S, 24.f, Claro, true);
-		Escrever(Rotulos[i], X + M + i * Coluna + Coluna / 2.f - 4.f * S, C + 38.f * S, 13.f, Suave, true);
-	}
-	C += 76.f * S;
-	Imagem(TEXT("moeda"), X + M, C, 30.f * S, 30.f * S);
-	Escrever(FString::Printf(TEXT("%d moedas"), Int(P, TEXT("moedas"))), X + M + 40.f * S, C + 4.f * S, 19.f, Dourado);
-	Escrever(TEXT("Só você vê estes números."), X + L - 220.f * S, C + 8.f * S, 13.f, Suave);
-	C += 46.f * S;
-
-	const TArray<FObj> Obras = Lista(P, TEXT("obras"));
-	if (Obras.Num() > 0)
-	{
-		Escrever(TEXT("Obras da forja"), X + M, C, 20.f, Dourado);
-		C += 30.f * S;
-		for (int32 i = Obras.Num() - 1; i >= FMath::Max(0, Obras.Num() - 3); --i)
-		{
-			const FObj& U = Obras[i];
-			Escrever(Txt(U, TEXT("titulo")) + (Sim(U, TEXT("trincou")) ? FString(TEXT("  ·  trincada")) : TEXT("  ·  ") + Txt(U, TEXT("qualidade")) + FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(U, TEXT("nota")))))
-				+ (Sim(U, TEXT("entregue")) ? TEXT("  ·  entregue") : TEXT("")), X + M, C, 15.f, Claro);
-			C += 23.f * S;
-		}
-		C += 12.f * S;
-	}
-
-	const int32 Guardados = Lista(P, TEXT("inventario")).Num();
-	Botao(Guardados > 0 ? FString::Printf(TEXT("Abrir a bolsa: %d itens (B)"), Guardados) : FString(TEXT("Abrir a bolsa (B)")), X + M, C + 6.f * S, 300.f * S, 42.f * S, true, [Z]() { Z->AbrirBolsa(); });
-	Botao(TEXT("As suas árvores (T)"), X + M + 312.f * S, C + 6.f * S, 220.f * S, 42.f * S, true, [Z]() { Z->AbrirArvores(); });
-}
-
 void ACardinalHud::Abas(ACardinalZona* Z, float X, float Y, float L)
 {
 	const EPainel Aqui = Z->Painel;
@@ -454,47 +400,6 @@ void ACardinalHud::Abas(ACardinalZona* Z, float X, float Y, float L)
 	Botao(TEXT("Diário (J)"), X + 323.f * S, Y + 20.f * S, 98.f * S, 36.f * S, Aqui == EPainel::Diario, [Z, Aqui]() { if (Aqui != EPainel::Diario) Z->AbrirDiario(); });
 	Botao(TEXT("Opções (O)"), X + 426.f * S, Y + 20.f * S, 104.f * S, 36.f * S, false, [Z]() { Z->AbrirOpcoes(); });
 	Botao(TEXT("X"), X + L - 60.f * S, Y + 20.f * S, 36.f * S, 36.f * S, false, [Z]() { Z->Fechar(); });
-}
-
-void ACardinalHud::Diario(ACardinalZona* Z, float H)
-{
-	const float L = 600.f * S, A = 720.f * S, X = 36.f * S, Y = (H - A) / 2.f - 20.f * S, M = 26.f * S;
-	Caixa(X, Y, L, A);
-	Abas(Z, X, Y, L);
-	const FObj D = Sub(Z->Perfil, TEXT("diario"));
-	const TArray<FObj> Palavras = Lista(D, TEXT("palavras")), Lugares = Lista(D, TEXT("vestigios"));
-	float C = Y + 78.f * S;
-	if (Lugares.Num() == 0)
-	{
-		Escrever(TEXT("Páginas em branco"), X + M, C, 24.f, Dourado);
-		Paragrafo(TEXT("O que você examinar pelo mundo fica anotado aqui. Procure o que brilha em azul: quase sempre é algo que os outros deixaram de ler."), X + M, C + 40.f * S, L - 2.f * M, 16.f, Claro);
-		return;
-	}
-	if (Palavras.Num() > 0)
-	{
-		Escrever(TEXT("Palavras que ninguém usa mais"), X + M, C, 20.f, Dourado);
-		C += 34.f * S;
-		for (const FObj& P : Palavras)
-		{
-			Escrever(Txt(P, TEXT("palavra")), X + M, C, 21.f, FLinearColor(0.45f, 0.75f, 1.f));
-			const float Alto = Paragrafo(Txt(P, TEXT("palpite")), X + M + 110.f * S, C + 3.f * S, L - 2.f * M - 110.f * S, 16.f, Claro);
-			C += FMath::Max(30.f * S, Alto + 8.f * S);
-		}
-		C += 12.f * S;
-	}
-	Escrever(TEXT("Lugares"), X + M, C, 20.f, Dourado);
-	C += 32.f * S;
-	for (int32 i = Lugares.Num() - 1; i >= 0; --i)
-	{
-		const FObj& U = Lugares[i];
-		if (C > Y + A - 50.f * S) break;
-		Escrever(Txt(U, TEXT("nome")), X + M, C, 16.f, Claro);
-		C += 22.f * S;
-		// o texto inteiro só se couber; relendo no lugar, ele volta completo
-		const FString Texto = Txt(U, TEXT("texto"));
-		const bool bCabe = C < Y + A - 130.f * S;
-		C += Paragrafo(bCabe ? Texto : Texto.Left(64) + TEXT("..."), X + M + 10.f * S, C, L - 2.f * M - 20.f * S, 13.f, Suave) + 8.f * S;
-	}
 }
 
 void ACardinalHud::Vestigio(ACardinalZona* Z, float W, float H)
@@ -695,6 +600,8 @@ void ACardinalHud::DrawHUD()
 		if (!bAcabou) for (int32 k = 0; k < 2; ++k) DrawRect(k < Z->LevantadasRestam ? FLinearColor(1.f, 0.76f, 0.34f) : FLinearColor(1.f, 1.f, 1.f, 0.18f), 300.f * S + k * 22.f * S, PY + 9.f * S, 16.f * S, 10.f * S);
 	}
 
+	PontosLivres(Z);
+
 	// alvo
 	if (const ACriatura* A = Z->Criatura(Z->Alvo); A && !A->Morta())
 	{
@@ -739,7 +646,7 @@ void ACardinalHud::DrawHUD()
 		Escrever(Z->Dica, W / 2.f, DY + 7.f * S, 19.f, Claro, true);
 	}
 
-	if (Z->Painel == EPainel::Personagem) Personagem(Z, H);
+	if (Z->Painel == EPainel::Personagem) Personagem(Z, W, H);
 	else if (Z->Painel == EPainel::Diario) Diario(Z, H);
 	else if (Z->Painel == EPainel::Guilda) Guilda(Z, W, H);
 	else if (Z->Painel == EPainel::Vestigio) Vestigio(Z, W, H);

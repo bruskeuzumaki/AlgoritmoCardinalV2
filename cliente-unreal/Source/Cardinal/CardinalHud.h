@@ -87,7 +87,14 @@ private:
 	void OndeFicaAJanela(const ACardinalZona* Z, float W, float H, float L, float A, float& X, float& Y);
 	FVector2D JanelaOnde = FVector2D::ZeroVector;
 	float JanelaVistaEm = -100.f;
-	void Personagem(ACardinalZona* Z, float H);
+	// --- HudVoce.cpp ---
+	/** A janela "Você": os atributos, e o que muda antes de confirmar. */
+	void Personagem(ACardinalZona* Z, float W, float H);
+	/** Logo depois de escolher a classe: o nível volta a 1, os pontos ficam, e a conta deles. */
+	void ClasseEscolhida(ACardinalZona* Z, float W, float H);
+	/** Embaixo da moldura da pessoa, enquanto houver ponto livre. */
+	void PontosLivres(ACardinalZona* Z);
+	void IconeDoAtributo(const FString& Id, float X, float Y, float Lado, const FLinearColor& Cor);
 	void Diario(ACardinalZona* Z, float H);
 	void Vestigio(ACardinalZona* Z, float W, float H);
 	void Opcoes(ACardinalZona* Z, float W, float H);

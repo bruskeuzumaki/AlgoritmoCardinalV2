@@ -94,7 +94,7 @@ void ACardinalZona::AnunciarMissao()
 		Feito.bPorDizer = Feito.bPorDizer || (bAnunciaFeito && (T < MissaoEm || bAnunciaFim));
 		AnuncioEm = MissaoEm = -100.f;
 	}
-	if (!bMissaoPorAnunciar || bOcupada || T - PassoMudouEm < 0.6f || T - LetreiroEm < 4.5f) return;
+	if (!bMissaoPorAnunciar || bOcupada || T - PassoMudouEm < 0.6f || T - LetreiroEm < LetreiroFica()) return;
 	bMissaoPorAnunciar = false;
 	bAnunciaFeito = Feito.bPorDizer;
 	bAnunciaFim = bAnunciaFeito && Feito.bFim;

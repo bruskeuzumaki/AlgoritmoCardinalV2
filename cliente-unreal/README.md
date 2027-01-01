@@ -32,10 +32,10 @@ Feche o Unreal e dê dois cliques em `cliente-unreal/atualizar.bat`. Ele compila
 | 1, 2, 3... | habilidades (usar uma também começa o ataque automático) |
 | E | levanta um aliado caído; fala com a Mestra; usa a bigorna; acende uma fornalha ou viaja por ela; abre o casebre da encruzilhada; fala com Ória, no Pouso; olha o bloco da Pedreira Calada, e puxa as correntes lá embaixo; entra e sai da masmorra; toca placas e gongo; examina; fecha o painel aberto |
 | M | mapa: o que você já viu, as regiões de caça e as suas missões. Botões Perto, Longe e Tudo. Clique para pôr uma bandeira |
-| C | personagem e obras |
+| C | você: nível, atributos e o que cada um muda. Com **Shift**, o + e o − andam de cinco em cinco |
 | B | bolsa: equipamento, obras e materiais. Clique numa lâmina para empunhar |
 | K | suas armas: empunhar, guardar, prender ou tirar um achado, engastar um núcleo e, perto da bigorna, consertar |
-| J | diário |
+| J | diário: vitórias, quedas, as suas obras e o que você examinou |
 | X | guarda e saca a espada |
 | Ctrl esquerdo (segurar) ou V (ligar) | passo leve: anda devagar e sem barulho |
 | T | as suas árvores: combate e ofício, provar e escolher um caminho; no nível 7 do Normal, escolher o jeito |

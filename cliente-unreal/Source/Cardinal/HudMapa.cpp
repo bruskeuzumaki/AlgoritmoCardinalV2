@@ -22,11 +22,13 @@ namespace
 void ACardinalHud::Letreiro(ACardinalZona* Z, float W, float H)
 {
 	const float Idade = static_cast<float>(GetWorld()->GetTimeSeconds()) - Z->LetreiroEm;
-	if (Idade > 4.5f || Z->Painel != EPainel::Nenhum) return;
-	const float Alfa = FMath::Clamp(FMath::Min(Idade / 0.7f, (4.5f - Idade) / 1.3f), 0.f, 1.f), Y = H * 0.215f;
+	const float Fica = Z->LetreiroFica();
+	if (Idade > Fica || Z->Painel != EPainel::Nenhum) return;
+	const float Alfa = FMath::Clamp(FMath::Min(Idade / 0.7f, (Fica - Idade) / 1.3f), 0.f, 1.f), Y = H * 0.215f;
 	Escrever(Z->Letreiro, W / 2.f, Y, 46.f, FLinearColor(1.f, 0.86f, 0.55f, Alfa), true);
 	DrawRect(FLinearColor(0.95f, 0.65f, 0.2f, 0.7f * Alfa), W / 2.f - 130.f * S, Y + 64.f * S, 260.f * S, 2.f * S);
 	Escrever(Z->LetreiroMenor, W / 2.f, Y + 74.f * S, 19.f, FLinearColor(0.93f, 0.88f, 0.76f, Alfa), true);
+	if (Z->LetreiroTemPontos()) Escrever(Z->LetreiroPontos, W / 2.f, Y + 104.f * S, 20.f, FLinearColor(1.f, 0.76f, 0.34f, Alfa), true);
 }
 
 void ACardinalHud::PedacoDoMundo(FName Nome, const FVector2D& Canto, double Lado, const FVector2D& Janela, double Vista, float MX, float MY, float Tela)

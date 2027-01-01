@@ -57,6 +57,11 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 		if (!Nome.IsEmpty()) Registrar(FString::Printf(TEXT("Você chega a %s."), *Nome), FLinearColor(0.95f, 0.80f, 0.50f));
 		return true;
 	}
+	if (Tipo == TEXT("atributos"))                       // os pontos mudaram as recargas: a barra se refaz em silêncio
+	{
+		LerBarra(Lista(E, TEXT("barra")));
+		return true;
+	}
 	if (Tipo != TEXT("estrada")) return false;
 	LerBarra(Lista(E, TEXT("barra")));
 	FString Aprendeu;
@@ -67,6 +72,18 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 	Letreiro = Txt(E, TEXT("titulo"));
 	LetreiroMenor = Aprendeu.IsEmpty() ? Txt(E, TEXT("texto")) : TEXT("Você aprendeu: ") + Aprendeu;
 	LetreiroEm = static_cast<float>(GetWorld()->GetTimeSeconds());
+	const FObj Pontos = Sub(E, TEXT("pontos"));
+	const int32 Ganhou = Int(Pontos, TEXT("ganhou"));
+	LetreiroPontos = Ganhou > 0 ? FString::Printf(TEXT("Você ganhou %d pontos de atributo. Aperte C para distribuir."), Ganhou) : FString();
+	LetreiroPontosEm = LetreiroEm;
+	if (Ganhou > 0) Registrar(LetreiroPontos, Chama);
+	if (Pontos.IsValid() && Pontos->HasField(TEXT("tinha")))
+	{
+		// escolheu a classe: a janela conta que o nível volta a 1 e leva aos pontos, que voltaram todos
+		PorConfirmar.Empty();
+		ClasseNova = E;
+		if (Painel == EPainel::Nenhum || Painel == EPainel::Arvores) Painel = EPainel::Personagem;
+	}
 	Registrar(Letreiro + TEXT(". ") + Txt(E, TEXT("texto")), Chama);
 	if (!Aprendeu.IsEmpty()) Registrar(LetreiroMenor + TEXT("."), Chama);
 	SomDaTela(TEXT("batida"), 1.2f);
@@ -94,7 +111,77 @@ void ACardinalZona::Trilhar(const FString& Acao, const FString& Caminho)
 		{
 			Perfil = P;
 			CaminhoCerto.Empty();
-			if (Acao != TEXT("provar") && Acao != TEXT("jeito")) Fechar();                 // o letreiro conta o que aconteceu; o jeito se troca sem sair da tela
+			if (Acao != TEXT("provar") && Acao != TEXT("jeito") && Painel == EPainel::Arvores) Fechar();                 // o letreiro conta o que aconteceu; o jeito se troca sem sair da tela
+		},
+		[this](const FString& Motivo) { MostrarErro(Motivo); SomDaTela(TEXT("erro")); });
+}
+
+// --- os atributos -----------------------------------------------------------------------------------------------
+
+int32 ACardinalZona::PontosPorConfirmar() const
+{
+	int32 Soma = 0;
+	for (const TPair<FString, int32>& Par : PorConfirmar) Soma += Par.Value;
+	return Soma;
+}
+
+void ACardinalZona::MexerNosPontos(const FString& Atributo, int32 Quantos)
+{
+	const int32 Livres = Int(Sub(Perfil, TEXT("atributos")), TEXT("livres")) - PontosPorConfirmar(), Tem = PontosEm(Atributo);
+	const int32 Novo = Tem + FMath::Clamp(Quantos, -Tem, FMath::Max(0, Livres));
+	if (Novo == Tem) return;
+	if (Novo > 0) PorConfirmar.Add(Atributo, Novo);
+	else PorConfirmar.Remove(Atributo);
+	SomDaTela(TEXT("alvo"), Quantos > 0 ? 1.15f : 0.9f);
+}
+
+void ACardinalZona::SugerirPontos()
+{
+	// a divisão é do servidor e conta todos os livres: o que se pôs à mão e não se confirmou dá lugar a ela
+	const FObj Sugerido = Sub(Sub(Perfil, TEXT("atributos")), TEXT("sugerido"));
+	PorConfirmar.Empty();
+	for (const TCHAR* Qual : {TEXT("forca"), TEXT("destreza"), TEXT("inteligencia"), TEXT("espirito"), TEXT("vitalidade")})
+		if (const int32 N = Int(Sugerido, Qual); N > 0) PorConfirmar.Add(FString(Qual), N);
+	SomDaTela(TEXT("alvo"), 1.15f);
+}
+
+void ACardinalZona::ConfirmarPontos()
+{
+	if (PorConfirmar.Num() == 0 || PedidosDaJanela > 0) return;
+	FString Pontos;
+	for (const TPair<FString, int32>& Par : PorConfirmar) Pontos += (Pontos.IsEmpty() ? TEXT("") : TEXT(",")) + Aspas(Par.Key) + TEXT(":") + FString::FromInt(Par.Value);
+	PedirComChave(TEXT("/api/atributos"), TEXT(",\"acao\":\"por\",\"pontos\":{") + Pontos + TEXT("}"),
+		[this](const FObj& P)
+		{
+			Perfil = P;
+			PorConfirmar.Empty();
+			SomDaTela(TEXT("batida"), 1.3f);
+		},
+		[this](const FString& Motivo)
+		{
+			MostrarErro(Motivo);
+			SomDaTela(TEXT("erro"));
+			BuscarPerfil();                                     // o que estava na tela pode ter ficado velho
+		});
+}
+
+void ACardinalZona::RefazerPontos()
+{
+	if (!bQuerRefazer)
+	{
+		bQuerRefazer = true;
+		return;
+	}
+	bQuerRefazer = false;
+	PedirComChave(TEXT("/api/atributos"), TEXT(",\"acao\":\"refazer\""),
+		[this](const FObj& P)
+		{
+			Perfil = P;
+			PorConfirmar.Empty();
+			SomDaTela(TEXT("pagina"), 0.9f);
+			NaGuilda(FString(), FString());
+			AvisoDaGuilda = TEXT("Os seus pontos voltaram. Aperte C para distribuir de novo.");
+			Registrar(AvisoDaGuilda, FLinearColor(1.f, 0.76f, 0.34f));
 		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); SomDaTela(TEXT("erro")); });
 }

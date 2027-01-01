@@ -591,7 +591,7 @@ void ACardinalHud::DrawHUD()
 	Escrever(Z->MeuApelido, 40.f * S, 34.f * S, 21.f, Claro);
 	MeuNivel(Z);
 	Medidor(40.f * S, 70.f * S, 288.f * S, 20.f * S, Z->Vida / Z->VidaMaxima, FLinearColor(0.1f, 0.5f, 0.12f));
-	Escrever(FString::Printf(TEXT("%d / %d"), FMath::RoundToInt32(Z->Vida), FMath::RoundToInt32(Z->VidaMaxima)), 184.f * S, 70.f * S, 16.f, FLinearColor::White, true);
+	Escrever(FString::Printf(TEXT("%d / %d"), Leitura::NaTela(Z->Vida), Leitura::NaTela(Z->VidaMaxima)), 184.f * S, 70.f * S, 16.f, FLinearColor::White, true);
 	if (Z->LevantadasRestam >= 0 || Z->bForaDaLuta)             // luta de chefe: quantas quedas ainda dá para ser socorrido
 	{
 		const float PY = SobVoce + 6.f * S;

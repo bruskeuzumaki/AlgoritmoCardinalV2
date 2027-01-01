@@ -38,7 +38,7 @@ RESPIRO_DE_QUEM_CAIU = 6.0                      # s: depois de se levantar, até
 
 ID, MONSTRO = "loba", "loba_manca"
 PERIGO = 0.3
-PATAMAR, MAO, VIDA = 1.0, 1.25, 2.8             # medidos com quem está no nível 5 e ferro bruto na mão (31/12/2026): veja docs/modulos/mundo.md
+PATAMAR, MAO, VIDA = 1.0, 1.25, 3.3             # medidos com quem está no nível 5 e ferro bruto na mão (31/12/2026): veja docs/modulos/mundo.md
 RENDE = 0.2                                     # da vida: quando ela para de lutar
 SOME, AVISO, VOO = 0.8, 1.5, 0.5                # s: na cinza, agachada à vista, e no ar (o voo é o fim do aviso)
 SALTO_DE, SALTO_PEGA = 8.5, 2.2                 # m: de onde salta, e o quanto pega em volta de onde a pessoa estava

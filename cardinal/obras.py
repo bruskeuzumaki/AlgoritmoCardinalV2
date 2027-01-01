@@ -24,10 +24,10 @@ from .raridade import indice
 ARMA_DE = {"faca": "espada", "espada_curta": "espada", "cajado": "cajado", "arco": "arco", "sino": "sino"}      # receita -> o que se leva na mão (caminhos.NAS_MAOS)
 DE_EMPUNHAR = tuple(ARMA_DE)
 # o fio (31/12/2026, medido por estudos/lamina.py): quanto a peça soma ao golpe
-METAL = {"ferro_bruto": 0.25, "ferro_refinado": 0.60, "aco": 1.0}
-NOTA = 0.30                      # da nota 0 à 100
-RARIDADE = 0.10                  # por degrau acima da normal
-CAPRICHO = {"ferro_bruto": 0.34, "ferro_refinado": 0.39}      # nota e raridade juntas param aqui: nenhum capricho alcança o metal seguinte
+METAL = {"ferro_bruto": 0.40, "ferro_refinado": 0.90, "aco": 1.50}
+NOTA = 0.50                      # da nota 0 à 100
+RARIDADE = 0.15                  # por degrau acima da normal
+CAPRICHO = {"ferro_bruto": 0.48, "ferro_refinado": 0.58}      # nota e raridade juntas param aqui: nenhum capricho alcança o metal seguinte
 TAMANHO = {"faca": 0.75}         # a faca gasta metade do metal: ajuda menos que a espada, senão ninguém forjaria a espada
 # o que se prende na arma, um por vez: material -> (efeito, quanto). Sai inteiro quando a pessoa quiser
 COMPLEMENTOS = {"couro_da_loba": ("desgaste", 0.5)}

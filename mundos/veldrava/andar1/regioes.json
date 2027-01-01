@@ -27,42 +27,48 @@
     "nome": "Charneca do Vento",
     "centro": [-96.0, -140.0],
     "raio": 30.0,
-    "nativo": "coelho_chifrudo"
+    "nativo": "coelho_chifrudo",
+    "vida": 1.3
    },
    {
     "id": "barranco",
     "nome": "Barranco Vermelho",
     "centro": [166.0, -214.0],
     "raio": 34.0,
-    "nativo": "javali_de_ferro"
+    "nativo": "javali_de_ferro",
+    "vida": 1.3
    },
    {
     "id": "bosque",
     "nome": "Bosque das Mães",
     "centro": [-176.0, -446.0],
     "raio": 38.0,
-    "nativo": "lobo_cinzento"
+    "nativo": "lobo_cinzento",
+    "vida": 1.3
    },
    {
     "id": "dentes",
     "nome": "Dentes de Ferro",
     "centro": [170.0, -560.0],
     "raio": 34.0,
-    "nativo": "javali_de_ferro"
+    "nativo": "javali_de_ferro",
+    "vida": 1.3
    },
    {
     "id": "campina",
     "nome": "Campina do Pouso",
     "centro": [118.0, -690.0],
     "raio": 32.0,
-    "nativo": "coelho_chifrudo"
+    "nativo": "coelho_chifrudo",
+    "vida": 1.3
    },
    {
     "id": "cinzal",
     "nome": "Cinzal",
     "centro": [-130.0, -730.0],
     "raio": 36.0,
-    "nativo": "lobo_cinzento"
+    "nativo": "lobo_cinzento",
+    "vida": 1.3
    }
   ]
  },

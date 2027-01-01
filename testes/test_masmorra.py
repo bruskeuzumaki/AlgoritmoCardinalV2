@@ -113,6 +113,29 @@ class TestMasmorra(unittest.TestCase):
             vidas.append(rei.vida_total)
         self.assertAlmostEqual(vidas[1] / vidas[0], 1.0 + 2 * mm.MAIS_VIDA_POR_PESSOA)
 
+    def test_acordar_de_longe_nao_rouba_a_vida_do_grupo(self):
+        """O autor, 01/01/2027: a segunda habilidade do mago parecia quase matar. O bicho crescia para três e ficava com a vida de um."""
+        for onde in (REI, "t1", "brasa"):
+            z = nova(3)
+            c, j = z.criatura(onde), z.jogadores["p0"]
+            z._ferir(j, c, 20.0, "colher_o_calor")
+            self.assertEqual(c.estado, "combate")
+            tirou = 20.0 * (mm.COURACA if onde == REI else 1.0)
+            self.assertAlmostEqual(c.vida, c.vida_total - tirou, msg=onde)
+            self.assertAlmostEqual(c.vida_total, z._vida_de(c) * (1.0 + 2 * mm.MAIS_VIDA_POR_PESSOA))
+
+    def test_quem_chega_no_meio_da_luta_conta(self):
+        z = nova(1)
+        c = z.criatura("t1")
+        z._ferir(z.jogadores["p0"], c, c.vida_total / 2, "x")
+        z.entrar("p1", cb_de("guerreiro"))
+        z._ferir(z.jogadores["p1"], c, 0.0, "x")
+        self.assertAlmostEqual(c.vida_total, z._vida_de(c) * (1.0 + mm.MAIS_VIDA_POR_PESSOA))
+        self.assertAlmostEqual(c.vida / c.vida_total, 0.5)
+        z.sair("p1")
+        z._ferir(z.jogadores["p0"], c, 0.0, "x")
+        self.assertAlmostEqual(c.vida_total, z._vida_de(c) * (1.0 + mm.MAIS_VIDA_POR_PESSOA))      # sair não o encolhe
+
     def test_ninguem_de_pe_e_ele_arruma_a_casa(self):
         z, rei = self.rei()
         j = por(z, "p0", (0.0, 80.0))

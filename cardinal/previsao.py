@@ -54,6 +54,14 @@ def _apanha(cb: Combatente, bicho: Monstro, segundos: float) -> float:
     return total
 
 
+NA_TELA = 10                     # vida e dano aparecem vezes dez: a luta é a mesma, e a diferença entre duas notas passa a caber no número
+
+
+def na_tela(quanto: float) -> int:
+    """Um dano ou uma vida como a pessoa os lê. O que vai dentro da luta (`hp`, `valor` dos eventos) segue na medida de sempre, e é o jogo que o multiplica."""
+    return round(quanto * NA_TELA)
+
+
 def dano(cb: Combatente, fio: float) -> float:
     """Um ataque comum num bicho à altura da pessoa. Contra um muito mais forte, parte do golpe raspa (`zona_viva._golpe`)."""
     toque = CAMINHOS[cb.caminho].toque if cb.caminho in CAMINHOS else None

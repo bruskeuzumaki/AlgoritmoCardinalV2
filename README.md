@@ -108,6 +108,8 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | | O que mudou | Situação |
 |---|---|---|
 | **Ninguém precisa descer sozinho** | Duas pessoas esperam na porta do Depósito. Elas só descem com quem já sabe como luta, e carregam a mesma espada que todo mundo. A que você forjar para elas, elas usam. | Na bancada |
+| **Forjar bem aparece no número** | Cada metal pesa mais que o anterior, e a mão de quem forja também. Os bichos longe da vila aguentam mais, e quem chega lá com a espada de todo mundo sente. | Na bancada |
+| **O Depósito voltou a ser para um grupo** | Os bichos de lá perdiam quase toda a vida no primeiro golpe de quem os feria de longe. Não perdem mais, e agora batem como quem guarda alguma coisa. | Na bancada |
 
 ### 31 de dezembro de 2026
 

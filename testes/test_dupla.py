@@ -308,7 +308,7 @@ class TestArma(unittest.TestCase):
         self.assertAlmostEqual(depois / antes, obras.fio(o))
         self.assertTrue(g.j(m).arma)                             # os outros veem a lâmina na mão dela
         visto = g.dele("Mécia")
-        self.assertEqual((visto["arma"]["nome"], visto["arma"]["sua"], visto["arma"]["dano"], visto["pode_dar"]), (o["nome"], True, round(depois), []))
+        self.assertEqual((visto["arma"]["nome"], visto["arma"]["sua"], visto["arma"]["dano"], visto["pode_dar"]), (o["nome"], True, previsao.na_tela(depois), []))
         self.assertNotIn(3, [x["id"] for x in g.s.perfil(g.t)["armas"]])
 
     def test_trocar_e_pedir_de_volta_nao_perde_nada(self):

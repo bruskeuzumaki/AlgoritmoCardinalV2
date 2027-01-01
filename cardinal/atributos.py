@@ -182,10 +182,11 @@ def do_principal(qual: str, caminho: str, arma: str = "") -> str:
     return ("Aumenta a cura e o golpe com o sino. " if qual == "espirito" else f"Aumenta o golpe com {arma or GOLPE_COM[qual]}. ") + FAZ_DO_PRINCIPAL[qual]
 
 
-def para_ver(e: dict[str, Any], caminho: str, dano: float, arma: str, vida: float, guarda: float, passo: float, folego: float, proximo: int = 0) -> dict[str, Any]:
+def para_ver(e: dict[str, Any], caminho: str, dano: float, arma: str, vida: float, guarda: float, passo: float, folego: float, proximo: int = 0, escala: float = 1.0) -> dict[str, Any]:
     """A janela da pessoa. `efeitos` diz como refazer cada número enquanto ela experimenta: de = o atributo, cheio x (1 + por x pontos) se
     `como` é "cresce", cheio / (1 + por x pontos) se é "volta", e a parte que se poupa, em %, se é "cedo". Até `ate`, quando há limite.
     `zero` é o que se escreve quando "cedo" ainda não poupa nada.
+    `escala`: por quanto a tela multiplica vida e dano (previsao.NA_TELA).
     `proximo`: quantos pontos o próximo nível traz, zero no topo (estrada.pontos_do_proximo)."""
     if not e:
         return {"tem": False, "livres": 0, "principal": "", "lista": [], "efeitos": [], "sugerido": {}, "jeitos": [], "por_nivel": 0, "proximo": 0, "refazer": 0, "arma": arma}
@@ -195,10 +196,10 @@ def para_ver(e: dict[str, Any], caminho: str, dano: float, arma: str, vida: floa
     ef = lambda nome, de, cheio, por_ponto, como="cresce", depois="", ate=0.0, zero="": {"nome": nome, "de": de, "postos": postos(e, de), "cheio": round(cheio, 4), "por": round(por_ponto, 6), "como": como, "depois": depois, "ate": ate, "zero": zero}
     return {"tem": True, "livres": livres(e), "principal": dela, "lista": lista, "sugerido": sugerir(e, caminho), "jeitos": jeitos(e, caminho), "por_nivel": POR_NIVEL["rara" if e.get("hibrido") else e["degrau"]], "proximo": proximo,
             "refazer": preco_de_refazer(e), "arma": arma,
-            "efeitos": [ef("Golpe com a arma emprestada" if e.get("prova") else f"Golpe com {GOLPE_COM[dela]}", dela, dano, GOLPE_DE.get(caminho, GOLPE), depois=" de dano"),
-                        *([ef("De cada golpe, você apanha", dela, 100.0, DEFESA_DE[caminho], "cedo", "% menos", zero="tudo")] if caminho in DEFESA_DE else []), ef("Vida", "vitalidade", vida, VIDA / vida),
+            "efeitos": [ef("Golpe com a arma emprestada" if e.get("prova") else f"Golpe com {GOLPE_COM[dela]}", dela, dano * escala, GOLPE_DE.get(caminho, GOLPE), depois=" de dano"),
+                        *([ef("De cada golpe, você apanha", dela, 100.0, DEFESA_DE[caminho], "cedo", "% menos", zero="tudo")] if caminho in DEFESA_DE else []), ef("Vida", "vitalidade", vida * escala, VIDA / vida),
                         ef("A Guarda segura", "forca", 100 * guarda, GUARDA / guarda, depois="%", ate=100 * GUARDA_MAX), *([ef("O golpe comum sai", "destreza", 100.0, _ritmo(e, caminho), "cedo", "% mais cedo", zero="no ritmo normal")] if _ritmo(e, caminho) else []), ef("O Passo para o Lado volta em", "destreza", passo, PASSO, "volta", " s"),
-                        ef("As habilidades voltam", "inteligencia", 100.0, _habilidade(e, caminho), "cedo", "% mais cedo", zero="no tempo normal"), ef("O Fôlego devolve", "espirito", folego, CURA, depois=" de vida")]}
+                        ef("As habilidades voltam", "inteligencia", 100.0, _habilidade(e, caminho), "cedo", "% mais cedo", zero="no tempo normal"), ef("O Fôlego devolve", "espirito", folego * escala, CURA, depois=" de vida")]}
 
 
 def ganhos(antes: int, e: dict[str, Any]) -> Optional[dict[str, int]]:

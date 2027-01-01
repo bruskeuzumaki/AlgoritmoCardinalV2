@@ -30,7 +30,7 @@ bool ACardinalZona::EventoDaEstrada(const FString& Tipo, const FObj& E)
 {
 	if (Tipo == TEXT("segurou"))
 	{
-		if (Eu) Flutuar(FString::Printf(TEXT("Segurou %d"), FMath::RoundToInt32(Num(E, TEXT("valor")))), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), FLinearColor(0.65f, 0.82f, 1.f), 21.f);
+		if (Eu) Flutuar(FString::Printf(TEXT("Segurou %d"), NaTela(Num(E, TEXT("valor")))), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), FLinearColor(0.65f, 0.82f, 1.f), 21.f);
 		SomDaTela(TEXT("bigorna"), 1.5f);
 		return true;
 	}

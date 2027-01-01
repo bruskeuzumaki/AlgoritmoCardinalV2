@@ -280,13 +280,14 @@ class ZonaViva(Artes):
     def __init__(self, zona: str, semente: int, escolher: Escolher, ao_abater: AoAbater,
                  ao_cair: Optional[Callable[[str], None]] = None, grupo_de: Optional[Callable[[str], Optional[str]]] = None,
                  terreno: Optional[Terreno] = None, regioes: tuple = (), por_regiao: int = 3,
-                 quantas: Optional[Callable[[str], int]] = None, vazia_sem_regiao: bool = False):
+                 quantas: Optional[Callable[[str], int]] = None, vazia_sem_regiao: bool = False, vida_do_campo: Optional[dict[str, float]] = None):
         """`regioes` (id, centro, raio): as criaturas nascem nelas, e `escolher` passa a receber o id de uma.
         `quantas(região)`: até onde os pontos dela estão em uso agora, de `por_regiao` que existem; sem isso, todos."""
         self.quantas = quantas
         self.vazia_sem_regiao = vazia_sem_regiao      # ladrilho sem região de caça: ninguém nasce nele (os pontos de origem de sempre são os do vale)
         self.zona = zona
         self.regioes, self.por_regiao = regioes, por_regiao
+        self.vida_do_campo = vida_do_campo or {}       # campo -> quanta vida a mais têm os bichos dele (mapa.Regiao.vida)
         self.terreno = terreno
         self.escolher, self.ao_abater, self.ao_cair = escolher, ao_abater, ao_cair
         self.grupo_de = grupo_de or (lambda pid: None)
@@ -469,7 +470,7 @@ class ZonaViva(Artes):
         self._vestir_criatura(c, *esc)
 
     def _vida_de(self, c: Criatura) -> float:
-        return VIDA_DO_MONSTRO * self._M(c)
+        return VIDA_DO_MONSTRO * self._M(c) * (1.0 if c.dono is not None else self.vida_do_campo.get(c.regiao, 1.0))      # o encontro de uma pessoa só tem a medida dele
 
     def _vestir_criatura(self, c: Criatura, monstro: Monstro, patamar: float, errante: bool) -> None:
         c.monstro, c.patamar, c.errante = monstro, patamar, errante

@@ -16,6 +16,8 @@ Implementação: `cardinal/protocolo.py` (tradução) e `cardinal/servico.py` (A
 | `toque` | `t, x, y` | **aparar** na faixa do toque |
 | `defesa` | `t, acao: esquivar\|aparar, lado: -1\|0\|1` | teclado, voz, botão, câmera |
 
+Vida e dano aparecem para a pessoa multiplicados por dez. O que é resumo (`dano`, `dano_de`, `dano_ate`, `dano_comum`, `mais_de`, `mais_ate` e os `efeitos` dos atributos) já vem multiplicado; o que é da luta (`hp`, `hp_max`, o `valor` dos eventos) não, e o cliente multiplica ao escrever.
+
 O servidor **ignora** qualquer campo extra (`mira`, `dano`, `venceu`...): o cliente não escolhe o resultado.
 
 ## API (HTTP + JSON)

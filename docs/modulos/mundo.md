@@ -39,7 +39,7 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
     - Só existe para quem está no passo `cinzal`. Quem recusou a história, quem já passou dele e quem anda com a pessoa não veem nada; o campo continua o de todos, e os lobos que se deitam ainda se defendem.
     - A luta não pega ninguém lendo: ela espera, e começa quando a pessoa chega perto ou bate. Cair não custa nada (nem o fio da lâmina), acorda-se na beira do campo, e ela volta inteira.
     - Força medida com um Aprendiz de nível 5 simulado, em quatro jeitos de jogar e com quatro lâminas: (medida de novo em 31/12/2026, com lâmina de ferro bruto) quem usa o Passo para o Lado e o Golpe Firme vence sempre, em uns 33 s, com 52 a 63 de vida em 100; quem só bate, desvia e usa o Fôlego vence com 25 a 48, em uns 41 s; quem reage tarde, com 24 a 39, e cai se levou a espada da estrada; com lâmina de aço a luta dura uns 20 s; quem fica parado e ignora os avisos cai sempre. Boneco simulado não erra a tecla nem se assusta: gente de verdade vai achar mais difícil.
-    - `couro_da_loba` só vem uma vez (`casebre.DE_UMA_VEZ`): a Mestra não o compra e a bolsa cheia não o troca. Ele se prende no cabo de uma arma (profissao, regra 9). A vida da loba subiu de 2,0 para 2,8 com a regra nova da lâmina (31/12/2026): com ferro bruto mediano a luta continua em cerca de 33 s.
+    - `couro_da_loba` só vem uma vez (`casebre.DE_UMA_VEZ`): a Mestra não o compra e a bolsa cheia não o troca. Ele se prende no cabo de uma arma (profissao, regra 9). A vida da loba acompanha a regra da lâmina: de 2,0 para 2,8 em 31/12/2026 e para 3,3 em 01/01/2027, para a luta continuar em cerca de 33 s com ferro bruto mediano (a última, pela conta do golpe, sem medir de novo).
 
 28. A dupla da porta (`dupla.py`, 01/01/2027): **Mécia**, Guerreira, e **Soeiro**, Guardião do aço, esperam na porta do Depósito por quem já escolheu a classe. Fatia Companheiro do MVP.
     - São comuns, de força fixa (`NIVEL`), e nenhum cura: medido em 29/12/2026, quem cura vence a luta pela pessoa. O que os deixa fortes é a arma que ela forja.
@@ -50,6 +50,8 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
     - Quem some lá dentro (o jogo caiu ou fechou) é esperada por 10 minutos no mesmo lugar, e isso mantém as portas abertas. Quem sobe andando é seguida. O servidor separa os dois casos pelo silêncio antes da volta (`SILENCIO`).
     - O passo 24 da jornada, "Pão para três", se cumpre com os dois no grupo. Onde ninguém espera na porta, o capítulo acaba nela, como antes, e a tela não manda chamar quem não existe; se um dia a dupla chegar, o passo aparece.
     - O nome dos dois é reservado em qualquer mundo. Quem eles são fica marcado no personagem (`da_porta`), e não no nome.
+
+29. **Cada campo tem a sua vida** (`vida` em `regioes.json`, 01/01/2027): os três do pé da vila ficam em 1, e os do resto do Andar têm 1,3. Entrou com os degraus maiores das armas. Medido: com ferro bruto, a luta longe da vila dura o mesmo de antes; com a arma da estrada, um lobo passa de 10 para 15 s; ninguém cai mais por isso. A experiência não muda. Encontro de uma pessoa só não usa este número.
 
 - **Famílias de bichos** (plano do autor, 31/12/2026, para depois do MVP): os monstros se separam em grupos (bandidos, lobos, javalis e outros), cada um com as suas habilidades básicas. O Monstro Nomeado de cada grupo tem essas mesmas habilidades bem evoluídas, e mais algumas só dele. Quem criar golpe de bicho até lá pensa nele como do grupo, e não de um bicho só.
 

@@ -649,8 +649,8 @@ void ACardinalZona::Evento(const FObj& E)
 			const FVector Alto = OndeEsta(Quem);
 			const auto Impacto = [this, Valor, Alto, bAuto, bSaiu, Meio, Fonte, Ferida = NomeDela, Atingida = TWeakObjectPtr<ACriatura>(C)]()
 			{
-				Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), Alto, bAuto ? Branco : Ouro, bAuto ? 22.f : 32.f);
-				Registrar(NomeDaHabilidade(Fonte) + TEXT(" acerta ") + Ferida + FString::Printf(TEXT(": %d."), FMath::RoundToInt32(Valor)), bAuto ? Areia : Ouro, EAba::Combate, true);
+				Flutuar(FString::FromInt(NaTela(Valor)), Alto, bAuto ? Branco : Ouro, bAuto ? 22.f : 32.f);
+				Registrar(NomeDaHabilidade(Fonte) + TEXT(" acerta ") + Ferida + FString::Printf(TEXT(": %d."), NaTela(Valor)), bAuto ? Areia : Ouro, EAba::Combate, true);
 				// cada habilidade pesa, brilha e soa do seu jeito
 				const bool bMartelo = Fonte == TEXT("martelo_de_batalha"), bFirme = Fonte == TEXT("golpe_firme"), bAzul = Fonte == TEXT("lamina_ressoante") || Fonte == TEXT("investida");
 				if (Eu && !bAuto) Eu->Tremer(bMartelo ? 11.f : bFirme ? 7.f : 5.f);
@@ -671,8 +671,8 @@ void ACardinalZona::Evento(const FObj& E)
 				(*O)->Olhando = C;
 				if (!(*O)->Figura->DeLonge()) (*O)->Figura->Golpe(bAuto ? FString() : Fonte);
 			}
-			if (DeLonge(De, Fonte, C, [this, Valor, Ali = OndeEsta(Quem)]() { Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), Ali, Cinza, 16.f); })) return;
-			Flutuar(FString::FromInt(FMath::RoundToInt32(Valor)), OndeEsta(Quem), Cinza, 16.f);
+			if (DeLonge(De, Fonte, C, [this, Valor, Ali = OndeEsta(Quem)]() { Flutuar(FString::FromInt(NaTela(Valor)), Ali, Cinza, 16.f); })) return;
+			Flutuar(FString::FromInt(NaTela(Valor)), OndeEsta(Quem), Cinza, 16.f);
 			if (Efeitos) Efeitos->Faiscas(Meio, ETipoDeFaisca::Azul, 6, 0.7f);      // discreto e sem som: o seu golpe se destaca
 		}
 	}
@@ -693,10 +693,10 @@ void ACardinalZona::Evento(const FObj& E)
 				Efeitos->Clarao(Eu->Figura, FLinearColor(1.f, 0.16f, 0.1f), bPesado ? 1.f : 0.6f);
 				if (bPesado) Efeitos->Faiscas(Eu->GetActorLocation(), ETipoDeFaisca::Fogo, 26, 1.1f);
 			}
-			Flutuar(TEXT("-") + FString::FromInt(FMath::RoundToInt32(Valor)), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), Rubro, bPesado ? 32.f : 24.f);
+			Flutuar(TEXT("-") + FString::FromInt(NaTela(Valor)), Eu->GetActorLocation() + FVector(0.0, 0.0, 120.0), Rubro, bPesado ? 32.f : 24.f);
 		}
-		if (bPesado) Registrar(NomeDela + TEXT(" acertou um golpe pesado: ") + FString::FromInt(FMath::RoundToInt32(Valor)) + TEXT("."), Rubro, EAba::Combate);
-		else Registrar(NomeDela + FString::Printf(TEXT(" acerta você: %d."), FMath::RoundToInt32(Valor)), Rubro, EAba::Combate, true);
+		if (bPesado) Registrar(NomeDela + TEXT(" acertou um golpe pesado: ") + FString::FromInt(NaTela(Valor)) + TEXT("."), Rubro, EAba::Combate);
+		else Registrar(NomeDela + FString::Printf(TEXT(" acerta você: %d."), NaTela(Valor)), Rubro, EAba::Combate, true);
 	}
 	else if (Tipo == TEXT("acertou"))
 	{

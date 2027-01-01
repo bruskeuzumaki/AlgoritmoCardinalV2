@@ -229,8 +229,8 @@ class TestServico(unittest.TestCase):
         def conta(x):
             n = 1 + x["por"] * x["postos"]
             return x["cheio"] * n if x["como"] == "cresce" else x["cheio"] / n
-        self.assertAlmostEqual(conta(ef["Golpe com a espada"]), previsao.dano(cb, cb.fio), 2)
-        self.assertAlmostEqual(conta(ef["Vida"]), cb.vida, 2)
+        self.assertAlmostEqual(conta(ef["Golpe com a espada"]), previsao.NA_TELA * previsao.dano(cb, cb.fio), 1)
+        self.assertAlmostEqual(conta(ef["Vida"]), previsao.NA_TELA * cb.vida, 1)
         self.assertAlmostEqual(conta(ef["A Guarda segura"]), 100 * (HABILIDADES["guarda"].tecnica.valor + cb.guarda_mais), 2)
         self.assertAlmostEqual(conta(ef["O Passo para o Lado volta em"]), HABILIDADES["passo_para_o_lado"].tecnica.recarga / cb.passo, 2)
 

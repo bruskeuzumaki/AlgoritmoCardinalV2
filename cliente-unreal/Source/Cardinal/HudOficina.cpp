@@ -230,7 +230,7 @@ void ACardinalHud::ForjaEscolha(AForja* F, ACardinalZona* Z, float W, float H)
 
 		const int32 Hoje = Int(Atual, TEXT("dano")), De = Int(Metal, TEXT("dano_de")), Ate = Int(Metal, TEXT("dano_ate"));
 		const int32 MaisDe = Int(Metal, TEXT("mais_de")), MaisAte = Int(Metal, TEXT("mais_ate"));
-		const float Cheia = Dentro - 156.f * S, Por = Cheia / static_cast<float>(FMath::Max3(1, Hoje, Ate));
+		const float Cheia = Dentro - 180.f * S, Por = Cheia / static_cast<float>(FMath::Max3(1, Hoje, Ate));
 		Escrever(TEXT("Dano do ataque comum"), X3 + M, C, 16.f, OfTitulo);
 		C += 30.f * S;
 		const auto BarraDeDano = [&](const TCHAR* Rotulo, int32 Certo, int32 Talvez, const FLinearColor& Cor)

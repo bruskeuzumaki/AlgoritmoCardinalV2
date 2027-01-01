@@ -25,6 +25,9 @@ namespace Leitura
 		return V;
 	}
 
+	/** Vida e dano da luta como a pessoa os lê: vezes dez (previsao.NA_TELA, no servidor). Só para escrever: nenhuma conta usa isto. */
+	inline int32 NaTela(double Quanto) { return FMath::RoundToInt32(Quanto * 10.0); }
+
 	inline bool Sim(const FObj& O, const TCHAR* Campo)
 	{
 		bool V = false;

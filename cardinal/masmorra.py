@@ -50,6 +50,7 @@ RAIO_DA_PANCADA = 4.5
 AVISO_DA_PANCADA = 1.8
 FORCA_DA_PANCADA = 2.8
 FORCA_DO_REI = 0.6                # os golpes comuns dele são lentos e descuidados: o perigo é a pancada
+VIDA_DAQUI, MAO_DAQUI = 2.0, 1.5      # quanto os bichos de lá têm e batem, comparados aos do campo. Provisório (01/01/2027): veja docs/modulos/combate.md
 CHAMADOS = (0.6, 0.3)             # frações de vida em que ele chama trabalhadores
 
 REI = "rei"
@@ -128,6 +129,9 @@ class Masmorra(ZonaViva):
         self._vestir_criatura(c, MONSTROS[POSTOS[c.id][0]], MONSTROS[POSTOS[c.id][0]].patamar, False)
         c.renasce_em = math.inf
 
+    def _vida_de(self, c: Criatura) -> float:
+        return super()._vida_de(c) * VIDA_DAQUI
+
     def _raio(self, c: Criatura) -> float:
         return 12.0 if c.id == REI else super()._raio(c) * AGGRO
 
@@ -135,10 +139,14 @@ class Masmorra(ZonaViva):
         return math.inf
 
     def _provocar(self, c: Criatura, pid: str, ameaca: float) -> None:
+        total = self._vida_de(c) * (1.0 + MAIS_VIDA_POR_PESSOA * (len(self.jogadores) - 1))
         if c.estado == "ociosa":
-            cheia = c.vida >= c.vida_total
-            c.vida_total = self._vida_de(c) * (1.0 + MAIS_VIDA_POR_PESSOA * (len(self.jogadores) - 1))
-            c.vida = c.vida_total if cheia else min(c.vida, c.vida_total)
+            # quem acorda o bicho de longe já o feriu quando isto roda: o que se guarda é o quanto ele perdeu, e não o quanto tem.
+            # Até 01/01/2027 a vida que sobrava ficava na medida de uma pessoa só, e o primeiro golpe de longe parecia quase matar
+            perdeu = c.vida_total - c.vida
+            c.vida_total, c.vida = total, total - max(0.0, perdeu)
+        elif total > c.vida_total + 1e-6 and c.vida > 0:         # chegou mais gente no meio da luta: ele cresce junto, na mesma parte de vida. Nunca encolhe
+            c.vida, c.vida_total = c.vida / c.vida_total * total, total
         super()._provocar(c, pid, ameaca)
 
     # --- o que se toca --------------------------------------------------------------------------------------
@@ -257,7 +265,7 @@ class Masmorra(ZonaViva):
         return True
 
     def _forca(self, c: Criatura) -> float:
-        return FORCA_DO_REI if c.id == REI else 1.0
+        return MAO_DAQUI * (FORCA_DO_REI if c.id == REI else 1.0)
 
     def _cair_a_pancada(self, p: dict[str, Any]) -> None:
         rei = self.criatura(REI)

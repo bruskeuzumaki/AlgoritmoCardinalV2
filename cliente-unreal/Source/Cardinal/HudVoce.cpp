@@ -19,9 +19,10 @@ namespace
 	const FLinearColor VcFundo(0.022f, 0.016f, 0.012f, 0.97f);
 	const FLinearColor VcAceso(0.085f, 0.052f, 0.020f);
 
-	/** "27,3", e "148" quando é inteiro. */
+	/** "27,3", e "148" quando é inteiro ou passa de cem. */
 	FString ComVirgula(double Valor)
 	{
+		if (Valor >= 100.0) return FString::FromInt(FMath::RoundToInt32(Valor));       // vida e dano: a vírgula ali só atrapalha
 		FString Saida = FString::Printf(TEXT("%.1f"), Valor).Replace(TEXT("."), TEXT(","));
 		Saida.RemoveFromEnd(TEXT(",0"));
 		return Saida;

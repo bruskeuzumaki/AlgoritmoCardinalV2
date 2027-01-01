@@ -51,7 +51,7 @@ class TestComparacao(unittest.TestCase):
         self.v.obras.append(obras.completar(crua(material="ferro_refinado", nota=60), "normal"))
         self.s.empunhar(self.t, 1)
         a = self.s.oficina(self.t)["atual"]
-        self.assertEqual((a["nome"], a["dano"]), (self.v.obras[0]["nome"], round(previsao.dano(self.v.combatente, self.v.combatente.fio))))
+        self.assertEqual((a["nome"], a["dano"]), (self.v.obras[0]["nome"], previsao.na_tela(previsao.dano(self.v.combatente, self.v.combatente.fio))))
         self.assertIn("ferro refinado, nota 60", a["detalhe"])
         metais = self._metais()
         self.assertEqual([m["compara"] for m in metais], ["nao", "talvez", "sim"])

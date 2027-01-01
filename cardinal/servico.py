@@ -986,7 +986,7 @@ class Servico:
         cb, na_mao = v.combatente, self._na_mao(v)
         tc = {h: classico.tecnica(HABILIDADES[h]) for h in ("guarda", "passo_para_o_lado", "folego")}
         return atributos.para_ver(v.estrada, v.preset, previsao.dano(cb, cb.fio) / cb.golpe, na_mao["nome"] if na_mao is not None else ARMA_COMUM[CAMINHOS[v.preset].na_mao], HP_DO_JOGADOR,
-                                  tc["guarda"].valor, tc["passo_para_o_lado"].recarga, tc["folego"].valor, estrada.pontos_do_proximo(v.estrada))
+                                  tc["guarda"].valor, tc["passo_para_o_lado"].recarga, tc["folego"].valor, estrada.pontos_do_proximo(v.estrada), previsao.NA_TELA)
 
     def nos_atributos(self, token: Any, acao: Any, pontos: Any = None) -> dict[str, Any]:
         """Pôr os pontos livres, ou pedir à Mestra que devolva todos, por moedas. Nunca no meio de uma luta."""
@@ -1156,7 +1156,7 @@ class Servico:
         mostra = [o for o in boas if o["id"] == v.empunhada or o in soltas[-9:] or o in de_lote[-9:]]      # as de lote têm cota própria: senão as antigas nunca chegam à venda
         return [{k: o[k] for k in ("id", "nome", "titulo", "receita", "material", "nota", "qualidade", "raridade", "palavras", "vividos")}
                 | {"na_mao": o["id"] == v.empunhada and not naos[o["id"]], "porque_nao": naos[o["id"]], "arma": obras.ARMA_DE[o["receita"]], "fio": round(obras.fio(o), 2),
-                   "dano": 0 if naos[o["id"]] else round(previsao.dano(v.combatente, obras.fio(o))), "complemento": COMPLEMENTO_NOME.get(o.get("complemento"), ""), "complemento_faz": COMPLEMENTO_FAZ.get(o.get("complemento"), ""), "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": 0.0 if naos[o["id"]] else round(100 * (obras.fio(o) - 1.0), 1), "vista": obras.vista(o), **self._desgaste(v, o),
+                   "dano": 0 if naos[o["id"]] else previsao.na_tela(previsao.dano(v.combatente, obras.fio(o))), "complemento": COMPLEMENTO_NOME.get(o.get("complemento"), ""), "complemento_faz": COMPLEMENTO_FAZ.get(o.get("complemento"), ""), "em_serie": bool(o.get("em_serie")), "minha": o["autor"] == v.pid, "com_historia": bool(o["encanto"] or o["palavras"]), "ganho": 0.0 if naos[o["id"]] else round(100 * (obras.fio(o) - 1.0), 1), "vista": obras.vista(o), **self._desgaste(v, o),
                    "encanto": descrever(o["encanto"]["material"])["nome"] if o["encanto"] else "", **self._o_que_a_faz_unica(o)} for o in reversed(mostra)]
 
     @staticmethod
@@ -1442,7 +1442,7 @@ class Servico:
         with self.trava:
             v = self._visitante(token)
             minha, cb, teto, pecas = CAMINHOS[v.preset].na_mao, v.combatente, self._teto(v), self._pecas_forjadas(v)
-            hoje = round(previsao.dano(cb, cb.fio))
+            hoje = previsao.na_tela(previsao.dano(cb, cb.fio))
 
             def metal(receita: str, qual: str) -> dict[str, Any]:
                 pede, tem = minerio.custo_no_metal(receita, qual), minerio.quantos(v.inventario, qual)
@@ -1462,7 +1462,7 @@ class Servico:
                 pecas_ = [obras.completar({"receita": receita, "titulo": "", "material": qual, "nota": n, "trincou": False, "autor": "", "nascenca": 0}, teto)
                           for n in NOTAS_DA_OFICINA]
                 pior, melhor = (obras.fio(o) for o in pecas_)
-                de, ate = (round(previsao.dano(cb, x)) for x in (pior, melhor))
+                de, ate = (previsao.na_tela(previsao.dano(cb, x)) for x in (pior, melhor))
                 como = "sim" if de > hoje else "talvez" if ate > hoje else "igual" if ate == hoje else "nao"      # pelos números que a pessoa vê
                 return saida | {"dano_de": de, "dano_ate": ate, "mais_de": de - hoje, "mais_ate": ate - hoje, "raridade": pecas_[0]["raridade"],
                                 "compara": como, "veredito": OFICINA_VEREDITO[como]}
@@ -2571,7 +2571,8 @@ class Servico:
         else:
             zc["viva"] = zv.ZonaViva(zona, self.rng.randrange(1, 2 ** 31), escolher, ao_abater, ao_cair, grupo_de,
                                      terreno.da_zona(chave), tuple((r.id, r.centro, r.raio) for r in mapa.REGIOES.get(chave, ())),
-                                     CONSTITUICAO.campo_criaturas_max, lambda rid: self.conselho.campo(rid)["criaturas"], vazia_sem_regiao=chave != zona)       # o ladrilho tem o chão e os campos dele
+                                     CONSTITUICAO.campo_criaturas_max, lambda rid: self.conselho.campo(rid)["criaturas"], vazia_sem_regiao=chave != zona,
+                                     vida_do_campo=mapa.VIDA_DO_CAMPO)       # o ladrilho tem o chão e os campos dele
 
         def ao_levantar(pid: str) -> None:
             v = self.visitantes.get(self.pids.get(pid, ""))
@@ -3458,9 +3459,9 @@ class Servico:
 
         def peca(p: dict[str, Any]) -> dict[str, Any]:
             return {k: p[k] for k in ("id", "nome", "titulo", "material", "nota", "raridade")} | {
-                "vista": obras.vista(p), "dano": round(previsao.dano(o.combatente, obras.fio(p))), "icone": self._o_que_a_faz_unica(p)["icone"]}
+                "vista": obras.vista(p), "dano": previsao.na_tela(previsao.dano(o.combatente, obras.fio(p))), "icone": self._o_que_a_faz_unica(p)["icone"]}
         cabem = [p for p in quem_ve.obras if obras.pode_empunhar(p) and not self._porque_nao_empunha(o, p) and p["id"] != quem_ve.empunhada]
-        return {"companheiro": True, "classe": PRESETS[o.preset]["nome"], "dano_comum": round(previsao.dano(o.combatente, 1.0)), "vista_comum": VISTA_DA_ESTRADA,
+        return {"companheiro": True, "classe": PRESETS[o.preset]["nome"], "dano_comum": previsao.na_tela(previsao.dano(o.combatente, 1.0)), "vista_comum": VISTA_DA_ESTRADA,
                 "arma": {**peca(na_mao), "sua": na_mao.get("de") == quem_ve.pid} if na_mao is not None else None,
                 "pode_dar": sorted(map(peca, cabem), key=lambda p: (-p["dano"], -p["nota"]))[:36]}
 

@@ -34,12 +34,14 @@ class Regiao:
     centro: tuple[float, float]
     raio: float
     nativo: str                   # quem vive ali
+    vida: float = 1.0             # quanta vida os bichos de lá têm, comparados aos do pé da vila
 
 
 # Os campos e os lugares moram em mundos/<mundo>/andar1/regioes.json (decisão 5 da arquitetura).
 _D = acervo.ler("andar1/regioes")
 with acervo.conferindo("andar1/regioes"):
-    REGIOES = {z: tuple(Regiao(r["id"], r["nome"], (float(r["centro"][0]), float(r["centro"][1])), float(r["raio"]), r["nativo"]) for r in rs) for z, rs in _D["regioes"].items()}
+    REGIOES = {z: tuple(Regiao(r["id"], r["nome"], (float(r["centro"][0]), float(r["centro"][1])), float(r["raio"]), r["nativo"], float(r.get("vida", 1.0))) for r in rs) for z, rs in _D["regioes"].items()}
+VIDA_DO_CAMPO = {r.id: r.vida for rs in REGIOES.values() for r in rs}
 
 
 def _lugares(xs: list[dict[str, Any]]) -> tuple[tuple[str, str, tuple[float, float]], ...]:

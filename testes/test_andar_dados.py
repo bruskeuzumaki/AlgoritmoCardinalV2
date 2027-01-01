@@ -32,7 +32,7 @@ class TestAndarEmDados(unittest.TestCase):
 
     def test_regioes_e_lugares_iguais(self):
         for z, rs in ANTES["regioes"].items():
-            self.assertEqual([dict(dataclasses.asdict(r), centro=list(r.centro)) for r in mapa.REGIOES[z]], rs)
+            self.assertEqual([{k: x for k, x in dict(dataclasses.asdict(r), centro=list(r.centro)).items() if k != "vida"} for r in mapa.REGIOES[z]], rs)      # a vida veio depois
         self.assertEqual(_t(mapa.DA_VILA), ANTES["da_vila"])
         self.assertEqual(_t(mapa.LUGARES), ANTES["lugares"])
 

@@ -178,7 +178,7 @@ class TestOficina(unittest.TestCase):
         self.assertFalse(espada["da"])
         self.assertEqual((bruto["pede"], bruto["tem"]), (4, 3))
         self.assertIn("veio", bruto["falta"])
-        self.assertIn("já forjou 3 peças", refinado["falta"])
+        self.assertIn("depois de 3 peças forjadas", refinado["falta"])
         v.obras += [obras.completar(crua(id=i), "normal") | {"autor": v.pid} for i in range(1, 4)]
         espada = next(x for x in self.s.oficina(t)["receitas"] if x["id"] == "espada_curta")
         self.assertIn("Fundição", espada["metais"][1]["falta"])

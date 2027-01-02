@@ -43,7 +43,7 @@ class TestForjaGastaMetal(unittest.TestCase):
         self.assertIn("veio", str(e.exception))
         with self.assertRaises(ErroDoServico) as e:
             self.s.iniciar_forja(self.t, "faca", A)
-        self.assertIn("fornalha", str(e.exception))
+        self.assertIn("Fundição", str(e.exception))
 
     def test_a_peca_gasta_o_metal_escolhido_so_ao_concluir(self):
         self.v.inventario = [(B, "normal")] * 5

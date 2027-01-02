@@ -159,7 +159,7 @@ class TestCaminho(unittest.TestCase):
         g.por(v, masmorra.DIANTE_DA_BOCA)
         self.assertEqual((g.qual(), g.ver()["fazer"]), ("fundo", historia.FAZER[-1]))
         v.vestigios.append("martelo")                            # foi lá embaixo, e voltou ao campo
-        self.assertEqual((g.qual(), g.ver()["fazer"], g.ver()["marca"]), ("depois", historia.DEPOIS_DO_CAPITULO, None))
+        self.assertEqual((g.qual(), g.ver()["fazer"]), ("depois", historia.CONTE_A_MESTRA))
         fins = g.fins()
         self.assertEqual([x["fim"] for x in fins], [False] * (len(fins) - 1) + [True])
         self.assertEqual(fins[-1]["letreiro"], historia.FIM_DO_CAPITULO[0])

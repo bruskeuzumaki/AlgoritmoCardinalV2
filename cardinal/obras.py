@@ -48,7 +48,7 @@ def prender(obra: dict[str, Any], material: str) -> Optional[str]:
     if not pode_empunhar(obra):
         raise ErroDaObra("só uma arma inteira recebe isso")
     if material not in COMPLEMENTOS:
-        raise ErroDaObra("isso não se prende numa arma")
+        raise ErroDaObra("isso não serve de complemento")
     antes, obra["complemento"] = obra.get("complemento"), material
     return antes
 

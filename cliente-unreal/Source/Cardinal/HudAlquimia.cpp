@@ -2,6 +2,7 @@
 // O que a tela mostra do frasco é só o que se vê de fora (aspecto, textura, volume, cheiro). Temperatura e nota ficam no servidor.
 #include "CardinalHud.h"
 #include "Alquimia.h"
+#include "Lamina.h"
 #include "Leitura.h"
 #include "Zona.h"
 #include "Engine/Canvas.h"
@@ -38,67 +39,35 @@ void ACardinalHud::Alquimia(AAlquimia* A, ACardinalZona* Z, float W, float H)
 
 void ACardinalHud::AlquimiaEscolha(AAlquimia* A, ACardinalZona* Z, float W, float H)
 {
-	const float L = 1000.f * S, Alt = FMath::Min(820.f * S, H - 20.f * S), X = (W - L) / 2.f, Y = (H - Alt) / 2.f, M = 32.f * S;
+	const float L = 1240.f * S, Alt = FMath::Min(880.f * S, H - 20.f * S), X = (W - L) / 2.f, Y = (H - Alt) / 2.f, M = 32.f * S;
+	const FTomDoOficio Tom{CorTitulo, FLinearColor(0.04f, 0.13f, 0.06f)};
 	Caixa(X, Y, L, Alt);
 	Escrever(TEXT("A bancada do alquimista"), X + M, Y + 20.f * S, 32.f, CorTitulo);
-	Botao(TEXT("Sair (E)"), X + L - 140.f * S, Y + 22.f * S, 110.f * S, 34.f * S, false, [A]() { A->Fechar(); });
-	float C = Y + 70.f * S;
-	C += Paragrafo(TEXT("Aqui o frasco sai da sua mão: você mói no pilão, derrama, ajusta a chama e mexe. Quem já fez uma peça ao vivo pode pôr um lote na fila, que anda com os dias do mundo, com você aqui ou longe. Frascos pedem ingredientes da caça; ferradura, faca e espada curta pedem ferro bruto. Raridade maior pede o gesto feito ao vivo antes."), X + M, C, L - 2.f * M, 16.f, CorTexto) + 8.f * S;
+	Botao(TEXT("Sair (E)"), X + L - M - 120.f * S, Y + 20.f * S, 120.f * S, 42.f * S, false, [A]() { A->Fechar(); });
 
-	// receitas
-	Escrever(TEXT("Receita"), X + M, C, 18.f, CorTitulo);
-	C += 28.f * S;
-	const TArray<FObj> Receitas = A->Fila.IsValid() ? Lista(A->Fila, TEXT("receitas")) : TArray<FObj>();
-	if (Receitas.Num() == 0) C += Paragrafo(TEXT("Procurando as receitas..."), X + M, C, L - 2.f * M, 15.f, CorFraca);
-	for (const FObj& R : Receitas)
+	const float Topo = Y + 80.f * S, Alto = Alt - 80.f * S - 22.f * S, L1 = 560.f * S, X2 = X + M + L1 + 24.f * S, L2 = L - 2.f * M - L1 - 24.f * S;
+	const auto Coluna = [&](float CX, float CL)
 	{
-		const FString Id = Txt(R, TEXT("id"));
-		const FString Feito = Sim(R, TEXT("aberta")) ? TEXT("já feita ao vivo: ") + Txt(R, TEXT("provada")) : FString(TEXT("ainda não feita ao vivo"));
-		Botao(Txt(R, TEXT("titulo")) + TEXT("  ·  ") + Feito, X + M, C, L - 2.f * M, 40.f * S, A->QualReceita == Id, [A, Id]() { A->Escolher(Id); });
-		C += 48.f * S;
-		if (A->QualReceita == Id)
-		{
-			TArray<FString> Nomes;
-			const TArray<TSharedPtr<FJsonValue>>* Ids = nullptr;
-			if (R->TryGetArrayField(TEXT("ingredientes"), Ids) && Ids)
-				for (const TSharedPtr<FJsonValue>& Item : *Ids) if (Item.IsValid()) Nomes.Add(A->NomeDe(Item->AsString()));
-			const bool bForja = Txt(R, TEXT("oficio")) == TEXT("forja");
-			const FString Leva = bForja ? FString::Printf(TEXT("Leva %d de ferro bruto, do veio ou dos monstros. A peça ao vivo se faz na bigorna; aqui só o lote."), Nomes.Num())
-				: TEXT("Leva: ") + FString::Join(Nomes, TEXT(", ")) + TEXT(". Os ingredientes saem da caça.");
-			C += Paragrafo(Leva, X + M + 12.f * S, C, L - 2.f * M - 12.f * S, 14.f, CorFraca) + 4.f * S;
-		}
-	}
-	C += 6.f * S;
-	if (A->DaForja()) Escrever(TEXT("Peça de forja: o gesto ao vivo é na bigorna."), X + M, C + 12.f * S, 16.f, CorFraca);
-	else Botao(TEXT("Preparar ao vivo"), X + M, C, 260.f * S, 46.f * S, true, [A]() { A->Preparar(); });
-
-	// lotes
-	C += 70.f * S;
-	Escrever(TEXT("Lote na fila"), X + M, C, 18.f, CorTitulo);
-	if (A->Fila.IsValid()) Escrever(FString::Printf(TEXT("%d vaga(s)"), Int(A->Fila, TEXT("vagas"))), X + L - M, C + 2.f * S, 15.f, CorFraca, true);
-	C += 30.f * S;
-	Botao(TEXT("-5"), X + M, C, 54.f * S, 36.f * S, false, [A]() { A->MaisPecas(-5); });
-	Botao(TEXT("-1"), X + M + 60.f * S, C, 54.f * S, 36.f * S, false, [A]() { A->MaisPecas(-1); });
-	Escrever(FString::Printf(TEXT("%d peças"), A->Pecas), X + M + 190.f * S, C + 6.f * S, 18.f, CorTexto, true);
-	Botao(TEXT("+1"), X + M + 262.f * S, C, 54.f * S, 36.f * S, false, [A]() { A->MaisPecas(1); });
-	Botao(TEXT("+5"), X + M + 322.f * S, C, 54.f * S, 36.f * S, false, [A]() { A->MaisPecas(5); });
-	Botao(TEXT("Pôr na fila"), X + M + 400.f * S, C, 200.f * S, 36.f * S, true, [A]() { A->IniciarLote(); });
-	C += 48.f * S;
-	int32 Mostrados = 0;
+		DrawRect(FLinearColor(0.30f, 0.21f, 0.11f, 0.95f), CX - 1.5f * S, Topo - 1.5f * S, CL + 3.f * S, Alto + 3.f * S);
+		DrawRect(FLinearColor(0.018f, 0.015f, 0.013f, 0.97f), CX, Topo, CL, Alto);
+	};
+	Coluna(X + M, L1);
+	Coluna(X2, L2);
+	// só alquimia: o que é da forja fica na oficina (o autor, 01/01/2027: "uma profissão não misture na outra")
+	TArray<FObj> Receitas;
 	if (A->Fila.IsValid())
-		for (const FObj& J : Lista(A->Fila, TEXT("fila")))
-		{
-			if (++Mostrados > 5) { Escrever(TEXT("... e mais lotes na fila."), X + M, C + 6.f * S, 14.f, CorFraca); break; }
-			const int32 Pos = Int(J, TEXT("posicao")), Prontas = Int(J, TEXT("prontas")), Falta = Int(J, TEXT("falta_dias"));
-			const FString Linha = FString::Printf(TEXT("%s: %d peças  ·  %d prontas  ·  %d retiradas  ·  %s"), *A->NomeDe(Txt(J, TEXT("receita"))), Int(J, TEXT("pecas")), Prontas, Int(J, TEXT("retiradas")),
-				Falta > 0 ? *FString::Printf(TEXT("faltam %d dia(s)"), Falta) : TEXT("tudo pronto"));
-			Escrever(Linha, X + M, C + 6.f * S, 15.f, CorTexto);
-			if (Prontas > 0) Botao(TEXT("Retirar"), X + L - M - 250.f * S, C, 120.f * S, 32.f * S, true, [A, Pos]() { A->RetirarLote(Pos); });
-			if (Falta > 0) Botao(TEXT("Cancelar"), X + L - M - 120.f * S, C, 120.f * S, 32.f * S, false, [A, Pos]() { A->CancelarLote(Pos); });
-			C += 40.f * S;
-		}
-	AvisoDaBancada(A->Problema, X + M, Y + Alt - M, L - 2.f * M);
-	if (A->Pedindo()) EsperaDaBancada(TEXT("A bancada"), X, Y + 70.f * S, L, Alt - 70.f * S);
+		for (const FObj& R : Lista(A->Fila, TEXT("receitas"))) if (Txt(R, TEXT("oficio")) == TEXT("alquimia")) Receitas.Add(R);
+	if (Receitas.Num() == 0) Escrever(TEXT("Procurando as receitas..."), X + M + 20.f * S, Topo + 20.f * S, 16.f, CorFraca);
+	else
+	{
+		FObj Qual = Receitas[0];
+		for (const FObj& R : Receitas) if (Txt(R, TEXT("id")) == A->QualReceita) Qual = R;
+		const TArray<FGrupoDeReceitas> Grupos = {FGrupoDeReceitas{TEXT("alquimia"), nullptr}};
+		ListaDeReceitas(Receitas, TEXT("oficio"), Grupos, Txt(Qual, TEXT("id")), X + M, Topo, L1, Alto - 90.f * S, Tom, [A](const FString& Id) { A->Escolher(Id); });
+		FichaDoOficio(A, Qual, X2, Topo, L2, Alto, Tom, TEXT("Preparar"), [A]() { A->Preparar(); }, FString());
+	}
+	AvisoDaBancada(A->Problema, X + M + 12.f * S, Topo + Alto - 12.f * S, L1 - 24.f * S);
+	if (A->Pedindo()) EsperaDaBancada(TEXT("A bancada"), X, Topo, L, Alto);
 }
 
 void ACardinalHud::AlquimiaBancada(AAlquimia* A, float W, float H)
@@ -222,9 +191,10 @@ void ACardinalHud::AlquimiaFim(AAlquimia* A, float W, float H)
 	Caixa(X, Y, L, Alt);
 	const FString Raridade = Txt(R, TEXT("raridade"));
 	Escrever(bQueimou ? FString(TEXT("O frasco queimou")) : FString::Printf(TEXT("%s  ·  nota %d"), *Txt(R, TEXT("qualidade")), FMath::RoundToInt32(Num(R, TEXT("nota")))), W / 2.f, Y + 26.f * S, 36.f, bQueimou ? CorQueima : CorTitulo, true);
-	Escrever(Txt(R, TEXT("titulo")) + (Raridade.IsEmpty() ? FString() : TEXT("   ·   ") + Raridade), W / 2.f, Y + 76.f * S, 17.f, CorFraca, true);
-	float C = Y + 120.f * S;
-	if (!bQueimou) C += Paragrafo(FString::Printf(TEXT("Devolve cerca de %d%% do fio de uma lâmina. A Guilda paga %d moedas por ele."), FMath::RoundToInt32(Num(R, TEXT("repara")) * 100.0), Int(R, TEXT("venda"))), X + M, C, L - 2.f * M, 18.f, CorTexto) + 14.f * S;
+	Escrever(Txt(R, TEXT("titulo")), W / 2.f, Y + 74.f * S, 17.f, CorFraca, true);
+	if (!Raridade.IsEmpty() && !bQueimou) Escrever(FLamina::NomeDaRaridade(Raridade), W / 2.f, Y + 98.f * S, 18.f, FLamina::CorDaRaridade(Raridade), true);
+	float C = Y + 132.f * S;
+	if (!bQueimou) C += Paragrafo(FString::Printf(TEXT("Deixa uma arma cerca de %d%% menos gasta. A Guilda paga %d moedas por ele."), FMath::RoundToInt32(Num(R, TEXT("repara")) * 100.0), Int(R, TEXT("venda"))), X + M, C, L - 2.f * M, 18.f, CorTexto) + 14.f * S;
 	else C += Paragrafo(TEXT("Queimado, ele quase não serve: dá para vender por pouco ou gastar num conserto fraco."), X + M, C, L - 2.f * M, 18.f, CorTexto) + 14.f * S;
 	const TArray<FObj> Defeitos = Lista(R, TEXT("defeitos"));
 	Escrever(Defeitos.Num() > 0 ? TEXT("O que o mestre alquimista diria") : TEXT("Preparo limpo. O mestre alquimista só assentiria com a cabeça."), X + M, C, 17.f, CorTitulo);
@@ -238,7 +208,7 @@ void ACardinalHud::AlquimiaFim(AAlquimia* A, float W, float H)
 	const bool bTemLamina = A->Zona.IsValid() && Int(A->Zona->Perfil, TEXT("empunhada")) > 0;
 	const float BW = 220.f * S, BY = Y + Alt - 74.f * S;
 	Botao(TEXT("Vender à Guilda"), X + M, BY, BW, 44.f * S, false, [A]() { A->Vender(); });
-	if (bTemLamina) Botao(TEXT("Untar a lâmina"), X + M + BW + 10.f * S, BY, BW, 44.f * S, true, [A]() { A->Usar(); });
+	if (bTemLamina) Botao(TEXT("Untar a arma"), X + M + BW + 10.f * S, BY, BW, 44.f * S, true, [A]() { A->Usar(); });
 	Botao(TEXT("Preparar outro"), X + L - M - 2.f * BW - 10.f * S + (bTemLamina ? 0.f : BW + 10.f * S), BY, BW, 44.f * S, !bTemLamina, [A]() { A->Estado = EAlquimia::Escolha; A->BuscarFila(); });
 	Botao(TEXT("Sair (E)"), X + L - M - BW, BY - 52.f * S, BW, 36.f * S, false, [A]() { A->Fechar(); });
 }

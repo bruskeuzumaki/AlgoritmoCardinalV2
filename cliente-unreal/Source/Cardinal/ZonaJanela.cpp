@@ -34,7 +34,7 @@ void ACardinalZona::ResponderJanela(bool bAceitar)
 		{
 			Chamados = Lista(R, TEXT("chamados"));
 			if (!bAceitar) return;
-			Registrar(TEXT("Você atendeu: ") + Titulo + TEXT("."), FLinearColor(1.f, 0.82f, 0.45f));
+			Registrar(TEXT("Missão aceita: ") + Titulo + TEXT("."), FLinearColor(1.f, 0.82f, 0.45f));
 			SomDaTela(TEXT("alvo"), 0.8f);
 		},
 		[this](const FString& Motivo) { MostrarErro(Motivo); }, false);
@@ -52,8 +52,8 @@ void ACardinalZona::AbrirCumprida(const FString& Cabeca, const FString& Titulo, 
 bool ACardinalZona::EventoDaJanela(const FString& Tipo, const FObj& E)
 {
 	if (Tipo != TEXT("chamado_cumprido")) return false;
-	AbrirCumprida(TEXT("CHAMADO CUMPRIDO"), Txt(E, TEXT("titulo")), Txt(E, TEXT("texto")), Int(E, TEXT("moedas")));
-	Registrar(FString::Printf(TEXT("%s: cumprido, %d moedas."), *Txt(E, TEXT("titulo")), Int(E, TEXT("moedas"))), FLinearColor(1.f, 0.82f, 0.45f));
+	AbrirCumprida(TEXT("MISSÃO CUMPRIDA"), Txt(E, TEXT("titulo")), Txt(E, TEXT("texto")), Int(E, TEXT("moedas")));
+	Registrar(FString::Printf(TEXT("%s: missão cumprida, %d moedas."), *Txt(E, TEXT("titulo")), Int(E, TEXT("moedas"))), FLinearColor(1.f, 0.82f, 0.45f));
 	SomDaTela(TEXT("abate"), 1.1f);
 	BuscarPerfil();
 	return true;

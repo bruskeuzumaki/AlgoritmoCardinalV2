@@ -356,7 +356,7 @@ FString AMasmorra::Objetivo() const
 	if (!bPortaDasMedidas) return TEXT("Gravado sobre a porta:   ") + Inscricao;
 	if (FechandoAConta()) return bNoAbrigo ? TEXT("Aqui você está a salvo. Não saia!") : TEXT("O teto vai descer! Vá para trás de uma coluna");
 	if (Rachada()) return TEXT("A couraça rachou! Bata agora");
-	return TEXT("A couraça do capataz quase não cede. O que nesta sala pesa mais do que a sua espada?");
+	return TEXT("A couraça do Rei Golem quase não cede. O que nesta sala pesa mais do que a sua arma?");
 }
 
 void AMasmorra::Tick(float DeltaSeconds)

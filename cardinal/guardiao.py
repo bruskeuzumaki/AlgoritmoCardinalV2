@@ -116,7 +116,7 @@ def por_elo(g: dict[str, Any], pid: str, obra: Optional[dict[str, Any]], empunha
     if obra.get("complemento"):
         raise ErroDaPedreira("remova antes o complemento desta arma")
     if obra["id"] == empunhada:
-        raise ErroDaPedreira("guarde a lâmina antes: ela está na sua mão")
+        raise ErroDaPedreira("guarde a arma antes: ela está na sua mão")
     if g["deram"].get(pid, 0) >= elos_por_pessoa(g):
         raise ErroDaPedreira("a corrente já tem muito de você. Agora ela precisa de outras mãos")
     obra["entregue"] = True

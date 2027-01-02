@@ -43,8 +43,10 @@ public:
 
 	// o que o servidor contou por último
 	FString Id, Monstro, Nome, AlvoDe;
+	/** O que ela é, se não é como as outras (rara, nomeada, elite, chefe, forte), e como isso se diz embaixo do nome. */
+	FString Posto, Legenda;
 	float Vida = 1.f, GolpePesado = 0.f, DuracaoDoPesado = 1.5f;
-	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false, bLevantavel = true, bMarcada = false, bPresa = false, bLenta = false, bForte = false, bCravada = false;
+	bool bContraVoce = false, bPacifica = false, bVoltando = false, bJogador = false, bDoGrupo = false, bCaido = false, bLevantavel = true, bMarcada = false, bPresa = false, bLenta = false, bCravada = false;
 	/** Sumida na cinza; deitada; agachada para saltar. */
 	bool bOculta = false, bDeitada = false, bRendida = false, bVaiSaltar = false;
 	/** Não dá para escolhê-la agora: ninguém a vê, ou ela já não luta. */

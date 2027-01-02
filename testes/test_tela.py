@@ -62,7 +62,7 @@ class TestProximoPremio(unittest.TestCase):
 
     def test_aprendiz(self):
         self.assertEqual([self.proximo(nivel=n) for n in range(1, 9)],
-                         [(2, "Guarda"), (3, "Fôlego"), (5, "Passo para o Lado"), (5, "Passo para o Lado"), (6, "Provar um caminho"), (6, "Provar um caminho"),
+                         [(2, "Guarda"), (3, "Fôlego"), (5, "Passo para o Lado"), (5, "Passo para o Lado"), (6, "Provar uma classe"), (6, "Provar uma classe"),
                           (8, "Escolher a sua classe"), (8, "Escolher a sua classe")])
         self.assertEqual(self.proximo(nivel=6, prova="mago"), (8, "Escolher a sua classe"))
 

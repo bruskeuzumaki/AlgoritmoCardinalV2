@@ -17,7 +17,7 @@ MUNDO = "Veldrava"
 
 # material -> (nome, texto). Cada texto deixa uma ponta solta; as palavras em velkar nunca são traduzidas aqui.
 MATERIAIS: dict[str, tuple[str, str]] = {
-    "pele_de_lobo": ("Pele de Lobo",
+    "pele_de_lobo": ("Pele de Caça",
                      "Os caçadores penduram uma na porta de casa. Perguntados por quê, respondem que o avô já fazia assim."),
     "presa_afiada": ("Presa Afiada",
                      "Gasta de um lado só, como a de um bicho que passou a vida roendo ferro."),
@@ -106,7 +106,7 @@ MESTRA_DIAS = (
     "Se ouvir o chão bater, não corra. Conte as pancadas e venha me dizer. Estou fazendo uma lista.",
     "Um javali com ferro por dentro. Vinte anos neste balcão e ainda me pergunto o que esse campo andou comendo.",
     "Há coisa escrita por aí, em pedra e em viga velha. Os estudiosos passam reto, procurando livro.",
-    "O ferreiro velho deixou a oficina aberta para quem quiser usar. Disse que o martelo anda precisando de companhia.",
+    "O ferreiro velho deixou a oficina aberta. Use. Bigorna parada também enferruja.",
     "Já reparou que as ruínas são quentes? No inverno, a neve derrete em volta delas. Ninguém gosta de falar disso.",
     "Todo povo tem a sua história para o trovão de baixo da terra. O estranho é que, em todas, alguém está do lado de fora.",
     "Cuidado com quem reza olhando para o chão. Não por mal: é que às vezes eles parecem ouvir resposta.",
@@ -121,7 +121,7 @@ OFICINA = {      # receita: (o que é, onde a forma costuma dar errado)
     "cajado": ("A arma do Mago. Você forja a ponteira, grossa no meio.", "Não afine o meio: metal tirado não volta."),
     "arco": ("A arma do Caçador. Você forja as duas lâminas do arco.", "As duas pontas têm de ficar finas e iguais."),
     "sino": ("A arma da Sacerdotisa. A boca é larga e a borda é fina.", "Um lado fica grosso e o outro fino: siga a marca de cada trecho."),
-    "ferradura": ("Não é arma. Boa para aprender a bater e para as encomendas.", "Não bata no ferro frio: volte ao fogo antes que a cor apague."),
+    "ferradura": ("Não é arma. Boa para treinar o martelo e para as encomendas.", "Não bata no ferro frio: volte ao fogo antes que a cor apague."),
 }
 OFICINA_METAL = {"ferro_bruto": ("Ferro bruto", "O mais fácil de achar, e o mais fraco."), "ferro_refinado": ("Ferro refinado", "Mais forte que o ferro bruto."), "aco": ("Aço", "O mais forte.")}
 # os conselhos valem pela conta da forja (testes/test_oficina.py os confere): o ferro pede água e já sai no ponto; o aço pede óleo e reaquecimento
@@ -133,17 +133,17 @@ OFICINA_REAQUECER = "Agora ela está dura e quebradiça. Segure R e solte na cor
 OFICINA_NO_PONTO = "Ela já está no ponto: não reaqueça. Lixe de um lado ao outro, e Enter termina."
 OFICINA_DE_OUTRO = "Você não pode equipar esta arma. Forje-a para dar a alguém do seu grupo, vender no leilão ou cumprir uma encomenda."
 OFICINA_DE_QUEM = {"espada": "Guerreiro e Guardião do aço", "cajado": "Mago", "arco": "Caçador", "sino": "Sacerdotisa"}
-OFICINA_DE_NINGUEM = "Todo caminho pode fazer. Não se equipa: serve para treinar a mão e cumprir encomendas."
+OFICINA_DE_NINGUEM = "Toda classe pode fazer. Não se equipa: serve para treinar a mão e cumprir encomendas."
 OFICINA_VEREDITO = {"sim": "Melhor que a sua, mesmo se sair mal.", "talvez": "Só fica melhor que a sua se sair boa.", "igual": "Quase igual à sua.", "nao": "A sua já é melhor."}
 # De onde vem o dano de uma arma, linha a linha, na ficha dela. É explicação, e não história: por isso diz nota e raridade
 DANO_VEM = {"estrada": "A arma da estrada já daria", "metal": "O metal: {metal}", "sua_mao": "A sua mão na forja: nota {nota}", "outra_mao": "A mão de quem forjou: nota {nota}",
-            "raridade": "A raridade: {raridade}", "desgaste": "O fio gasto"}
+            "raridade": "A raridade: {raridade}", "desgaste": "O desgaste da arma"}
 ARMA_COMUM = {"espada": "Espada comum", "cajado": "Cajado comum", "arco": "Arco comum", "sino": "Sino comum"}
 
 # --- o que fica no ar quando a peça sai da bigorna -----------------------------------------------------------
 FORJA_TRINCOU = (
     "O ferro estalou e calou. Os velhos guardam os cacos num balde: dizem que metal que grita merece descanso.",
-    "Rachou. O ferreiro da vila perdeu a conta das dele, e é por isso que hoje acerta.",
+    "Rachou. O ferreiro velho perdeu a conta das dele, e era por isso que acertava.",
 )
 FORJA_SIMPLES = (
     "Uma peça honesta. Vai servir a alguém que não sabe o seu nome.",
@@ -235,7 +235,7 @@ NOTICIA_RISCA_CAIU = "O chão amanheceu sem risco novo. Dizem que alguém tirou 
 RISCO_ANTIGO = "O mato já cobre os riscos mais velhos. Os javalis voltaram a passar desta linha, um pouco desconfiados."
 MARCA_DO_RISCO = {"nome": "Marca do Risco", "da": "Os javalis comuns não começam mais briga com você.",
                   "tira": "O Risca-Chão reconhece você de longe, e o golpe dele mata desde o primeiro.",
-                  "sai": "A Mestra sabe tirar, com gordura de coelho e fel de lobo. Ou quando ele cair."}
+                  "sai": "Com um unguento da Mestra, de gordura de coelho e fel de lobo. Ou quando ele cair."}
 MESTRA_E_O_RISCA = "Esse trabalho eu não ofereço. Quem volta de lá volta contando a mesma coisa: o fogo no chão chega antes dele."
 MESTRA_E_O_RISCA_CAIDO = "Risquei o nome dele do livro. Foi o único risco que me deu gosto fazer."
 MESTRA_TIRA_A_MARCA = "Arde. E depois você volta a ser só mais um, para ele e para os outros."
@@ -273,9 +273,19 @@ def descrever(material: str) -> dict[str, str]:
     return {"nome": nome, "texto": texto}
 
 
+# onde se acha o que um ofício pede, dito em duas palavras embaixo do espaço
+ONDE_SE_ACHA = {"gordura_de_coelho": "dos coelhos", "fel_de_lobo": "dos lobos", "cerda_de_ferro": "dos javalis", "ferro_bruto": "do veio e dos javalis"}
+# o nível de maestria de uma receita. Nunca diz quantos níveis há, nem o nome do seguinte (o autor, 01/01/2027)
+MAESTRIA_NENHUMA = "Faça a primeira para começar a sua maestria."
+MAESTRIA_SEGUE = "Material melhor e mais prática levam a peças melhores."
+LOTE_FECHADO = "O lote abre depois que você fizer a primeira."
+# o que vai embaixo do nome de uma criatura que não é como as outras
+LEGENDA = {"rara": "Criatura rara", "nomeada": "Criatura nomeada", "elite": "Elite", "chefe": "Chefe", "forte": "Muito mais forte que você"}
+
+
 # --- a caravana da estrada --------------------------------------------------------------------------
 CARAVANA_PARTE = ("\"Rédea curta e olho no mato. Quem quiser companhia, é só andar do lado.\"",
-                  "\"Vamos indo. Se ouvirem uivo, finjam que não ouviram. Se uivarem de volta, corram.\"",
+                  "\"Vamos indo. Se ouvirem uivo, finjam que não ouviram. Se vierem dois uivos, corram.\"",
                   "\"Carga amarrada, pão no bolso. A estrada é comprida para quem vai calado.\"")
 CARAVANA_CONVERSA = (
     "\"Sabe por que o Pouso tem três chaminés? Eram três irmãos, e nenhum queria acender o fogo do outro. Hoje é um fogo só. Ninguém conta como acabou a briga.\"",
@@ -293,7 +303,7 @@ CARAVANA_ATAQUE = ("\"Lobos! Cortem o caminho deles para a carroça!\"", "\"No m
 CARAVANA_SALVA = ("\"Foram embora. Amarrem isso de novo, e vamos, antes que contem para os primos.\"", "\"Ainda tenho os dedos todos. Estou devendo uma a vocês.\"")
 CARAVANA_PERDEU = ("\"Levaram tudo. Larguem, larguem! Saco se costura. A gente, não.\"", "\"Era o ferro do mês. Paciência. A carroça ainda roda, e amanhã tem estrada de novo.\"")
 CARAVANA_CHEGOU = ("\"Chegamos. Parece pouco, dito assim. Quem faz a estrada sabe.\"", "\"Inteiros, e com carga! Isso merece sopa.\"")
-NOTICIA_CARAVANA_FERRO = "A caravana do Pouso chegou à vila, e chegou acompanhada. O ferreiro descarregou o ferro antes de dar bom-dia."
+NOTICIA_CARAVANA_FERRO = "A caravana do Pouso chegou à vila, e chegou acompanhada. Descarregaram o ferro antes de dar bom-dia."
 NOTICIA_CARAVANA_PERDIDA = "A caravana do Pouso chegou à vila de carroça vazia. Ninguém ia com ela."
 
 # O que se conta quando um campo de caça muda de verdade: (piorou ou minguou, endureceu ou encheu)
@@ -313,7 +323,7 @@ def campo_mudou(oque: str, para_mais: bool, lugar: str) -> str:
 
 
 # O casebre da encruzilhada: uma entrada só, e cada um encontra do outro lado a sua própria casa
-CASEBRE_A_VENDA = ("A Guilda aluga a palavra e vende o teto. Dizem que todo mundo entra por aqui, e que ninguém nunca encontrou "
+CASEBRE_A_VENDA = ("A Guilda vende a chave desta casa. Dizem que todo mundo entra por aqui, e que ninguém nunca encontrou "
                    "ninguém lá dentro. A Mestra não explica. Ela só pergunta se você quer a chave.")
 CASEBRE_COMPRADO = "A chave é velha e o ferro está morno. Lá dentro há uma cama, um baú e uma lareira que já estava acesa."
 CASEBRE_ATRASADO = "Alguém pendurou um bilhete na sua maçaneta: \"O telhado não se conserta sozinho.\" O baú emperrou para receber. Para devolver, não."
@@ -329,11 +339,11 @@ CASEBRE_NOTAS = (
     "O baú está um dedo mais perto da parede do que você o deixou.",
     "Tudo quieto. É a primeira vez em muito tempo que quieto parece bom.")
 BOLSA_CHEIA = "A bolsa não fecha mais. O que era comum ficou no chão, para os corvos."
-LAMINA_GASTA = {"inteira": "O fio está como no dia em que nasceu.", "marcada": "Há dentes miúdos no fio. Ela ainda sabe o que faz.",
-                "gasta": "O fio cansou. Ela corta, mas reclama.", "cega": "Mais ferro do que arma. Ainda é sua, e ainda dá para salvar."}
-LAMINA_CAIU = "{nome} bateu na pedra quando você caiu. O fio sentiu."
+LAMINA_GASTA = {"inteira": "Está como no dia em que nasceu.", "marcada": "Há marcas miúdas nela. Ainda sabe o que faz.",
+                "gasta": "Ela cansou. Ainda serve, mas reclama.", "cega": "Quase não serve mais de arma. Ainda é sua, e ainda dá para salvar."}
+LAMINA_CAIU = "{nome} bateu na pedra quando você caiu. A arma sentiu."
 CONSERTO_DA_SUA_MAO = "A mão que a fez conhece cada defeito dela. Ficou inteira."
-CONSERTO_DE_OUTRA_MAO = "O ferreiro faz o que pode. Quem a forjou sabia alguma coisa que ele não sabe, e ele é o primeiro a dizer."
+CONSERTO_DE_OUTRA_MAO = "Você faz o que pode. Quem a forjou sabia alguma coisa que a sua mão ainda não sabe."
 
 
 # --- Ória, a que escuta: mora ao lado do poço do Pouso e troca o que ouve por moeda. Do poço ela não fala ----------
@@ -357,7 +367,7 @@ INFORMANTE_FUNDO = (
 INFORMANTE_NOVIDADE = ("{nome}? Ninguém tinha me contado isso ainda. Sente-se. Comece do começo, e não enfeite.",
                        "Espere. {nome}. Você esteve lá, com os próprios pés? Então deixa de ser conversa. Isto é seu.")
 INFORMANTE_JA_SABIA = ("{nome}. Já me falaram, mas a sua versão tem menos medo. Vale alguma coisa.",
-                       "Bate com o que os outros viram. {nome} fica mais de pé a cada um que volta.")
+                       "Bate com o que os outros viram. A cada um que volta, {nome} é menos conversa.")
 INFORMANTE_CONFIRMOU = "Lembra do que lhe vendi barato? Era verdade. {nome}. Voltou gente de lá. Corrigi a sua marca, e esta é por minha conta."
 INFORMANTE_MENTIRA = "Lembra do que lhe vendi barato? O lugar existe, o lado é que era outro. {nome}. Refiz a sua marca. Boato é assim, e eu avisei."
 INFORMANTE_PEDRA = ("Letra gravada? Não, não me mostre. Diga baixo. Hm. Isso eu não compro, e não vendo. Mas volte se achar mais. "
@@ -414,7 +424,7 @@ JORNADA = (
      "O ferro da vila não nasce na oficina. Ao sul, perto da fornalha apagada, há uma rocha escura que brilha. Chegue perto e bata nela: o que cair é seu.",
      "Pesado e frio, como se tivesse esperado por isso. Agora você sabe de onde vem a espada de todo mundo."),
     ("Feita por você",
-     "O ferreiro velho largou a oficina aberta e foi embora resmungando. Acenda o fogo e faça uma faca, ou uma espada curta. Não precisa ser bonita. Precisa ser sua.",
+     "O ferreiro velho deixou a oficina aberta quando desceu. Acenda o fogo e faça uma faca, ou uma espada curta. Não precisa ser bonita. Precisa ser sua.",
      "Está morna ainda. Entre tantas lâminas do mundo, nenhuma outra é igual a esta."),
     ("O fio e o lobo",
      "Empunhe o que você forjou. Depois suba até a Mata do Uivo e ponha a lâmina à prova contra quem não foge.",
@@ -426,7 +436,7 @@ JORNADA = (
      "Uma carroça vai e volta entre a vila e o Pouso. Ande ao lado dela um bom pedaço. Os carregadores falam mais quando alguém escuta, e os lobos pensam duas vezes.",
      "Eles não agradecem. Só diminuem o passo, para você não ficar para trás."),
     ("A que escuta",
-     "No fim da estrada ficam as três fumaças do Pouso. Procure Ória, ao lado do poço. Ela vai lhe contar o que há neste Andar, e vai cobrar por isso.",
+     "No fim da estrada fica o Pouso das Três Fumaças. Procure Ória, ao lado do poço. Ela vai lhe contar o que há neste Andar, e vai cobrar por isso.",
      "\"O ferreiro da sua vila dormiu aqui\", ela diz, sem que você pergunte. \"Não comprou nada. Só quis saber onde havia fogo apagado. Eu sei por onde ele andou. Isso eu não vendo. Isso eu conto.\""),
     ("O fogo dos três",
      "Ele foi acendendo fornalhas pelo caminho, para ter como voltar. Comece por esta. São três chaminés para um fogo só, e hoje nem esse.",
@@ -441,8 +451,8 @@ JORNADA = (
      "A fornalha do Olho d'Água fica de frente para o lago e de costas para todo o resto. Acenda-a, e veja o que a luz mostra.",
      "Na pedra há riscos de carvão, em grupos, como quem conta. Param no meio de um. A água do lago treme, e só depois o chão bate."),
     ("O que é emprestado",
-     "Até aqui você lutou com o que trouxe da estrada. Há quem empreste o cajado, o arco, o sino. Prove um caminho. Devolver não custa nada.",
-     "É estranho segurar o que é de outro e a mão já saber. Por hoje, serve. O ferreiro também devia saber bem o que levava."),
+     "Até aqui você lutou com o que trouxe da estrada. Há quem empreste o cajado, o arco, o sino. Prove um deles. Devolver não custa nada.",
+     "É estranho segurar o que é de outro e a mão já saber. Por hoje, serve. Para descer, vai ter de ser seu."),
     ("Lenha sem fumaça",
      "Uma velha busca lenha no Bosque das Mães, e os lobos aprenderam o horário dela. Ela viu o ferreiro. Deixe o caminho livre, e ela vem.",
      "\"Pediu lenha bem seca. Da que não faz fumaça.\" Ela ajeita o feixe nas costas. \"E perguntou se ainda havia ferro na pedreira. Eu disse que ferro há. Gente é que falta.\""),
@@ -496,7 +506,7 @@ FAZER = (
     "Derrube 6 coelhos na Campina do Pouso",
     "Examine os rastros dos lobos no Cinzal",
     "Acenda a fornalha do Olho d'Água",
-    "Prove um caminho nas suas árvores (T)",
+    "Prove uma classe (T)",
     "Derrube 5 lobos no Bosque das Mães",
     "Derrube 5 javalis nos Dentes de Ferro",
     "Acenda a fornalha da Pedreira e tire ferro do veio",
@@ -504,7 +514,7 @@ FAZER = (
     "Derrube 6 coelhos na Charneca do Vento",
     "Conte à Mestra o que os tropeiros viram",
     "Derrube 3 javalis na Lombada de Ferro",
-    "Escolha a sua classe nas árvores (T)",
+    "Escolha a sua classe (T)",
     "Vá até a porta do Depósito",
     "Chame Mécia e Soeiro para o grupo (G)",
     "Passe pelo Rei Golem e veja o que há no fundo do salão",
@@ -547,9 +557,9 @@ LOBA_LONGE = "Longe, no alto, uma loba está sentada. Não olha para você. Olha
 MESTRA_E_O_NO = "Ela pega o que você trouxe e passa o dedo no nó. \"Este nó é dele\", diz. Não pergunta mais nada, e isso é pior."
 PROCURE = ("Fale com Ória, no Pouso", "Fale com a Mestra, na vila")      # a tarefa enquanto a oferta espera resposta
 # Enquanto falta nível: o que se pede vira o caminho até lá. Tarefa, e por isso com número.
-FALTA_NIVEL = {"prova": "Chegue ao nível {n} para provar um caminho", "classe": "Chegue ao nível {n} para escolher a sua classe"}
+FALTA_NIVEL = {"prova": "Chegue ao nível {n} para provar uma classe", "classe": "Chegue ao nível {n} para escolher a sua classe"}
 FIM_DO_CAPITULO = ("O que ficou no fundo", "Fim do primeiro capítulo")
-DEPOIS_DO_CAPITULO = "O Andar está aberto: siga por onde quiser"
+DEPOIS_DO_CAPITULO = "Explore o Andar como quiser"
 
 # A dupla que espera na porta do Depósito (dupla.py). Mécia fala demais e Soeiro fala o que precisa. Nenhum dos dois sabe o que há lá embaixo.
 DUPLA = {
@@ -588,15 +598,15 @@ DUPLA_NAO = {"longe": "chame os dois para o grupo antes de entregar uma arma", "
 
 # --- o registro fala como o mundo: o número fica na barra, na bolsa e no painel --------------------------------------------
 _TOMBA = {
-    "coelho_chifrudo": ("O coelho tomba de lado, e o mato se fecha em volta.", "Um salto a menos na baixada.", "O chifre cravou no chão, e o coelho não se levantou.", "Ele ainda tentou correr. Só tentou."),
-    "lobo_cinzento": ("O lobo tomba, e a mata fica quieta por um instante.", "O uivo parou no meio.", "Ele caiu olhando para você, como quem decora um rosto.", "O lobo desaba. Em algum lugar, outro responde."),
+    "coelho_chifrudo": ("O coelho tomba de lado, e o mato se fecha em volta.", "Um salto a menos no campo.", "O chifre cravou no chão, e o coelho não se levantou.", "Ele ainda tentou correr. Só tentou."),
+    "lobo_cinzento": ("O lobo tomba, e tudo em volta fica quieto por um instante.", "O uivo parou no meio.", "Ele caiu olhando para você, como quem decora um rosto.", "O lobo desaba. Em algum lugar, outro responde."),
     "javali_de_ferro": ("O javali cai como cai uma bigorna.", "As cerdas de ferro ainda vibram quando ele para.", "O chão sentiu o tombo antes de você.", "Ele bufa, dobra as patas e não carrega mais nada."),
 }
 _TOMBA_OUTRO = ("{nome} caiu, e o pó demora a baixar.", "{nome} parou. O silêncio chega devagar.", "{nome} não se levanta mais.")
 _AVANCA = {
     "coelho_chifrudo": ("O coelho abaixa o chifre. Ele está falando sério.", "O coelho bate a pata no chão e vem."),
-    "lobo_cinzento": ("O lobo baixa a cabeça e vem.", "Você ouve o rosnado antes de ver os dentes.", "Dois olhos no mato. Agora, mais perto."),
-    "javali_de_ferro": ("O javali raspa o casco e escolhe você.", "O mato se abre em linha reta, na sua direção."),
+    "lobo_cinzento": ("O lobo baixa a cabeça e vem.", "Você ouve o rosnado antes de ver os dentes.", "Dois olhos parados, ao longe. Agora, mais perto."),
+    "javali_de_ferro": ("O javali raspa o casco e escolhe você.", "Ele abaixa a cabeça e vem em linha reta, na sua direção."),
 }
 _AVANCA_OUTRO = ("{nome} se vira para você.", "{nome} percebeu você.")
 _RENDEU = ("Dá para aproveitar: {coisas}.", "Você recolhe {coisas}.", "Na bolsa: {coisas}.")

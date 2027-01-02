@@ -86,7 +86,7 @@ void ACardinalHud::Janelas(ACardinalZona* Z, float W, float H)
 	const FString Texto = Txt(J, TEXT("texto")), Objetivo = Txt(J, TEXT("objetivo"));
 	const float A = 190.f * S + AlturaDe(Texto, 15.f);
 	OndeFicaAJanela(Z, W, H, L, A, X, Y);
-	if (!Moldura(TEXT("UM CHAMADO"), Chama, X, Y, L, A, T - Z->JanelaEm)) return;
+	if (!Moldura(TEXT("NOVA MISSÃO"), Chama, X, Y, L, A, T - Z->JanelaEm)) return;
 	Areas.Add({X, Y, L, A, nullptr});
 	Escrever(Txt(J, TEXT("titulo")), X + M, Y + 44.f * S, 22.f, Papel);
 	const float C = Y + 80.f * S + Paragrafo(Texto, X + M, Y + 80.f * S, Largo, 15.f, Palido) + 10.f * S;
@@ -94,7 +94,7 @@ void ACardinalHud::Janelas(ACardinalZona* Z, float W, float H)
 	Escrever(Objetivo, X + M, C + 6.f * S, 16.f, Papel);
 	Escrever(FString::Printf(TEXT("%d moedas, pagas ali mesmo"), Int(J, TEXT("moedas"))), X + M, C + 28.f * S, 14.f, Chama);
 	const float BY = Y + A - 50.f * S;
-	Botao(TEXT("Y   Atender"), X + M, BY, 186.f * S, 34.f * S, true, [Z]() { Z->ResponderJanela(true); });
+	Botao(TEXT("Y   Aceitar"), X + M, BY, 186.f * S, 34.f * S, true, [Z]() { Z->ResponderJanela(true); });
 	Botao(TEXT("N   Agora não"), X + L - M - 186.f * S, BY, 186.f * S, 34.f * S, false, [Z]() { Z->ResponderJanela(false); });
 	const float Parte = FMath::Clamp(static_cast<float>(Num(J, TEXT("resta")) / FMath::Max(1.0, Num(J, TEXT("total")))), 0.f, 1.f);
 	DrawRect(FLinearColor(Chama.R, Chama.G, Chama.B, 0.6f), X, Y + A - 3.f * S, L * Parte, 3.f * S);

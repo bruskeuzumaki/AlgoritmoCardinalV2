@@ -1,6 +1,7 @@
 // A janela "Você" (C): quem a pessoa é, os cinco atributos e o que muda nela antes de confirmar. O servidor manda os números e a conta
 // de cada efeito; aqui só se refaz a conta enquanto ela experimenta. Nada vale antes do "Confirmar".
 #include "CardinalHud.h"
+#include "Lamina.h"
 #include "Leitura.h"
 #include "Zona.h"
 #include "GameFramework/PlayerController.h"
@@ -89,7 +90,7 @@ void ACardinalHud::Personagem(ACardinalZona* Z, float W, float H)
 	float C = Topo + M;
 	Escrever(Z->MeuApelido, X1 + M, C, 30.f, VcTitulo);
 	C += 42.f * S;
-	Escrever(Subida.IsValid() ? Txt(Subida, TEXT("degrau")) : Txt(P, TEXT("nome")), X1 + M, C, 19.f, VcTexto);
+	Escrever(Subida.IsValid() ? Txt(Subida, TEXT("degrau")) : Txt(P, TEXT("nome")), X1 + M, C, 19.f, Txt(Subida, TEXT("raridade")).IsEmpty() ? VcTexto : FLamina::CorDaRaridade(Txt(Subida, TEXT("raridade"))));
 	C += 36.f * S;
 	if (Subida.IsValid())
 	{

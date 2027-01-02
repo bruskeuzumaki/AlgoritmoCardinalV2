@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 from typing import Any, Optional
 
+from .raridade import NA_TELA
 from . import acervo, atributos
 from .caminhos import CAMINHOS
 from .combate import Arma, bonus_da_arma
@@ -145,7 +146,7 @@ def escolher_jeito(e: dict[str, Any], caminho: str, jeito: str) -> dict[str, Any
     if not e or e.get("hibrido") or e["degrau"] == "aprendiz" or caminho not in ESTRADAS or not _tem_jeito(e):
         raise ErroDaEstrada("ainda não é hora de escolher um jeito")
     if jeito not in ESTRADAS[caminho]["jeitos"]:
-        raise ErroDaEstrada("esse jeito não é do seu caminho")
+        raise ErroDaEstrada("esse jeito não é da sua classe")
     e["jeito"] = jeito
     h = HABILIDADES[jeito]
     return {"titulo": h.nome, "texto": h.texto, "aprendeu": [h.nome]}
@@ -221,7 +222,7 @@ def ganhar(e: dict[str, Any], caminho: str, quanto: float, andar: Optional[int] 
     d = DEGRAUS.index(e["degrau"])
     if 0 < d < len(DEGRAUS) - 1 and caminho in ESTRADAS and (andar is None or andar >= ANDAR_DO_DEGRAU[DEGRAUS[d + 1]]) and _cumpre(e, ESTRADAS[caminho]["pede"][DEGRAUS[d + 1]]):
         _virar(e, DEGRAUS[d + 1])
-        mudou.append({"titulo": f"{CAMINHOS[caminho].nome}, {NOME_DO_DEGRAU[e['degrau']]}", "texto": ESTRADAS[caminho]["sobe"][e["degrau"]]})
+        mudou.append({"titulo": f"{CAMINHOS[caminho].nome}: {NA_TELA[e['degrau']]}", "texto": ESTRADAS[caminho]["sobe"][e["degrau"]]})
     for m in mudou[-1:]:
         m["aprendeu"] = [h.nome for h in habilidades(e, caminho) if h.id not in sabia]
         if pontos := atributos.ganhos(tinha, e):
@@ -253,7 +254,7 @@ def fundir(e: dict[str, Any], qual: str) -> dict[str, Any]:
 def _do_nivel(e: dict[str, Any]) -> str:
     if e["degrau"] != "aprendiz":
         return "A mão está mais certa do que ontem."
-    return {PROVA: "Na estrada há quem empreste o cajado, o arco, o sino. Abra as suas árvores (T) e prove um caminho.",
+    return {PROVA: "Na estrada há quem empreste o cajado, o arco, o sino. Abra as suas árvores (T) e prove uma classe.",
             ESCOLHE: "Você já não é só alguém que acordou na estrada. Abra as suas árvores (T) e escolha."}.get(e["nivel"], "Um pouco menos perdido.")
 
 
@@ -275,28 +276,28 @@ def forjou(e: dict[str, Any], nota: float, trincou: bool) -> list[dict[str, Any]
     d = DEGRAUS.index(o["degrau"])
     if d < len(DEGRAUS) - 1 and _cumpre(e, OFICIO_PEDE[DEGRAUS[d + 1]]):
         _virar(o, DEGRAUS[d + 1])
-        mudou.append({"titulo": f"{NOME_DO_OFICIO[o['degrau']]}, {NOME_DO_DEGRAU[o['degrau']]}", "texto": "O metal bom já não se recusa a você.", "aprendeu": []})
+        mudou.append({"titulo": f"{NOME_DO_OFICIO[o['degrau']]}: {NA_TELA[o['degrau']]}", "texto": "O metal bom já não se recusa a você.", "aprendeu": []})
     return mudou
 
 
 def provar(e: dict[str, Any], caminho: str) -> None:
     """Andar com a arma de outro caminho, com a força que já se tem. `aprendiz` devolve o que foi emprestado."""
     if not e or e["degrau"] != "aprendiz":
-        raise ErroDaEstrada("o seu caminho já foi escolhido")
+        raise ErroDaEstrada("a sua classe já foi escolhida")
     if e["nivel"] < PROVA:
         raise ErroDaEstrada("ninguém empresta uma arma a quem chegou ontem")
     if caminho != "aprendiz" and caminho not in ESTRADAS:
-        raise ErroDaEstrada("esse caminho não se prova")
+        raise ErroDaEstrada("essa classe não se prova")
     e["prova"] = "" if caminho == "aprendiz" else caminho
 
 
 def escolher(e: dict[str, Any], caminho: str) -> dict[str, Any]:
     if not e or e["degrau"] != "aprendiz":
-        raise ErroDaEstrada("o seu caminho já foi escolhido")
+        raise ErroDaEstrada("a sua classe já foi escolhida")
     if e["nivel"] < ESCOLHE:
         raise ErroDaEstrada("ainda é cedo para escolher")
     if caminho not in ESTRADAS:
-        raise ErroDaEstrada("esse caminho não se escolhe aqui")
+        raise ErroDaEstrada("essa classe não se escolhe aqui")
     e["prova"], e["contas"] = "", {k: v for k, v in e["contas"].items() if k.startswith("forjou")}        # o que conta para a classe se vive nela
     tinha = atributos.total(e)
     _virar(e, "normal")
@@ -313,7 +314,7 @@ def proximo(e: dict[str, Any], caminho: str) -> Optional[dict[str, Any]]:
     elif e["degrau"] == "aprendiz":
         vem = [(n, HABILIDADES[h].nome) for h, n in FERRAMENTAS if n > e["nivel"]] + [(ESCOLHE, "Escolher a sua classe")]
         if not e["prova"] and e["nivel"] <= PROVA:
-            vem.append((PROVA, "Provar um caminho"))
+            vem.append((PROVA, "Provar uma classe"))
     else:
         vem = [(n, HABILIDADES[h].nome) for d, n, h in ESTRADAS.get(caminho, {"aprende": ()})["aprende"] if d == e["degrau"] and n > e["nivel"]]
         if e["degrau"] == "normal" and caminho in ESTRADAS and not e.get("jeito"):
@@ -330,13 +331,13 @@ def resumo(e: dict[str, Any], caminho: str) -> dict[str, Any]:
         return {}
     if hib := e.get("hibrido"):
         falta = CUSTO["rara"][hib["nivel"] - 1] if hib["nivel"] < NIVEIS["rara"] else 0.0
-        return {"degrau": HIBRIDOS[hib["id"]]["nome"], "nivel": hib["nivel"], "parte": round(hib["xp"] / falta, 3) if falta else 1.0, "proximo": proximo(e, caminho), "pontos": atributos.livres(e)}
+        return {"degrau": HIBRIDOS[hib["id"]]["nome"], "raridade": "rara", "nivel": hib["nivel"], "parte": round(hib["xp"] / falta, 3) if falta else 1.0, "proximo": proximo(e, caminho), "pontos": atributos.livres(e)}
     custo = CUSTO[e["degrau"]][e["nivel"] - 1] if e["nivel"] < NIVEIS[e["degrau"]] else 0.0
-    return {"degrau": "Aprendiz" if e["degrau"] == "aprendiz" else f"{CAMINHOS[caminho].nome} {NOME_DO_DEGRAU[e['degrau']]}", "nivel": e["nivel"], "parte": round(e["xp"] / custo, 3) if custo else 1.0, "proximo": proximo(e, caminho), "pontos": atributos.livres(e)}
+    return {"degrau": "Aprendiz" if e["degrau"] == "aprendiz" else f"{CAMINHOS[caminho].nome} · {NA_TELA[e['degrau']]}", "raridade": "" if e["degrau"] == "aprendiz" else e["degrau"], "nivel": e["nivel"], "parte": round(e["xp"] / custo, 3) if custo else 1.0, "proximo": proximo(e, caminho), "pontos": atributos.livres(e)}
 
 
 def _no(nome: str, degrau: str, situacao: str, nivel: int = 0, traz: Optional[list[str]] = None) -> dict[str, Any]:
-    return {"nome": nome, "degrau": NOME_DO_DEGRAU.get(degrau, ""), "situacao": situacao, "nivel": nivel, "ate": NIVEIS.get(degrau, 0), "traz": traz or []}
+    return {"nome": nome, "degrau": NOME_DO_DEGRAU.get(degrau, ""), "situacao": situacao, "raridade": degrau if degrau in NOME_DO_DEGRAU and degrau != "aprendiz" else "", "nivel": nivel, "ate": NIVEIS.get(degrau, 0), "traz": traz or []}
 
 
 def _subida(nomes: dict[str, str], x: dict[str, Any], traz: Any) -> list[dict[str, Any]]:

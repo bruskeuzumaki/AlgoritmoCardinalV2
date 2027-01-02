@@ -22,7 +22,7 @@ void ACardinalHud::EscolhaNoCinzal(ACardinalZona* Z, float W, float H)
 		Escrever(TEXT("..."), X + L / 2.f, C + 38.f * S, 22.f, Apagado, true);
 		return;
 	}
-	EscolhaDaConversa(TEXT("Guardar a espada"), FString(), X + M, C, Largo, false, [Z]() { Z->Decidir(TEXT("poupar")); });
+	EscolhaDaConversa(TEXT("Guardar a arma"), FString(), X + M, C, Largo, false, [Z]() { Z->Decidir(TEXT("poupar")); });
 	EscolhaDaConversa(TEXT("Terminar"), FString(), X + M, C + 58.f * S, Largo, false, [Z]() { Z->Decidir(TEXT("terminar")); });
 }
 

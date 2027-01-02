@@ -1,4 +1,5 @@
 #include "Forja.h"
+#include "Alquimia.h"
 #include "Efeitos.h"
 #include "Leitura.h"
 #include "Mundo.h"
@@ -111,6 +112,7 @@ void AForja::Abrir()
 	Problema.Empty();
 	CursorPreso(false);
 	Seletor = ESeletor::Nenhum;
+	bEmLote = false;
 	if (Estado != EForja::Escolha) return;
 	Catalogo.Reset();                                    // a mochila mudou desde a última vez: melhor esperar que mostrar a de antes
 	BuscarOficina();
@@ -194,6 +196,24 @@ void AForja::AbrirSeletor(ESeletor Qual)
 	Seletor = Qual;
 	PaginaDoSeletor = 0;
 	if (Zona.IsValid()) Zona->SomDaTela(TEXT("alvo"));
+}
+
+void AForja::VerOLote(bool bLote)
+{
+	if (bEmLote == bLote || !Zona.IsValid()) return;
+	bEmLote = bLote;
+	Seletor = ESeletor::Nenhum;
+	Problema.Empty();
+	if (bLote)
+	{
+		if (AAlquimia* DoLote = Zona->Alquimista())
+		{
+			DoLote->Problema.Empty();
+			DoLote->BuscarFila();
+		}
+	}
+	else BuscarOficina();
+	Zona->SomDaTela(TEXT("alvo"));
 }
 
 void AForja::Fechar()
@@ -321,7 +341,7 @@ void AForja::Teclado()
 		else Fechar();
 		return;
 	}
-	if (Estado == EForja::Escolha && Seletor == ESeletor::Nenhum && C->WasInputKeyJustPressed(EKeys::Enter)) Acender();
+	if (Estado == EForja::Escolha && Seletor == ESeletor::Nenhum && !bEmLote && C->WasInputKeyJustPressed(EKeys::Enter)) Acender();
 	if (Estado != EForja::Bancada) return;
 	if (C->WasInputKeyJustPressed(EKeys::Enter) && Int(Retrato, TEXT("golpes")) > 0) Concluir();      // o Enter que acendeu a forja, apertado duas vezes, não termina a peça crua
 	if (C->WasInputKeyJustPressed(EKeys::F)) AlternarFogo();

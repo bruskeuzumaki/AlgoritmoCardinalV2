@@ -12,6 +12,19 @@ Os textos do mundo, as línguas, os vestígios e o diário. O documento do mundo
 6. Aventura na superfície, tragédia no fundo.
 7. Nomes e seres são originais. De outras obras vem só o princípio.
 8. O sorteio de texto não gasta o sorteio da simulação.
+9. **Cada coisa tem um nome só na tela** (revisão geral dos textos, aprovada pelo autor em 01/01/2027; `testes/test_textos.py` confere):
+   | Diga | Não diga | Onde o outro nome continua |
+   |---|---|---|
+   | classe | caminho | nas falas e na história |
+   | Depósito do Rei Golem | Dungeon, masmorra | nos boatos |
+   | Rei Golem | capataz | na história e nos vestígios |
+   | levantar | reanimar | no código e no protocolo |
+   | equipar um complemento | prender | |
+   | missão, missão principal | chamado, jornada | no código. Contrato e encomenda são outra coisa |
+   | com as próprias mãos | ao vivo | nos documentos |
+   | arma | lâmina, fio, espada | quando a frase vale só para a espada |
+10. O ferreiro velho desceu e não voltou. Nenhum texto o mostra na vila, e quem assina pedidos por ele é a Oficina da Vila.
+11. Frase que vale para um bicho serve a todos os campos em que ele vive: nada de mata no Cinzal nem de mato nos Dentes de Ferro.
 
 ## Como acrescentar
 

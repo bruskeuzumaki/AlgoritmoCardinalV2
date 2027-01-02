@@ -199,7 +199,7 @@ class RiscaChao:
         self.quedas, self.lidos, self.feito = {}, set(), {}
 
     def _por(self, viva: ZonaViva) -> None:
-        c = Criatura(ID, self.p.onde, mao=MAO * (0.25 if self.facil else 1.0), trato=self)
+        c = Criatura(ID, self.p.onde, posto="rara", mao=MAO * (0.25 if self.facil else 1.0), trato=self)
         viva.criaturas.append(c)
         viva._vestir_criatura(c, Monstro(MONSTRO, NOME, viva.zona, PERIGO, (), "normal", True, 1.0), PATAMAR, True)
         self._inteiro(c)

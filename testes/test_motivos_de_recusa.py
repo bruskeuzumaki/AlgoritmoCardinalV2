@@ -15,7 +15,7 @@ class TestMotivosDeRecusa(unittest.TestCase):
         self.assertIn(h.nome, m)
 
     def test_sem_arma_conta_como_a_arma_padrao(self):
-        self.assertIn("a sua é normal", _porque_nao_serve(HABILIDADES["lamina_eterna"], None, 0.0))
+        self.assertIn("a sua é comum", _porque_nao_serve(HABILIDADES["lamina_eterna"], None, 0.0))
 
     def test_obra_propria(self):
         h = HABILIDADES["brasa_na_lamina"]

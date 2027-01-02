@@ -42,7 +42,7 @@ namespace
 
 	FString EqDito(const FString& Nome)
 	{
-		return Nome == TEXT("epica") ? FString(TEXT("épica")) : Nome == TEXT("lendaria") ? FString(TEXT("lendária")) : Nome == TEXT("aco") ? FString(TEXT("aço")) : Nome.Replace(TEXT("_"), TEXT(" "));
+		return Nome == TEXT("aco") ? FString(TEXT("aço")) : Nome.Replace(TEXT("_"), TEXT(" "));
 	}
 
 	FString EqSinal(int32 N)
@@ -74,7 +74,7 @@ namespace
 			I.Id = Int(U, TEXT("id"));
 			I.Chave = FString::Printf(TEXT("a%d"), I.Id);
 			I.Nome = Txt(U, TEXT("nome"));
-			I.Linha = Txt(U, TEXT("titulo")) + TEXT(" de ") + EqDito(Txt(U, TEXT("material"))) + TEXT(", ") + EqDito(Txt(U, TEXT("raridade"))) + FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(U, TEXT("nota"))));
+			I.Linha = Txt(U, TEXT("titulo")) + TEXT(" de ") + EqDito(Txt(U, TEXT("material"))) + FString::Printf(TEXT(", nota %d"), FMath::RoundToInt32(Num(U, TEXT("nota"))));
 			I.Raridade = Txt(U, TEXT("raridade"));
 			I.Vista = Txt(U, TEXT("vista"));
 			I.Icone = Txt(U, TEXT("icone"));
@@ -106,7 +106,7 @@ namespace
 			I.Historia = Txt(U, TEXT("texto"));
 			I.bEngasta = Sim(U, TEXT("engasta"));
 			I.bPrende = Sim(U, TEXT("prende"));
-			I.Linha = (I.bPrende ? TEXT("Complemento de arma, ") : I.bEngasta ? TEXT("Núcleo, ") : TEXT("Material, ")) + EqDito(Raridade);
+			I.Linha = I.bPrende ? TEXT("Complemento de arma") : I.bEngasta ? TEXT("Núcleo") : TEXT("Material");
 			I.Peso = 20000 + 100 * FLamina::QualRaridade(Raridade);
 			Todos.Add(I);
 		}
@@ -259,6 +259,11 @@ void ACardinalHud::Equipamento(ACardinalZona* Z, float W, float H)
 	});
 	const float NX = X0 + (Retrato + 14.f) * S, NL = D3 - (Retrato + 14.f) * S;
 	float N1 = C + Paragrafo(V.Nome, NX, C, NL, 21.f, FLamina::CorDaRaridade(FLamina::QualRaridade(V.Raridade))) + 3.f * S;
+	if (V.Tipo != EEqTipo::Obra)
+	{
+		Escrever(FLamina::NomeDaRaridade(V.Raridade), NX, N1, 15.f, FLamina::CorDaRaridade(V.Raridade));
+		N1 += 21.f * S;
+	}
 	N1 += Paragrafo(V.Linha, NX, N1, NL, 15.f, EqFraco);
 	if (V.bUnica)
 	{
@@ -280,8 +285,8 @@ void ACardinalHud::Equipamento(ACardinalZona* Z, float W, float H)
 	}
 	if (V.Tipo == EEqTipo::Material)
 	{
-		C += Paragrafo(V.bPrende ? TEXT("Vai preso no cabo de uma arma, um por vez. Dá para tirar quando quiser, e ele volta inteiro.")
-			: V.bEngasta ? TEXT("Serve de núcleo: dá brilho a uma arma, no fogo da oficina. Uma vez engastado, não sai mais.") : Sim(V.Dado, TEXT("apagado")) ? TEXT("Apagado demais para uma arma. Um mais raro serviria de núcleo.") : TEXT("Não se prende em arma nenhuma."), X0, C, D3, 16.f, EqTexto) + 10.f * S;
+		C += Paragrafo(V.bPrende ? TEXT("Equipe numa arma, um por vez. Dá para tirar quando quiser, e ele volta inteiro.")
+			: V.bEngasta ? TEXT("Serve de núcleo: dá brilho a uma arma, no fogo da oficina. Uma vez engastado, não sai mais.") : Sim(V.Dado, TEXT("apagado")) ? TEXT("Apagado demais para uma arma. Um mais raro serviria de núcleo.") : TEXT("Não serve de complemento nem de núcleo."), X0, C, D3, 16.f, EqTexto) + 10.f * S;
 		const int32 Paga = Int(V.Dado, TEXT("valor"));
 		Escrever(Paga > 0 ? FString::Printf(TEXT("A Guilda paga %d por um"), Paga) : FString(TEXT("A Guilda não compra")), X0, C, 16.f, Paga > 0 ? EqChama : EqFraco);
 		C += 34.f * S;
@@ -298,7 +303,7 @@ void ACardinalHud::Equipamento(ACardinalZona* Z, float W, float H)
 	const int32 IdDela = Sua ? Sua->Id : 0;
 	const FString Material = V.Material, Raridade = V.Raridade;
 	const bool bPrender = V.bPrende;
-	AcaoDaFicha(bPrender ? TEXT("Prender na sua arma") : TEXT("Engastar na sua arma"), X0, Fim - 54.f * S, D3, !bFalta, [Z, IdDela, Material, Raridade, bPrender]()
+	AcaoDaFicha(bPrender ? TEXT("Equipar na sua arma") : TEXT("Engastar na sua arma"), X0, Fim - 54.f * S, D3, !bFalta, [Z, IdDela, Material, Raridade, bPrender]()
 	{
 		if (bPrender) Z->PrenderNaArma(IdDela, Material);
 		else Z->Engastar(IdDela, Material, Raridade);
@@ -376,7 +381,7 @@ void ACardinalHud::EquipamentoEmUso(ACardinalZona* Z, const TSharedPtr<FJsonObje
 		Escrever(Partes[i], PX + LP / 2.f, C + 12.f * S, 14.f, EqApagado, true);
 	}
 	if (Nucleo.IsEmpty())
-		Paragrafo(bTem ? TEXT("Presas e núcleos incomuns, ou mais raros, dão brilho à arma. Lobos e javalis carregam alguns.") : TEXT("Na oficina da vila, forje a sua: nenhuma sai igual à outra."), X, C + 58.f * S, L, 14.f, EqFraco);
+		Paragrafo(bTem ? TEXT("Presas e núcleos que ainda brilham dão vida à arma. Lobos e javalis carregam alguns.") : TEXT("Na oficina da vila, forje a sua: nenhuma sai igual à outra."), X, C + 58.f * S, L, 14.f, EqFraco);
 	const float R = Fim - 60.f * S;
 	DrawRect(EqBorda, X, R - 10.f * S, L, 1.5f * S);
 	Escrever(TEXT("Dano por golpe"), X, R, 15.f, EqFraco);
@@ -479,7 +484,7 @@ float ACardinalHud::BotoesDaArma(ACardinalZona* Z, const TSharedPtr<FJsonObject>
 	}
 	const float AY = Quantas > 0 ? BY - 64.f * S : Fim - 54.f * S;
 	const bool bAvisaFio = Conserto > 0 && !Z->PertoDaForja();
-	if (bAvisaFio) Escrever(FString::Printf(TEXT("O fio está em %d%%. Na vila, por %d moedas."), FMath::RoundToInt32(Num(Arma, TEXT("durabilidade")) * 100.0), Conserto), X, AY - 28.f * S, 15.f, EqChama);
+	if (bAvisaFio) Escrever(FString::Printf(TEXT("A arma está em %d%%. Conserte na vila, por %d moedas."), FMath::RoundToInt32(Num(Arma, TEXT("durabilidade")) * 100.0), Conserto), X, AY - 28.f * S, 15.f, EqChama);
 	const bool bPode = Txt(Arma, TEXT("porque_nao")).IsEmpty();
 	AcaoDaFicha(!bPode ? TEXT("É de outra classe") : bNaMao ? TEXT("Guardar") : TEXT("Equipar"), X, AY, L, bPode, [Z, Id, bNaMao]() { Z->Empunhar(bNaMao ? 0 : Id); });
 	return AY - (bAvisaFio ? 34.f : 8.f) * S;

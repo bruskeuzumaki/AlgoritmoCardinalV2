@@ -61,7 +61,7 @@ A vila, as facções, os territórios, as criaturas e os eventos grandes.
     - **Nenhuma missão leva a ele**, e nenhum dos cinco descampados (`LUGARES`) encosta num campo da história nem na estrada: `test_risca_chao` confere. Lugar novo pede chão livre de uns 28 m em volta.
     - **Muda de lugar** de hora em hora de relógio, e 4 minutos depois de vencer alguém. Só uma luta o segura, e ela tem 10 minutos: gente parada por perto não o segura, porque isso seria acampar. O paradeiro mora no serviço e não se grava; servidor que reabre começa pelo primeiro lugar.
     - O mapa não mostra onde está. O lugar que ele deixou fica com três riscos apontando para o novo, e Ória e os carregadores dizem o lado (`dito`).
-    - **A tela avisa antes** (`PERIGO_A`, 58 m; ele só repara a 15). Bicho muito acima da pessoa tem o nome em roxo (`forte`: chefe, ou duas vezes o poder dela). Vale para qualquer bicho.
+    - **A tela avisa antes** (`PERIGO_A`, 58 m; ele só repara a 15). Embaixo do nome dele está "Criatura rara", e o nome é turquesa. Qualquer bicho com o dobro do poder da pessoa leva "Muito mais forte que você" (`ZonaViva._posto`; cliente, regra 38).
     - **Perder** não custa mais que qualquer queda. A primeira vez, quando a pessoa acorda na vila, ensina (experiência de seis javalis, uma vez só) e deixa a **Marca do Risco**: javali comum não começa briga com ela (`ZonaViva.mansos`), e ele a reconhece a 46 m e não lhe dá lição. Sai com o unguento da Mestra, ou quando ele cair.
     - **O que só se ganha uma vez** passa por `Servico._ganhar_uma_vez` e fica em `unicos["ganhou"]`, no personagem.
     - Para testar, só em mundo de teste: `--risca-perto` (acorda perto dele), `--risca-facil` (pouca vida e mão leve; o risco continua letal) e `--risca-muda SEGUNDOS`.

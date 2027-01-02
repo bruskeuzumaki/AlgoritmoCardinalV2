@@ -11,7 +11,7 @@ import math
 from typing import Any
 
 # nota (0..100) -> nome da qualidade. A qualidade vem da mão, a raridade vem de outro lugar (profissao.md, regra 2).
-TIERS = ((85.0, "Mestre"), (72.0, "Ótima"), (55.0, "Boa"), (35.0, "Comum"), (0.0, "Refugo"))
+TIERS = ((85.0, "Mestre"), (72.0, "Ótima"), (55.0, "Boa"), (35.0, "Simples"), (0.0, "Refugo"))
 MAX_TOQUES = 600
 PAUSA_MAXIMA = 1.5     # s: entre dois toques, mais do que isto é parar; o tempo parado não é trabalho
 
@@ -29,8 +29,8 @@ def qualidade_da_nota(nota: float) -> str:
 
 
 def dita(qualidade: str) -> str:
-    """A qualidade como se diz hoje. Peça salva antes de 01/01/2027 guarda "Rara", que se confundia com a raridade; a peça não muda, só a palavra na tela."""
-    return "Ótima" if qualidade == "Rara" else qualidade
+    """A qualidade como se diz hoje. Peça salva antes de 01/01/2027 guarda "Rara" ou "Comum", que se confundiam com a raridade; a peça não muda, só a palavra na tela."""
+    return {"Rara": "Ótima", "Comum": "Simples"}.get(qualidade, qualidade)
 
 
 def numero(v: Any, nome: str, erro: type[Exception] = ErroDeProtocoloDeOficio) -> float:

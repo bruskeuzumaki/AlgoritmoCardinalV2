@@ -561,7 +561,16 @@ def pedra_da_conta(c):
     _linha(c, [(62, 150), (166, 112)], 8, (.13, .11, .10), contorno=0)
 
 
-BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, ic_coracao, ic_bicho, ic_jeito, couro_da_loba, lasca_da_lamina, pedra_da_conta)})
+def caveira(c):
+    """A caveira de quem é elite ou chefe: osso claro com contorno escuro, para ler pequena por cima da criatura."""
+    c.new_path(); c.move_to(128, 22); c.curve_to(192, 22, 226, 66, 222, 118); c.curve_to(220, 146, 204, 162, 186, 170); c.line_to(184, 214); c.curve_to(168, 232, 88, 232, 72, 214); c.line_to(70, 170)
+    c.curve_to(52, 162, 36, 146, 34, 118); c.curve_to(30, 66, 64, 22, 128, 22); c.close_path(); pintar(c, 22, 230, (.99, .96, .88), (.74, .68, .56), contorno=14)
+    for s in (-1, 1): c.save(); c.translate(128 + s * 44, 122); c.rotate(s * .22); c.scale(1, .92); c.arc(0, 0, 29, 0, math.tau); c.restore(); c.set_source_rgb(.10, .05, .05); c.fill()
+    forma(c, [(128, 148), (143, 178), (113, 178)], (.10, .05, .05), contorno=0)
+    for x in (100, 128, 156): _linha(c, [(x, 196), (x, 222)], 8, (.10, .05, .05), contorno=0)
+
+
+BOLSA.update({f.__name__: f for f in (ic_cajado, ic_arco, ic_sino, ic_barra, ic_coracao, ic_bicho, ic_jeito, couro_da_loba, lasca_da_lamina, pedra_da_conta, caveira)})
 
 
 def dardo_de_brasa(c):

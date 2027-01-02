@@ -213,12 +213,12 @@ void ACardinalHud::Mapa(ACardinalZona* Z, float W, float H)
 		Escrever(Txt(Z->Jornada, TEXT("titulo")), FX, C, 22.f, Titulo);
 		C += 34.f * S;
 		C += Paragrafo(Txt(Z->Jornada, TEXT("texto")), FX, C, Faixa, 15.f, Texto) + 8.f * S;
-		Botao(TEXT("Seguir sem guia"), FX, C, 150.f * S, 32.f * S, false, [Z]() { Z->SeguirJornada(false); });
+		Botao(TEXT("Esconder a missão principal"), FX, C, 270.f * S, 32.f * S, false, [Z]() { Z->SeguirJornada(false); });
 		C += 52.f * S;
 	}
 	else if (!bEmbaixo)
 	{
-		Botao(TEXT("Chamar a jornada"), FX, C, 170.f * S, 32.f * S, false, [Z]() { Z->SeguirJornada(true); });
+		Botao(TEXT("Mostrar a missão principal"), FX, C, 270.f * S, 32.f * S, false, [Z]() { Z->SeguirJornada(true); });
 		C += 48.f * S;
 	}
 	Escrever(TEXT("Suas missões"), FX, C, 22.f, Titulo);

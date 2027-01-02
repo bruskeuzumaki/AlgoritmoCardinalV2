@@ -159,7 +159,7 @@ class Artes:
         if tc.a_distancia and c is not None and not self._longe_ve(j.pos, c.pos):
             return "não dá para ver daqui"
         if tc.efeito == "reparo" and (self.ao_reparar is None or not self.ao_reparar(j.pid, tc.raio, 0.0)):
-            return "nenhuma lâmina por perto precisa de você"
+            return "nenhuma arma por perto precisa de você"
         if tc.efeito == "folego" and j.hp >= j.vida - 0.5:
             return "você não está ferido"
         if tc.efeito in ("passo", "recuo") and self._para_onde(j, tc.valor) is None:

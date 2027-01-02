@@ -228,6 +228,7 @@ class Jogador:
     acorda_onde: Optional[tuple[float, float]] = None      # onde renasce desta vez, se não for no lugar de sempre
     embainhada: bool = False         # a espada está guardada
     lendo: bool = False              # está com uma janela do jogo aberta
+    paz: Optional[tuple[float, float]] = None      # onde parou para ler em sossego; nada, se não há paz
     postura: str = ""                # o caminho da pessoa (o preset): o jogo escolhe a guarda por ele; a zona só o repassa
     arma: str = ""                   # a aparência da lâmina (obras.vista); a zona só a repassa
 
@@ -357,9 +358,18 @@ class ZonaViva(Artes):
         return self._raio(c) * self.faro.get(j.pid, {}).get(c.regiao, 1.0)
 
     def _em_paz(self, j: Jogador) -> bool:
-        """Parado, lendo uma janela, no campo aberto: bicho nenhum começa briga. Quem já luta com ela continua, e masmorra não espera ninguém ler."""
-        return (j.lendo and bool(self.regioes) and self.t - j.andou_em >= PARADO_PARA_LER and j.engajado is None and j.conj is None
-                and not self.metido_em_luta(j.pid))
+        return j.paz is not None
+
+    def _conferir_a_paz(self, j: Jogador) -> None:
+        """Quem parou para ler, no campo aberto e longe de bicho bravo, lê em sossego: o bicho que passar por ali não começa briga.
+
+        A paz nasce só onde ninguém já repararia na pessoa, e acaba se ela sai do lugar. Por isso não serve para atravessar um campo nem para descansar no meio dele."""
+        if not (j.lendo and self.regioes and self.t - j.andou_em >= PARADO_PARA_LER and j.engajado is None and j.conj is None and not self.metido_em_luta(j.pid)):
+            j.paz = None
+        elif j.paz is not None and _dist(j.pos, j.paz) > 0.5:
+            j.paz = None
+        elif j.paz is None and not any(c.estado == "ociosa" and c.monstro is not None and _dist(c.pos, j.pos) <= self._raio_para(c, j) for c in self.criaturas):
+            j.paz = j.pos
 
     def _forca(self, c: Criatura) -> float:
         return c.mao
@@ -872,6 +882,7 @@ class ZonaViva(Artes):
             j.folego -= andou
             if andou > 0.02:
                 j.andou_em, j.rumo = t, math.atan2(j.pos[1] - antes[1], j.pos[0] - antes[0])
+            self._conferir_a_paz(j)
             self._passar_as_artes(j, PASSO)
             if t - j.ultimo_dano > 3.0 and not self.em_combate(j.pid) and j.hp < j.vida:
                 j.hp = min(j.vida, j.hp + CURA_FORA_DE_COMBATE * self._medida(j, True) * PASSO)        # quem tem mais vida não espera mais para seguir

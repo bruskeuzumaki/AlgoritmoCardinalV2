@@ -25,34 +25,61 @@ class Mundo(unittest.TestCase):
 
 
 class TestLerEmPaz(Mundo):
-    def um_lobo_ao_lado(self):
-        c = next(c for c in self.viva.criaturas if c.monstro is not None and c.estado == "ociosa" and zv.raio_de_aggro(c.monstro) > 0)
-        self.por((c.pos[0] + 2.0, c.pos[1]))
+    def um_lobo(self):
+        c = next(c for c in self.viva.criaturas if c.monstro is not None and c.monstro.id == "lobo_cinzento" and c.estado == "ociosa")
+        for o in self.viva.criaturas:                                          # só ele, para a conta ser dele
+            if o is not c:
+                o.estado, o.monstro, o.renasce_em = "morta", None, 1e9
         return c
 
-    def test_bicho_nao_comeca_briga_com_quem_le_parado(self):
-        c = self.um_lobo_ao_lado()
-        self.mandar({"tipo": "janela", "aberta": True})
-        for _ in range(20):
-            self.por((c.pos[0] + 2.0, c.pos[1]))
+    def esperar(self, c, longe, passos):
+        """Ele fica a `longe` metros da pessoa, que não sai do lugar."""
+        for _ in range(passos):
+            c.pos = c.destino = (self.j.pos[0] + longe, self.j.pos[1])
             self.mandar(passa=0.2)
+
+    def test_quem_parou_longe_le_em_sossego_ate_fechar(self):
+        c = self.um_lobo()
+        self.por((c.pos[0] - 30.0, c.pos[1]))
+        self.mandar({"tipo": "janela", "aberta": True}, passa=0.1)
+        self.esperar(c, 30.0, 10)
+        self.assertIsNotNone(self.j.paz)
+        self.esperar(c, 3.0, 10)                                               # ele passou por ali, e seguiu na dele
         self.assertEqual(c.estado, "ociosa")
-        self.j.andou_em = self.viva.t                                          # janela aberta andando não protege
-        self.assertFalse(self.viva._em_paz(self.j))
-        self.j.andou_em = -99.0
-        self.mandar({"tipo": "janela", "aberta": False}, passa=0.2)
-        for _ in range(5):
-            self.por((c.pos[0] + 2.0, c.pos[1]))
-            self.mandar(passa=0.2)
+        self.mandar({"tipo": "janela", "aberta": False}, passa=0.1)
+        self.esperar(c, 3.0, 3)
         self.assertEqual(c.estado, "combate")
 
+    def test_abrir_a_janela_ao_lado_do_bicho_nao_protege(self):
+        c = self.um_lobo()
+        self.por((c.pos[0] + 3.0, c.pos[1]))
+        self.mandar({"tipo": "janela", "aberta": True}, passa=0.1)
+        self.esperar(c, 3.0, 10)
+        self.assertEqual(c.estado, "combate")
+
+    def test_ninguem_atravessa_o_campo_com_a_janela_aberta(self):
+        for dx, anda, para in ((0.6, 1, 0), (0.6, 5, 20), (0.03, 1, 0)):       # correndo, aos arrancos, e devagar demais para parecer que anda
+            self.setUp()
+            c = self.um_lobo()
+            x, z = c.pos[0] - 16.0, c.pos[1]
+            self.por((x, z))
+            self.mandar({"tipo": "janela", "aberta": True}, passa=0.1)
+            for n in range(1200):
+                c.pos = c.destino = c.ponto
+                if c.estado == "combate":
+                    break
+                if n % (anda + para) < anda:
+                    x += dx
+                self.mandar({"tipo": "posicao", "x": x, "z": z}, passa=0.1)
+            self.assertEqual(c.estado, "combate", (dx, anda, para))
+
     def test_a_janela_nao_e_escudo_de_quem_luta(self):
-        c = self.um_lobo_ao_lado()
-        self.mandar({"tipo": "atacar", "alvo": c.id}, {"tipo": "janela", "aberta": True}, passa=0.2)
-        self.j.andou_em = -99.0
-        self.assertFalse(self.viva._em_paz(self.j))
-        self.j.engajado = None
+        c = self.um_lobo()
+        self.por((c.pos[0] - 30.0, c.pos[1]))
+        self.mandar({"tipo": "janela", "aberta": True}, passa=0.1)
+        self.esperar(c, 30.0, 10)
         self.viva._provocar(c, self.j.pid, 1.0)
+        self.mandar(passa=0.1)
         self.assertFalse(self.viva._em_paz(self.j))
 
     def test_entrada_torta_se_recusa_e_atrasada_nao(self):
@@ -68,6 +95,7 @@ class TestLerEmPaz(Mundo):
         viva = self.s.zonas_compartilhadas[self.s.zonas_vivas[z["zona_viva"]]["zona"]]["viva"]
         j = viva.jogadores[self.v.pid]
         j.lendo, j.andou_em = True, -99.0
+        viva._conferir_a_paz(j)
         self.assertFalse(viva._em_paz(j))
 
 

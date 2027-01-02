@@ -101,7 +101,7 @@ class TestBolsa(Mundo):
         self.assertEqual((entrou, ficou, trocados), ([("presa_afiada", "rara")], 1, [(("fel_de_lobo", "normal"), ("presa_afiada", "rara"))]))
 
     def test_a_troca_sai_com_nome_e_sem_outro_aviso_por_cima(self):
-        bicho = next(c for c in self.viva.criaturas if c.monstro is not None)
+        bicho = next(c for c in self.viva.criaturas if c.monstro is not None and c.monstro.id == "lobo_cinzento")
         for _ in range(300):
             self.v.inventario[:] = [("fel_de_lobo", "normal")] * casebre.CONSTITUICAO.bolsa_max
             n = self.viva.eventos[-1]["n"] if self.viva.eventos else 0

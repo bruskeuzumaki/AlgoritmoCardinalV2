@@ -64,7 +64,6 @@ ALCANCE_DE_REANIMAR = 4.0
 VIDA_AO_REANIMAR = 0.4
 OUVE_O_GRITO, VEM_AO_GRITO = 22.0, 3      # m, e quantos bichos bravos vêm ver quem gritou
 AMEACA_DE_PROXIMIDADE = 1.0     # quem provoca chegando perto começa com um pouco de ameaça
-PARADO_PARA_LER = 1.0                    # s sem sair do lugar, com uma janela aberta, para os bichos deixarem a pessoa ler
 PONTO_DE_RENASCER = (0.0, -6.0)
 INICIO_DO_JOGADOR = (0.0, 0.0)
 AREA = (-38.0, 38.0, 16.0, 78.0)   # x0, x1, z0, z1 das criaturas (o campo ao norte da vila)
@@ -227,8 +226,6 @@ class Jogador:
     derrubado_por: str = ""          # a criatura da última queda
     acorda_onde: Optional[tuple[float, float]] = None      # onde renasce desta vez, se não for no lugar de sempre
     embainhada: bool = False         # a espada está guardada
-    lendo: bool = False              # está com uma janela do jogo aberta
-    paz: Optional[tuple[float, float]] = None      # onde parou para ler em sossego; nada, se não há paz
     postura: str = ""                # o caminho da pessoa (o preset): o jogo escolhe a guarda por ele; a zona só o repassa
     arma: str = ""                   # a aparência da lâmina (obras.vista); a zona só a repassa
 
@@ -353,23 +350,7 @@ class ZonaViva(Artes):
         """A que distância este bicho repara nesta pessoa. `faro`: o campo em que os bichos a conhecem, e quanto isso muda."""
         if c.monstro is not None and c.monstro.id in self.mansos.get(j.pid, ()):
             return 0.0
-        if self._em_paz(j) and (self.unico is None or c.trato is not self.unico):
-            return 0.0
         return self._raio(c) * self.faro.get(j.pid, {}).get(c.regiao, 1.0)
-
-    def _em_paz(self, j: Jogador) -> bool:
-        return j.paz is not None
-
-    def _conferir_a_paz(self, j: Jogador) -> None:
-        """Quem parou para ler, no campo aberto e longe de bicho bravo, lê em sossego: o bicho que passar por ali não começa briga.
-
-        A paz nasce só onde ninguém já repararia na pessoa, e acaba se ela sai do lugar. Por isso não serve para atravessar um campo nem para descansar no meio dele."""
-        if not (j.lendo and self.regioes and self.t - j.andou_em >= PARADO_PARA_LER and j.engajado is None and j.conj is None and not self.metido_em_luta(j.pid)):
-            j.paz = None
-        elif j.paz is not None and _dist(j.pos, j.paz) > 0.5:
-            j.paz = None
-        elif j.paz is None and not any(c.estado == "ociosa" and c.monstro is not None and _dist(c.pos, j.pos) <= self._raio_para(c, j) for c in self.criaturas):
-            j.paz = j.pos
 
     def _forca(self, c: Criatura) -> float:
         return c.mao
@@ -551,8 +532,6 @@ class ZonaViva(Artes):
             if salto is None and self.t < j.salto_em + FOLGA_DO_SALTO and _dist(p, j.pos) > PERTO_DO_SALTO:
                 return
             j.desejado = p
-        elif e["tipo"] == "janela":
-            j.lendo = e["aberta"]
         elif e["tipo"] == "alvo":
             c = self._alvo_de(j, e.get("id"))
             j.alvo = c.id if c is not None and c.viva else None
@@ -882,7 +861,6 @@ class ZonaViva(Artes):
             j.folego -= andou
             if andou > 0.02:
                 j.andou_em, j.rumo = t, math.atan2(j.pos[1] - antes[1], j.pos[0] - antes[0])
-            self._conferir_a_paz(j)
             self._passar_as_artes(j, PASSO)
             if t - j.ultimo_dano > 3.0 and not self.em_combate(j.pid) and j.hp < j.vida:
                 j.hp = min(j.vida, j.hp + CURA_FORA_DE_COMBATE * self._medida(j, True) * PASSO)        # quem tem mais vida não espera mais para seguir
@@ -1260,10 +1238,6 @@ def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
             if not isinstance(e.get("guardada"), bool):
                 raise ErroDaZona("arma guardada ou não?")
             out.append({"t": t, "tipo": "arma", "guardada": e["guardada"]})
-        elif tipo == "janela":
-            if not isinstance(e.get("aberta"), bool):
-                raise ErroDaZona("janela aberta ou não?")
-            out.append({"t": t, "tipo": "janela", "aberta": e["aberta"]})
         elif tipo in ("cancelar", "renascer"):
             out.append({"t": t, "tipo": tipo})
         else:

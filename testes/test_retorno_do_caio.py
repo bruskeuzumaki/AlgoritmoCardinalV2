@@ -1,7 +1,7 @@
 """O que o visitante de ensaio apontou na primeira noite (02/01/2027), ponto por ponto: cada um vira uma regra que não volta atrás."""
 import unittest
 
-from cardinal import alquimia, casebre, jornada, masmorra, risca_chao, vestigios, zona_viva as zv
+from cardinal import alquimia, casebre, jornada, risca_chao, vestigios
 from cardinal.historia import BOLSA_QUASE, CONTE_A_MESTRA, DEPOIS_DO_CAPITULO, MESTRA_E_O_CHAO, MESTRA_E_O_MARTELO, SERVE_PARA
 from cardinal.servico import ErroDoServico, Servico
 
@@ -24,79 +24,11 @@ class Mundo(unittest.TestCase):
         return self.s.entradas_da_zona(self.zid, self.t, [{"t": self.agora, **e} for e in entradas], 0)
 
 
-class TestLerEmPaz(Mundo):
-    def um_lobo(self):
-        c = next(c for c in self.viva.criaturas if c.monstro is not None and c.monstro.id == "lobo_cinzento" and c.estado == "ociosa")
-        for o in self.viva.criaturas:                                          # só ele, para a conta ser dele
-            if o is not c:
-                o.estado, o.monstro, o.renasce_em = "morta", None, 1e9
-        return c
-
-    def esperar(self, c, longe, passos):
-        """Ele fica a `longe` metros da pessoa, que não sai do lugar."""
-        for _ in range(passos):
-            c.pos = c.destino = (self.j.pos[0] + longe, self.j.pos[1])
-            self.mandar(passa=0.2)
-
-    def test_quem_parou_longe_le_em_sossego_ate_fechar(self):
-        c = self.um_lobo()
-        self.por((c.pos[0] - 30.0, c.pos[1]))
-        self.mandar({"tipo": "janela", "aberta": True}, passa=0.1)
-        self.esperar(c, 30.0, 10)
-        self.assertIsNotNone(self.j.paz)
-        self.esperar(c, 3.0, 10)                                               # ele passou por ali, e seguiu na dele
-        self.assertEqual(c.estado, "ociosa")
-        self.mandar({"tipo": "janela", "aberta": False}, passa=0.1)
-        self.esperar(c, 3.0, 3)
-        self.assertEqual(c.estado, "combate")
-
-    def test_abrir_a_janela_ao_lado_do_bicho_nao_protege(self):
-        c = self.um_lobo()
-        self.por((c.pos[0] + 3.0, c.pos[1]))
-        self.mandar({"tipo": "janela", "aberta": True}, passa=0.1)
-        self.esperar(c, 3.0, 10)
-        self.assertEqual(c.estado, "combate")
-
-    def test_ninguem_atravessa_o_campo_com_a_janela_aberta(self):
-        for dx, anda, para in ((0.6, 1, 0), (0.6, 5, 20), (0.03, 1, 0)):       # correndo, aos arrancos, e devagar demais para parecer que anda
-            self.setUp()
-            c = self.um_lobo()
-            x, z = c.pos[0] - 16.0, c.pos[1]
-            self.por((x, z))
-            self.mandar({"tipo": "janela", "aberta": True}, passa=0.1)
-            for n in range(1200):
-                c.pos = c.destino = c.ponto
-                if c.estado == "combate":
-                    break
-                if n % (anda + para) < anda:
-                    x += dx
-                self.mandar({"tipo": "posicao", "x": x, "z": z}, passa=0.1)
-            self.assertEqual(c.estado, "combate", (dx, anda, para))
-
-    def test_a_janela_nao_e_escudo_de_quem_luta(self):
-        c = self.um_lobo()
-        self.por((c.pos[0] - 30.0, c.pos[1]))
-        self.mandar({"tipo": "janela", "aberta": True}, passa=0.1)
-        self.esperar(c, 30.0, 10)
-        self.viva._provocar(c, self.j.pid, 1.0)
-        self.mandar(passa=0.1)
-        self.assertFalse(self.viva._em_paz(self.j))
-
-    def test_entrada_torta_se_recusa_e_atrasada_nao(self):
+class TestJanelaNaoProtege(Mundo):
+    def test_a_janela_aberta_nao_e_assunto_do_servidor(self):
+        """O autor, 02/01/2027: isenção de luta ao abrir o menu não combina com MMO."""
         with self.assertRaises(ErroDoServico):
-            self.mandar({"tipo": "janela", "aberta": "sim"}, passa=0.2)
-        self.mandar(passa=3.0)
-        self.s.entradas_da_zona(self.zid, self.t, [{"tipo": "janela", "aberta": True, "t": 0.5}], 0)
-        self.assertTrue(self.j.lendo)
-
-    def test_na_masmorra_ninguem_espera_ler(self):
-        self.por(masmorra.DIANTE_DA_BOCA)
-        z = self.s.entrar_na_zona(self.t, "dungeon")
-        viva = self.s.zonas_compartilhadas[self.s.zonas_vivas[z["zona_viva"]]["zona"]]["viva"]
-        j = viva.jogadores[self.v.pid]
-        j.lendo, j.andou_em = True, -99.0
-        viva._conferir_a_paz(j)
-        self.assertFalse(viva._em_paz(j))
+            self.mandar({"tipo": "janela", "aberta": True}, passa=0.2)
 
 
 class TestVenderSoUmaParte(Mundo):

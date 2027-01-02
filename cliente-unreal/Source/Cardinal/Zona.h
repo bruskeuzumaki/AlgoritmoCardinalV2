@@ -585,8 +585,6 @@ private:
 	void AbrirFundo(const TSharedPtr<FJsonObject>& I, bool bNoSalao);
 	bool EventoDoGuardiao(const FString& Tipo, const TSharedPtr<FJsonObject>& E);
 	float BolsaCheiaEm = -100.f;
-	/** O que o servidor já sabe: há uma janela aberta, e a pessoa está lendo. Parada, bicho nenhum começa briga com ela. */
-	bool bDisseQueLe = false;
 	/** Um pedido ao comércio por vez: dois cliques seguidos não publicam duas vezes. Quem chama já escreveu o caminho todo. */
 	void NoComercio(const FString& Rota, const FString& Campos, TFunction<void(const TSharedPtr<FJsonObject>&)> Ao);
 	/** O pedido que chegou com outro no ar: roda quando o atual acaba, para a aba e a página não ficarem velhas. */

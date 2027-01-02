@@ -155,7 +155,6 @@ class Jogo:
         self.z = self.s.entrar_na_zona(self.token, zona)
         self.inicio, self.desde, self.barra, self.r = self.relogio.t, 0, self.z["barra"], self.z["retrato"]
         self.chao = terreno.da_zona(zona) if zona == "campo_aberto" else masmorra.terreno_da_planta() if zona == "dungeon" else terreno.da_zona(zona)
-        self.lendo = False
         self._pos, self.onde, self.regioes = list(self.r["jogador"]["pos"]), zona, self.z["regras"].get("regioes") or []
         self.contar(f"Você entrou em {self.z['nome']}.")
 
@@ -222,12 +221,6 @@ class Jogo:
         ate = self.relogio.t + segundos
         while self.relogio.t < ate - 1e-6 and not (self.parou and self.em_luta_perto()):
             self.passo(dt=min(0.5, ate - self.relogio.t))
-
-    def ler(self, sim: bool) -> None:
-        """Como o Unreal: conta ao servidor se há uma janela aberta."""
-        if sim != self.lendo:
-            self.lendo = sim
-            self.passo([{"tipo": "janela", "aberta": sim}])
 
     def evento(self, e) -> None:
         """As mesmas frases do registro e dos letreiros do Unreal (Zona.cpp, ZonaJornada.cpp, ZonaEstrada.cpp)."""
@@ -1065,7 +1058,6 @@ class Jogo:
             self.pediu = ""
         texto = "\n".join(p for p in partes if p)
         self.novidades, self.passou_por = [], []
-        self.ler(bool(self.janela))
         if not self.em_luta_perto():                               # ler leva tempo, e o mundo não espera
             self.passar(min(6.0 if (self.r.get("janela") or {}).get("id") else 25.0, len(texto.split()) / PALAVRAS_POR_SEGUNDO))      # uma janela que fecha sozinha se lê depressa
         if self.comandos % 15 == 0:

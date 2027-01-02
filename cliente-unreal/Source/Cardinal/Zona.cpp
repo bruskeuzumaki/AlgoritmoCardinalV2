@@ -236,7 +236,6 @@ void ACardinalZona::Comecar(const FObj& I)
 	bEnviando = false;
 	bTrocando = false;
 	bAtivo = true;
-	bDisseQueLe = false;
 	Painel = EPainel::Nenhum;
 	Aviso.Empty();
 	Desde = 0;
@@ -354,7 +353,6 @@ void ACardinalZona::Enviar()
 			if (bTrocando || Sessao != ZonaViva) return;
 			bEnviando = false;
 			UltimaPosicao = FVector2D(9999.0, 9999.0);           // o que ia neste pedido se perdeu
-			bDisseQueLe = !TelaOcupada();                        // e a janela também: diz de novo
 			if (Motivo.Contains(TEXT("desconhecid")))
 			{
 				bAtivo = false;
@@ -853,11 +851,6 @@ void ACardinalZona::Tick(float DeltaSeconds)
 			Fila.Add(FString::Printf(TEXT("{\"tipo\":\"posicao\",\"t\":%.3f,\"x\":%.3f,\"z\":%.3f,\"salto\":%d}"), Agora(), P.X, P.Y, Salto));
 			UltimaPosicao = P;
 		}
-	}
-	if (const bool bLe = TelaOcupada(); bLe != bDisseQueLe)
-	{
-		Fila.Add(FString::Printf(TEXT("{\"tipo\":\"janela\",\"t\":%.3f,\"aberta\":%s}"), Agora(), bLe ? TEXT("true") : TEXT("false")));
-		bDisseQueLe = bLe;
 	}
 	ProximoEnvio = Agora() + 0.1f;
 	Enviar();

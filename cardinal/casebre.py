@@ -9,7 +9,7 @@ As regras de preço e manutenção são as mesmas dos imóveis do mundo simulado
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 from .constituicao import CONSTITUICAO, Constituicao
 from .historia import CASEBRE_NOTAS
@@ -104,8 +104,8 @@ def tirar(casa: dict[str, Any], bolsa: list[Item], item: Item, quantos: int, c: 
     return foram
 
 
-def recolher(bolsa: list[Item], achados: list[Item], c: Constituicao = CONSTITUICAO) -> tuple[list[Item], int]:
-    """Põe na bolsa o que a caça deixou. Devolve (o que entrou, quantas coisas ficaram no chão)."""
+def recolher(bolsa: list[Item], achados: list[Item], c: Constituicao = CONSTITUICAO, trocados: Optional[list[tuple[Item, Item]]] = None) -> tuple[list[Item], int]:
+    """Põe na bolsa o que a caça deixou. Devolve (o que entrou, quantas coisas ficaram no chão). Em `trocados`, se vier, ficam os pares (saiu, entrou)."""
     entrou, ficou = [], 0
     for item in sorted(achados, key=lambda i: -indice(i[1])):
         if len(bolsa) >= c.bolsa_max:
@@ -114,6 +114,8 @@ def recolher(bolsa: list[Item], achados: list[Item], c: Constituicao = CONSTITUI
             if pior is None or indice(pior[1]) >= indice(item[1]):
                 continue
             bolsa.remove(pior)
+            if trocados is not None:
+                trocados.append((pior, item))
         bolsa.append(item)
         entrou.append(item)
     return entrou, ficou

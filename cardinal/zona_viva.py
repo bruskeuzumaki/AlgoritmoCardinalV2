@@ -64,6 +64,7 @@ ALCANCE_DE_REANIMAR = 4.0
 VIDA_AO_REANIMAR = 0.4
 OUVE_O_GRITO, VEM_AO_GRITO = 22.0, 3      # m, e quantos bichos bravos vêm ver quem gritou
 AMEACA_DE_PROXIMIDADE = 1.0     # quem provoca chegando perto começa com um pouco de ameaça
+PARADO_PARA_LER = 1.0                    # s sem sair do lugar, com uma janela aberta, para os bichos deixarem a pessoa ler
 PONTO_DE_RENASCER = (0.0, -6.0)
 INICIO_DO_JOGADOR = (0.0, 0.0)
 AREA = (-38.0, 38.0, 16.0, 78.0)   # x0, x1, z0, z1 das criaturas (o campo ao norte da vila)
@@ -226,6 +227,8 @@ class Jogador:
     derrubado_por: str = ""          # a criatura da última queda
     acorda_onde: Optional[tuple[float, float]] = None      # onde renasce desta vez, se não for no lugar de sempre
     embainhada: bool = False         # a espada está guardada
+    lendo: bool = False              # está com uma janela do jogo aberta
+    andou_em: float = -99.0          # última vez que saiu do lugar
     postura: str = ""                # o caminho da pessoa (o preset): o jogo escolhe a guarda por ele; a zona só o repassa
     arma: str = ""                   # a aparência da lâmina (obras.vista); a zona só a repassa
 
@@ -350,7 +353,13 @@ class ZonaViva(Artes):
         """A que distância este bicho repara nesta pessoa. `faro`: o campo em que os bichos a conhecem, e quanto isso muda."""
         if c.monstro is not None and c.monstro.id in self.mansos.get(j.pid, ()):
             return 0.0
+        if self._em_paz(j) and (self.unico is None or c.trato is not self.unico):
+            return 0.0
         return self._raio(c) * self.faro.get(j.pid, {}).get(c.regiao, 1.0)
+
+    def _em_paz(self, j: Jogador) -> bool:
+        """Parado, lendo uma janela, no campo aberto: bicho nenhum começa briga. Quem já luta com ela continua, e masmorra não espera ninguém ler."""
+        return j.lendo and bool(self.regioes) and self.t - j.andou_em >= PARADO_PARA_LER
 
     def _forca(self, c: Criatura) -> float:
         return c.mao
@@ -531,7 +540,11 @@ class ZonaViva(Artes):
                 return
             if salto is None and self.t < j.salto_em + FOLGA_DO_SALTO and _dist(p, j.pos) > PERTO_DO_SALTO:
                 return
+            if _dist(p, j.desejado) > 0.05:
+                j.andou_em = self.t
             j.desejado = p
+        elif e["tipo"] == "janela":
+            j.lendo = e["aberta"]
         elif e["tipo"] == "alvo":
             c = self._alvo_de(j, e.get("id"))
             j.alvo = c.id if c is not None and c.viva else None
@@ -564,7 +577,7 @@ class ZonaViva(Artes):
         if motivo:
             self._ev("falhou", para=j.pid, id="atacar", motivo=motivo)
             return
-        j.embainhada = False
+        j.embainhada = j.lendo = False
         j.alvo = j.engajado = j.atacando = c.id
 
     def _alcance_comum(self, j: Jogador) -> float:
@@ -602,7 +615,7 @@ class ZonaViva(Artes):
             self._ev("falhou", para=j.pid, id=h.id, motivo=motivo)
             return
         j.gcd = self.t + RECARGA_GLOBAL
-        j.embainhada = False
+        j.embainhada = j.lendo = False
         j.calor -= h.custo_calor
         j.recargas[h.id] = self.t + (tc.recarga if self._regra_velha(j) else recarga_de(j.cb, h, tc))
         if precisa_alvo:
@@ -1238,6 +1251,10 @@ def traduzir(entradas: Any, cb: Combatente) -> list[dict[str, Any]]:
             if not isinstance(e.get("guardada"), bool):
                 raise ErroDaZona("arma guardada ou não?")
             out.append({"t": t, "tipo": "arma", "guardada": e["guardada"]})
+        elif tipo == "janela":
+            if not isinstance(e.get("aberta"), bool):
+                raise ErroDaZona("janela aberta ou não?")
+            out.append({"t": t, "tipo": "janela", "aberta": e["aberta"]})
         elif tipo in ("cancelar", "renascer"):
             out.append({"t": t, "tipo": tipo})
         else:

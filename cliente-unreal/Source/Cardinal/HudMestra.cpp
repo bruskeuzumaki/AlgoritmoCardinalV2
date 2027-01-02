@@ -115,7 +115,8 @@ void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 	const FObj Risca = Sub(Q, TEXT("risca"));
 	const bool bDoRisca = Sim(Risca, TEXT("ha")), bMarca = Sim(Risca, TEXT("marca"));
 	const FString Falta = Txt(Risca, TEXT("falta"));
-	const int32 Linhas = 3 + (bDoRisca ? 1 : 0) + (Itens > 0 ? 1 : 0) + (bTemAssunto ? 1 : 0) + (Refazer > 0 ? 1 : 0);
+	const bool bEscolhe = Itens > 0 && !bVende;                // na missão da venda, uma escolha só
+	const int32 Linhas = 4 + (bDoRisca ? 1 : 0) + (Itens > 0 ? 1 : 0) + (bEscolhe ? 1 : 0) + (bTemAssunto ? 1 : 0) + (Refazer > 0 ? 1 : 0);
 	const float A = 78.f * S + AltoDoDito + AltoDoRecado + static_cast<float>(Linhas) * 54.f * S + 16.f * S, Y = (H - A) / 2.f - 30.f * S;
 	Caixa(X, Y, L, A);
 	Escrever(TEXT("Mestra da Guilda"), X + M, Y + 18.f * S, 26.f, Dourado);
@@ -135,6 +136,11 @@ void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 		// vender é tudo de uma vez, ferro inclusive: fora da missão da caça, o nome da escolha diz isso
 		EscolhaDaConversa(bVende ? TEXT("Vender o que você caçou") : TEXT("Vender tudo o que há na mochila"), Quanto,
 			X + M, C, Largo, bVende, [Z]() { Z->NaGuilda(TEXT("vender"), FString()); });
+		C += 54.f * S;
+	}
+	if (bEscolhe)
+	{
+		EscolhaDaConversa(TEXT("Escolher o que vender"), TEXT("B"), X + M, C, Largo, false, [Z]() { Z->AbrirBolsa(); Z->AbaDaBolsa = 2; });      // a aba dos materiais
 		C += 54.f * S;
 	}
 	EscolhaDaConversa(TEXT("Ver os contratos"), Prontos > 0 ? FString::Printf(TEXT("%d para entregar"), Prontos) : FString::Printf(TEXT("%d no quadro"), NoQuadro), X + M, C, Largo, Prontos > 0 && !bVende,
@@ -157,6 +163,8 @@ void ACardinalHud::ConversaDaMestra(ACardinalZona* Z, float W, float H)
 		EscolhaDaConversa(Z->bQuerRefazer ? TEXT("Clique de novo para confirmar: todos os pontos voltam") : TEXT("Refazer os meus atributos"), FString::Printf(TEXT("%d moedas"), Refazer), X + M, C, Largo, Z->bQuerRefazer, [Z]() { Z->RefazerPontos(); });
 		C += 54.f * S;
 	}
+	EscolhaDaConversa(TEXT("Fundição"), TEXT("ferro refinado e aço"), X + M, C, Largo, false, [Z]() { Z->AbrirComercio(2); });
+	C += 54.f * S;
 	EscolhaDaConversa(TEXT("Leilão e encomendas"), FString(), X + M, C, Largo, false, [Z]() { Z->AbrirComercio(0); });
 	C += 54.f * S;
 	EscolhaDaConversa(TEXT("Até logo"), TEXT("E"), X + M, C, Largo, false, [Z]() { Z->ContinuarNaConversa(); });

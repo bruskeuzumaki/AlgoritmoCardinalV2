@@ -156,8 +156,10 @@ FORJA_BOA = (
 )
 
 
-def fala_da_mestra(dia: int, novato: bool, pronto: bool, itens: int) -> str:
-    """O que ela diz hoje. Depende só do dia e da situação: abrir o painel de novo não troca a frase."""
+def fala_da_mestra(dia: int, novato: bool, pronto: bool, itens: int, do_fundo: bool = False) -> str:
+    """O que ela diz hoje. Depende só do dia e da situação: abrir o painel de novo não troca a frase. `do_fundo`: a pessoa volta com a notícia do martelo."""
+    if do_fundo:
+        return MESTRA_E_O_MARTELO
     if pronto:
         return MESTRA_PRONTO[dia % len(MESTRA_PRONTO)]
     if novato:
@@ -275,6 +277,9 @@ def descrever(material: str) -> dict[str, str]:
 
 # onde se acha o que um ofício pede, dito em duas palavras embaixo do espaço
 ONDE_SE_ACHA = {"gordura_de_coelho": "dos coelhos", "fel_de_lobo": "dos lobos", "cerda_de_ferro": "dos javalis", "ferro_bruto": "do veio e dos javalis"}
+# para que serve, na ficha da bolsa: quem vende precisa saber antes do que abre mão
+SERVE_PARA = {**dict.fromkeys(("gordura_de_coelho", "fel_de_lobo", "cerda_de_ferro"), "Serve na alquimia: Óleo de Lâmina."),
+              "ferro_bruto": "Serve na forja, e vira ferro refinado na Fundição.", "ferro_refinado": "Serve na forja, e vira aço na Fundição.", "aco": "Serve na forja."}
 # o nível de maestria de uma receita. Nunca diz quantos níveis há, nem o nome do seguinte (o autor, 01/01/2027)
 MAESTRIA_NENHUMA = "Faça a primeira para começar a sua maestria."
 MAESTRIA_SEGUE = "Material melhor e mais prática levam a peças melhores."
@@ -338,7 +343,9 @@ CASEBRE_NOTAS = (
     "Alguém riscou dias na viga, um por um, e perdeu a conta. A letra é parecida com a sua.",
     "O baú está um dedo mais perto da parede do que você o deixou.",
     "Tudo quieto. É a primeira vez em muito tempo que quieto parece bom.")
-BOLSA_CHEIA = "A bolsa não fecha mais. O que era comum ficou no chão, para os corvos."
+BOLSA_CHEIA = "A bolsa não fecha mais. O que você acaba de achar ficou no chão, para os corvos."
+BOLSA_TROCOU = "A bolsa não fecha mais. {saiu} ficou no chão para dar lugar a {entrou}."
+BOLSA_QUASE = "A bolsa está quase cheia. A Mestra da Guilda, na vila, compra o que você não quer levar."
 LAMINA_GASTA = {"inteira": "Está como no dia em que nasceu.", "marcada": "Há marcas miúdas nela. Ainda sabe o que faz.",
                 "gasta": "Ela cansou. Ainda serve, mas reclama.", "cega": "Quase não serve mais de arma. Ainda é sua, e ainda dá para salvar."}
 LAMINA_CAIU = "{nome} bateu na pedra quando você caiu. A arma sentiu."
@@ -560,6 +567,10 @@ PROCURE = ("Fale com Ória, no Pouso", "Fale com a Mestra, na vila")      # a ta
 FALTA_NIVEL = {"prova": "Chegue ao nível {n} para provar uma classe", "classe": "Chegue ao nível {n} para escolher a sua classe"}
 FIM_DO_CAPITULO = ("O que ficou no fundo", "Fim do primeiro capítulo")
 DEPOIS_DO_CAPITULO = "Explore o Andar como quiser"
+CONTE_A_MESTRA = "Conte à Mestra o que você viu no fundo"
+# Uma vez por pessoa, quando ela volta com a notícia. O fim aponta para o que ainda anda solto, sem dizer o nome
+MESTRA_E_O_MARTELO = ("De pé, encostado na parede. Então ninguém tomou dele: ele deixou, e seguiu. Vou anotar a lápis, porque essa conta não fechou. "
+                      "E ande de olho no chão, lá fora. Alguma coisa vem riscando a terra, e não é para contar batidas.")
 
 # A dupla que espera na porta do Depósito (dupla.py). Mécia fala demais e Soeiro fala o que precisa. Nenhum dos dois sabe o que há lá embaixo.
 DUPLA = {

@@ -28,6 +28,7 @@ from cardinal import alquimia, andar, dupla, informante, jornada, masmorra, terr
 from cardinal.persistencia import Banco  # noqa: E402
 from cardinal.ferraria import RECEITAS  # noqa: E402
 from cardinal.ferraria import ao_vivo as forja_ao_vivo  # noqa: E402
+from cardinal.raridade import NA_TELA as NA_TELA_DA_RARIDADE  # noqa: E402
 from cardinal.servico import ErroDoServico, Servico, criar_servidor  # noqa: E402
 
 PASSO, DIA_EM, PALAVRAS_POR_SEGUNDO = 0.15, 8.0, 3.5
@@ -154,6 +155,7 @@ class Jogo:
         self.z = self.s.entrar_na_zona(self.token, zona)
         self.inicio, self.desde, self.barra, self.r = self.relogio.t, 0, self.z["barra"], self.z["retrato"]
         self.chao = terreno.da_zona(zona) if zona == "campo_aberto" else masmorra.terreno_da_planta() if zona == "dungeon" else terreno.da_zona(zona)
+        self.lendo = False
         self._pos, self.onde, self.regioes = list(self.r["jogador"]["pos"]), zona, self.z["regras"].get("regioes") or []
         self.contar(f"Você entrou em {self.z['nome']}.")
 
@@ -220,6 +222,12 @@ class Jogo:
         ate = self.relogio.t + segundos
         while self.relogio.t < ate - 1e-6 and not (self.parou and self.em_luta_perto()):
             self.passo(dt=min(0.5, ate - self.relogio.t))
+
+    def ler(self, sim: bool) -> None:
+        """Como o Unreal: conta ao servidor se há uma janela aberta."""
+        if sim != self.lendo:
+            self.lendo = sim
+            self.passo([{"tipo": "janela", "aberta": sim}])
 
     def evento(self, e) -> None:
         """As mesmas frases do registro e dos letreiros do Unreal (Zona.cpp, ZonaJornada.cpp, ZonaEstrada.cpp)."""
@@ -661,6 +669,8 @@ class Jogo:
         ops, saque, na_venda = [], q["saque"], (self.r.get("jornada") or {}).get("qual") == "venda"
         if saque["itens"]:
             ops.append((f"{'Vender o que você caçou' if na_venda else 'Vender tudo o que há na mochila'} ({saque['itens']} {'item' if saque['itens'] == 1 else 'itens'}, {saque['valor']} moedas)", lambda: self._vendeu(self.s.vender_saque(self.token))))
+            if not na_venda:
+                ops.append(("Escolher o que vender (B)", self.ver_equipamento))
         prontos = sum(1 for m in q["meus"] if m["pronto"])
         ops.append((f"Ver os contratos ({f'{prontos} para entregar' if prontos else f'{len(q['contratos']) + len(q['pedidos'])} no quadro'})", self.ver_contratos))
         if self.oferta("mestra"):
@@ -670,7 +680,7 @@ class Jogo:
             ops.append((f"Tirar a Marca do Risco ({'falta ' + r['falta'] if r['falta'] else 'gordura e fel'})" if r["marca"] else "Sobre o Risca-Chão", lambda: self._disse(self.s.na_mestra_o_risca(self.token, r["marca"]), depois)))
         if q["refazer"]:
             ops.append((f"Refazer os meus atributos ({q['refazer']} moedas)", lambda: self._disse(self.s.nos_atributos(self.token, "refazer"), depois)))
-        ops.append(("Leilão e encomendas", self.ver_comercio))
+        ops += [("Fundição (ferro refinado e aço)", self.ver_fundicao), ("Leilão e encomendas", self.ver_comercio)]
         return self.abrir("Mestra da Guilda", f"{q['moedas']} moedas. \"{q['fala']}\"" + ("\nA mochila está vazia. A caça da Baixada Mansa serve." if not saque["itens"] and na_venda else ""), ops)
 
     def ver_comercio(self) -> str:
@@ -876,7 +886,7 @@ class Jogo:
         p = self.s.perfil(self.token)
         linhas, ops = ["Armas: " + (p["arma_comum"].get("nome", "Espada comum") if not p["empunhada"] else "")], []
         for a in p["armas"]:
-            linhas.append(f"  {a['nome']}{' (equipada)' if a['na_mao'] else ''}: nota {a.get('nota', 0):.0f}" + (f", dano {a['dano']}" if a.get("dano") else "") + (f". {a['porque_nao']}" if a["porque_nao"] else "") + f". {a['como_esta']}" + (f" Complemento: {a['complemento']}. {a['complemento_faz']}" if a["complemento"] else "") + (f" {a['encanto']}." if a["encanto"] else "")
+            linhas.append(f"  {a['nome']}{' (equipada)' if a['na_mao'] else ''}: nota {a.get('nota', 0):.0f}" + (f", dano {a['dano']}" if a.get("dano") else "") + (f". {a['porque_nao']}" if a["porque_nao"] else "") + f". {a['como_esta']}" + (f" Complemento: {a['complemento']}. {a['complemento_faz']}" if a["complemento"] else "") + (f" {a['encanto']}." if a["encanto"] else "") + (f" Gravado nela: {' '.join(a['palavras'])} (ninguém gravou isto)." if a["palavras"] else "")
                           + (" De onde vem o dano: " + "; ".join(f"{x['de']} ({x['quanto']})" for x in a["conta"]) + "." if a["na_mao"] else ""))
             if not a["na_mao"] and not a["porque_nao"]:
                 ops.append((f"Equipar {a['nome']}", lambda a=a: self._arma(self.s.empunhar, a["id"])))
@@ -884,9 +894,13 @@ class Jogo:
                 ops.append((f"Consertar {a['nome']}", lambda a=a: self._arma(self.s.consertar, a["id"])))
         conta: dict = {}
         for i in p["inventario"]:
-            conta[i["nome"]] = [conta.get(i["nome"], [0])[0] + 1, i["valor"], i["texto"]]
+            k = (i["material"], i["raridade"])
+            conta[k] = [conta.get(k, [0])[0] + 1, i["valor"], i["texto"], i["nome"], i["serve"]]
         linhas.append(f"Bolsa ({len(p['inventario'])} de {p['cabe_na_bolsa']}):" + ("" if conta else " vazia"))
-        linhas += [f"  {n} ×{k} (vale {v})" + (f". {t}" if t else "") for n, (k, v, t) in conta.items()]
+        for (m, rar), (k, v, t, n, serve) in conta.items():
+            linhas.append(f"  {n}{'' if rar == 'normal' else ' ' + NA_TELA_DA_RARIDADE.get(rar, rar)} ×{k} (a Guilda paga {v} por um)" + (f". {serve}" if serve else "") + (f" {t}" if t else ""))
+            if v and math.dist(self._pos, jornada.MESTRA) <= jornada.PERTO_DA_MESTRA * 1.5:
+                ops += [(f"Vender {q}: {n} ({q * v} moedas)", lambda m=m, rar=rar, q=q: self._arma(lambda tk, _: self.s.vender_saque(tk, {"material": m, "raridade": rar, "quantos": q}), None)) for q in sorted({1, k})]
         mao = next((a for a in p["armas"] if a["na_mao"]), None)
         for m, rar, n, prende in sorted({(i["material"], i["raridade"], i["nome"], i["prende"]) for i in p["inventario"] if i["engasta"] or i["prende"]}):
             if mao:
@@ -1051,6 +1065,7 @@ class Jogo:
             self.pediu = ""
         texto = "\n".join(p for p in partes if p)
         self.novidades, self.passou_por = [], []
+        self.ler(bool(self.janela))
         if not self.em_luta_perto():                               # ler leva tempo, e o mundo não espera
             self.passar(min(6.0 if (self.r.get("janela") or {}).get("id") else 25.0, len(texto.split()) / PALAVRAS_POR_SEGUNDO))      # uma janela que fecha sozinha se lê depressa
         if self.comandos % 15 == 0:

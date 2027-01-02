@@ -26,6 +26,8 @@ Os textos do mundo, as línguas, os vestígios e o diário. O documento do mundo
 10. O ferreiro velho desceu e não voltou. Nenhum texto o mostra na vila, e quem assina pedidos por ele é a Oficina da Vila.
 11. Frase que vale para um bicho serve a todos os campos em que ele vive: nada de mata no Cinzal nem de mato nos Dentes de Ferro.
 
+12. Quem termina uma parte volta a quem a mandou, e essa pessoa reage (02/01/2027). Depois do Depósito, o painel pede para contar à Mestra, e ela responde ao martelo antes de qualquer outro assunto, uma vez por pessoa (`MESTRA_E_O_MARTELO`).
+
 ## Como acrescentar
 
 - Vestígio novo: `vestigios.py`, em ponto alcançável a pé e perto de algo que o jogador já visita.

@@ -15,13 +15,14 @@ import math
 from typing import Any, Iterable, Optional
 
 from . import andar, estrada, informante, mapa, masmorra
-from .historia import CINZAL_SABE, DEPOIS_DO_CAPITULO, FALTA_NIVEL, FAZER, FAZER_NO_CINZAL, FIM_DO_CAPITULO, JORNADA, MESTRA_E_O_NO, NO_FUNDO_COM_ELES, OFERTAS, PROCURE
+from .historia import CINZAL_SABE, CONTE_A_MESTRA, DEPOIS_DO_CAPITULO, FALTA_NIVEL, FAZER, FAZER_NO_CINZAL, FIM_DO_CAPITULO, JORNADA, MESTRA_E_O_NO, NO_FUNDO_COM_ELES, OFERTAS, PROCURE
 
 MESTRA, OFICINA = (p for _, _, p in mapa.DA_VILA)
 PERTO_DA_MESTRA = 4.6
 ABATES = 3
 METROS_COM_A_CARAVANA = 40.0
 MOEDAS_NO_FIM = 30                                              # em Ória, onde o tutorial acaba
+CONTOU = "contou_do_fundo"                 # o fato de quem já contou à Mestra o que viu lá embaixo
 LAMINAS = ("faca", "espada_curta", "cajado", "arco", "sino")      # a arma de cada um: quem já escolheu o caminho forja a sua
 VERSAO = 3                                                      # 2: o passo do veio entrou no índice 3. 3: as partes que se oferecem, e a conta de cada campo
 TUTORIAL = ("mestra", "caca", "venda", "veio", "lamina", "lobo", "fornalha", "caravana", "oria")
@@ -62,6 +63,14 @@ def comecar_em(dela: dict[str, Any], passo: str) -> None:
 def viver(dela: dict[str, Any], fato: str) -> None:
     if (fato in PASSOS or fato == "ferro_da_pedreira") and fato not in dela["fatos"]:
         dela["fatos"].append(fato)
+
+
+def contou_do_fundo(dela: dict[str, Any]) -> bool:
+    """Está diante da Mestra: é agora que ela ouve do martelo? Verdadeiro uma vez só, depois do fim do capítulo."""
+    if dela["passo"] < len(PASSOS) or CONTOU in dela["fatos"]:
+        return False
+    dela["fatos"].append(CONTOU)
+    return True
 
 
 def agora(dela: dict[str, Any]) -> str:
@@ -219,7 +228,8 @@ def para_ver(dela: dict[str, Any], caravana: Optional[andar.Ponto] = None, abate
         return None
     if n >= len(PASSOS):                                         # o capítulo acabou: a tela não fica vazia, e não manda a lugar nenhum
         titulo, _, texto = JORNADA[-1]
-        return _ver("depois", 1, 1, titulo, NO_FUNDO_COM_ELES[1] if com_eles else texto, DEPOIS_DO_CAPITULO, (0, 1), None)
+        falta = CONTOU not in dela["fatos"]                      # antes do mundo aberto, a conversa com quem a mandou lá
+        return _ver("depois", 1, 1, titulo, NO_FUNDO_COM_ELES[1] if com_eles else texto, CONTE_A_MESTRA if falta else DEPOIS_DO_CAPITULO, (0, 1), ONDE["mestra"] if falta else None)
     if PASSOS[n] == "dupla" and not ha_dupla and _aceita(dela, n):      # onde ninguém espera na porta, a tela não manda chamar quem não existe
         n += 1
     if p is not None and not _aceita(dela, n):

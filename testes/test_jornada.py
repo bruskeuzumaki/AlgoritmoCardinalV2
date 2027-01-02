@@ -54,7 +54,7 @@ class TestJornada(unittest.TestCase):
         self.assertEqual(passo(g, t, zid), 7)
         v.fornalhas.append("encruzilhada")
         self.assertEqual(passo(g, t, zid), 8)
-        g.s.zonas_compartilhadas["campo_aberto"]["caravana"].juntos[v.pid] = 50.0
+        g.s.zonas_compartilhadas["campo_aberto"]["caravana"].andados[v.pid] = 50.0
         self.assertEqual(passo(g, t, zid), 9)
         antes = v.moedas
         g.por(v, informante.POSTO)

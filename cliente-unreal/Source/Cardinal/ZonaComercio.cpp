@@ -193,6 +193,22 @@ void ACardinalZona::Fundir(const FString& Produto, int32 Vezes)
 		});
 }
 
+void ACardinalZona::VenderMaterial(const FString& Material, const FString& Raridade, int32 Quantos)
+{
+	NoComercio(TEXT("/api/guilda/vender"), FString::Printf(TEXT(",\"so\":{\"material\":%s,\"raridade\":%s,\"quantos\":%d}"), *Aspas(Material), *Aspas(Raridade), Quantos),
+		[this](const FObj& Q)
+		{
+			Quadro = Q;
+			const FObj Venda = Sub(Q, TEXT("venda"));
+			const int32 Foram = Int(Venda, TEXT("itens"));
+			const FString Dito = Foram == 1 ? FString::Printf(TEXT("A Mestra pagou %d moedas."), Int(Venda, TEXT("moedas"))) : FString::Printf(TEXT("A Mestra levou %d, por %d moedas."), Foram, Int(Venda, TEXT("moedas")));
+			Registrar(Dito, CorDoComercio);
+			AvisarNaJanela(Dito, false);
+			SomDaTela(TEXT("abate"), 1.1f);
+			BuscarPerfil();
+		});
+}
+
 void ACardinalZona::VenderLote(int32 Obra)
 {
 	NoComercio(TEXT("/api/obra/vender"), FString::Printf(TEXT(",\"obra\":%d"), Obra),

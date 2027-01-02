@@ -47,7 +47,7 @@ from .combate_gestos import (HP_DO_JOGADOR, LIMITE_DE_LUTA, NORMAL, VIDA_DO_MONS
 from .constituicao import CONSTITUICAO
 from .habilidades import HABILIDADES
 from .historia import (GUARDIAO_CAIU, GUARDIAO_ECO, GUARDIAO_EM_PAZ, NOTICIA_BLOCO_SUBIU, NOTICIA_FASE, NOTICIA_GUARDIAO_CAIU, NOTICIA_GUARDIAO_PAZ, PEDREIRA_ELO,
-                       BOLSA_CHEIA, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
+                       SERVE_PARA, BOLSA_CHEIA, BOLSA_QUASE, BOLSA_TROCOU, CASEBRE_A_VENDA, CASEBRE_ATRASADO, CASEBRE_COMPRADO, CONSERTO_DA_SUA_MAO, CONSERTO_DE_OUTRA_MAO, LAMINA_CAIU, LAMINA_GASTA,
                        INFORMANTE_CARAVANA, INFORMANTE_NOME, DANO_VEM, DUPLA_NAO, LA_DENTRO, campo_mudou,
                        CAVALEIRO_ECO, CAVALEIRO_PRIMEIRA, ESPADA_DO_CAVALEIRO, LEMBRANCA_DO_CAVALEIRO, NOTICIA_DIVIDA, PALAVRA_DADA,
                        PALAVRA_QUEBRADA, TEXTO_DA_ESPADA, TEXTO_DA_LEMBRANCA, LAMINA_PALAVRA, ARMA_COMUM, MESTRA_REFAZ, OFICINA, OFICINA_BANHO, OFICINA_COR, OFICINA_DE_NINGUEM, OFICINA_DE_OUTRO, OFICINA_DE_QUEM, OFICINA_METAL, OFICINA_NO_PONTO, OFICINA_REAQUECER, OFICINA_SEM_BANHO, OFICINA_VEREDITO, LOTE_FECHADO, MAESTRIA_NENHUMA, MAESTRIA_SEGUE, ONDE_SE_ACHA, COMPLEMENTO_FAZ, COMPLEMENTO_NOME, MASMORRA_EM_PAZ, MASMORRA_VENCIDA, NOTICIA_EM_PAZ, NOTICIA_VENCIDA, descrever, dito_do_abate, e_batida, eco_da_forja, fala_da_mestra,
@@ -254,6 +254,8 @@ _NOMES_PADRAO = ("Andarilho", "Forasteira", "Viajante", "Recruta", "Errante", "A
 TAMANHO_DO_GRUPO = 5
 VALIDADE_DO_CONVITE = 120.0   # s
 DIAS_SEM_PALAVRA = 30          # quem quebra uma palavra espera isto para dar outra
+BOLSA_AVISA = 5                # com tantos lugares livres na bolsa, a pessoa é avisada uma vez
+CONVERSA_DO_FUNDO = 90.0       # s em que a Mestra continua no assunto do martelo: abrir os contratos e voltar não troca a fala
 
 
 def _novo_pid() -> str:
@@ -334,6 +336,7 @@ class Servico:
                  n_jogadores: int = 60, banco: Optional[Banco] = None, ano_da_divida: int = divida_.ANO, leiloeiros: int = 0) -> None:
         self.relogio = relogio
         self.ano_da_divida = ano_da_divida
+        self._do_fundo: dict[str, float] = {}                       # token -> até quando a Mestra fala do martelo
         self.palavras_pedidas: dict[str, str] = {}                  # token -> token a quem ofereceu a palavra
         self.trava = threading.RLock()
         self._salvando = threading.Lock()          # um salvamento por vez: o mais novo nunca perde para o mais velho
@@ -1052,7 +1055,7 @@ class Servico:
 
     def _mostrar_itens(self, itens: list) -> list[dict[str, Any]]:
         return [{"material": m, "raridade": r, "engasta": obras.serve_de_nucleo(m, r), "prende": m in obras.COMPLEMENTOS, "apagado": m in obras.ENCANTOS and not obras.serve_de_nucleo(m, r),
-                 "valor": 0 if m in casebre.DE_UMA_VEZ else self.ciclo.armazem.preco_de_compra(r), **descrever(m)} for m, r in itens]
+                 "valor": 0 if m in casebre.DE_UMA_VEZ else self.ciclo.armazem.preco_de_compra(r), "serve": SERVE_PARA.get(m, ""), **descrever(m)} for m, r in itens]
 
     # --- o casebre da encruzilhada ---------------------------------------------------------------
     def casebre(self, token: Any, zid: Any, acao: Any = "ver", material: Any = None, raridade: Any = None, quantos: Any = 1) -> dict[str, Any]:
@@ -1492,9 +1495,9 @@ class Servico:
                     if qual == minerio.MATERIAL:
                         falta += "Bata no veio, ao sul da vila."
                     elif pecas < minerio.PECAS_PARA_FUNDIR[qual]:
-                        falta += f"A fornalha só o dá a quem já forjou {minerio.PECAS_PARA_FUNDIR[qual]} peças. Você forjou {pecas}."
+                        falta += f"Ele se faz com a Mestra da Guilda, em Fundição, depois de {minerio.PECAS_PARA_FUNDIR[qual]} peças forjadas. Você forjou {pecas}."
                     else:
-                        falta += "Funda mais, na aba Fundição da Guilda."
+                        falta += "Faça mais com a Mestra da Guilda, em Fundição."
                 saida = {"id": qual, "nome": nome, "dito": dito, "pede": pede, "tem": tem, "falta": falta, "conselho": self._conselho(receita, qual)[0]}
                 if obras.ARMA_DE.get(receita) != minha:
                     return saida
@@ -1598,7 +1601,7 @@ class Servico:
             return 0                                                       # receita antiga, sem custo definido
         n = minerio.custo_no_metal(receita, material)
         if minerio.quantos(v.inventario, material) < n:
-            veio = " Bata no veio de ferro, ao sul da vila." if material == minerio.MATERIAL else " Funda mais na fornalha."
+            veio = " Bata no veio de ferro, ao sul da vila." if material == minerio.MATERIAL else " Faça mais com a Mestra da Guilda, em Fundição."
             raise ErroDoServico(f"Faltam {n - minerio.quantos(v.inventario, material)} de {material.replace('_', ' ')} na mochila.{veio}")
         return n
 
@@ -2577,9 +2580,14 @@ class Servico:
                 xp = xp_de_abate(c.monstro.perigo, c.patamar, v.combatente.poder, False)
                 v.xp += xp
                 v.vitorias += 1
-                drops, ficou = casebre.recolher(v.inventario, drops)
-                if ficou:
+                tinha, trocados = len(v.inventario), []
+                drops, ficou = casebre.recolher(v.inventario, drops, trocados=trocados)
+                for saiu, entrou in trocados:                    # o que já era da pessoa saiu: isso se diz sempre, e com nome
+                    zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_TROCOU.format(saiu=descrever(saiu[0])["nome"], entrou=descrever(entrou[0])["nome"]), trocou=True)
+                if ficou > len(trocados):
                     zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_CHEIA)
+                elif tinha < CONSTITUICAO.bolsa_max - BOLSA_AVISA <= len(v.inventario):
+                    zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_QUASE, trocou=True)
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
                     jornada.abateu(v.jornada, c.regiao, c.monstro.id)
                     self._notar(v, "abate", c.regiao or mapa.onde(zc["viva"].jogadores[pid].pos))      # o campo é o do bicho, mesmo que a luta tenha corrido para longe
@@ -3067,7 +3075,7 @@ class Servico:
         if dela["passo"] >= jornada.PASSOS.index("porta"):       # só no fim do capítulo isto importa
             ha_dupla = any(z["token"] in self.visitantes and self.visitantes[z["token"]].da_porta for z in self.zonas_vivas.values())
         if dela["passo"] < len(jornada.PASSOS):
-            if carroca is not None and carroca.juntos.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
+            if carroca is not None and carroca.andados.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
                 jornada.viver(dela, "caravana")
             antes = dela["passo"]
             if quantos := jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido, ferro=any(i[0] in minerio.METAIS for i in v.inventario),
@@ -3081,7 +3089,7 @@ class Servico:
                             chamados.cumpriu(self._chamado_de(ses["token"]), chamados.PREFIXO + c["id"], self.relogio())
                 if not dela["dispensada"]:
                     viva._ev("jornada", para=v.pid, **e)
-        return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0,
+        return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.andados.get(v.pid, 0.0) if carroca is not None else 0.0,
                                 v.estrada["nivel"] if v.estrada and v.estrada["degrau"] == "aprendiz" else estrada.ESCOLHE, v.fornalhas, chamados_,
                                 dupla.fazer([self._na_mao(o) is not None for o in deles if o.da_porta]), ha_dupla)
 
@@ -3102,7 +3110,7 @@ class Servico:
 
     def _chamar(self, ses: dict[str, Any], viva: zv.ZonaViva, carroca: Optional[caravana.Caravana]) -> Optional[dict[str, Any]]:
         v, m, j, agora = self.visitantes[ses["token"]], self._chamado_de(ses["token"]), viva.jogadores[ses["pid"]], self.relogio()
-        ao_lado = carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0
+        ao_lado = carroca.andados.get(v.pid, 0.0) if carroca is not None else 0.0
         for cid in [k for k in v.aceitos if k.startswith(chamados.PREFIXO)]:
             if chamados.andamento(v.aceitos[cid], j.pos, ao_lado):
                 a = v.aceitos.pop(cid)
@@ -3134,7 +3142,7 @@ class Servico:
             if aceitar:
                 self._notar(v, "contrato", f"aceitou:{self._que_contrato(cid)}")
                 carroca = next((self.zonas_compartilhadas[z["zona"]].get("caravana") for z in self.zonas_vivas.values() if z["token"] == token), None)
-                v.aceitos[cid] = chamados.aceito(c, carroca.juntos.get(v.pid, 0.0) if carroca is not None else 0.0)
+                v.aceitos[cid] = chamados.aceito(c, carroca.andados.get(v.pid, 0.0) if carroca is not None else 0.0)
             return {"aceito": aceitar, "chamados": chamados.em_curso(v.aceitos)}
 
     def seguir_jornada(self, token: Any, seguir: Any) -> dict[str, Any]:
@@ -3303,7 +3311,7 @@ class Servico:
             info.update(total=int(p.coleta.get("abates", 1)),
                         requisito=f"Abater {p.coleta.get('abates', 1)} criaturas {'nas' if p.coleta.get('zona') == 'ruinas_antigas' else 'no'} {NOMES.get(p.coleta.get('zona'), p.coleta.get('zona'))}")
         else:
-            info.update(disponivel=False, motivo=PARA_OS_OUTROS)
+            info.update(disponivel=False, motivo=PARA_OS_OUTROS, requisito="Serviço da Guilda")
         return info
 
     def _progresso_de_caca(self, v: Visitante, zona: str, monstro_id: str) -> list[dict[str, Any]]:
@@ -3338,6 +3346,8 @@ class Servico:
             ses = next((z for z in self.zonas_vivas.values() if z["token"] == token and z["lugar"] == "campo_aberto"), None)
             if ses is not None and math.dist(self.zonas_compartilhadas[ses["zona"]]["viva"].jogadores[v.pid].pos, jornada.MESTRA) <= jornada.PERTO_DA_MESTRA:
                 jornada.falou_com_a_mestra(v.jornada)
+                if jornada.contou_do_fundo(v.jornada):
+                    self._do_fundo[token] = self.relogio() + CONVERSA_DO_FUNDO
             expirados = self._expirar_aceitos(v)
             contratos = []
             for c in CONTRATOS:
@@ -3355,7 +3365,7 @@ class Servico:
                              "monstro": a.get("monstro", ""), "regioes": mapa.regioes_da_missao(a)})
             leva = [r for m, r in v.inventario if m not in casebre.DE_UMA_VEZ]
             saque = sum(self.ciclo.armazem.preco_de_compra(r) for r in leva)
-            fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(leva))
+            fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(leva), self.relogio() < self._do_fundo.get(token, 0.0))
             return {"dia": self.ciclo.dia, "fala": fala, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
                     "risca": self._assunto_do_risca(v), "saque": {"itens": len(leva), "valor": saque}, "expirados": expirados, "refazer": atributos.preco_de_refazer(v.estrada)}
 
@@ -3470,17 +3480,25 @@ class Servico:
                                "obra": obra["titulo"] + f" (nota {obra['nota']})" if obra else ""}
             return out
 
-    def vender_saque(self, token: str) -> dict[str, Any]:
+    def vender_saque(self, token: str, so: Any = None) -> dict[str, Any]:
+        """A Mestra compra a mochila inteira ou, com `so` ({material, raridade, quantos}), só o que a pessoa escolheu."""
         with self.trava:
             v = self._visitante(token)
             if not v.inventario:
                 raise ErroDoServico("a mochila está vazia")
             leva = [i for i in v.inventario if i[0] not in casebre.DE_UMA_VEZ]      # o que só vem uma vez ela não compra: ninguém perde sem querer
+            if so is not None:
+                if not isinstance(so, dict) or not isinstance(n := so.get("quantos"), int) or isinstance(n, bool) or n < 1:
+                    raise ErroDoServico("diga o que vender, e quantos")
+                leva = [i for i in leva if i[0] == so.get("material") and i[1] == so.get("raridade")][:n]
+                if len(leva) < n:
+                    raise ErroDoServico("você não tem tudo isso para vender")
             if not leva:
                 raise ErroDoServico("o que sobrou na mochila a Mestra não compra")
             total = self.ciclo.armazem.comprar(leva)
             n = len(leva)
-            v.inventario[:] = [i for i in v.inventario if i[0] in casebre.DE_UMA_VEZ]
+            for i in leva:
+                v.inventario.remove(i)
             v.moedas += total
             jornada.viver(v.jornada, "venda")
             out = self.quadro_da_guilda(token)
@@ -4174,7 +4192,7 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 if r == "/api/guilda/entregar":
                     return self._json(servico.entregar_pedido(d.get("token"), d.get("pedido")))
                 if r == "/api/guilda/vender":
-                    return self._json(servico.vender_saque(d.get("token")))
+                    return self._json(servico.vender_saque(d.get("token"), d.get("so")))
                 if r == "/api/guilda/risca":
                     return self._json(servico.na_mestra_o_risca(d.get("token"), d.get("pedido") == "unguento"))
                 if r == "/api/zona/entrar":

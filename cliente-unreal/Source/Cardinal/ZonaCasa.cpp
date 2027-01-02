@@ -95,8 +95,10 @@ bool ACardinalZona::EventoDaCasa(const FString& Tipo, const FObj& E)
 	{
 		// uma vez por minuto basta: quem está caçando não precisa ouvir a cada bicho
 		const float T = static_cast<float>(GetWorld()->GetTimeSeconds());
-		if (T - BolsaCheiaEm < 60.f) return true;
-		BolsaCheiaEm = T;
+		// o que tirou algo da bolsa, e o aviso de que ela está enchendo, sempre se dizem
+		const bool bSempre = Sim(E, TEXT("trocou"));
+		if (!bSempre && T - BolsaCheiaEm < 60.f) return true;
+		if (!bSempre) BolsaCheiaEm = T;
 		Falar(Txt(E, TEXT("texto")));
 		SomDaTela(TEXT("erro"), 0.8f);
 	}

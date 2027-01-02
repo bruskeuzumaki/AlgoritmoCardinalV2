@@ -289,7 +289,22 @@ void ACardinalHud::Equipamento(ACardinalZona* Z, float W, float H)
 			: V.bEngasta ? TEXT("Serve de núcleo: dá brilho a uma arma, no fogo da oficina. Uma vez engastado, não sai mais.") : Sim(V.Dado, TEXT("apagado")) ? TEXT("Apagado demais para uma arma. Um mais raro serviria de núcleo.") : TEXT("Não serve de complemento nem de núcleo."), X0, C, D3, 16.f, EqTexto) + 10.f * S;
 		const int32 Paga = Int(V.Dado, TEXT("valor"));
 		Escrever(Paga > 0 ? FString::Printf(TEXT("A Guilda paga %d por um"), Paga) : FString(TEXT("A Guilda não compra")), X0, C, 16.f, Paga > 0 ? EqChama : EqFraco);
-		C += 34.f * S;
+		C += 30.f * S;
+		// quem vende precisa saber antes do que abre mão
+		if (const FString Serve = Txt(V.Dado, TEXT("serve")); !Serve.IsEmpty()) C += Paragrafo(Serve, X0, C, D3, 15.f, EqTexto) + 8.f * S;
+		if (Paga > 0)
+		{
+			const FString DoQue = V.Material, DeQual = V.Raridade;
+			const int32 Tem = V.Quantos;
+			if (Z->PertoDaMestra(1.5f))
+			{
+				const float Meio = (D3 - 10.f * S) / 2.f;
+				Botao(FString::Printf(TEXT("Vender 1 (%d)"), Paga), X0, C, Tem > 1 ? Meio : D3, 38.f * S, false, [Z, DoQue, DeQual]() { Z->VenderMaterial(DoQue, DeQual, 1); });
+				if (Tem > 1) Botao(FString::Printf(TEXT("Vender os %d (%d)"), Tem, Paga * Tem), X0 + Meio + 10.f * S, C, Meio, 38.f * S, false, [Z, DoQue, DeQual, Tem]() { Z->VenderMaterial(DoQue, DeQual, Tem); });
+				C += 50.f * S;
+			}
+			else C += Paragrafo(TEXT("Para vender só isto, fale com a Mestra da Guilda."), X0, C, D3, 14.f, EqFraco) + 8.f * S;
+		}
 	}
 	if (!V.Historia.IsEmpty()) Paragrafo(V.Historia, X0, C, D3, 15.f, EqFraco);
 

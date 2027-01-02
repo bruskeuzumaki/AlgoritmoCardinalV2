@@ -16,15 +16,15 @@ O que entrou no mundo, do mais novo ao mais antigo. **Na bancada** quer dizer: p
 | **Pedra caída não esconde ninguém** | No fundo do Depósito, quem lutava de longe atrás de uma coluna já quebrada não acertava nada. Agora acerta. | Vista no jogo |
 | **O fundo do Depósito ficou perigoso de verdade** | O Rei Golem aprendeu a fazer valer o lugar onde trabalha. Desça acordado. | Vista no jogo |
 | **Alguém passou por lá antes** | A história do primeiro capítulo agora acaba onde prometia acabar: lá embaixo. | Vista no jogo |
-| **Os textos foram revistos** | Cada coisa tem um nome só: classe, missão, Depósito do Rei Golem. E as histórias do ferreiro velho agora combinam. | Na bancada |
+| **Os textos foram revistos** | Cada coisa tem um nome só: classe, missão, Depósito do Rei Golem. E as histórias do ferreiro velho agora combinam. | Vista no jogo |
 | **Há um lugar de que os javalis têm medo** | Longe da estrada, o chão aparece riscado em linha reta. A vila fala disso baixo, e cada um conta um pedaço. Vá acompanhado, ou vá para ver. | Vista no jogo |
 | **Duas coisas novas para prender na arma** | Nenhuma das duas se compra, e nenhuma se acha duas vezes. | Na bancada |
 | **O que se pode usar se mostra** | Gente, oficinas, portas e achados ganharam o mesmo contorno dourado. Ao alcance da mão, ele se acende sozinho. | Vista no jogo |
 | **A saída do Depósito** | Quando a luta acaba, uma luz se abre no fundo do salão. É por ela que se volta, e o jogo pergunta antes. | Vista no jogo |
 | **Peça boa não é peça rara** | A forja chamava de "Rara" a peça bem feita, mesmo quando a arma era normal. Agora ela diz "Ótima", e a raridade aparece ao lado. | Vista no jogo |
-| **Toda profissão ganhou a mesma cara** | À esquerda, o que você sabe fazer e o seu nível em cada receita. À direita, o que ela pede, de onde vem e a chance verdadeira de cada peça do lote. | Na bancada |
-| **Cada qualidade tem a sua cor** | Itens, classes e ofícios usam as mesmas cores. Você conhece cada uma quando chega nela. | Na bancada |
-| **O nome da criatura avisa** | Embaixo dele está o que ela é. Se houver uma caveira, pense duas vezes. | Na bancada |
+| **Toda profissão ganhou a mesma cara** | À esquerda, o que você sabe fazer e o seu nível em cada receita. À direita, o que ela pede, de onde vem e a chance verdadeira de cada peça do lote. | Vista no jogo |
+| **Cada qualidade tem a sua cor** | Itens, classes e ofícios usam as mesmas cores. Você conhece cada uma quando chega nela. | Vista no jogo |
+| **O nome da criatura avisa** | Embaixo dele está o que ela é. Se houver uma caveira, pense duas vezes. | Vista no jogo |
 | **Os dois dizem o que faltou** | Se a descida der errado, Mécia e Soeiro têm opinião. Vale ouvir. | Na bancada |
 
 ### 31 de dezembro de 2026

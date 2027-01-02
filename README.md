@@ -100,7 +100,7 @@ Veldrava está em construção, ainda sem versão para baixar. O objetivo é um 
 - ● Ferro bruto, ferro refinado e aço, do veio à fornalha. Metal melhor muda a luta.
 - ● A tela de equipamento mostra de onde vem a força de cada arma, ao lado da que você usa.
 - ○ Cajado, arco e sino, cada um com o seu jeito de sair errado, e achados que se prendem no cabo.
-- ○ Alquimia e produção em série.
+- ● Alquimia e produção em lote. Cada ofício tem a sua oficina, e a tela diz a chance de cada peça antes de você gastar o material.
 
 **Perigo para mais de um**
 - ● O Depósito do Rei Golem, a primeira masmorra, para três. É preciso entender a sala, e não só bater.
@@ -129,7 +129,8 @@ Agora, uma coisa só: **deixar pronto o caminho da estrada até o fundo do Depó
 | A luta do fundo e o fim do capítulo | pronta |
 | Um lugar que mete medo | pronta |
 | Consertar o que ainda trava | pronta |
-| **Revisar os textos, e então a primeira visita de fora** | **em obra** |
+| Textos revistos, e uma cara só para todos os ofícios | pronta |
+| **A primeira visita de fora** | **a próxima** |
 
 Depois disso vêm bichos com nome próprio e famílias que lutam junto, armaduras, o segundo Andar, os cinco povos e as suas línguas, e os outros seis que juraram.
 
@@ -137,6 +138,7 @@ Depois disso vêm bichos com nome próprio e famílias que lutam junto, armadura
 
 **1º de janeiro de 2027**
 - Há um lugar de que os javalis têm medo, e ele não é sempre o mesmo.
+- Itens, classes e ofícios usam as mesmas cores. Você conhece cada uma quando chega nela.
 - Ninguém precisa descer sozinho: duas pessoas esperam na porta do Depósito.
 - Forjar bem aparece no número, e cada metal pesa mais que o anterior.
 - O Depósito voltou a ser um lugar para um grupo.

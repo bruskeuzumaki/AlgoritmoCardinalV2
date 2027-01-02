@@ -54,7 +54,7 @@ class Caravana:
         self.emboscada: Optional[float] = None
         self.lobos: list[Criatura] = []
         self.juntos: dict[str, float] = {}               # pid -> metros andados ao lado, só nesta viagem: é o que diz quem a trouxe
-        self.andados: dict[str, float] = {}              # pid -> metros ao lado em todas as viagens: é o que as missões contam, e não volta a zero
+        self.andados: dict[str, float] = {}              # pid -> metros ao lado em todas as viagens: as missões somam a diferença, e quem guarda é a pessoa
         self.proxima_historia = 0.0
         self.historias: list[str] = []
         self.do_dia: Callable[[], tuple[str, ...]] = tuple      # o que os carregadores têm a contar por causa do que anda pelo Andar

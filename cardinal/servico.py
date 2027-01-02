@@ -2582,12 +2582,12 @@ class Servico:
                 v.vitorias += 1
                 tinha, trocados = len(v.inventario), []
                 drops, ficou = casebre.recolher(v.inventario, drops, trocados=trocados)
-                for saiu, entrou in trocados:                    # o que já era da pessoa saiu: isso se diz sempre, e com nome
-                    zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_TROCOU.format(saiu=descrever(saiu[0])["nome"], entrou=descrever(entrou[0])["nome"]), trocou=True)
-                if ficou > len(trocados):
+                if trocados:                                     # o que já era da pessoa saiu: isso se diz sempre, com nome, e numa fala só
+                    zc["viva"]._ev("bolsa_cheia", para=pid, trocou=True,
+                                   texto=" ".join(BOLSA_TROCOU.format(saiu=descrever(a[0])["nome"], entrou=descrever(b[0])["nome"]) for a, b in trocados))
+                elif ficou:
                     zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_CHEIA)
-                elif tinha < CONSTITUICAO.bolsa_max - BOLSA_AVISA <= len(v.inventario):
-                    zc["viva"]._ev("bolsa_cheia", para=pid, texto=BOLSA_QUASE, trocou=True)
+                self._bolsa_enchendo(v, tinha, zc["viva"])
                 if zona == "campo_aberto" and pid in zc["viva"].jogadores:
                     jornada.abateu(v.jornada, c.regiao, c.monstro.id)
                     self._notar(v, "abate", c.regiao or mapa.onde(zc["viva"].jogadores[pid].pos))      # o campo é o do bicho, mesmo que a luta tenha corrido para longe
@@ -3075,8 +3075,10 @@ class Servico:
         if dela["passo"] >= jornada.PASSOS.index("porta"):       # só no fim do capítulo isto importa
             ha_dupla = any(z["token"] in self.visitantes and self.visitantes[z["token"]].da_porta for z in self.zonas_vivas.values())
         if dela["passo"] < len(jornada.PASSOS):
-            if carroca is not None and carroca.andados.get(v.pid, 0.0) >= jornada.METROS_COM_A_CARAVANA:
+            andou = carroca.andados.get(v.pid, 0.0) if carroca is not None else 0.0
+            if jornada.ao_lado_da_caravana(dela, max(0.0, andou - ses.get("andou", andou))) >= jornada.METROS_COM_A_CARAVANA:
                 jornada.viver(dela, "caravana")
+            ses["andou"] = andou
             antes = dela["passo"]
             if quantos := jornada.andar_nela(dela, abates=v.vitorias, moedas=v.moedas, obras=v.obras, pid=v.pid, fornalhas=v.fornalhas, ouvido=v.ouvido, ferro=any(i[0] in minerio.METAIS for i in v.inventario),
                                              subida=v.estrada, pos=viva.jogadores[ses["pid"]].pos, chamados=chamados_, martelo=vestigios.MARTELO in v.vestigios):
@@ -3089,7 +3091,7 @@ class Servico:
                             chamados.cumpriu(self._chamado_de(ses["token"]), chamados.PREFIXO + c["id"], self.relogio())
                 if not dela["dispensada"]:
                     viva._ev("jornada", para=v.pid, **e)
-        return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, carroca.andados.get(v.pid, 0.0) if carroca is not None else 0.0,
+        return jornada.para_ver(dela, carroca.pos if carroca is not None else None, v.vitorias, jornada.ao_lado_da_caravana(dela),
                                 v.estrada["nivel"] if v.estrada and v.estrada["degrau"] == "aprendiz" else estrada.ESCOLHE, v.fornalhas, chamados_,
                                 dupla.fazer([self._na_mao(o) is not None for o in deles if o.da_porta]), ha_dupla)
 
@@ -3240,7 +3242,9 @@ class Servico:
                 raise ErroDoServico(str(e)) from None
             self._golpe_de_veio = {p: ate for p, ate in self._golpe_de_veio.items() if ate > agora}      # só o que ainda espera
             self._golpe_de_veio[v.pid] = agora + minerio.ESPERA_ENTRE_GOLPES
+            tinha = len(v.inventario)
             v.inventario.extend((minerio.MATERIAL, r) for r in saiu)
+            self._bolsa_enchendo(v, tinha, viva)
             if saiu:
                 jornada.viver(v.jornada, "veio")
             self._notar(v, "veio", vo.id, len(saiu))
@@ -3340,13 +3344,14 @@ class Servico:
                 sairam.append(pid)
         return sairam
 
-    def quadro_da_guilda(self, token: str) -> dict[str, Any]:
+    def quadro_da_guilda(self, token: str, conversa: bool = False) -> dict[str, Any]:
+        """`conversa`: a pessoa abriu a boca com ela. Só assim a notícia do fundo conta: vender ou entregar um contrato não a gasta."""
         with self.trava:
             v = self._visitante(token)
             ses = next((z for z in self.zonas_vivas.values() if z["token"] == token and z["lugar"] == "campo_aberto"), None)
             if ses is not None and math.dist(self.zonas_compartilhadas[ses["zona"]]["viva"].jogadores[v.pid].pos, jornada.MESTRA) <= jornada.PERTO_DA_MESTRA:
                 jornada.falou_com_a_mestra(v.jornada)
-                if jornada.contou_do_fundo(v.jornada):
+                if conversa and jornada.contou_do_fundo(v.jornada):
                     self._do_fundo[token] = self.relogio() + CONVERSA_DO_FUNDO
             expirados = self._expirar_aceitos(v)
             contratos = []
@@ -3365,9 +3370,15 @@ class Servico:
                              "monstro": a.get("monstro", ""), "regioes": mapa.regioes_da_missao(a)})
             leva = [r for m, r in v.inventario if m not in casebre.DE_UMA_VEZ]
             saque = sum(self.ciclo.armazem.preco_de_compra(r) for r in leva)
-            fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(leva), self.relogio() < self._do_fundo.get(token, 0.0))
+            fala = fala_da_mestra(self.ciclo.dia, v.vitorias == 0 and not v.aceitos, any(m["pronto"] for m in meus), len(leva), self.relogio() < self._do_fundo.get(token, 0.0), self._risca_caiu() is None)
             return {"dia": self.ciclo.dia, "fala": fala, "moedas": v.moedas, "contratos": contratos, "pedidos": pedidos, "meus": meus,
                     "risca": self._assunto_do_risca(v), "saque": {"itens": len(leva), "valor": saque}, "expirados": expirados, "refazer": atributos.preco_de_refazer(v.estrada)}
+
+    @staticmethod
+    def _bolsa_enchendo(v: Visitante, tinha: int, viva: zv.ZonaViva) -> None:
+        """Passou agora do ponto em que faltam poucos lugares? Diz, antes de ela encher longe da vila."""
+        if tinha < CONSTITUICAO.bolsa_max - BOLSA_AVISA <= len(v.inventario) < CONSTITUICAO.bolsa_max:
+            viva._ev("bolsa_cheia", para=v.pid, texto=BOLSA_QUASE, trocou=True)
 
     def _assunto_do_risca(self, v: Visitante) -> dict[str, Any]:
         """O que há a dizer do Risca-Chão a esta pessoa. Antes de andar pela estrada, nada: um susto de cada vez."""
@@ -3524,7 +3535,7 @@ class Servico:
                 for e in trad:
                     if e["t"] > agora + TOLERANCIA_FUTURO:
                         raise zv.ErroDaZona("ação do futuro")
-                    if e["tipo"] != "posicao" and e["t"] + off < viva.t - TOLERANCIA_DA_ZONA:        # posição atrasada vale como a de agora
+                    if e["tipo"] not in ("posicao", "janela") and e["t"] + off < viva.t - TOLERANCIA_DA_ZONA:        # posição atrasada vale como a de agora
                         raise zv.ErroDaZona("ação antiga demais")
             except zv.ErroDaZona as e:
                 raise ErroDoServico(str(e), HTTPStatus.UNPROCESSABLE_ENTITY)
@@ -4184,7 +4195,7 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 if r == "/api/luta/concluir":
                     return self._json(servico.concluir(d.get("luta"), d.get("token")))
                 if r == "/api/guilda":
-                    return self._json(servico.quadro_da_guilda(d.get("token")))
+                    return self._json(servico.quadro_da_guilda(d.get("token"), True))
                 if r == "/api/guilda/aceitar":
                     return self._json(servico.aceitar_pedido(d.get("token"), d.get("pedido")))
                 if r == "/api/guilda/abandonar":
@@ -4192,7 +4203,7 @@ def _manipulador(servico: Servico) -> type[BaseHTTPRequestHandler]:
                 if r == "/api/guilda/entregar":
                     return self._json(servico.entregar_pedido(d.get("token"), d.get("pedido")))
                 if r == "/api/guilda/vender":
-                    return self._json(servico.vender_saque(d.get("token"), d.get("so")))
+                    return self._json(servico.vender_saque(d.get("token"), d["so"] or {} if "so" in d else None))
                 if r == "/api/guilda/risca":
                     return self._json(servico.na_mestra_o_risca(d.get("token"), d.get("pedido") == "unguento"))
                 if r == "/api/zona/entrar":

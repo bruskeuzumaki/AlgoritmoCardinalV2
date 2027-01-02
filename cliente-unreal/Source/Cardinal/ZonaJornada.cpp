@@ -125,7 +125,8 @@ void ACardinalZona::ContinuarNaConversa()
 		AnuncioEm = MissaoEm = static_cast<float>(GetWorld()->GetTimeSeconds()) - MissaoFica;
 		bool bRecusada = false;
 		const bool bDaMestra = Painel == EPainel::Guilda, bOferece = OfertaDe(bDaMestra ? TEXT("mestra") : TEXT("oria"), bRecusada).IsValid() && !bRecusada;
-		if (bOferece || (bDaMestra && NoPasso(TEXT("venda")))) SomDaTela(TEXT("alvo"), 1.1f);          // a próxima é com ela mesma: a conversa segue
+		// depois do fim do capítulo, ela ainda tem o que dizer do martelo: a fala está no quadro
+		if (bOferece || (bDaMestra && (Feito.bFim || NoPasso(TEXT("venda"))))) SomDaTela(TEXT("alvo"), 1.1f);          // a próxima é com ela mesma: a conversa segue
 		else Fechar();
 		return;
 	}

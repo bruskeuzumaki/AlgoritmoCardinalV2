@@ -99,6 +99,7 @@ bool ACardinalZona::EventoDaCasa(const FString& Tipo, const FObj& E)
 		const bool bSempre = Sim(E, TEXT("trocou"));
 		if (!bSempre && T - BolsaCheiaEm < 60.f) return true;
 		if (!bSempre) BolsaCheiaEm = T;
+		else Registrar(Txt(E, TEXT("texto")), Areia);            // a fala some da tela; o registro fica
 		Falar(Txt(E, TEXT("texto")));
 		SomDaTela(TEXT("erro"), 0.8f);
 	}

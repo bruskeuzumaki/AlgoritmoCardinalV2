@@ -65,6 +65,13 @@ def viver(dela: dict[str, Any], fato: str) -> None:
         dela["fatos"].append(fato)
 
 
+def ao_lado_da_caravana(dela: dict[str, Any], mais: float = 0.0) -> float:
+    """Metros andados ao lado da carroça, somados entre viagens e guardados com a pessoa."""
+    if mais > 0.0:
+        dela["conta"]["caravana"] = round(dela["conta"].get("caravana", 0.0) + mais, 2)
+    return dela["conta"].get("caravana", 0.0)
+
+
 def contou_do_fundo(dela: dict[str, Any]) -> bool:
     """Está diante da Mestra: é agora que ela ouve do martelo? Verdadeiro uma vez só, depois do fim do capítulo."""
     if dela["passo"] < len(PASSOS) or CONTOU in dela["fatos"]:

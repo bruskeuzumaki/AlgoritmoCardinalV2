@@ -661,7 +661,7 @@ class Jogo:
 
     def ver_mestra(self, sem_oferta: bool = False) -> str:
         self.avisado.add("falou")
-        q = self.s.quadro_da_guilda(self.token)
+        q = self.s.quadro_da_guilda(self.token, True)
         self.passar(0.5)
         depois = lambda: self.ver_mestra(True)                     # noqa: E731
         if self.oferta("mestra") and not sem_oferta:

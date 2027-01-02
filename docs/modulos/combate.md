@@ -70,7 +70,7 @@ Luta por alvo, luta por gestos, a zona viva e a queda. `zona_viva.py` avança em
     | Uma pessoa, nível 8, aço | nenhuma; tira de 5% a 7% dele antes de cair | |
 38. **O "golpe pesado" que a Lasca da Lâmina e a Pedra da Conta olham** passa por `_sob_golpe` e `_empurrar` (artes.py). Golpe novo que avisa antes entra no primeiro; golpe novo que empurra passa pelo segundo. O que fere aos poucos chama `_ferir` com `em_tique`, e não gasta a Lasca.
 39. **Quem lê parado fica em paz** (aprovado pelo autor em 02/01/2027; `ZonaViva._em_paz`). No campo aberto, com uma janela aberta e sem sair do lugar há um segundo, bicho nenhum **começa** briga com a pessoa.
-    - Quem já está em luta continua em luta: abrir a janela não é escudo. Andar, atacar ou usar habilidade acaba com a paz na hora.
+    - Quem já está em luta continua em luta: abrir a janela não é escudo. Quem anda, ataca, conjura ou já está metido em luta não tem paz, mesmo com a janela aberta.
     - Não vale em masmorra, nem para o bicho único (`ZonaViva.unico`).
     - Motivo: o visitante de ensaio tentou distribuir pontos seis vezes e escolher a classe três, e um lobo interrompeu quase todas.
 

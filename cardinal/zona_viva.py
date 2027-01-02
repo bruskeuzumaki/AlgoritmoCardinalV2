@@ -228,7 +228,6 @@ class Jogador:
     acorda_onde: Optional[tuple[float, float]] = None      # onde renasce desta vez, se não for no lugar de sempre
     embainhada: bool = False         # a espada está guardada
     lendo: bool = False              # está com uma janela do jogo aberta
-    andou_em: float = -99.0          # última vez que saiu do lugar
     postura: str = ""                # o caminho da pessoa (o preset): o jogo escolhe a guarda por ele; a zona só o repassa
     arma: str = ""                   # a aparência da lâmina (obras.vista); a zona só a repassa
 
@@ -359,7 +358,8 @@ class ZonaViva(Artes):
 
     def _em_paz(self, j: Jogador) -> bool:
         """Parado, lendo uma janela, no campo aberto: bicho nenhum começa briga. Quem já luta com ela continua, e masmorra não espera ninguém ler."""
-        return j.lendo and bool(self.regioes) and self.t - j.andou_em >= PARADO_PARA_LER
+        return (j.lendo and bool(self.regioes) and self.t - j.andou_em >= PARADO_PARA_LER and j.engajado is None and j.conj is None
+                and not self.metido_em_luta(j.pid))
 
     def _forca(self, c: Criatura) -> float:
         return c.mao
@@ -540,8 +540,6 @@ class ZonaViva(Artes):
                 return
             if salto is None and self.t < j.salto_em + FOLGA_DO_SALTO and _dist(p, j.pos) > PERTO_DO_SALTO:
                 return
-            if _dist(p, j.desejado) > 0.05:
-                j.andou_em = self.t
             j.desejado = p
         elif e["tipo"] == "janela":
             j.lendo = e["aberta"]
@@ -577,7 +575,7 @@ class ZonaViva(Artes):
         if motivo:
             self._ev("falhou", para=j.pid, id="atacar", motivo=motivo)
             return
-        j.embainhada = j.lendo = False
+        j.embainhada = False
         j.alvo = j.engajado = j.atacando = c.id
 
     def _alcance_comum(self, j: Jogador) -> float:
@@ -615,7 +613,7 @@ class ZonaViva(Artes):
             self._ev("falhou", para=j.pid, id=h.id, motivo=motivo)
             return
         j.gcd = self.t + RECARGA_GLOBAL
-        j.embainhada = j.lendo = False
+        j.embainhada = False
         j.calor -= h.custo_calor
         j.recargas[h.id] = self.t + (tc.recarga if self._regra_velha(j) else recarga_de(j.cb, h, tc))
         if precisa_alvo:

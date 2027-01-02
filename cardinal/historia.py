@@ -156,10 +156,10 @@ FORJA_BOA = (
 )
 
 
-def fala_da_mestra(dia: int, novato: bool, pronto: bool, itens: int, do_fundo: bool = False) -> str:
+def fala_da_mestra(dia: int, novato: bool, pronto: bool, itens: int, do_fundo: bool = False, risca_solto: bool = True) -> str:
     """O que ela diz hoje. Depende só do dia e da situação: abrir o painel de novo não troca a frase. `do_fundo`: a pessoa volta com a notícia do martelo."""
     if do_fundo:
-        return MESTRA_E_O_MARTELO
+        return MESTRA_E_O_MARTELO + (" " + MESTRA_E_O_CHAO if risca_solto else "")
     if pronto:
         return MESTRA_PRONTO[dia % len(MESTRA_PRONTO)]
     if novato:
@@ -568,9 +568,9 @@ FALTA_NIVEL = {"prova": "Chegue ao nível {n} para provar uma classe", "classe":
 FIM_DO_CAPITULO = ("O que ficou no fundo", "Fim do primeiro capítulo")
 DEPOIS_DO_CAPITULO = "Explore o Andar como quiser"
 CONTE_A_MESTRA = "Conte à Mestra o que você viu no fundo"
-# Uma vez por pessoa, quando ela volta com a notícia. O fim aponta para o que ainda anda solto, sem dizer o nome
-MESTRA_E_O_MARTELO = ("De pé, encostado na parede. Então ninguém tomou dele: ele deixou, e seguiu. Vou anotar a lápis, porque essa conta não fechou. "
-                      "E ande de olho no chão, lá fora. Alguma coisa vem riscando a terra, e não é para contar batidas.")
+# Uma vez por pessoa, quando ela volta com a notícia. A segunda frase aponta para o que ainda anda solto, sem dizer o nome; some depois que ele cai
+MESTRA_E_O_MARTELO = "De pé, encostado na parede. Então ninguém tomou dele: ele deixou, e seguiu. Vou anotar a lápis, porque essa conta não fechou."
+MESTRA_E_O_CHAO = "E ande de olho no chão, lá fora. Alguma coisa vem riscando a terra, e não é para contar batidas."
 
 # A dupla que espera na porta do Depósito (dupla.py). Mécia fala demais e Soeiro fala o que precisa. Nenhum dos dois sabe o que há lá embaixo.
 DUPLA = {

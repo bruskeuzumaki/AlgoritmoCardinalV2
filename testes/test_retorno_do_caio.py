@@ -1,8 +1,8 @@
 """O que o visitante de ensaio apontou na primeira noite (02/01/2027), ponto por ponto: cada um vira uma regra que não volta atrás."""
 import unittest
 
-from cardinal import alquimia, caravana, casebre, jornada, masmorra, vestigios, zona_viva as zv
-from cardinal.historia import BOLSA_QUASE, CONTE_A_MESTRA, DEPOIS_DO_CAPITULO, MESTRA_E_O_MARTELO, SERVE_PARA
+from cardinal import alquimia, casebre, jornada, masmorra, risca_chao, vestigios, zona_viva as zv
+from cardinal.historia import BOLSA_QUASE, CONTE_A_MESTRA, DEPOIS_DO_CAPITULO, MESTRA_E_O_CHAO, MESTRA_E_O_MARTELO, SERVE_PARA
 from cardinal.servico import ErroDoServico, Servico
 
 
@@ -32,24 +32,35 @@ class TestLerEmPaz(Mundo):
 
     def test_bicho_nao_comeca_briga_com_quem_le_parado(self):
         c = self.um_lobo_ao_lado()
-        self.j.lendo, self.j.andou_em = True, -99.0
-        self.assertEqual(self.viva._raio_para(c, self.j), 0.0)
-        self.j.andou_em = self.viva.t                                   # janela aberta andando não protege
-        self.assertGreater(self.viva._raio_para(c, self.j), 0.0)
-        self.j.andou_em, self.j.lendo = -99.0, False
-        self.assertGreater(self.viva._raio_para(c, self.j), 0.0)
-
-    def test_a_entrada_abre_e_fecha_e_atacar_acaba_com_a_paz(self):
-        self.mandar({"tipo": "janela", "aberta": True}, passa=0.2)
-        self.assertTrue(self.j.lendo)
-        c = self.um_lobo_ao_lado()
-        self.mandar({"tipo": "atacar", "alvo": c.id}, passa=0.2)
-        self.assertFalse(self.j.lendo)
-        self.mandar({"tipo": "janela", "aberta": True}, passa=0.2)
+        self.mandar({"tipo": "janela", "aberta": True})
+        for _ in range(20):
+            self.por((c.pos[0] + 2.0, c.pos[1]))
+            self.mandar(passa=0.2)
+        self.assertEqual(c.estado, "ociosa")
+        self.j.andou_em = self.viva.t                                          # janela aberta andando não protege
+        self.assertFalse(self.viva._em_paz(self.j))
+        self.j.andou_em = -99.0
         self.mandar({"tipo": "janela", "aberta": False}, passa=0.2)
-        self.assertFalse(self.j.lendo)
+        for _ in range(5):
+            self.por((c.pos[0] + 2.0, c.pos[1]))
+            self.mandar(passa=0.2)
+        self.assertEqual(c.estado, "combate")
+
+    def test_a_janela_nao_e_escudo_de_quem_luta(self):
+        c = self.um_lobo_ao_lado()
+        self.mandar({"tipo": "atacar", "alvo": c.id}, {"tipo": "janela", "aberta": True}, passa=0.2)
+        self.j.andou_em = -99.0
+        self.assertFalse(self.viva._em_paz(self.j))
+        self.j.engajado = None
+        self.viva._provocar(c, self.j.pid, 1.0)
+        self.assertFalse(self.viva._em_paz(self.j))
+
+    def test_entrada_torta_se_recusa_e_atrasada_nao(self):
         with self.assertRaises(ErroDoServico):
             self.mandar({"tipo": "janela", "aberta": "sim"}, passa=0.2)
+        self.mandar(passa=3.0)
+        self.s.entradas_da_zona(self.zid, self.t, [{"tipo": "janela", "aberta": True, "t": 0.5}], 0)
+        self.assertTrue(self.j.lendo)
 
     def test_na_masmorra_ninguem_espera_ler(self):
         self.por(masmorra.DIANTE_DA_BOCA)
@@ -89,41 +100,74 @@ class TestBolsa(Mundo):
         entrou, ficou = casebre.recolher(bolsa, [("presa_afiada", "rara")], trocados=trocados)
         self.assertEqual((entrou, ficou, trocados), ([("presa_afiada", "rara")], 1, [(("fel_de_lobo", "normal"), ("presa_afiada", "rara"))]))
 
+    def test_a_troca_sai_com_nome_e_sem_outro_aviso_por_cima(self):
+        bicho = next(c for c in self.viva.criaturas if c.monstro is not None)
+        for _ in range(300):
+            self.v.inventario[:] = [("fel_de_lobo", "normal")] * casebre.CONSTITUICAO.bolsa_max
+            n = self.viva.eventos[-1]["n"] if self.viva.eventos else 0
+            self.viva.ao_abater(bicho, [self.v.pid])
+            ditos = [e for e in self.viva.eventos if e["n"] > n and e["tipo"] == "bolsa_cheia"]
+            self.assertLessEqual(len(ditos), 1)
+            if ditos and ditos[0].get("trocou"):
+                self.assertIn("Fel de Lobo ficou no chão para dar lugar a", ditos[0]["texto"])
+                return
+        self.fail("nenhuma troca em trezentos abates")
+
     def test_avisa_uma_vez_antes_de_encher(self):
         cabe, avisos = casebre.CONSTITUICAO.bolsa_max, 0
         bicho = next(c for c in self.viva.criaturas if c.monstro is not None)
         self.v.inventario[:] = [("fel_de_lobo", "lendaria")] * (cabe - 8)
         for _ in range(60):
-            n = len(self.viva.eventos)
+            n = self.viva.eventos[-1]["n"] if self.viva.eventos else 0
             self.viva.ao_abater(bicho, [self.v.pid])
-            avisos += sum(e["tipo"] == "bolsa_cheia" and e.get("texto") == BOLSA_QUASE for e in list(self.viva.eventos)[n:])
+            avisos += sum(e["tipo"] == "bolsa_cheia" and e.get("texto") == BOLSA_QUASE for e in self.viva.eventos if e["n"] > n)
         self.assertEqual(avisos, 1)
 
 
 class TestCaravana(Mundo):
-    def test_partir_de_novo_nao_apaga_o_que_se_andou(self):
-        carroca: caravana.Caravana = self.s.zonas_compartilhadas["campo_aberto"]["caravana"]
+    def test_os_metros_somam_entre_viagens_e_ficam_com_a_pessoa(self):
+        carroca = self.s.zonas_compartilhadas["campo_aberto"]["caravana"]
         self.v.jornada["passo"] = jornada.PASSOS.index("caravana")
+        self.mandar(passa=0.1)
         carroca.juntos[self.v.pid] = carroca.andados[self.v.pid] = 17.0
+        self.assertEqual(self.mandar(passa=0.1)["jornada"]["feitos"], 17)
         carroca._partir(self.viva, [])
         self.assertEqual(carroca.juntos, {})
+        self.assertEqual(self.mandar(passa=0.1)["jornada"]["feitos"], 17)
+        self.s.sair_da_zona(self.zid, self.t)                                 # a zona fecha, e a carroça com ela
+        self.zid = self.s.entrar_na_zona(self.t, "campo_aberto")["zona_viva"]
         self.assertEqual(self.mandar(passa=0.1)["jornada"]["feitos"], 17)
 
 
 class TestVoltaDoFundo(Mundo):
-    def test_a_mestra_ouve_uma_vez_e_o_painel_manda_ate_ela(self):
+    def setUp(self):
+        super().setUp()
         self.v.jornada["passo"] = len(jornada.PASSOS)
         self.v.vestigios.append(vestigios.MARTELO)
+        self.v.inventario[:] = [("fel_de_lobo", "normal")]
+
+    def ouve(self, **k):
+        return self.s.quadro_da_guilda(self.t, **k)["fala"].startswith(MESTRA_E_O_MARTELO)
+
+    def test_a_mestra_ouve_uma_vez_e_o_painel_manda_ate_ela(self):
         r = self.mandar(passa=0.1)["jornada"]
         self.assertEqual((r["fazer"], r["marca"] is not None), (CONTE_A_MESTRA, True))
-        self.assertNotEqual(self.s.quadro_da_guilda(self.t)["fala"], MESTRA_E_O_MARTELO)      # de longe não conta
+        self.assertFalse(self.ouve(conversa=True))                             # de longe não conta
         self.por((jornada.MESTRA[0], jornada.MESTRA[1] - 1.5))
-        self.assertEqual(self.s.quadro_da_guilda(self.t)["fala"], MESTRA_E_O_MARTELO)
-        self.assertEqual(self.s.quadro_da_guilda(self.t)["fala"], MESTRA_E_O_MARTELO)         # ver os contratos e voltar não troca a fala
+        self.s.vender_saque(self.t, {"material": "fel_de_lobo", "raridade": "normal", "quantos": 1})
+        self.assertEqual(self.mandar(passa=0.1)["jornada"]["fazer"], CONTE_A_MESTRA)          # vender não gasta a conversa
+        self.assertTrue(self.ouve(conversa=True))
+        self.assertTrue(self.ouve())                                           # ver os contratos e voltar não troca a fala
         r = self.mandar(passa=0.1)["jornada"]
         self.assertEqual((r["fazer"], r["marca"]), (DEPOIS_DO_CAPITULO, None))
         self.agora += 120.0
-        self.assertNotEqual(self.s.quadro_da_guilda(self.t)["fala"], MESTRA_E_O_MARTELO)
+        self.assertFalse(self.ouve(conversa=True))
+
+    def test_ela_nao_avisa_de_quem_ja_caiu(self):
+        self.por((jornada.MESTRA[0], jornada.MESTRA[1] - 1.5))
+        self.assertIn(MESTRA_E_O_CHAO, self.s.quadro_da_guilda(self.t, True)["fala"])
+        self.s.ciclo.mundo.unicos_caidos[risca_chao.MONSTRO] = {"lugar": 0}
+        self.assertEqual(self.s.quadro_da_guilda(self.t, True)["fala"], MESTRA_E_O_MARTELO)
 
 
 class TestPalavrasClaras(Mundo):

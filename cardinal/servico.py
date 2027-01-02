@@ -2324,7 +2324,7 @@ class Servico:
                            + [{"id": k, "titulo": RECEITAS[k]["titulo"], "aberta": serie.prova(v.serie, k) >= 0,
                                "provada": raridade_.RARIDADES[serie.prova(v.serie, k)] if serie.prova(v.serie, k) >= 0 else None,
                                "ingredientes": [minerio.MATERIAL] * minerio.custo(k), "oficio": "forja", **self._ficha_da_receita(v, k)} for k in minerio.CUSTO_DA_PECA],
-                "fila": [{"posicao": n, "receita": j["receita"], "titulo": (alquimia.RECEITAS.get(j["receita"]) or RECEITAS[j["receita"]])["titulo"], "pecas": j["pecas"], "prontas": serie.feitas(j, dia) - j["entregues"],
+                "fila": [{"posicao": n, "receita": j["receita"], "oficio": "alquimia" if j["receita"] in alquimia.RECEITAS else "forja", "titulo": (alquimia.RECEITAS.get(j["receita"]) or RECEITAS[j["receita"]])["titulo"], "pecas": j["pecas"], "prontas": serie.feitas(j, dia) - j["entregues"],
                           "retiradas": j["entregues"], "falta_dias": max(0, j["inicio"] + j["pecas"] * serie.DIAS_POR_PECA - dia)}
                          for n, j in enumerate(v.serie["fila"])]}
 

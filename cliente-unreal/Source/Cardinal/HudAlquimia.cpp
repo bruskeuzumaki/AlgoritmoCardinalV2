@@ -53,17 +53,18 @@ void ACardinalHud::AlquimiaEscolha(AAlquimia* A, ACardinalZona* Z, float W, floa
 	};
 	Coluna(X + M, L1);
 	Coluna(X2, L2);
-	const TArray<FObj> Receitas = A->Fila.IsValid() ? Lista(A->Fila, TEXT("receitas")) : TArray<FObj>();
+	// só alquimia: o que é da forja fica na oficina (o autor, 01/01/2027: "uma profissão não misture na outra")
+	TArray<FObj> Receitas;
+	if (A->Fila.IsValid())
+		for (const FObj& R : Lista(A->Fila, TEXT("receitas"))) if (Txt(R, TEXT("oficio")) == TEXT("alquimia")) Receitas.Add(R);
 	if (Receitas.Num() == 0) Escrever(TEXT("Procurando as receitas..."), X + M + 20.f * S, Topo + 20.f * S, 16.f, CorFraca);
 	else
 	{
-		const TArray<FGrupoDeReceitas> Grupos = {FGrupoDeReceitas{TEXT("alquimia"), TEXT("Alquimia")}, FGrupoDeReceitas{TEXT("forja"), TEXT("Forja")}};
-		ListaDeReceitas(Receitas, TEXT("oficio"), Grupos, A->QualReceita, X + M, Topo, L1, Alto - 90.f * S, Tom, [A](const FString& Id) { A->Escolher(Id); });
 		FObj Qual = Receitas[0];
 		for (const FObj& R : Receitas) if (Txt(R, TEXT("id")) == A->QualReceita) Qual = R;
-		TFunction<void()> Preparar;
-		if (!A->DaForja()) Preparar = [A]() { A->Preparar(); };
-		FichaDoOficio(A, Qual, X2, Topo, L2, Alto, Tom, TEXT("Preparar"), MoveTemp(Preparar), TEXT("Esta se faz na bigorna da vila. O lote usa ferro bruto."));
+		const TArray<FGrupoDeReceitas> Grupos = {FGrupoDeReceitas{TEXT("alquimia"), nullptr}};
+		ListaDeReceitas(Receitas, TEXT("oficio"), Grupos, Txt(Qual, TEXT("id")), X + M, Topo, L1, Alto - 90.f * S, Tom, [A](const FString& Id) { A->Escolher(Id); });
+		FichaDoOficio(A, Qual, X2, Topo, L2, Alto, Tom, TEXT("Preparar"), [A]() { A->Preparar(); }, FString());
 	}
 	AvisoDaBancada(A->Problema, X + M + 12.f * S, Topo + Alto - 12.f * S, L1 - 24.f * S);
 	if (A->Pedindo()) EsperaDaBancada(TEXT("A bancada"), X, Topo, L, Alto);

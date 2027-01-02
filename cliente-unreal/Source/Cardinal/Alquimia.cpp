@@ -107,14 +107,6 @@ void AAlquimia::Fechar()
 	}
 }
 
-bool AAlquimia::DaForja() const
-{
-	if (Fila.IsValid())
-		for (const FObj& R : Lista(Fila, TEXT("receitas")))
-			if (Txt(R, TEXT("id")) == QualReceita) return Txt(R, TEXT("oficio")) == TEXT("forja");
-	return false;
-}
-
 void AAlquimia::Escolher(const FString& Receita)
 {
 	if (!Receita.IsEmpty()) QualReceita = Receita;
@@ -123,7 +115,6 @@ void AAlquimia::Escolher(const FString& Receita)
 
 void AAlquimia::Preparar()
 {
-	if (DaForja()) return;                                   // a peça de forja ao vivo é na bigorna
 	if (!Zona.IsValid() || bPedindo) return;
 	TArray<FString> Ids;
 	if (Fila.IsValid())

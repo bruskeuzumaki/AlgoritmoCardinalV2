@@ -24,6 +24,14 @@ namespace
 		return Maestria.IsValid() ? Txt(Maestria, TEXT("raridade")) : FString();
 	}
 
+	/** Os lotes de um ofício só: a fila é uma por pessoa, e cada oficina mostra o que é dela. */
+	TArray<FObj> OcDoOficio(const TArray<FObj>& Lotes, const FString& Oficio)
+	{
+		TArray<FObj> Dele;
+		for (const FObj& J : Lotes) if (Txt(J, TEXT("oficio")) == Oficio) Dele.Add(J);
+		return Dele;
+	}
+
 	/** "cerda de ferro", "fel de lobo e cerda de ferro": o que ainda falta para uma. */
 	FString OcFaltam(const FObj& Receita)
 	{
@@ -85,7 +93,7 @@ float ACardinalHud::ListaDeReceitas(const TArray<TSharedPtr<FJsonObject>>& Recei
 		for (const FObj& R : Receitas)
 		{
 			if (Txt(R, Campo) != G.Id) continue;
-			if (bPrimeira)
+			if (bPrimeira && G.Nome)
 			{
 				FLinha Titulo;
 				Titulo.Grupo = G.Nome;
@@ -168,7 +176,11 @@ float ACardinalHud::LoteDaReceita(AAlquimia* A, const TSharedPtr<FJsonObject>& R
 	const int32 Livres = FMath::Max(0, Int(A->Fila, TEXT("vagas")) - NaFila.Num());
 	float C = Y;
 	Escrever(TEXT("Lote"), X, C, 17.f, Tom.Titulo);
-	Escrever(Livres == 0 ? FString(TEXT("nenhuma vaga livre")) : Livres == 1 ? FString(TEXT("1 vaga livre")) : FString::Printf(TEXT("%d vagas livres"), Livres), X + 80.f * S, C + 2.f * S, 15.f, OcFraco);
+	// sem vaga e sem lote à vista aqui, diz quem a ocupa: senão parece defeito
+	const FString DesteOficio = Txt(Receita, TEXT("oficio"));
+	const bool bDeFora = Livres == 0 && OcDoOficio(NaFila, DesteOficio).Num() == 0;
+	Escrever(bDeFora ? FString(DesteOficio == TEXT("forja") ? TEXT("vaga ocupada por um lote da alquimia") : TEXT("vaga ocupada por um lote da forja"))
+		: Livres == 0 ? FString(TEXT("nenhuma vaga livre")) : Livres == 1 ? FString(TEXT("1 vaga livre")) : FString::Printf(TEXT("%d vagas livres"), Livres), X + 80.f * S, C + 2.f * S, 15.f, OcFraco);
 	C += 30.f * S;
 	const FString Fechado = Txt(Lote, TEXT("fechado"));
 	if (!Lote.IsValid() || !Fechado.IsEmpty()) return C + Paragrafo(Fechado, X, C, L, 15.f, OcTexto) + 10.f * S;
@@ -218,9 +230,9 @@ float ACardinalHud::LoteDaReceita(AAlquimia* A, const TSharedPtr<FJsonObject>& R
 	return C + 30.f * S;
 }
 
-void ACardinalHud::FilaDeLotes(AAlquimia* A, float X, float Y, float L, float Fim, const FTomDoOficio& Tom)
+void ACardinalHud::FilaDeLotes(AAlquimia* A, const FString& Oficio, float X, float Y, float L, float Fim, const FTomDoOficio& Tom)
 {
-	const TArray<FObj> NaFila = Lista(A->Fila, TEXT("fila"));
+	const TArray<FObj> NaFila = OcDoOficio(Lista(A->Fila, TEXT("fila")), Oficio);
 	if (NaFila.Num() == 0) return;
 	DrawRect(OcBorda, X, Y, L, 1.5f * S);
 	float C = Y + 12.f * S;
@@ -284,5 +296,5 @@ void ACardinalHud::FichaDoOficio(AAlquimia* A, const TSharedPtr<FJsonObject>& Re
 	Divisa();
 
 	C = LoteDaReceita(A, Receita, X0, C, Dentro, Tom);
-	FilaDeLotes(A, X0, C, Dentro, Y + Alt - 10.f * S, Tom);
+	FilaDeLotes(A, Txt(Receita, TEXT("oficio")), X0, C, Dentro, Y + Alt - 10.f * S, Tom);
 }

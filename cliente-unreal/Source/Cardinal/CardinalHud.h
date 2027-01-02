@@ -179,7 +179,7 @@ private:
 	struct FGrupoDeReceitas
 	{
 		FString Id;
-		const TCHAR* Nome;
+		const TCHAR* Nome;                  // nulo: a lista não diz o grupo
 	};
 	int32 PaginaDasReceitas = 0;
 	/** O botão principal do ofício; apagado quando ainda não dá. */
@@ -193,7 +193,8 @@ private:
 	float QuadroDoMaterial(const FString& Nome, const FString& Onde, int32 Pede, int32 Tem, float X, float Y, float L);
 	/** Quantas peças, a chance de cada qualidade e o botão de pôr na fila. Devolve onde acabou. */
 	float LoteDaReceita(AAlquimia* A, const TSharedPtr<FJsonObject>& Receita, float X, float Y, float L, const FTomDoOficio& Tom);
-	void FilaDeLotes(AAlquimia* A, float X, float Y, float L, float Fim, const FTomDoOficio& Tom);
+	/** Só os lotes deste ofício. */
+	void FilaDeLotes(AAlquimia* A, const FString& Oficio, float X, float Y, float L, float Fim, const FTomDoOficio& Tom);
 	/** A receita escolhida, inteira: maestria, materiais, o botão de fazer (ou um recado no lugar dele), o lote e a fila. */
 	void FichaDoOficio(AAlquimia* A, const TSharedPtr<FJsonObject>& Receita, float X, float Y, float L, float Alt, const FTomDoOficio& Tom, const TCHAR* Verbo, TFunction<void()> Faz, const FString& Recado);
 	void IconeDaReceita(const FString& Receita, const FLinearColor& Metal, float X, float Y, float Lado);

@@ -175,6 +175,7 @@ class TestLoteDeArmas(unittest.TestCase):
         q = self.s.iniciar_lote(t, "faca", 3)                          # 2 por faca: sobra 1
         self.assertEqual([x for x in v.inventario if x[0] == "ferro_bruto"], [("ferro_bruto", "normal")])
         self.assertEqual((q["fila"][0]["pecas"], q["fila"][0]["prontas"]), (3, 0))
+        self.assertEqual(q["fila"][0]["oficio"], "forja")                          # cada oficina só mostra os lotes dela
         with self.assertRaises(ErroDoServico):
             self.s.retirar_lote(t, 0)
         self.s.ciclo.dia += 5
